@@ -1,13 +1,17 @@
 /* Quizzes: question cards pinned to a cork wall, a red thread from pin to pin, the two of them's answers as notes that meet. */
-.bo-qz, [data-game="quizzes"] { --qz-paper: #fffbf2; --qz-paper-line: #a08355; --qz-paper-ink: #46152a; --thread: #c8284a; }
+.bo-qz, [data-game="quizzes"] { --qz-sheet: linear-gradient(165deg, rgb(255 255 255 / .85), rgb(255 255 255 / 0) 46%); --qz-fibre: var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px; --qz-shade: 0 1px 2px rgb(70 34 10 / .4), 2px 9px 13px rgb(70 34 10 / .34); --qz-paper: #fffbf2; --qz-paper-line: #a08355; --qz-paper-ink: #46152a; --thread: #c8284a; }
 :root[data-scheme="dark"] :is(.bo-qz, [data-game="quizzes"]) { --qz-paper: #f0e5d5; }
 
 /* ---------- the pins ---------- */
 .qz-beads { position: relative; z-index: 2; flex: none; display: flex; justify-content: center; margin: 4px 0 2px; }
 .bo-qz-thread { position: absolute; left: 50%; top: 0; transform: translateX(-50%); overflow: visible; max-width: none; pointer-events: none; }
-.bo-qz-thread path { fill: none; stroke: var(--thread); stroke-width: 2.600; stroke-linecap: round; }
+.bo-qz-thread path { fill: none; stroke: var(--thread); stroke-width: 3; stroke-linecap: round; }
+.bo-qz-twist.bo-qz-twist { stroke: #f590a4; stroke-width: 1.200; stroke-dasharray: 2.500 3.500; }
 .qz-bead { position: relative; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; }
 .qz-bead span { display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box; padding-bottom: 1px; border: 2.200px solid var(--qz-paper-line); border-radius: 50%; background: var(--qz-paper); color: var(--qz-paper-ink); font: 700 18px/1 var(--font-hand); box-shadow: 1px 3px 0 rgb(70 36 14 / .24); transition: transform 260ms var(--pop); }
+.qz-beads[data-drawn] .qz-bead:not(.qz-bead--more) span { position: relative; z-index: 0; border: 0; background: none; box-shadow: none; }
+.qz-beads[data-drawn] .qz-bead:not(.qz-bead--more) span::before { content: ""; position: absolute; z-index: -1; inset: -5px; background: var(--qz-disc) 50% / 40px 40px no-repeat; }
+.qz-beads[data-drawn] .qz-bead[data-done]:not(.qz-bead--more) span::before { background-image: var(--qz-disc-done); }
 .qz-bead[data-done] span { border-color: #8a5a10; background: radial-gradient(circle at 34% 28%, #fff0c4 0 16%, #ffd26e 18%); animation: bo-qz-done 380ms var(--pop); }
 @keyframes bo-qz-done { from { transform: scale(0.7); } }
 .qz-bead[aria-current] span { transform: scale(1.22); }
@@ -16,7 +20,7 @@
 
 /* ---------- writing one ---------- */
 .bo-qz-cards { flex: none; width: 100%; }
-.qz-card { position: relative; width: min(calc(100% - 32px), 420px); margin: 10px auto 0; padding: 20px 12px 6px; box-sizing: border-box; border: 2.200px solid var(--qz-paper-line); border-radius: 6px; background: var(--qz-paper); color: var(--qz-paper-ink); box-shadow: 2px 5px 0 rgb(70 36 14 / .2); transform-origin: 50% 2px; }
+.qz-card { position: relative; width: min(calc(100% - 32px), 420px); margin: 10px auto 0; padding: 20px 12px 6px; box-sizing: border-box; border: 1px solid var(--qz-paper-line); border-radius: 4px; background: var(--qz-sheet), var(--qz-fibre), var(--qz-paper); color: var(--qz-paper-ink); box-shadow: inset 0 0 0 4px #fffdf8, inset 0 0 0 5px rgb(200 40 74 / .26), var(--qz-shade); transform-origin: 50% 2px; }
 .solo-swap__one[data-came] :is(.qz-card, .qz-ask > h3) { animation: bo-qz-swing 900ms 160ms ease-out both; }
 .solo-swap[data-way="back"] .solo-swap__one[data-came] :is(.qz-card, .qz-ask > h3) { --lean: -4deg; }
 /* It hangs on its pin: whatever moves it, it swings out. */
@@ -28,7 +32,7 @@
 .qz-write > textarea::placeholder, .qz-choices input::placeholder { color: #927486; opacity: 1; }
 :root[data-scheme="dark"] :is(.qz-write > textarea, .qz-choices input)::placeholder { color: #735766; }
 .qz-choices { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-.qz-choices li { display: flex; align-items: center; min-height: 48px; box-sizing: border-box; border: 2px solid #dcc8a4; border-radius: 9px; background: #fff; transition: background-color 160ms linear, border-color 160ms linear; }
+.qz-choices li { display: flex; align-items: center; min-height: 48px; box-sizing: border-box; border: 1.200px solid #cdb387; border-radius: 6px; background: #fff; box-shadow: inset 0 2px 3px rgb(120 80 30 / .16), 0 1px 0 #fff; transition: background-color 160ms linear, border-color 160ms linear; }
 :where(:root[data-scheme="dark"]) .qz-choices li { border-color: #b9a27f; background: #faf3e8; }
 .qz-choices li:focus-within { border-color: var(--qz-paper-line); }
 .qz-choices li[data-mine] { border-color: #c8284a; background: #ffeceb; }
@@ -47,15 +51,15 @@
 /* ---------- answering ---------- */
 .bo-qz-asks { flex: 1 1 auto; align-self: stretch; min-height: 0; }
 .qz-ask { width: min(calc(100% - 8px), 440px); height: 100%; margin: 0 auto; box-sizing: border-box; padding: 16px 18px 8px; display: grid; align-content: safe center; gap: 24px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
-.qz-ask > h3 { position: relative; margin: 0; padding: 28px 18px 24px; border: 2.200px solid var(--qz-paper-line); border-radius: 6px; background: var(--qz-paper); box-shadow: 2px 5px 0 rgb(70 36 14 / .2); color: var(--qz-paper-ink); font: 700 32px/1.08 var(--font-hand); text-align: center; text-wrap: balance; overflow-wrap: anywhere; transform-origin: 50% 2px; }
+.qz-ask > h3 { position: relative; margin: 0; padding: 28px 18px 24px; border: 1px solid var(--qz-paper-line); border-radius: 4px; background: var(--qz-sheet), var(--qz-fibre), var(--qz-paper); box-shadow: inset 0 0 0 4px #fffdf8, inset 0 0 0 5px rgb(200 40 74 / .26), var(--qz-shade); color: var(--qz-paper-ink); font: 700 32px/1.08 var(--font-hand); text-align: center; text-wrap: balance; overflow-wrap: anywhere; transform-origin: 50% 2px; }
 .qz-ask > div { display: grid; gap: 11px; }
-.qz-pick { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 7px 16px 9px 14px; border: 2.200px solid var(--qz-paper-line); border-radius: 5px; background: var(--qz-paper); box-shadow: 1px 4px 0 rgb(70 36 14 / .18); color: var(--qz-paper-ink); font: 700 23px/1.1 var(--font-hand); text-align: left; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; transition: transform 260ms var(--pop), opacity 200ms linear, background-color 160ms linear; --turn: -0.700deg; transform: rotate(var(--turn)); }
+.qz-pick { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 7px 16px 9px 14px; border: 1px solid var(--qz-paper-line); border-radius: 3px; background: var(--qz-sheet), var(--qz-fibre), var(--qz-paper); box-shadow: inset 0 -9px 10px -8px rgb(140 95 45 / .24), var(--qz-shade); color: var(--qz-paper-ink); font: 700 23px/1.1 var(--font-hand); text-align: left; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; transition: transform 260ms var(--pop), opacity 200ms linear, background-color 160ms linear; --turn: -0.700deg; transform: rotate(var(--turn)); }
 .qz-pick:nth-child(2) { --turn: 0.800deg; margin-left: 8px; } .qz-pick:nth-child(3) { --turn: -0.400deg; margin-right: 6px; } .qz-pick:nth-child(4) { --turn: 0.600deg; }
 .qz-pick:active { transform: rotate(var(--turn)) scale(0.97); transition-duration: 40ms; }
 .qz-pick > svg:not(.bo-pin) { flex: none; }
-.qz-pick[aria-checked="true"] { border-color: #c8284a; background: #ffeceb; transform: rotate(0deg) scale(1.02); }
+.qz-pick[aria-checked="true"] { border-color: #c8284a; background: var(--qz-sheet), var(--qz-fibre), #ffdfdf; transform: rotate(0deg) scale(1.02); }
 .qz-pick[aria-checked="true"] > svg { fill: #e0475f; stroke: #8e1f38; animation: gift-heart 420ms var(--pop); }
-.qz-ask [data-picked] .qz-pick[aria-checked="false"] { background: #f0dcb8; }
+.qz-ask [data-picked] .qz-pick[aria-checked="false"] { background: var(--qz-fibre), #f0dcb8; }
 @media (max-height: 740px) {
   .qz-ask { gap: 14px; padding-top: 14px; }
   .qz-ask > h3 { padding: 18px 14px 14px; font-size: 26px; }
@@ -68,19 +72,19 @@
 
 /* ---------- how it went ---------- */
 .qz-results { position: relative; flex: 1 1 auto; align-self: stretch; min-height: 0; display: grid; align-content: safe center; gap: 18px; margin: 0; padding: 20px 18px 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; list-style: none; }
-.qz-results > li { position: relative; width: 100%; max-width: 440px; justify-self: center; box-sizing: border-box; padding: 17px 12px 12px; border: 2.200px solid var(--qz-paper-line); border-radius: 6px; background: var(--qz-paper); box-shadow: 2px 4px 0 rgb(70 36 14 / .2); color: var(--qz-paper-ink); rotate: -0.500deg; transform-origin: 50% 2px; }
+.qz-results > li { position: relative; width: 100%; max-width: 440px; justify-self: center; box-sizing: border-box; padding: 17px 12px 12px; border: 1px solid var(--qz-paper-line); border-radius: 4px; background: var(--qz-sheet), var(--qz-fibre), var(--qz-paper); box-shadow: inset 0 0 0 3px #fffdf8, inset 0 0 0 4px rgb(200 40 74 / .22), var(--qz-shade); color: var(--qz-paper-ink); rotate: -0.500deg; transform-origin: 50% 2px; }
 .qz-results > li:nth-child(even) { rotate: 0.600deg; }
 .qz-results[data-first] > li { animation: bo-qz-up 620ms var(--go) calc(200ms + var(--i) * var(--step)) both; }
 @keyframes bo-qz-up { 0% { transform: translateY(34px) rotate(5deg); opacity: 0; } 30% { opacity: 1; } 55% { transform: translateY(0) rotate(-1.600deg); } 78% { transform: rotate(0.700deg); } 100% { transform: none; opacity: 1; } }
 .qz-results p { margin: 0 4px 15px; font: 700 22px/1.1 var(--font-hand); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .qz-results dl { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
-.qz-results dl > div, .qz-both::before, .qz-both::after { border: 2px solid #c39335; border-radius: 4px; background: #ffedc0; }
+.qz-results dl > div, .qz-both::before, .qz-both::after { border: 1px solid #c39335; border-radius: 2px; background: linear-gradient(168deg, rgb(255 255 255 / .75), rgb(255 255 255 / 0) 42%, rgb(214 150 40 / .22)), var(--qz-fibre), #ffeab4; box-shadow: 0 1px 1px rgb(70 34 10 / .24), 1px 5px 6px rgb(70 34 10 / .22); }
 .qz-results dl > div { position: relative; min-width: 0; padding: 15px 10px 8px; rotate: -1.200deg; text-align: center; }
-.qz-results dl > div + div, .qz-both::after { border-color: #8673bd; background: #e9e0fb; }
+.qz-results dl > div + div, .qz-both::after { border-color: #8673bd; background: linear-gradient(168deg, rgb(255 255 255 / .75), rgb(255 255 255 / 0) 42%, rgb(120 95 200 / .2)), var(--qz-fibre), #e5dafb; }
 .qz-results dl > div + div { rotate: 1.400deg; }
 .qz-results dl .bo-pin, .qz-both .bo-pin { top: -8px; width: 18px; height: 20px; margin-left: -9px; }
 .bo-qz-loose { position: absolute; z-index: 1; left: 25%; top: 1px; width: 50%; height: 13px; overflow: visible; }
-.bo-qz-loose path { fill: none; stroke: var(--thread); stroke-width: 2.200; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.bo-qz-loose path { fill: none; stroke: var(--thread); stroke-width: 2.600; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .qz-results dt { overflow: hidden; color: #7c5866; font: 500 13px/1.25 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .qz-results dd { margin: 1px 0 0; font: 700 19px/1.1 var(--font-hand); overflow-wrap: anywhere; }
 /* The same answer: the two notes are pushed together until they are one, and the thread between them is taut. */
@@ -90,7 +94,7 @@
 .qz-both .bo-pin { left: 14px; } .qz-both .bo-pin + .bo-pin { left: calc(100% - 14px); }
 .qz-both > svg:not(.bo-pin) { position: absolute; left: 50%; top: -12px; width: 26px; height: 26px; margin-left: -13px; fill: #e0475f; stroke: #8e1f38; stroke-width: 1.800; }
 .qz-both > b { font: 700 21px/1.1 var(--font-hand); overflow-wrap: anywhere; }
-.qz-both > b::before { content: ""; position: absolute; left: 14px; right: 14px; top: 1px; height: 2.400px; margin-top: -1.200px; background: var(--thread); }
+.qz-both > b::before { content: ""; position: absolute; left: 14px; right: 14px; top: 1px; height: 3px; margin-top: -1.500px; border-radius: 2px; background: repeating-linear-gradient(58deg, #8f1531 0 1px, var(--thread) 1.300px 2.600px, #f590a4 3.200px 3.600px); box-shadow: 0 1.500px 1.500px rgb(70 34 10 / .3); }
 .qz-both small { color: #7c5866; font: 500 13px/1.25 var(--font-ui); }
 .qz-results[data-first] .qz-both::before { animation: bo-qz-meet-l 300ms var(--pop) calc(430ms + var(--i) * var(--step)) both; }
 .qz-results[data-first] .qz-both::after { animation: bo-qz-meet-r 300ms var(--pop) calc(430ms + var(--i) * var(--step)) both; }
@@ -103,13 +107,11 @@
 .bo-qz [data-hidden] { visibility: hidden; }
 
 /* ---------- the envelope, pinned up by its corners ---------- */
-[data-game="quizzes"] .gift[data-mode="get"] .gift__object::before, [data-game="quizzes"] .gift[data-mode="get"] .gift__object::after { content: ""; position: absolute; z-index: 3; top: 46%; width: 21px; height: 21px; box-sizing: border-box; border: 2px solid #8a5a10; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 10%, #ffdc8f 12% 42%, #f1bd55 44%); box-shadow: 1px 3px 0 rgb(70 36 14 / .28); }
+[data-game="quizzes"] .gift[data-mode="get"] .gift__object::before, [data-game="quizzes"] .gift[data-mode="get"] .gift__object::after { content: ""; position: absolute; z-index: 3; top: 46%; width: 21px; height: 21px; box-sizing: border-box; border: 1.200px solid #7d520e; border-radius: 50%; background: radial-gradient(ellipse 18% 11% at 36% 26%, #fff 0 88%, rgb(255 255 255 / 0)), radial-gradient(circle at 47% 46%, #f7c75c 0 28%, rgb(125 82 14 / .34) 30% 32%, rgb(247 199 92 / 0) 34%), radial-gradient(circle at 35% 28%, #fff3c4, #f7c75c 42%, #d1922c 90%); box-shadow: 2px 5px 5px rgb(60 28 8 / .46); }
 [data-game="quizzes"] .gift[data-mode="get"] .gift__object::before { left: 9%; } [data-game="quizzes"] .gift[data-mode="get"] .gift__object::after { right: 9%; }
 [data-game="quizzes"] .gift[data-mode="get"] .gift__shadow { display: none; }
 [data-game="quizzes"] .gift[data-mode="get"]:not([data-open]) .gift__object { animation-name: bo-qz-flap; transform-origin: 50% 46%; }
 @keyframes bo-qz-flap { 0%, 78%, 100% { transform: none; } 82% { transform: rotate(-1.800deg); } 87% { transform: rotate(1.500deg); } 91% { transform: rotate(-0.900deg); } 95% { transform: rotate(0.400deg); } }
-[data-game="quizzes"] .qzg-paper { stroke: #54418e; } [data-game="quizzes"] .qzg-wax { stroke: #8e1f38; } [data-game="quizzes"] .qzg-wax--heart { stroke: none; }
-[data-game="quizzes"] .qzg__card { border: 2.200px solid var(--qz-paper-line); background: var(--qz-paper); color: var(--qz-paper-ink); } [data-game="quizzes"] .qzg__card i { color: #7c5866; }
 @media (prefers-reduced-motion: reduce) {
   .bo-qz *, .bo-qz *::before, .bo-qz *::after { animation: none !important; transition: none !important; }
 }

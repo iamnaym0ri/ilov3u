@@ -1,4 +1,4 @@
-import { CharmDropIcon } from "./art.jsx";
+import { CharmDropIcon } from "../../_solo/shelfIcons.js";
 
 export default {
   id: "charm-drop",

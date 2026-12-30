@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { audioContext, masterOut, unlockAudio } from "../_kit/sound.js";
 import { readNumber, writeNumber } from "../_kit/storage.js";
 import { Go } from "../../_solo/Solo.jsx";
+import { Painted } from "../../_solo/paint.jsx";
+import { HEART } from "./stage.js";
 import { renderClicks } from "./synth.js";
 
 // Tunes the timing to partner A's phone and ears: a click plays every 0.6 s, partner A taps along, and the
@@ -105,9 +107,9 @@ export default function Tuner({ onDone }) {
       </p>
       <button type="button" className="tuner__pad" onPointerDown={hit} onClick={phase === "listening" ? undefined : begin}>
         <span className="tuner__pulse" ref={pulse} />
-        <svg viewBox="0 0 60 58" width="124" height="120" aria-hidden="true">
-          <path d="M30 51.5C12.5 39 6.5 28.5 9.5 19.5 12.8 10 24 9 30 17.8 36 9 47.2 10 50.5 19.5c3 9-3 19.5-20.5 32z" />
-        </svg>
+        <Painted now id="rhythm-heart" box={[0, 0, 60, 58]} width={124}>
+          {{ svg: HEART }}
+        </Painted>
         <b>{phase === "listening" ? "tap" : phase === "done" ? "again" : "start"}</b>
       </button>
       <div className="tuner__dots" aria-label={`${Math.min(taps, NEEDED)} of ${NEEDED} taps`}>

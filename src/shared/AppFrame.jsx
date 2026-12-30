@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { Capacitor } from "@capacitor/core";
 import { appPath, previousEntry, tabOf, tabRoot } from "../lib/appLinks.js";
+import { arrived, gliding } from "./glide.js";
 import LogoWord from "./LogoWord.jsx";
 
 // The iPhone app's frame behaviour, shared by the shell
@@ -161,7 +162,7 @@ export function useAppNavigation() {
     currentTab = tab;
     tabs.set(tab, { path: pathOf(location), key: location.key });
     const root = document.documentElement;
-    root.dataset.nav = pendingRestore ? "tab" : byButton ? "back" : type.toLowerCase();
+    root.dataset.nav = pendingRestore ? (gliding() ? "glide" : "tab") : byButton ? "back" : type.toLowerCase();
     root.style.setProperty("--way", Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(cameFrom)) || 1);
     byButton = false;
 
@@ -169,7 +170,9 @@ export function useAppNavigation() {
       const { y } = pendingRestore;
       pendingRestore = null;
       scrolls.set(location.key, y);
-      return restoreScroll(y);
+      const stop = restoreScroll(y);
+      arrived();
+      return stop;
     }
     if (location.hash.length > 1) return scrollToAnchor(decodeURIComponent(location.hash.slice(1)));
     if (type === "POP") return restoreScroll(scrolls.get(location.key) ?? 0);

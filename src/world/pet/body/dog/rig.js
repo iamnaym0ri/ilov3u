@@ -15,6 +15,8 @@ import { POSES, homeOf, poseOf, wayTo } from "./poses.js";
 import { MOVES, moveAt } from "./moves.js";
 import { LEGS, ORDER, aheadNow, apart, fromGround, landed, onGround, plan, plant, toGround } from "../ground.js";
 import { Bow, FROM_ABOVE, MIDDLE, Turn, asSpring } from "../turn.js";
+import { Rests } from "../rests.js";
+import { Wag } from "./wag.js";
 
 export const GROUND = 86;
 export { LEGS };
@@ -116,7 +118,8 @@ export class Rig {
     this.left = null; // what the way of going before this one still does to its body
     this.going = 0; // 0: it stands, 1: it walks
     this.walking = false;
-    this.wagging = 0;
+    this.wags = new Wag(breed);
+    this.rests = new Rests(this.t);
     this.pose = pose;
     this.way = [];
     this.move = null;
@@ -565,7 +568,9 @@ export class Rig {
       }
     } else this.lid = 0;
     s.lids.to = this.sleeps ? 1 : this.shut;
-    this.wagging += dt * (1.5 + s.wag.at * (this.b.wagFast ?? 2.1));
+    this.wags.step(dt, clamp(s.wag.at, 0, 1));
+    for (const k of ["bn", "bf"]) (this.feet[k].glad ??= 0), (this.feet[k].glad += ((this.feet[k].may ? 1 : 0) - this.feet[k].glad) * Math.min(1, dt * 12));
+    this.rests.step(dt, this.t, !(this.sleeps || this.walking || this.airborne || this.calmly));
   }
 
   /** Something small flies: a crumb, a drop, some earth. In the measure of the sheet, and only as long as it's in the air. */
@@ -667,6 +672,8 @@ export class Rig {
       } else if (far2 <= 0.9) (f.x += (want - f.x) * Math.min(1, dt * 14)), (f.z = 0), (f.paw *= 0.6);
       else f.paw *= 0.6;
     }
+    // (Out of a run into a slow walk the feet can all be on their way for a moment: then it comes down with them, it doesn't fly.)
+    this.sinks = walking && this.gait !== "run" && LEGS.every((k) => feet[k].y < 0) ? Math.max(...LEGS.map((k) => feet[k].y)) : 0;
   }
 
   /** Nothing moves but its breath: the loop may go slowly (engine/ticker.js). */
@@ -674,8 +681,9 @@ export class Rig {
     if (this.bits.length || this.move || this.cut || this.walking || this.going > 0 || this.wait > 0 || this.panting > 0 || this.t > this.blinkAt - 0.05 || this.t > this.hears.at - 0.05 || this.hearN || this.hearF) return false;
     if (!this.turner.done || (this.bent && !landed(this))) return false;
     const { s, feet } = this;
-    if (s.wag.to > 0.04 || s.wag.at > 0.04) return false;
+    if (s.wag.to > 0.04 || s.wag.at > 0.04 || !this.wags.still) return false;
     for (const key in s) if (!s[key].calm) return false;
+    if (!this.rests.calm(this.t)) return false;
     for (const k of LEGS) if (feet[k].step || (feet[k].up && !(feet[k].ux.calm && feet[k].uy.calm)) || !feet[k].size.calm) return false;
     return true;
   }
@@ -710,25 +718,25 @@ export class Rig {
     const under = (i) => (hand > 0.001 ? hand * Math.exp(-(((palm - PARTS[i]) / 0.2) ** 2)) : 0);
     const petted = under(3), rubs = petted * clamp((this.palm?.speed ?? 0) / 90, -1, 1);
     const [skid, load] = [s.skid.at, s.load.at];
-    const beat = this.wagging * TAU * 1.7;
-    const sway = Math.sin(beat) * clamp((wag - 0.35) / 0.65, 0, 1) * (b.wagBody ?? 1) * (1 - clamp(roll, 0, 1)) + (m.sway ?? 0) + go("sway");
+    const shakes = this.wags.hips * (b.wagBody ?? 1) * (1 - clamp(roll, 0, 1)) * (1 - 0.55 * s.arms.at);
+    const sway = shakes * 1.25 + (m.sway ?? 0) + go("sway");
 
     // (Turning quickly it goes down a little on its legs.)
     const dip = this.bent ? Math.min(1.7, (Math.abs(this.turner.chest.v) + Math.abs(this.turner.hips.v)) * 0.06) : 0;
 
     // --- hips, back, chest
-    const hip = [b.hip[0] + s.hx.at + go("x") + (m.hip?.[0] ?? 0) + s.lean.at * 1.2 + sway * 1.1 - skid * 2.6 - load * 1.5, b.hip[1] + s.hy.at + go("y") + (m.hip?.[1] ?? 0) + Math.abs(sway) * -0.3 + skid * 2.6 + load * 1.9 + under(0) * 1.7 + dip];
+    const hip = [b.hip[0] + s.hx.at + this.rests.x.at * (1 - s.arms.at) + go("x") + (m.hip?.[0] ?? 0) + s.lean.at * 1.2 + sway * 1.1 - skid * 2.6 - load * 1.5, b.hip[1] + s.hy.at + go("y") + (m.hip?.[1] ?? 0) + Math.abs(sway) * -0.3 + skid * 2.6 + load * 1.9 + under(0) * 1.7 + dip];
     const lowDeg = b.back[0] + s.low.at + go("low") + (m.back?.[0] ?? 0) + s.lean.at * -2 + sway * 1.2 + skid * 8 - load * 3 - under(1) * 3.4;
     const upDeg = b.back[1] + s.up.at + go("up") + (m.back?.[1] ?? 0) - sad * 4 + s.lean.at * -2 - sway * 0.8 + skid * 7 - load * 4 + under(1) * 3 - under(2) * 4;
     const long = s.short.at * (1 + go("long")); // (running it gets longer and shorter)
     const mid = reach(hip, b.long[0] * long, lowDeg);
     const chest = reach(mid, b.long[1] * long, upDeg);
-    return { m, g, w, go, breath, deep, pant, sad, roll, wag, under, petted, rubs, skid, load, beat, sway, hip, mid, chest, lowDeg, upDeg };
+    return { m, g, w, go, breath, deep, pant, sad, roll, wag, under, petted, rubs, skid, load, shakes, sway, hip, mid, chest, lowDeg, upDeg };
   }
   /** Everything draw.js needs of this moment. */
   bones() {
     const { b, s, feet, turner } = this;
-    const { m, g, w, go, breath, deep, pant, sad, roll, wag, under, petted, rubs, skid, load, beat, sway, hip, mid, chest, lowDeg, upDeg } = this.spine();
+    const { m, g, w, go, breath, deep, pant, sad, roll, wag, under, petted, rubs, skid, load, shakes, sway, hip, mid, chest, lowDeg, upDeg } = this.spine();
     const plump = s.plump.at;
     const press = clamp(s.press.at, 0.8, 1.2);
     const [r0, r1, r2, r3] = b.round;
@@ -743,7 +751,7 @@ export class Rig {
     body[1][1] = floor(mid, body[1][2]) - 0.35 * breath * deep;
     body[2][1] = floor(chest, body[2][2]) - 0.5 * breath * deep;
     // --- neck and head
-    let neckDeg = b.neck.at + s.neck.at + go("neck") + (m.neck?.[0] ?? 0) - sad * 26 + s.lean.at * -4 + skid * 9 - load * 7 + petted * 7;
+    let neckDeg = b.neck.at + s.neck.at + this.rests.neck.at + go("neck") + (m.neck?.[0] ?? 0) - sad * 26 + s.lean.at * -4 + skid * 9 - load * 7 + petted * 7;
     let neckLen = Math.max(2, b.neck.long + s.long.at + (m.neck?.[1] ?? 0) - sad * 0.8 + petted * 1.5);
     // On the page while it turns: its back is a bow, and its feet stand where they stand.
     const bent = this.bent || turner.bent;
@@ -754,7 +762,7 @@ export class Rig {
     const from = [body[2][0] + b.neck.from[0], body[2][1] + b.neck.from[1]];
     const top = reach(from, neckLen, neckDeg);
     top[1] += 0.55 * breath * deep - Math.max(0, roll - 1) * (b.ears.high ?? 0) - pant * 0.4;
-    const tilt = s.head.at + go("head") + (m.head ?? 0) + sad * 7 + s.leanR.at + rubs * 6 + clamp(s.pitch.at * -4, -7, 7) + (this.look?.tilt ?? 0);
+    const tilt = s.head.at + this.rests.head.at + go("head") + (m.head ?? 0) + sad * 7 + s.leanR.at + rubs * 6 + clamp(s.pitch.at * -4, -7, 7) + (this.look?.tilt ?? 0) - shakes * 1.6;
     // (Its chin never goes into the ground, nor what's open under it.)
     const H = b.head, t = clamp(tilt, -40, 40) * RAD;
     const chin = (H.at[1] + H.skull.at(-1)[1] + (m.jaw ?? 0) * 2.2) * Math.cos(t) + (H.at[0] + 8) * Math.sin(t);
@@ -784,10 +792,14 @@ export class Rig {
       const [ox, oy] = [hipX + (hind ? (k === "bn" ? 1 : -1) * sway * 0.9 * (bent ? Math.abs(cos) : 1) : 0), l.hip[1] * side];
       const c = Math.cos(deg * RAD), sn = Math.sin(deg * RAD);
       const from2 = [at[0] + ox * c + oy * sn, at[1] - ox * sn + oy * c];
-      const foot = f.up ? [l.x + f.ux.at + s.hx.at, Math.min(GROUND + 24 * (this.deep ?? 0), GROUND + f.uy.at + s.hy.at * 0.4 * (1 - clamp(roll * 4, 0, 1)))] : [l.x + (bent ? clamp(aheadNow(this, k), -19, 19) : f.x), Math.min(GROUND, GROUND + f.y + (bent ? 0 : (f.z ?? 0) * FROM_ABOVE))];
+      const foot = f.up ? [l.x + f.ux.at + s.hx.at, Math.min(GROUND + 24 * (this.deep ?? 0), GROUND + f.uy.at + s.hy.at * 0.4 * (1 - clamp(roll * 4, 0, 1)))] : [l.x + (bent ? clamp(aheadNow(this, k), -19, 19) : f.x), Math.min(GROUND, GROUND + f.y - (this.sinks ?? 0) + (bent ? 0 : (f.z ?? 0) * FROM_ABOVE))];
       const extra = m[k];
       if (extra) (foot[0] += extra[0]), (foot[1] = Math.min(f.up ? 1e9 : GROUND, foot[1] + extra[1]));
-      const paw = f.paw + f.turn.at + (extra?.[2] ?? 0);
+      // (So glad that its back feet can't stand still. It comes and goes softly: `glad`.)
+      if (hind) f.may = !f.up && !bent && g < 0.1 && s.arms.at < 0.1 && s.heel.at < 0.1;
+      const treads = hind ? (f.glad ?? 0) * clamp((k === "bn" ? 1 : -1) * shakes - 0.5, 0, 1) : 0;
+      foot[1] -= treads * 2.2;
+      const paw = f.paw + f.turn.at + (extra?.[2] ?? 0) + treads * 9;
       // The wrist is over the paw; a paw that hangs hangs from it.
       const high = hind ? mix(l.high ?? 6.6, 4.4, s.heel.at) : mix(l.high ?? 5.8, 3.8, s.arms.at);
       const back2 = hind ? mix(-1.6, -3.4, s.heel.at) : -2.6 * s.arms.at * (f.up ? 0 : 1);
@@ -856,20 +868,19 @@ export class Rig {
     const flat = s.flat.at * loose;
     const wrap = clamp(s.wrap.at, 0, 1);
     const down = sad * (T.sad ?? 46);
-    const about = clamp(wag, 0, 1) * (T.wag ?? 1);
+    const about = clamp(this.wags.big, 0, 1), lies = clamp(flat, 0, 1) * s.arms.at;
     for (let i = 0; i < 4; i++) {
       const own = m.tail?.[i] ?? 0;
-      // A wag goes from side to side: to you it's lower and shorter, away from you higher.
-      const late = beat - i * 0.62;
-      const life = (i ? 8 : 19) * about * Math.sin(late) + g * (3 + i * 1.5) * Math.sin(TAU * 2 * this.round - i * 0.9) + (1 - g) * (1 - about) * i * 0.9 * Math.sin(this.t * 1.3 - i * 0.8);
+      const wave = this.wags.part(i, lies, wrap);
+      const life = wave.up + g * (3 + i * 1.5) * Math.sin(TAU * 2 * this.round - i * 0.9) + (1 - g) * (1 - about) * i * 0.9 * Math.sin(this.t * 1.3 - i * 0.8);
       let to = mix(T.deg[i] + s[`t${i}`].at * loose, LIES[i] + rootDeg * (i ? 0 : 0.2), flat);
       to += (life + own + (w ? go("tail") * (0.4 + i * 0.3) : 0)) * mix(1, loose, 0.7) - (i ? down * 0.35 : down) * mix(1, loose, 0.5) - rootDeg * (1 - flat) * (T.turns ?? 0.5) * (i ? 0.4 : 1) + under(0) * (i ? 5 : 15) * loose;
       deg = mix(to, WRAPPED[i], wrap);
       const from2 = tail[i];
-      const long = T.long[i] * (1 - 0.3 * about * Math.cos(late) ** 2 * (1 - wrap)) * (1 + wrap * (T.wrapLong ?? 0.25));
-      const q = [from2[0] - Math.cos(deg * RAD) * long, from2[1] - Math.sin(deg * RAD) * long];
+      const long = T.long[i] * (1 + wrap * (T.wrapLong ?? 0.25)), seen = long * mix(wave.out, 1, wrap);
+      const q = [from2[0] - Math.cos(deg * RAD) * seen, from2[1] - Math.sin(deg * RAD) * seen + long * wave.low * (1 - wrap) * (1 - 0.6 * flat)];
       const r = T.round[i + 1];
-      const deepest = GROUND + 0.2 - r;
+      const deepest = GROUND + 0.2 - r + (flat > 0.5 ? clamp(wave.low * 4, 0, 1.8) : 0); // (nearer to you the ground is lower)
       if (!this.airborne && q[1] > deepest) q[1] = deepest;
       tail.push(q);
     }
@@ -888,6 +899,8 @@ export class Rig {
     }
 
     // --- the face
+    // (Wagging with all of it, its mouth stands open.)
+    const glee = clamp((this.wags.big - 0.62) / 0.3, 0, 1) * (1 - clamp(sad * 3, 0, 1));
     const joy = clamp(s.joy.at, 0, 1);
     const lids = clamp(Math.max(this.lid * (1 - joy), s.lids.at + (m.lids ?? 0) + petted * 0.42, (b.head.eyes.rest ?? 0) + sad * 0.26), -1, 1);
     const ears = (i) => (m.ears?.[i] ?? m.ears?.[0] ?? 0) * (b.ears.hangs ? 0.7 : 1);
@@ -895,8 +908,8 @@ export class Rig {
       bits: this.bits,
       line, legs, tail, turned, wrap: wrap > 0.5 ? 1 : 0, front: this.front || m.front, lowDeg, upDeg, neckDeg, roll, press, sway, fluff: m.fluff ?? 0,
       head: {
-        at: top, tilt, flop: s.flop.at, yaw: s.yaw.at, pitch: clamp(s.pitch.at + (m.nod ?? 0), -1.5, 1.5), gx: s.gx.at, gy: s.gy.at, lids, wink: m.wink ?? 0, joy,
-        happy: joy > 0.5, jaw: clamp(Math.max(s.jaw.at, m.jaw ?? 0, (0.6 + pant * 0.16) * this.panting), 0, 1.4), tongue: Math.max(m.tongue ?? 0, this.panting, s.tongue.at), tongueSway: pant * 1.2, lickTo: m.lickTo ?? 0, licks: m.licks ?? 0,
+        at: top, tilt, flop: s.flop.at, yaw: s.yaw.at + this.rests.yaw.at, pitch: clamp(s.pitch.at + (m.nod ?? 0), -1.5, 1.5), gx: s.gx.at, gy: s.gy.at, lids, wink: m.wink ?? 0, joy,
+        happy: joy > 0.5, jaw: clamp(Math.max(s.jaw.at, m.jaw ?? 0, (0.6 + pant * 0.16) * this.panting, glee * 0.5), 0, 1.4), tongue: Math.max(m.tongue ?? 0, this.panting, s.tongue.at, glee * 0.5), tongueSway: pant * 1.2, lickTo: m.lickTo ?? 0, licks: m.licks ?? 0,
         grin: (1 - clamp(s.lids.at, 0, 1)) * (1 - clamp(sad * 3, 0, 1)),
         sad, snout: m.snout ?? 0, puff: (m.puff ?? 0), flap: m.flap ?? 0, flare: m.flare ?? 0, brow: Math.max(s.brow.at, m.brow ?? 0), smile: 0.25 + wag * 0.4 + this.panting * 0.4 + (m.smile ?? 0),
         ear: s.ear.at + go("ears") + ears(0) + petted * 13 + rubs * 7 + sad * (b.ears.hangs ? 10 : 42) + (this.hearN ?? 0), ear2: s.ear2.at + go("ears") * 0.85 + ears(1) + petted * 11 + rubs * 6 + sad * (b.ears.hangs ? 10 : 42) + (this.hearF ?? 0),

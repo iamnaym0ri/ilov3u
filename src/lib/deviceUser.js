@@ -91,6 +91,7 @@ export async function wipeDeviceUser(user = current) {
   dropKeys(() => globalThis.sessionStorage, user);
   if (typeof indexedDB !== "undefined") {
     await deleteDatabase("ilov3u-gallery-thumbs");
+    await deleteDatabase("ilov3u-pictures"); // the games' painted art (world/play/games/_solo/paint.jsx)
     for (const name of LEGACY_DATABASES(user)) await deleteDatabase(name);
   }
 }

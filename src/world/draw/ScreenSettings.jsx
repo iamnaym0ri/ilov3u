@@ -8,11 +8,12 @@ import { useDoors, useGiveWallpaper, useScreens, useSetDrawnPrefs, useWished } f
 import { haptic } from "../../lib/native.js";
 import { refused } from "../../shared/ask/index.js";
 import { useAppBack } from "../../shared/AppFrame.jsx";
-import { Group, Note, Row, Screen as UsScreen, SwitchRow } from "../me/parts.jsx";
+import { Doors, Floor, Group, GroupTitle, Note, Row, Screen as UsScreen, Shelf, SwitchRow } from "../me/parts.jsx";
 import { HELLO } from "../sketchbook/hello.js";
 import Phone from "../sketchbook/Phone.jsx";
 import { ontoPhone } from "../sketchbook/strokes.js";
 import { SCREEN_TALL } from "./ink.js";
+import { Piece } from "../me/Head.jsx";
 import LockCard from "./LockCard.jsx";
 import WallpaperSheet from "./WallpaperSheet.jsx";
 import "../me/MeSection.css";
@@ -31,8 +32,14 @@ function Screen(props) {
         </button>
         <h1 className="app-section__title" data-short={props.short}>{props.title}</h1>
         {props.subtitle && <p className="app-section__subtitle">{props.subtitle}</p>}
+        <Piece name="/world/me/drawings" />
       </header>
-      <div className="app-section__body">{props.children}</div>
+      <Shelf />
+      <div className="app-section__body set-chest">
+        {props.children}
+        <Doors />
+      </div>
+      <Floor />
     </div>
   );
 }
@@ -104,7 +111,7 @@ export default function ScreenSettings() {
         <Row to="/world/me/widgets" icon="widgets" tone="lilac" label="a widget on my home screen" detail={doors?.widget ? "it’s there ♡" : null} />
       </Group>
 
-      <h2 className="app-group-title">what {name} draws on</h2>
+      <GroupTitle>what {name} draws on</GroupTitle>
       {wish && <p className="walls__wish">{name} would love to draw on your wallpaper ♡</p>}
       <div className="walls">
         <Wall label="lock screen" screen={lock} tall={tall} busy={give.isPending} onPick={() => setGiving("lock")} onBack={() => run(give.mutateAsync({ which: "lock", file: null }), "taken back, on both phones")} />

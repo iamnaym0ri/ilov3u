@@ -23,7 +23,7 @@
 .bo-cap-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .bo-cap-balls { position: absolute; width: 0; height: 0; pointer-events: none; }
 .bo-cap-balls i { position: absolute; left: calc(var(--bo-s) * -21.500); top: calc(var(--bo-s) * -21.500); width: calc(var(--bo-s) * 43); height: calc(var(--bo-s) * 43); }
-.bo-cap-balls svg { display: block; width: 100%; height: 100%; }
+.bo-cap-balls i > * { display: block; width: 100%; height: 100%; }
 
 .bo-cm-shade { fill: rgb(90 50 20 / .16); } .bo-cm-glass { fill: var(--bo-cap-glass); } .bo-cm-glass--deep { fill: rgb(130 95 200 / .1); } .bo-cm-throat { fill: #7a5cb0; opacity: .5; }
 .bo-cm-shine { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; opacity: .85; } .bo-cm-shine--small { stroke-width: 6; } .bo-cm-shine--low { stroke-width: 5; opacity: .5; } .bo-cm-shine--dot { stroke-width: 5; opacity: 1; }
@@ -41,11 +41,11 @@
 /* ---------- the crank ---------- */
 button.bo-cap-crank.bo-cap-crank { position: absolute; width: calc(var(--bo-s) * 104); height: calc(var(--bo-s) * 104); min-width: 88px; min-height: 88px; padding: 0; border: 0; border-radius: 50%; background: none; transform: translate(-50%, -50%); touch-action: none; cursor: grab; }
 .bo-cap-crank:active { cursor: grabbing; } .bo-cap-crank:not([data-ready]):not([data-held]) { cursor: default; }
-.bo-cap-crank > svg, .bo-cap-crank__turn, .bo-cap-crank__turn > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bo-cap-crank > svg, .bo-cap-crank__part, .bo-cap-crank__turn { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .bo-cm-dial { fill: #c8aeea; stroke: #59408c; stroke-width: 3; } .bo-cm-dial--in { fill: #fffaf0; stroke-width: 2.400; } .bo-cm-notch { stroke: #59408c; stroke-width: 2.600; stroke-linecap: round; opacity: .7; }
 .bo-cm-bar { fill: #ee4863; stroke: #8d1f3a; stroke-width: 3; stroke-linejoin: round; } .bo-cm-bar--under { fill: rgb(89 64 140 / .28); stroke: none; transform: none; } .bo-cm-bar__light { fill: none; stroke: #ffc2cd; stroke-width: 3.600; stroke-linecap: round; }
 .bo-cm-hub { fill: #b78be0; stroke: #59408c; stroke-width: 2.800; } .bo-cm-hub__light { fill: none; stroke: #e9dafa; stroke-width: 2.600; stroke-linecap: round; }
-.bo-cap-crank .bo-cap-hint { max-width: none; inset: -19%; width: 138%; height: 138%; fill: none; stroke: #c8284a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 180ms linear; }
+.bo-cap-crank .bo-cap-hint { max-width: none; inset: -19%; width: 138%; height: 138%; fill: none; stroke: #fff1c2; stroke-width: 5.500; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 180ms linear; }
 .bo-cap-crank[data-ready] .bo-cap-hint { opacity: 1; animation: bo-cap-hint 2.6s 1s cubic-bezier(.4, 0, .3, 1) infinite; }
 @keyframes bo-cap-hint { 0%, 100% { transform: rotate(-14deg); } 45%, 60% { transform: rotate(16deg); } }
 
@@ -78,7 +78,7 @@ button.bo-cap-out.bo-cap-out { position: absolute; left: calc(var(--bo-s) * -39)
 .bo-cap-hang { position: absolute; left: 50%; top: max(20px, calc((100% - 330px) / 2 - 74px)); width: 156px; height: 156px; margin-left: -78px; transform-origin: 50% -220px; }
 .bo-cap-thread { position: absolute; left: 50%; bottom: calc(100% - 12px); width: 2.600px; height: 480px; margin-left: -1.300px; background: #e2425f; transform-origin: 50% 0; opacity: 0; }
 .bo-cap-prize { position: absolute; inset: 0; display: grid; justify-items: center; align-items: start; opacity: 0; transform-origin: 50% 60%; }
-.bo-cap-prize svg { display: block; overflow: visible; }
+.bo-cap-prize svg, .bo-cap-prize img { display: block; overflow: visible; }
 .bo-cap-peg { position: absolute; z-index: 1; left: 50%; top: -12px; width: 22px; margin-left: -11px; } .bo-cap-peg path { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2; stroke-linejoin: round; }
 .bo-cap-rays { max-width: none; position: absolute; left: 50%; top: 56%; width: 330px; height: 330px; margin: -165px 0 0 -165px; opacity: 0; fill: #d9c4fa; }
 .bo-cap-show[data-rarity="rare"] .bo-cap-rays { fill: #f9b3c4; } .bo-cap-show:is([data-rarity="sparkle"], [data-gold]) .bo-cap-rays { fill: #ffd97a; } .bo-cap-show[data-rarity="sticker"] .bo-cap-rays { fill: #f9a3b9; }
@@ -107,7 +107,7 @@ button.bo-cap-out.bo-cap-out { position: absolute; left: calc(var(--bo-s) * -39)
   .bo-cap-foot { min-height: 88px; padding-bottom: 4px; gap: 0; } .bo-cap-foot .solo-say { font-size: 23px; min-height: 36px; }
   .bo-cap-little .cr { width: 62px !important; height: auto !important; } .bo-cap-little--me { left: 2px; } .bo-cap-little--them { right: 2px; }
   .bo-cap-rays { width: 232px; height: 232px; margin: -116px 0 0 -116px; }
-  .bo-cap-hang { top: 40px; width: 130px; height: 130px; margin-left: -65px; } .bo-cap-prize svg:not(.bo-cap-peg) { width: 124px; height: 124px; }
+  .bo-cap-hang { top: 40px; width: 130px; height: 130px; margin-left: -65px; } .bo-cap-prize svg:not(.bo-cap-peg), .bo-cap-prize img { width: 124px; height: 124px; }
   .bo-cap-card { gap: 6px; padding-top: 18px; } .bo-cap-card .solo-card__title { font-size: 32px; } .bo-cap-card .solo-go { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .bo-cap-hint, .bo-cap-nap, .bo-cap-both, .bo-cap-rays { animation: none !important; } }

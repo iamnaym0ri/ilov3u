@@ -10,6 +10,8 @@ import Loom from "./Loom.jsx";
 import { noteFor, pluck, wakeStrings } from "./harp.js";
 import { allTied, bare, endAt, fits, grab, isDone, isTied, lay, makeBoard, newBoard, nextHint, noThreads, towards } from "./logic.js";
 import { PAIRS } from "./pairs.jsx";
+import { PaintedIn } from "../../_solo/paint.jsx";
+import { WoolArt } from "./wool.jsx";
 import "./red-thread.css";
 
 // Red thread: pull a thread from each thing to the one it belongs with. Threads never share a pin and no
@@ -67,18 +69,20 @@ function Ball({ pair, whole, used, longest, tied, onTap }) {
     <button type="button" className="rth-ball" data-tied={tied || undefined} style={{ "--big": big, "--left": left > 0 ? 0.34 + 0.66 * Math.sqrt(left) : 0, "--turn": `${used * -46}deg` }} onClick={onTap} aria-label={`yarn for ${names.join(" and ")}: ${tied ? "tied" : left === 1 ? "a full ball" : left > 0 ? "some left" : "used up"}`}>
       <svg viewBox="0 0 44 44" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
         <g className="rth-ball__size">
-          <path d="M15.500 41.500h13l-1.600-3V29l1.600-3h-13l1.600 3v9.500Z" fill="#ecc38d" stroke="#7a4d2b" strokeWidth="2.200" />
+          <path d="M15.500 41.500h13l-1.600-3V29l1.600-3h-13l1.600 3v9.500Z" fill="#ecc38d" stroke="#7a4d2b" strokeWidth="1.300" />
+          <path d="M18.500 29.500v8.500" fill="none" stroke="#fff0d2" strokeWidth="1.300" />
           <g className="rth-ball__left">
             <g className="rth-ball__turn">
-              <circle cx="22" cy="24" r="17.500" fill={colour} stroke={ink} strokeWidth="2.400" />
-              <path d="M6.500 20c7-7.500 18-10.500 28.500-8M5.500 26.500C13 17.500 26 13.500 37.500 17M8 33.500C15.500 24 27 20 38.500 23.500" fill="none" stroke={ink} strokeWidth="1.900" opacity=".55" />
-              <path d="M17 39.500c-3-6-3-13 .5-19M25 41c-3.500-6-3.500-12.500-.5-18.500M32.500 37.500c-2-4.500-2-9.500 0-14" fill="none" stroke={ink} strokeWidth="1.900" opacity=".55" />
-              <path d="M11 15c2-2.600 4.600-4.400 7.500-5.200" fill="none" stroke={ply} strokeWidth="2.600" />
+              <PaintedIn id={`wool:${pair.id}`} box={[0, 0, 40, 40]} x={2} y={4} width={40} height={40} scale={1.4}>
+                <WoolArt colour={colour} ink={ink} ply={ply} />
+              </PaintedIn>
             </g>
+            <circle cx="22" cy="24" r="17.500" fill="url(#rth-round)" />
           </g>
           <g className="rth-ball__bow">
-            <path d="M22 29c-3-4.500-7.500-6.500-9.500-5s-1.500 8 .5 9.500 6-.5 9-4.500c3 4 7 6 9 4.500s2.500-8 .5-9.500-6.500.5-9.500 5Z" fill={colour} stroke={ink} strokeWidth="2.200" />
-            <circle cx="22" cy="29" r="2.700" fill={colour} stroke={ink} strokeWidth="2" />
+            <path d="M22 29c-3-4.500-7.500-6.500-9.500-5s-1.500 8 .5 9.500 6-.5 9-4.500c3 4 7 6 9 4.500s2.500-8 .5-9.500-6.500.5-9.500 5Z" fill={colour} stroke={ink} strokeWidth="1.300" />
+            <path d="M20 26.500c-2-2-4.500-3-6-2.500M24 26.500c2-2 4.500-3 6-2.500" fill="none" stroke={ply} strokeWidth="1.300" />
+            <circle cx="22" cy="29" r="2.700" fill={colour} stroke={ink} strokeWidth="1.200" />
           </g>
         </g>
       </svg>
@@ -382,7 +386,8 @@ export default function RedThread({ onFinish }) {
               <svg className="rth-cord" viewBox={`0 0 200 ${cord + 10}`} width="200" height={cord + 10} aria-hidden="true">
                 <path d={`M14 ${cord + 6}L100 9l86 ${cord - 3}`} fill="none" stroke="var(--rth-twine-edge)" strokeWidth="5" strokeLinejoin="round" />
                 <path d={`M14 ${cord + 6}L100 9l86 ${cord - 3}`} fill="none" stroke="var(--rth-twine)" strokeWidth="2.400" strokeLinejoin="round" />
-                <circle cx="100" cy="9" r="6.500" fill="#d9a441" stroke="#7a4d2b" strokeWidth="2.200" />
+                <circle cx="100" cy="9" r="6.500" fill="#d9a441" stroke="#6a3a10" strokeWidth="1.300" />
+                <path d="M104.500 10.500c-.6 2-2 3.300-4 3.700" fill="none" stroke="#8a5312" strokeWidth="1.500" strokeLinecap="round" />
                 <path d="M97.200 7.600c.6-1.200 1.500-1.900 2.600-2" fill="none" stroke="#fff3cd" strokeWidth="1.900" strokeLinecap="round" />
               </svg>
               <div className="rth-frame">
@@ -395,6 +400,14 @@ export default function RedThread({ onFinish }) {
         </div>
         <Say at={`${level}-${said.key}`}>{words}</Say>
         <div ref={shelf} className="rth-shelf" style={{ "--count": paths.length }}>
+          <svg className="rth-light" width="0" height="0" aria-hidden="true">
+            <radialGradient id="rth-round" cx=".34" cy=".26" r=".82">
+              <stop offset="0" stopColor="#fff" stopOpacity=".5" />
+              <stop offset=".34" stopColor="#fff" stopOpacity="0" />
+              <stop offset=".62" stopColor="#2a0d24" stopOpacity="0" />
+              <stop offset="1" stopColor="#2a0d24" stopOpacity=".42" />
+            </radialGradient>
+          </svg>
           {paths.map((path, p) => (
             <Ball key={p} pair={PAIRS[kinds[p]]} whole={path.length} used={threads[p].length} longest={longest} tied={isTied(board, p, threads[p])} onTap={() => (feel("tap"), hop(p))} />
           ))}

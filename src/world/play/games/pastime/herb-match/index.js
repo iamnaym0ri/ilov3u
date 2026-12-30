@@ -1,4 +1,4 @@
-import { HerbMatchIcon } from "./art.jsx";
+import { HerbMatchIcon } from "./Icon.jsx";
 
 export default {
   id: "herb-match",

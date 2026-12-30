@@ -4,7 +4,7 @@ import { createParticles } from "../_kit/particles.js";
 import { packState, unpackState } from "../_kit/round.js";
 import { audioContext, makeSounds, pentatonicRate } from "../_kit/sound.js";
 import { drawSprite, handFont, paintedCanvas, paintedField, svgSprites } from "../_kit/sprites.js";
-import { FAR_WIDE, LOW_WIDE, PAPERS, SKIES, SOUNDS, SPRITES, paintFar, paintSky, townSprites } from "./art.js";
+import { FAR_WIDE, LOW_WIDE, PAPERS, POLE, SKIES, SOUNDS, SPRITES, paintFar, paintPole, paintSky, townSprites } from "./art.js";
 import { CAT_AT, LIVES, PLANE_AT, THROW, catReach, createFlight, floorOf, holdPlane, legLength, resizeFlight, stepFlight, throwPlane } from "./logic.js";
 
 const HEARTS = ["0", "1", "2", "3"];
@@ -78,8 +78,9 @@ export function createEngine({ ctx, hud, end, scene }) {
     return {
       leg, look, dark: field.dark,
       sky: paintedField(width, height, field, (c, w, h, a) => paintSky(c, w, h, a, look)),
-      far: paintedCanvas(FAR_WIDE, tall, (c, w, h) => paintFar(c, w, h, look.far, look.window, 7 + leg, 0.8)),
-      near: paintedCanvas(FAR_WIDE, tall, (c, w, h) => (c.translate(0, h * 0.16), paintFar(c, w, h, look.near, look.window, 91 + leg, 1.25))),
+      far: paintedCanvas(FAR_WIDE, tall, (c, w, h) => paintFar(c, w, h, look, look.far, 7 + leg, 0.8, field.dark)),
+      near: paintedCanvas(FAR_WIDE, tall, (c, w, h) => (c.translate(0, h * 0.16), paintFar(c, w, h, look, look.near, 91 + leg, 1.25, field.dark))),
+      pole: paintedCanvas(POLE, height + 20, (c, w, h) => paintPole(c, h, WIRE + 12, look, field.dark)),
     };
   }
   function changeSky(leg) {
@@ -234,25 +235,16 @@ export function createEngine({ ctx, hud, end, scene }) {
     ctx.globalAlpha = 1;
   }
   function wire(camera) {
-    ctx.strokeStyle = now.look.far;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    for (let x = Math.floor(camera / POLES) * POLES; x < camera + width + POLES; x += POLES) {
-      ctx.moveTo(x - camera, WIRE - 9);
-      ctx.lineTo(x - camera, height);
-      ctx.moveTo(x - camera - 13, WIRE - 2);
-      ctx.lineTo(x - camera + 13, WIRE - 2);
-    }
-    ctx.stroke();
+    const from = Math.floor(camera / POLES) * POLES;
+    for (let x = from; x < camera + width + POLES; x += POLES) ctx.drawImage(now.pole, x - camera - POLE / 2, -12, POLE, now.pole.h);
     // (The last street's colour goes from the poles as slowly as from the sky.)
     if (fade > 0 && before) {
       ctx.globalAlpha = fade;
-      ctx.strokeStyle = before.look.far;
-      ctx.stroke();
+      for (let x = from; x < camera + width + POLES; x += POLES) ctx.drawImage(before.pole, x - camera - POLE / 2, -12, POLE, before.pole.h);
       ctx.globalAlpha = 1;
     }
     ctx.strokeStyle = field.dark ? "#120c22" : "#7a4a52";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (let x = Math.floor(camera / POLES) * POLES; x < camera + width; x += POLES) {
       ctx.moveTo(x - camera, WIRE);
@@ -319,7 +311,7 @@ export function createEngine({ ctx, hud, end, scene }) {
     const left = x - camera - 118;
     if (left > width || left < -190) return;
     ctx.drawImage(town[whose ? "home1" : "home0"], left, y + SILL - 184, 176, 640);
-    ctx.drawImage(town[whose ? "sill1" : "sill0"], left + 16, y + SILL - 13, 144, 50);
+    ctx.drawImage(town[whose ? "sill1" : "sill0"], left + 16, y + SILL - 13, 144, 64);
   }
   const placed = (x, y, camera) => {
     const at = x - camera - 30;

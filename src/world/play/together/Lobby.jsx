@@ -3,6 +3,7 @@ import { Choice, Go } from "../games/_solo/Solo.jsx";
 import { feel } from "../games/_solo/feel.js";
 import { burst, clear, spring, squash, stillness } from "../games/_solo/motion.js";
 import Soft from "./games/_live/Heart.jsx";
+import { TableTop } from "./games/_tables/parts.jsx";
 import "./lobby.css";
 
 // Before the first match: a small table with a cloth on it, where the game plays itself (`card.demo`, its own Demo.jsx, made with
@@ -75,7 +76,7 @@ export default function Lobby({ duo, card, sending = false, onStart }) {
     <div ref={root} className="duo-lobby duo-lobby--start" data-sending={sending || undefined}>
       <div className="bo-tablebox" aria-hidden="true" data-clears="">
         <div ref={table} className="bo-table">
-          <i className="bo-table__legs" />
+          <TableTop kind={card.kind} />
           <div className="bo-table__top">
             <div className="duo-lobby__show">
               {Demo ? (

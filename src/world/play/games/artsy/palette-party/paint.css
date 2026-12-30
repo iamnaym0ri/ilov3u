@@ -1,36 +1,14 @@
 /* A heart of glass in two halves on its stand, and the pots with their droppers (Paint.jsx). */
-.mk-glass { --glass-line: #5b4b6e; --glass-wall: #f3fafb; position: relative; display: block; aspect-ratio: 300 / 366; transform-origin: 50% 97%; }
-:root[data-scheme="dark"] .mk-glass { --glass-line: #17101f; --glass-wall: #a9bcc4; }
-.mk-glass > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mk-glass { position: relative; display: block; aspect-ratio: 300 / 366; transform-origin: 50% 97%; }
+.mk-glass__layer, .mk-glass__names { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mk-glass__layer img, .mk-glass__pane img { display: block; width: 100%; height: 100%; max-width: none; }
+:root[data-scheme="dark"] .mk-glass__layer:first-child img { opacity: 0.8; }
 .mk-glass__paint { position: absolute; left: 0; top: 0; width: 100%; height: 86.34%; pointer-events: none; }
-.mk-glass path, .mk-glass circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.mk-glass .mk-glass__in { fill: #fff; opacity: 0.62; }
-:root[data-scheme="dark"] .mk-glass .mk-glass__in { fill: #cfdde4; opacity: 0.13; }
-.mk-glass__edge { stroke: var(--glass-line); stroke-width: 10.500; }
-.mk-glass__wall { stroke: var(--glass-wall); stroke-width: 5.600; }
-.mk-glass__shine { stroke: #fff; stroke-width: 7; opacity: 0.72; }
-.mk-glass__shine--b { stroke-width: 4; opacity: 0.4; }
 .mk-glass__name { fill: var(--text-muted); font: 700 23px/1 var(--font-hand); text-anchor: middle; }
-.mk-glass__pane { transition: transform 620ms var(--move), opacity 220ms linear 420ms; }
-.mk-glass[data-joined] .mk-glass__pane { transform: translateY(-236px); opacity: 0; }
+/* (Its place in the drawing: 136, 24, 28 wide, 230 high.) */
+.mk-glass__pane { position: absolute; left: 45.333%; top: 18.579%; width: 9.333%; height: 62.842%; pointer-events: none; transition: transform 620ms var(--move), opacity 220ms linear 420ms; }
+.mk-glass[data-joined] .mk-glass__pane { transform: translateY(-102%); opacity: 0; }
 .mk-glass:not([data-joined]) .mk-glass__pane { transition: transform 420ms 380ms var(--go), opacity 120ms linear 380ms; }
-.mk-glass__pane-line { stroke: var(--glass-line); stroke-width: 6.500; }
-.mk-glass__pane-glass { stroke: var(--glass-wall); stroke-width: 3; }
-.mk-glass__brass { stroke: #b27a2c; stroke-width: 5; }
-.mk-glass .mk-glass__ball { fill: #f3cb74; stroke: #8a5a1c; stroke-width: 2.400; }
-.mk-glass .mk-glass__ring { stroke: #b27a2c; stroke-width: 4.600; }
-.mk-glass .mk-glass__cup { fill: #f0c46c; stroke: #8a5a1c; stroke-width: 2.600; }
-.mk-glass .mk-glass__cup-light { stroke: #fff0c6; stroke-width: 3; }
-.mk-glass .mk-glass__foot { fill: #e2b45a; stroke: #8a5a1c; stroke-width: 2.600; }
-.mk-glass .mk-glass__foot-light { stroke: #fbe3a6; stroke-width: 3; }
-:root[data-scheme="dark"] .mk-glass :is(.mk-glass__cup, .mk-glass__foot, .mk-glass__ball) { fill: #b98b45; stroke: #3a2413; }
-:root[data-scheme="dark"] .mk-glass :is(.mk-glass__brass, .mk-glass__ring) { stroke: #a87a3c; }
-:root[data-scheme="dark"] .mk-glass :is(.mk-glass__cup-light, .mk-glass__foot-light) { stroke: #dcb774; }
-.mk-glass .mk-glass__neck { fill: var(--glass-wall); stroke: var(--glass-line); stroke-width: 2.600; }
-.mk-glass .mk-glass__lip { fill: #fff; stroke: var(--glass-line); stroke-width: 2.600; }
-:root[data-scheme="dark"] .mk-glass .mk-glass__lip { fill: #c5d3d9; }
-.mk-glass .mk-glass__cork { fill: #dba873; stroke: #7d5439; stroke-width: 2.400; }
-.mk-glass .mk-glass__cork-dots { stroke: #9b6a44; stroke-width: 2.600; }
 
 /* How close: a tag on a red thread between the two necks. */
 .mk-score { position: absolute; left: 25%; top: 11.500%; width: 50%; pointer-events: none; transform-origin: 50% -10%; animation: mk-score 780ms var(--go) both; }
@@ -45,34 +23,19 @@
 /* (The shared frame lets a button pan; a pot is something to drag.) */
 .mk-pots .mk-pot.mk-pot { touch-action: none; }
 .mk-pot__all { position: relative; display: block; width: min(72px, 100%); aspect-ratio: 72 / 74; margin-top: 46px; transform-origin: 50% 95%; }
-.mk-pot__all::after { content: ""; position: absolute; z-index: -1; left: 6%; right: 2%; bottom: -3px; height: 13px; border-radius: 50%; background: rgb(70 30 20 / 0.24); }
 .mk-pot__all > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mk-pot__body, .mk-pot__rim { fill: #fffaf2; stroke: #6a4a5c; stroke-width: 2.400; stroke-linejoin: round; }
-.mk-pot__paint, .mk-pot__run { fill: var(--paint); }
-.mk-pot__run { stroke: color-mix(in srgb, var(--paint) 55%, #46152a); stroke-opacity: 0.55; stroke-width: 1.600; stroke-linejoin: round; }
-.mk-pot__back .mk-pot__paint { fill: color-mix(in srgb, var(--paint) 78%, #46152a); }
-.mk-pot__light { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
-:root[data-scheme="dark"] :is(.mk-pot__body, .mk-pot__rim) { fill: #cdbfc0; stroke: #2b1620; }
-:root[data-scheme="dark"] .mk-pot__light { stroke: #e9dfe0; }
 /* Its body gives way under the finger, the dropper goes in a little deeper. */
 .mk-pot__all { transition: transform 280ms var(--pop); }
 .mk-pot:active:not([aria-disabled]) .mk-pot__all { transform: translateY(2px) scale(1.04, 0.95); transition-duration: 40ms; }
 .mk-pot__stick { position: absolute; left: 50%; bottom: 58%; width: 30.500%; aspect-ratio: 22 / 84; translate: -50% 0; }
 .mk-pot__tip { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; }
 .mk-pip { position: absolute; inset: 0; z-index: 6; display: block; transform-origin: 50% 90%; }
-.mk-pip svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotate(var(--lean)); transform-origin: 50% 90%; transition: transform 240ms var(--pop); }
-.mk-pot:active:not([aria-disabled]) .mk-pip svg { transform: rotate(var(--lean)) translateY(6px); transition-duration: 40ms; }
-.mk-pip path { stroke: #4f3a55; stroke-width: 1.700; stroke-linejoin: round; }
-.mk-pip .mk-pip__tube { fill: #eef7f8; }
-.mk-pip .mk-pip__fill { fill: var(--paint); stroke: none; }
-.mk-pip .mk-pip__light { fill: none; stroke: #fff; stroke-width: 1.800; stroke-linecap: round; }
-.mk-pip .mk-pip__band { fill: #f0c46c; }
-.mk-pip__bulb { transform-box: fill-box; transform-origin: 50% 100%; }
-.mk-pip__bulb path { fill: #d9546c; }
-.mk-pip__bulb .mk-pip__bulb-light { fill: none; stroke: #ffc1c9; stroke-width: 2; stroke-linecap: round; }
+.mk-pip__lean { position: absolute; inset: 0; transform: rotate(var(--lean)); transform-origin: 50% 90%; transition: transform 240ms var(--pop); }
+.mk-pip svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.mk-pot:active:not([aria-disabled]) .mk-pip__lean { transform: rotate(var(--lean)) translateY(6px); transition-duration: 40ms; }
+.mk-pip .mk-pip__bulb { transform-origin: 50% 25.600%; }
 .mk-pot__count { position: absolute; right: -11%; top: 26%; width: 28px; height: 34px; animation: mk-count 340ms 120ms var(--pop) backwards; }
 .mk-pot__count svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.mk-pot__count path { fill: #fffaf2; stroke: #6a4a5c; stroke-width: 2.200; stroke-linejoin: round; }
 .mk-pot__count b { position: absolute; inset: 9px 0 0; text-align: center; color: #4c283a; font: 700 19px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
 @keyframes mk-count { from { scale: 0.5; } }
 .mk-pot__name { max-width: 100%; padding: 0 2px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--k-ink, var(--text)); font: 700 17px/1.15 var(--font-hand); }

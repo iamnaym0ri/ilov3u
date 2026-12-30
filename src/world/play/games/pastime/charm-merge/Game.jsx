@@ -7,7 +7,9 @@ import { Roll, useShow } from "../../_solo/show.jsx";
 import { useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { load, save } from "../_shared/storage.js";
 import { CROWN, LADDER, SIZE, isGame, move, newGame, points } from "./engine.js";
-import { CharmArt, TONES } from "./art.jsx";
+import { Still } from "../../_solo/paint.jsx";
+import { CharmArt, RungArt, TONES } from "./art.jsx";
+import { JewelBox, ROUND } from "./box.jsx";
 import "./Game.css";
 
 // Charm ladder: a jewel box on the dressing table. Swipe, and every charm slides over the velvet as far as it can; two alike melt
@@ -59,15 +61,6 @@ const Table = () => (
     <path className="ladder-place__lace" d={`M-14 344${Array.from({ length: 23 }, () => "q10 13 20 0").join("")}`} />
   </svg>
 );
-/** The lid stands open behind the charms: leather outside, satin inside, two brass pins for the thread. */
-const Lid = () => (
-  <svg className="ladder-lid__art" viewBox="0 0 400 104" preserveAspectRatio="none" aria-hidden="true">
-    <path className="ladder-lid__out" d="M26 3H374C383 3 389 8 391 17L399 104H1L9 17C11 8 17 3 26 3Z" vectorEffect="non-scaling-stroke" />
-    <path className="ladder-lid__in" d="M32 13H368C375 13 379 17 380 23L387 104H13L20 23C21 17 25 13 32 13Z" vectorEffect="non-scaling-stroke" />
-    <path className="ladder-lid__fold" d="M70 14C64 46 60 76 58 104M135 14C132 46 130 76 129 104M200 14V104M265 14C268 46 270 76 271 104M330 14C336 46 340 76 342 104" vectorEffect="non-scaling-stroke" />
-  </svg>
-);
-
 export default function CharmMerge({ onFinish }) {
   const initial = useMemo(restore, []);
   const [game, setGame] = useState(initial.game);
@@ -91,6 +84,10 @@ export default function CharmMerge({ onFinish }) {
   const boardPx = Math.max(220, Math.min(430, Math.floor(Math.min(width - 28 - RIM * 2, height - lid - 58)) || 320));
   const gap = Math.round(boardPx * 0.026);
   const cell = (boardPx - gap * (SIZE + 1)) / SIZE;
+  const r = Math.round(cell * 0.24);
+  const dark = document.documentElement.dataset.scheme === "dark";
+  const wide = boardPx + RIM * 2;
+  const about = [-ROUND.left, -ROUND.top, wide + ROUND.left + ROUND.right, lid - 7 + wide + 15 + ROUND.top + ROUND.bottom - 15];
   const spot = (idx) => [gap + (idx % SIZE) * (cell + gap), gap + Math.floor(idx / SIZE) * (cell + gap)];
 
   const persist = (next) => save(GAME, { game: next.game, undo: next.undo, takeBacks: next.takeBacks, best: next.best, bestTier: next.bestTier });
@@ -396,7 +393,7 @@ export default function CharmMerge({ onFinish }) {
     return (
       <div key={tile.id} ref={(node) => void (node ? nodes.current.set(tile.id, node) : nodes.current.delete(tile.id))} className="rung" data-at={tile.idx} data-ghost={view.ghosts.includes(tile) || undefined} data-crown={tile.tier >= CROWN || undefined} style={{ left: x, top: y, width: cell, height: cell, "--tone": TONES[tile.tier] }}>
         <div className="rung__face">
-          <CharmArt tier={tile.tier} size={Math.round(cell * 0.7)} />
+          <RungArt tier={tile.tier} size={Math.round(cell)} dark={dark} />
         </div>
       </div>
     );
@@ -420,9 +417,11 @@ export default function CharmMerge({ onFinish }) {
       <Table />
       <div className="solo-col ladder">
         <div className="ladder-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-          <div className="ladder-box" ref={box} style={{ width: boardPx + RIM * 2, "--r": `${Math.round(cell * 0.24)}px`, "--rim": `${RIM}px` }}>
+          <div className="ladder-box" ref={box} style={{ width: wide, "--r": `${r}px`, "--rim": `${RIM}px` }}>
+            <Still id={`jewelbox:${boardPx}:${lid}:${dark}`} box={about} width={about[2]} className="ladder-box__art" style={{ left: about[0], top: about[1] }}>
+              <JewelBox board={boardPx} rim={RIM} lid={lid} gap={gap} cell={cell} r={r} dark={dark} />
+            </Still>
             <div className="ladder-lid" style={{ height: lid }}>
-              <Lid />
               <div ref={thread} className="ladder-thread" role="img" aria-label={`up to ${an(LADDER[game.top].name)}, next ${an(LADDER[goal].name)}`}>
                 <svg viewBox="0 0 360 40" preserveAspectRatio="none" aria-hidden="true">
                   <path d="M4 5C80 23 280 23 356 5" vectorEffect="non-scaling-stroke" />
@@ -437,18 +436,10 @@ export default function CharmMerge({ onFinish }) {
             </div>
             <div className="ladder-case">
               <div className="ladder-tray" ref={tray} style={{ width: boardPx, height: boardPx }} role="application" aria-label="the charms. swipe, or use the arrow keys, to slide them.">
-                {Array.from({ length: SIZE * SIZE }, (_, idx) => {
-                  const [x, y] = spot(idx);
-                  return <div key={`s${idx}`} className="ladder-slot" style={{ left: x, top: y, width: cell, height: cell }} aria-hidden="true" />;
-                })}
                 {view.ghosts.map(renderTile)}
                 {view.tiles.map(renderTile)}
                 {!taught && game.moves < 2 && <Hand move="left" x={boardPx * 0.62} y={boardPx * 0.5} />}
               </div>
-              <svg className="ladder-clasp" viewBox="0 0 44 26" aria-hidden="true">
-                <path d="M6 3h32v11c0 5-7 9-16 9S6 19 6 14Z" />
-                <circle cx="22" cy="12" r="3.600" />
-              </svg>
             </div>
           </div>
         </div>

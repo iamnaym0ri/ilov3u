@@ -1,4 +1,4 @@
-import { KaleidoscopeIcon } from "../../_solo/icons.js";
+import KaleidoscopeIcon from "./Icon.jsx";
 
 // kaleidoscope: one stroke, turned and mirrored around the centre into a flower, in a ring that turns (Game.jsx).
 export default {

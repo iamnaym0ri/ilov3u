@@ -1,16 +1,13 @@
 /* The blanket on the grass (Place.jsx). `--bo-under`: where the two of them's shelf ends, from the top of the screen. */
-.bo-pic { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --grass: #b7dba0; --meadow: #dcefd0; --tuft: #8fc07b; --rug: #fff3dd; --rug-warm: #fde6c6; --rug-line: #edb596; --rug-cool: #c3dccf; --rug-edge: #a8643f; --end: 168px; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--bo-under) - 6px); overflow: hidden; background: linear-gradient(rgb(40 80 30 / .16) 0 14px, transparent 14px), var(--meadow); }
-:root[data-scheme="dark"] .bo-pic { --grass: #2f4a35; --meadow: #2b4031; --tuft: #416248; --rug: #424a5e; --rug-warm: #44546a; --rug-line: #96645f; --rug-cool: #53726c; --rug-edge: #161a24; }
-.bo-pic__grass { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bo-pic:not([data-out]) .bo-pic__grass { opacity: .35; }
-.bo-pic__grass, .bo-pic__daisies { transition: opacity 260ms linear; }
-.bo-pic-lawn { fill: var(--grass); }
-.bo-pic-tuft { fill: none; stroke: var(--tuft); stroke-width: 2.200; stroke-linecap: round; }
+.bo-pic { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --meadow: #dcefd0; --rug: #fff1d8; --rug-line: #e79a7c; --rug-edge: #9a5a38; --end: 168px; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--bo-under) - 6px); overflow: hidden; background: var(--meadow); }
+:root[data-scheme="dark"] .bo-pic { --meadow: #283b32; --rug: #424a5e; --rug-line: #a06a66; --rug-edge: #161a24; }
+.bo-pic__grass { position: absolute; inset: 0; background: linear-gradient(rgb(30 60 26 / .3), rgb(30 60 26 / 0) 20px), var(--bo-pic-lawn, none) 50% 0 / 296px 380px; }
+.bo-pic:not([data-out]) .bo-pic__grass { opacity: .75; }
+.bo-pic__daisies { transition: opacity 260ms linear; }
 .bo-pic:not([data-out]) :is(.bo-pic__blanket, .bo-pic__daisies) { opacity: 0; }
-.bo-pic__blanket { transition: opacity 260ms linear; position: absolute; left: 12px; right: 12px; top: 26px; bottom: -20px; border: 2.500px solid var(--rug-edge); border-radius: 6px; background: linear-gradient(transparent calc(100% - var(--end) - 3px), var(--rug-line) calc(100% - var(--end) - 3px) calc(100% - var(--end)), var(--rug) calc(100% - var(--end))), repeating-linear-gradient(var(--rug) 0 58px, var(--rug-line) 58px 61px, var(--rug-warm) 61px 98px, var(--rug-line) 98px 101px, var(--rug) 101px 111px, var(--rug-cool) 111px 118px, var(--rug) 118px 128px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--grass) 70%, #234016); }
-.bo-pic__fringe { position: absolute; left: 2px; right: 2px; top: -10px; height: 9px; background: repeating-linear-gradient(90deg, var(--rug-edge) 0 2px, var(--rug) 2px 5px, transparent 5px 9px); }
-.bo-pic__daisies { position: absolute; width: 26px; } .bo-pic__daisies--l { left: -9px; top: 27%; } .bo-pic__daisies--r { right: -7px; top: 48%; }
-.bo-pic-petals { fill: #fffdf8; stroke: #7d9a6d; stroke-width: 1.100; } .bo-pic-eye { fill: #ffd05c; stroke: #a87414; stroke-width: 1.100; }
-:root[data-scheme="dark"] .bo-pic__daisies { opacity: .75; }
+.bo-pic__blanket { transition: opacity 260ms linear; position: absolute; left: 12px; right: 12px; top: 26px; bottom: -20px; border: 1.500px solid var(--rug-edge); border-radius: 5px; box-shadow: 0 0 0 4px rgb(38 66 24 / .16), 0 3px 12px 5px rgb(38 66 24 / .34);
+  background: linear-gradient(90deg, rgb(90 50 20 / .2), rgb(90 50 20 / 0) 9px calc(100% - 9px), rgb(90 50 20 / .2)), linear-gradient(90deg, transparent calc(50% - 11px), rgb(255 255 255 / .2) calc(50% - 1px), rgb(90 50 20 / .12) calc(50% + 1px), transparent calc(50% + 12px)), linear-gradient(transparent calc(100% - var(--end) - 14px), var(--rug) calc(100% - var(--end) + 12px)), var(--bo-pic-rug, none) 50% 0 / 96px 128px, var(--rug); }
+.bo-pic__fringe { position: absolute; left: 0; right: 0; top: -14px; height: 14px; background: var(--bo-pic-fringe, none) 50% 0 / 24px 14px repeat-x; }
+.bo-pic__daisies { position: absolute; width: 44px; height: 96px; max-width: none; } .bo-pic__daisies--l { left: -15px; top: 27%; } .bo-pic__daisies--r { right: -13px; top: 48%; transform: scaleX(-1); }
 @media (prefers-reduced-motion: reduce) { .bo-pic__blanket { transition: none; } }
 @media (max-height: 700px) { .bo-pic { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-pic__blanket { --end: 122px; top: 18px; left: 8px; right: 8px; } }

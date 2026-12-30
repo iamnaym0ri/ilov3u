@@ -542,6 +542,30 @@ html.app-shell .app-screen__back:active {
 @keyframes app-tab-come { from { translate: calc(var(--way, 1) * 12px) 0; opacity: .4; } }
 @keyframes app-tab-fade { from { opacity: .4; } }
 
+/* From one tab to another (shared/glide.js): the old page is a picture that gives way a little, the new one glides over it from its
+   own side. The tab bar stays, and so does the pet standing on it; one that sits on a card goes with its page. */
+html[data-glide] .app-tabs { view-transition-name: app-tabs; }
+html[data-glide] .pt-layer:not([data-page]) { view-transition-name: app-pet; }
+html[data-glide]::view-transition { pointer-events: none; }
+html[data-glide]::view-transition-group(*) { animation: none; }
+html[data-glide]::view-transition-image-pair(root) { isolation: auto; }
+html[data-glide]::view-transition-old(root),
+html[data-glide]::view-transition-new(root) { mix-blend-mode: normal; }
+html[data-glide]::view-transition-old(root) { animation: app-glide-out 340ms cubic-bezier(.22, .8, .24, 1) both; }
+html[data-glide]::view-transition-new(root) { animation: app-glide-in 340ms cubic-bezier(.22, .8, .24, 1) both; }
+html[data-glide]::view-transition-old(app-tabs) { animation-duration: 160ms; }
+html[data-glide]::view-transition-new(app-tabs) { animation-duration: 160ms; }
+html[data-glide]::view-transition-old(app-pet) { display: none; }
+html[data-glide]::view-transition-new(app-pet) { animation: none; }
+/* (Gone, or new: that side has no pet on its bar.) */
+html[data-glide]::view-transition-old(app-pet):only-child { display: block; animation: app-pet-out 160ms ease-out both; }
+@keyframes app-glide-out { to { transform: translate3d(calc(var(--way, 1) * -9%), 0, 0); } }
+@keyframes app-glide-in {
+  from { transform: translate3d(calc(var(--way, 1) * 26%), 0, 0); opacity: 0; }
+  45% { opacity: 1; }
+}
+@keyframes app-pet-out { to { opacity: 0; } }
+
 /* ---------- the website pieces the app never shows ---------- */
 html.app-shell .birthday-ribbon {
   margin-bottom: 4px;

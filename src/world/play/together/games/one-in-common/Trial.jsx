@@ -9,6 +9,7 @@ import Waiting from "../_live/Waiting.jsx";
 import { readKept, writeKept } from "../_kept/useKept.js";
 import { useMoment, useReached, useToLocal } from "../_live/live.js";
 import { Clock, Countdown } from "./Bits.jsx";
+import { useFibre } from "../_tables/paper.jsx";
 import Card from "./Card.jsx";
 import Icon from "./Icon.jsx";
 import Results from "./Results.jsx";
@@ -33,6 +34,7 @@ function playedOn(run, taps) {
 }
 
 export default function Trial({ duo }) {
+  const paper = useFibre();
   const { view, me, them, names, here, showError, serverNow } = duo;
   const move = duo.move;
   const toLocal = useToLocal(duo);
@@ -178,7 +180,7 @@ export default function Trial({ duo }) {
   // already confirmed (it's quick) or this run ended the match.
   if (local.finishedAt && Date.now() - local.finishedAt < 1200) {
     return (
-      <div className="oic-finish" role="status">
+      <div className="oic-finish" style={paper} role="status">
         <span className="oic-finish__count">
           {TRIAL_CARDS}/{TRIAL_CARDS}
         </span>
@@ -198,7 +200,7 @@ export default function Trial({ duo }) {
 
   if (!started) {
     return (
-      <div className="oic-intro">
+      <div className="oic-intro" style={paper}>
         <span className="oic-intro__art" aria-hidden="true">
           <Icon />
         </span>
@@ -245,7 +247,7 @@ export default function Trial({ duo }) {
   const middle = run.run[step + 1];
   const before = step > 0 ? run.run[step - 1] : null; // still lies there until the next one covers it
   return (
-    <div className="oic" data-me={me} data-mode="trial" onPointerDownCapture={(event) => (unlockAudio(), (lastSide.current = event.target.closest?.("[data-slot]")?.dataset.slot ?? "middle"))}>
+    <div className="oic" style={paper} data-me={me} data-mode="trial" onPointerDownCapture={(event) => (unlockAudio(), (lastSide.current = event.target.closest?.("[data-slot]")?.dataset.slot ?? "middle"))}>
       <div className="oic__score oic__score--trial">
         {go ? <Clock from={startsAt} misses={local.misses} slipKey={slip?.at ?? null} /> : <span className="oic__clock">0.0 s</span>}
         <span className="oic__progress" aria-label={`card ${local.step + 1} of ${TRIAL_CARDS}`}>

@@ -1,14 +1,11 @@
 /* A fortune for you: the cookie in its own browns on its blue plate, the slip as the ones out of the tin, with rolled ends.
    It comes up out of the cracked cookie rolled up, and then unrolls. */
-[data-game="fortune-send"] { --slip: #fffbf2; --slip-line: #a08355; }
-:root[data-scheme="dark"] [data-game="fortune-send"] { --slip: #f0e5d5; }
-[data-game="fortune-send"] :is(.ftg-edge, .ftg-crack) { stroke: #8a5120; stroke-width: 2.600; }
-[data-game="fortune-send"] .ftg__crumb { stroke: #8a5120; stroke-width: 1.600; }
-[data-game="fortune-send"] .ftg-plate { fill: #fffdf8; stroke: #3f4f80; stroke-width: 2.600; }
-[data-game="fortune-send"] .ftg-plate--in { fill: #edf2fc; stroke: #8fa9d6; }
-[data-game="fortune-send"] .ftg__slip { left: 5%; right: 5%; border: 2.200px solid var(--slip-line); border-radius: 3px; background: var(--slip); color: #46152a; transform: none; translate: 0 70%; scale: 0.1 0.72; transition: scale 340ms var(--move), translate 300ms var(--move) 260ms, opacity 80ms linear 470ms; }
-[data-game="fortune-send"] .ftg__slip::before, [data-game="fortune-send"] .ftg__slip::after { content: ""; position: absolute; top: -6px; bottom: -6px; width: 14px; box-sizing: border-box; border: 2.200px solid var(--slip-line); border-radius: 7px; background: linear-gradient(90deg, #ecdcba, var(--slip) 42%, #e6d3ac); }
-[data-game="fortune-send"] .ftg__slip::before { left: -9px; } [data-game="fortune-send"] .ftg__slip::after { right: -9px; }
+[data-game="fortune-send"] { --slip: #fffdf7; --slip-low: #fbf0d9; --slip-line: #93713a; }
+:root[data-scheme="dark"] [data-game="fortune-send"] { --slip: #f5ebda; --slip-low: #e9d9bb; }
+/* (Paper that was rolled: it still curls up into the shade at both ends; two printed lines, as on the slips from the tin.) */
+[data-game="fortune-send"] .ftg__slip { left: 5%; right: 5%; border: solid var(--slip-line); border-width: 1.400px 0; border-radius: 0; background: linear-gradient(90deg, rgb(139 96 36 / .42), rgb(139 96 36 / .1) 13px, transparent 30px calc(100% - 30px), rgb(139 96 36 / .12) calc(100% - 13px), rgb(139 96 36 / .46)), linear-gradient(#d8607a, #d8607a) 50% 7px / calc(100% - 38px) 1.300px no-repeat, linear-gradient(#e9a3b1, #e9a3b1) 50% 10px / calc(100% - 38px) 0.800px no-repeat, linear-gradient(#d8607a, #d8607a) 50% calc(100% - 7px) / calc(100% - 38px) 1.300px no-repeat, linear-gradient(#e9a3b1, #e9a3b1) 50% calc(100% - 10px) / calc(100% - 38px) 0.800px no-repeat, linear-gradient(175deg, var(--slip) 40%, var(--slip-low)); box-shadow: 0 7px 9px -4px rgb(74 32 14 / .38); color: #46152a; transform: none; translate: 0 70%; scale: 0.1 0.72; transition: scale 340ms var(--move), translate 300ms var(--move) 260ms, opacity 80ms linear 470ms; }
+[data-game="fortune-send"] .ftg__slip::before, [data-game="fortune-send"] .ftg__slip::after { content: ""; position: absolute; top: -9px; bottom: -7px; width: 18px; box-sizing: border-box; border: solid transparent; border-width: 15px 0 9px; border-radius: 9px; background: var(--slip-wait, linear-gradient(90deg, #d9bd88, var(--slip) 42%, #d3b57e)); border-image: var(--slip-end, none) 14% 0 9% 0 fill / 16px 0 10px 0 stretch; }
+[data-game="fortune-send"] .ftg__slip::before { left: -11px; } [data-game="fortune-send"] .ftg__slip::after { right: -11px; }
 [data-game="fortune-send"] :is(.ftg__words, .ftg__lucky) { opacity: 0; transition: opacity 100ms linear; }
 [data-game="fortune-send"] .ftg[data-open] .ftg__slip { translate: none; scale: none; transition: opacity 60ms linear 470ms, translate 400ms var(--pop) 470ms, scale 480ms var(--pop) 800ms; }
 [data-game="fortune-send"] .ftg[data-open] :is(.ftg__words, .ftg__lucky) { opacity: 1; transition: opacity 220ms linear 1040ms; }
@@ -17,9 +14,10 @@
 [data-game="fortune-send"] .gift[data-step="table"] .gift__thing { transform: translateY(calc(var(--u) * 24)) scale(1.135); }
 [data-game="fortune-send"] :is(.gift--make, .gift[data-step]) .ftg__crumb { animation: none; }
 
-.bo-fortunes .gift__title { margin-top: 64px; }
+.bo-fortunes .gift__title { --bo-hang: 74px; margin-top: 64px; }
 .bo-fortunes .gift__room { margin-top: -60px; }
-.bo-fortunes .solo-quiet { min-height: 44px; color: var(--k-ink); }
+/* (Below the counter's edge on every phone: the counter is measured from the foot, as this is.) */
+.bo-fortunes .solo-quiet { min-height: 44px; margin-top: 14px; color: var(--k-ink); }
 .bo-fortunes .gift__line { color: var(--k-ink); }
-@media (max-height: 700px) { [data-game="fortune-send"] .gift[data-step="table"] .gift__thing { transform: translateY(-8px) scale(0.92); } .bo-fortunes .gift__title { margin-top: 46px; padding-block: 4px 6px; } }
+@media (max-height: 700px) { [data-game="fortune-send"] .gift[data-step="table"] .gift__thing { transform: translateY(-8px) scale(0.92); } .bo-fortunes .gift__title { --bo-hang: 54px; margin-top: 46px; border-width: 9px 13px 12px; } }
 @media (prefers-reduced-motion: reduce) { [data-game="fortune-send"] .ftg__slip, [data-game="fortune-send"] :is(.ftg__words, .ftg__lucky) { transition: none !important; } }

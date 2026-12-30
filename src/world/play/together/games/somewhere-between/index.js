@@ -9,15 +9,15 @@ export default {
   mode: "turns",
   order: 60,
   title: "somewhere between",
-  ground: "apricot",
+  ground: "blush",
   place: () => import("./Place.jsx"),
   Icon,
-  blurb: "a clue, a dial, how in sync are we?",
-  short: ["one of you sees the hidden spot", "and writes a clue that lands on it", "the other drags the needle there ♡"],
+  blurb: "a clue, a light, how in sync are we?",
+  short: ["one of you sees the hidden spot", "and writes a clue that lands on it", "the other slides the ring there ♡"],
   demo: () => import("./Demo.jsx"),
   how: [
     "a card has two ends, like cosy ↔ chaotic, and a hidden spot between them",
-    "one of you sees the spot and writes a little clue; the other drags the needle there",
+    "one of you sees the spot and writes a little clue; the other slides the ring there",
     "closer is more points (4, 3, 2), six rounds, one score for both of you",
   ],
 
@@ -31,7 +31,7 @@ export default {
   },
   /** The tile's label once played. */
   chip: (stats) => (stats?.best != null ? `best ${stats.best} of 24 ♡` : null),
-  // The result waits for the last round's dial to land (Game.jsx calls duo.reveal).
+  // The result waits for the last round’s light to land (Game.jsx calls duo.reveal).
   holdsReveal: true,
   revealWithin: 4000,
   /** The headline above the board while it's being played (the frame says how it ended). */

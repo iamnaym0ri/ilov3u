@@ -7,16 +7,16 @@
 /* the worktop, where the little one sits */
 .oj-kitchen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 96px); border-top: 2.500px solid var(--oj-topline); background: linear-gradient(color-mix(in srgb, var(--oj-top) 62%, #fff) 0 5px, var(--oj-top) 5px); }
 :root[data-scheme="dark"] .oj-kitchen::after { background: linear-gradient(color-mix(in srgb, var(--oj-top) 82%, #fff) 0 4px, var(--oj-top) 4px); }
-.oj-cupboard { position: relative; flex: 1 1 0; min-height: 0; width: min(100%, 440px); max-height: 600px; margin: 62px 0 26px; padding: 12px 11px 11px; border: 2.500px solid var(--oj-line); border-radius: 6px 6px 9px 9px; background: linear-gradient(90deg, var(--oj-light) 0 4px, transparent 4px), var(--oj-paint); }
+.oj-cupboard { position: relative; flex: 1 1 0; min-height: 0; width: min(100%, 440px); max-height: 600px; margin: 62px 0 26px; padding: 12px 11px 11px; border: 2.500px solid var(--oj-line); border-radius: 6px 6px 9px 9px; background: linear-gradient(90deg, var(--oj-light) 0 3px, transparent 7px calc(100% - 7px), var(--oj-deep)), linear-gradient(180deg, rgb(255 255 255 / .16), transparent 30%), var(--oj-paint); }
 /* what it throws on the tiles */
 .oj-cupboard::before { content: ""; position: absolute; z-index: -1; inset: 14px -9px -13px 7px; border-radius: 10px; background: rgb(94 66 30 / 0.16); }
 :root[data-scheme="dark"] .oj-cupboard::before { background: rgb(0 0 0 / 0.3); }
-.oj-cornice { position: absolute; left: -9px; right: -9px; top: -13px; height: 17px; border: 2.500px solid var(--oj-line); border-radius: 7px 7px 3px 3px; background: linear-gradient(var(--oj-light) 0 5px, var(--oj-paint) 5px); }
+.oj-cornice { position: absolute; left: -9px; right: -9px; top: -13px; height: 17px; border: 2.500px solid var(--oj-line); border-radius: 7px 7px 3px 3px; background: linear-gradient(color-mix(in srgb, var(--oj-light) 55%, #fff), var(--oj-light) 30%, var(--oj-paint) 62%, var(--oj-deep)); }
 .oj-top { position: absolute; left: 12px; bottom: calc(100% + 13px); width: calc(100% - 24px); height: auto; overflow: visible; }
 :root[data-scheme="dark"] .oj-top { opacity: 0.82; }
-.oj-inside { position: relative; height: 100%; display: grid; grid-template-rows: repeat(var(--rows), 1fr); border: 2.500px solid var(--oj-line); border-radius: 4px; background: linear-gradient(90deg, var(--oj-shade) 0 7px, transparent 7px), var(--oj-in); container-type: size; }
-.oj-shelf { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 4px 13px; min-height: 0; background: linear-gradient(var(--oj-shade) 0 11px, transparent 11px); }
-.oj-shelf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; border: solid var(--oj-line); border-width: 2.200px 0; background: linear-gradient(var(--oj-light) 0 4px, var(--oj-paint) 4px); }
+.oj-inside { position: relative; height: 100%; display: grid; grid-template-rows: repeat(var(--rows), 1fr); border: 2.500px solid var(--oj-line); border-radius: 4px; background: linear-gradient(90deg, var(--oj-shade), transparent 16px calc(100% - 9px), color-mix(in srgb, var(--oj-shade) 60%, transparent)), repeating-linear-gradient(90deg, rgb(94 66 30 / .09) 0 1.500px, transparent 1.500px 58px), var(--oj-in); container-type: size; }
+.oj-shelf { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 4px 13px; min-height: 0; background: linear-gradient(color-mix(in srgb, var(--oj-shade) 74%, #6b4a20), transparent 26px); }
+.oj-shelf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; border: solid var(--oj-line); border-width: 2.200px 0; background: linear-gradient(color-mix(in srgb, var(--oj-light) 50%, #fff), var(--oj-light) 28%, var(--oj-paint) 50%, var(--oj-deep)); }
 .oj-shelf:last-child::after { border-bottom: 0; }
 .oj-spot {
   --jar: min(calc((100cqw - 16px) / var(--across) - 8px), calc((100cqh / var(--rows) - 30px) * 0.77), 142px);
@@ -31,10 +31,11 @@
 }
 /* kinder than it looks: the whole width of the board belongs to some jar */
 .oj-spot::before { content: ""; position: absolute; inset: -14px -10px -12px; }
-.oj-spot::after { content: ""; position: absolute; left: 6%; right: -7%; bottom: -3px; height: 7px; border-radius: 50%; background: rgb(60 40 20 / 0.2); }
+.oj-spot::after { content: ""; position: absolute; left: 6%; right: -7%; bottom: -3px; height: 7px; border-radius: 50%; background: radial-gradient(closest-side, rgb(60 40 20 / .42), transparent); }
 .oj-stand { position: absolute; z-index: 1; inset: 0; transform-origin: 50% 97%; transform: rotate(var(--lean)); transition: transform 320ms 260ms var(--go), opacity 300ms 260ms linear; }
-.oj-jar { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 97%; }
-.oj-cork { transform-box: fill-box; transform-origin: 50% 50%; }
+.oj-jar { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 97%; }
+.oj-glass { display: block; width: 100%; height: 100%; }
+.oj-cork { position: absolute; left: 27.500%; top: 1.800%; width: 45%; height: auto; }
 .oj-spot:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: 2px; border-radius: 16px; }
 .oj-spot[data-missed] .oj-stand { transform: rotate(var(--lean)) translateY(-3%) scale(0.86); opacity: 0.42; }
 .oj-glow { position: absolute; left: 50%; top: 52%; width: 170%; aspect-ratio: 1; margin: 0; border-radius: 50%; background: radial-gradient(circle, #ffd76f 0 30%, rgb(255 215 111 / 0.5) 48%, transparent 68%); transform: translate(-50%, -50%) scale(0.4); opacity: 0; transition: opacity 200ms, transform 420ms var(--pop); pointer-events: none; }

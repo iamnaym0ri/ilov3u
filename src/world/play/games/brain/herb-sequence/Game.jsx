@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Solo, { EndCard, Hand, Hearts, Little, Quiet, Say } from "../../_solo/Solo.jsx";
-import { THING_NAMES, Thing } from "../../_solo/things.jsx";
+import { Painted } from "../../_solo/paint.jsx";
+import { Bunch } from "../../pastime/herb-match/herbs.jsx";
+import { WickerBack, WickerFront } from "../../pastime/herb-match/wicker.jsx";
 import { feel } from "../../_solo/feel.js";
 import { burst, clear, fly, hop, nope, spring, squash, stillness, stop, swing } from "../../_solo/motion.js";
 import { useShow } from "../../_solo/show.jsx";
@@ -19,6 +21,12 @@ const HOWTO = "ilov3u:brain:herb-sequence:howto";
 const HEARTS = 3;
 const FOUR = ["leaf", "flower", "mushroom", "bottle"];
 const SIX = [...FOUR, "scroll", "cup"];
+// (The names a line is saved with are older than the herbs that hang there now.)
+const HERBS = { leaf: "mint", flower: "chamomile", mushroom: "lavender", bottle: "rose", scroll: "borage", cup: "marigold" };
+const NAMES = { ...HERBS, bottle: "rosebuds" };
+const FILL = { width: "100%", height: "100%" };
+/** A bunch of one herb: upright in its basket, head down (`down`) on the line. */
+const Tied = ({ kind, down = false }) => <Painted id={`hs:${kind}:${down}`} box={[0, 0, 64, 64]} width={down ? 124 : 68} style={FILL}><Bunch kind={HERBS[kind]} down={down} /></Painted>;
 
 function newNote(level, random = Math.random) {
   const length = 2 + level;
@@ -72,20 +80,12 @@ const Wheel = ({ side }) => (
   </svg>
 );
 
+const WOVEN = { l: 4, r: 88, t: 11, b: 46, taper: 0.17, sag: 6, rows: 6, cols: 11, deep: 6.500, rim: 4.200 };
 /** A basket, in two halves: what's in it stands between them. */
 const Basket = ({ back }) => (
-  <svg className={back ? "hs-basket__back" : "hs-basket__front"} viewBox="0 0 92 50" preserveAspectRatio="none" aria-hidden="true">
-    {back ? (
-      <path d="M5 12C5 3 87 3 87 12S5 22 5 12Z" fill="#7d4d2a" stroke="#6b3d1e" strokeWidth="2.600" />
-    ) : (
-      <g strokeLinejoin="round" strokeLinecap="round">
-        <path d="M5 12c8 9 74 9 82 0l-8 30c-1.500 4-4 6-8 6H21c-4 0-6.500-2-8-6Z" fill="#dda764" stroke="#6b3d1e" strokeWidth="2.600" />
-        <path d="M10 26c16 7 56 7 72 0M13 37c14 6 52 6 66 0" fill="none" stroke="#b27a3c" strokeWidth="2.400" />
-        <path d="M24 19l3 28M39 21l1 27M53 21l-1 27M68 19l-3 28" fill="none" stroke="#b27a3c" strokeWidth="2.400" />
-        <path d="M5 12c8 9 74 9 82 0" fill="none" stroke="#f3cd92" strokeWidth="3" transform="translate(0 3.400)" />
-      </g>
-    )}
-  </svg>
+  <Painted id={back ? "hs:back" : "hs:front"} box={[0, 0, 92, 50]} width={88} className={back ? "hs-basket__back" : "hs-basket__front"} style={{ width: null, height: null }}>
+    {back ? <WickerBack {...WOVEN} /> : <WickerFront {...WOVEN} />}
+  </Painted>
 );
 
 export default function HerbSequence({ onFinish }) {
@@ -135,15 +135,17 @@ export default function HerbSequence({ onFinish }) {
     });
   /** Off the line and into its basket, which gives a little. */
   const letFall = (i, delay = 0) => {
-    const from = herb(i)?.querySelector("svg");
+    const from = herb(i)?.firstElementChild;
     const kind = entered[i] && phase === "recall" ? entered[i] : pattern[i];
     const to = basket(kind);
-    if (from && to) send(stage.current, from, from.getBoundingClientRect(), to.getBoundingClientRect(), { arc: 18, ms: 330, delay, spin: i % 2 ? 24 : -24, lands: 0.01, hit: () => squash(baskets.current[kind]) });
+    if (from && to) send(stage.current, from, from.getBoundingClientRect(), to.getBoundingClientRect(), { arc: 18, ms: 330, delay, spin: i % 2 ? 180 : -180, lands: 0.01, hit: () => squash(baskets.current[kind]) });
   };
   /** Out of its basket and up to peg `i`. */
   const goUp = (i, kind, delay = 0) => {
     const [node, from] = [herb(i), basket(kind)];
     if (!node || !from) return;
+    // (it stood in the basket and hangs head down: it turns over on the way)
+    if (!stillness()) node.firstElementChild?.animate([{ transform: `rotate(${i % 2 ? 180 : -180}deg)` }, { transform: "none" }], { duration: 250, delay, fill: "backwards", easing: "ease-in-out" });
     fly(node, from.getBoundingClientRect(), node.getBoundingClientRect(), {
       arc: 26,
       ms: 250,
@@ -187,7 +189,7 @@ export default function HerbSequence({ onFinish }) {
       // it goes up all the same, the peg won't have it, and it drops back; then the line is as it was, to learn it again
       const [from, at] = [basket(entered[last]), herb(last)?.getBoundingClientRect()];
       if (!from || !at || stillness()) return;
-      send(stage.current, from.querySelector("svg"), from.getBoundingClientRect(), at, { arc: 26, ms: 250 }, async (node) => {
+      send(stage.current, from.firstElementChild, from.getBoundingClientRect(), at, { arc: 26, ms: 250 }, async (node) => {
         await nope(node.firstChild, { far: 9 });
         const up = node.getBoundingClientRect();
         stop(node);
@@ -301,16 +303,16 @@ export default function HerbSequence({ onFinish }) {
                     const here = hanging ? kind : mine;
                     const slipped = hanging && note.wrongAt === i && mine;
                     return (
-                      <li key={`${level}-${i}`} className="hs-peg" style={{ "--n": i, "--sag": (4 * x * (1 - x)).toFixed(3) }} data-next={phase === "recall" && i === entered.length ? "" : undefined} aria-label={`${i + 1}: ${here ? THING_NAMES[here] : "empty"}`} onPointerDown={() => here && swing(herb(i), { far: 9, beat: 0.6 })}>
+                      <li key={`${level}-${i}`} className="hs-peg" style={{ "--n": i, "--sag": (4 * x * (1 - x)).toFixed(3) }} data-next={phase === "recall" && i === entered.length ? "" : undefined} aria-label={`${i + 1}: ${here ? NAMES[here] : "empty"}`} onPointerDown={() => here && swing(herb(i), { far: 9, beat: 0.6 })}>
                         {slipped && <i className="hs-ring" aria-hidden="true" />}
                         {here && (
                           <span className="hs-herb">
-                            <Thing kind={here} />
+                            <Tied kind={here} down />
                           </span>
                         )}
                         {slipped && (
-                          <span className="hs-slip" aria-label={`you picked: ${THING_NAMES[mine]}`}>
-                            <Thing kind={mine} />
+                          <span className="hs-slip" aria-label={`you picked: ${NAMES[mine]}`}>
+                            <Tied kind={mine} />
                           </span>
                         )}
                         <i className="hs-peg__clip" aria-hidden="true" />
@@ -333,10 +335,10 @@ export default function HerbSequence({ onFinish }) {
         <div className="solo-table hs-table">
           <div className="hs-keys" data-six={note.kinds.length === 6 || undefined} role="group" aria-label="pick the next herb">
             {note.kinds.map((kind) => (
-              <button key={kind} ref={(node) => void (baskets.current[kind] = node)} type="button" className="hs-basket" aria-disabled={phase === "copied" || over || undefined} onPointerDown={(event) => event.isPrimary && choose(kind)} onClick={(event) => event.detail === 0 && choose(kind)} aria-label={THING_NAMES[kind]}>
+              <button key={kind} ref={(node) => void (baskets.current[kind] = node)} type="button" className="hs-basket" aria-disabled={phase === "copied" || over || undefined} onPointerDown={(event) => event.isPrimary && choose(kind)} onClick={(event) => event.detail === 0 && choose(kind)} aria-label={NAMES[kind]}>
                 <Basket back />
                 <span className="hs-basket__in">
-                  <Thing kind={kind} />
+                  <Tied kind={kind} />
                 </span>
                 <Basket />
                 {!taught && phase === "study" && kind === pattern[0] && <Hand x="58%" y="52%" />}

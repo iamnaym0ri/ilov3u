@@ -1,53 +1,37 @@
 /* Shy shade: a bed full of cushions, in a quiet room. Everything round them is linen and wood, so only their shade is a colour. */
-.ss-room { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ss-floor { fill: #ecdccb; }
-.ss-boards { fill: none; stroke: #dcc7b2; stroke-width: 2; }
-.ss-skirting { fill: #fffaf5; stroke: #e2d0c2; stroke-width: 1.500; }
-:root[data-scheme="dark"] .ss-floor { fill: #35272a; }
-:root[data-scheme="dark"] .ss-boards { stroke: #2a1d20; }
-:root[data-scheme="dark"] .ss-skirting { fill: #43313a; stroke: #2a1d20; }
+.ss-room { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.ss-walls { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 
 .ss-wall { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; }
 .ss-bed { --side: min(100cqw - 42px, 100cqh - 186px, 440px); --up: 124px; position: relative; width: var(--side); padding: var(--up) 0 52px; }
-.ss-bed > svg { position: absolute; left: -17px; width: calc(100% + 34px); height: auto; max-width: none; overflow: visible; pointer-events: none; }
+.ss-bed > .ss-part { position: absolute; left: -17px; width: calc(100% + 34px); height: auto; max-width: none; pointer-events: none; }
 .ss-head { top: 0; }
 .ss-pillows { top: calc(var(--up) - 60px); }
 .ss-foot { bottom: 0; z-index: 3; }
-.ss-wood { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.600; stroke-linejoin: round; }
-.ss-carved { fill: color-mix(in srgb, var(--k-wood-deep) 42%, var(--k-wood)); stroke: var(--k-wood-line); stroke-width: 1.600; opacity: 0.8; }
-.ss-shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: 0.45; }
-.ss-heart { fill: var(--k-wood-line); opacity: 0.55; }
-:root[data-scheme="dark"] .ss-shine { opacity: 0.12; }
-.ss-pillows path { fill: #fffdfb; stroke: #b5a199; stroke-width: 2.200; stroke-linejoin: round; }
-.ss-pillows .ss-crease { fill: none; stroke: #dccfc8; stroke-linecap: round; }
-:root[data-scheme="dark"] .ss-pillows path { fill: #5d4a54; stroke: #2a1a21; }
-:root[data-scheme="dark"] .ss-pillows .ss-crease { stroke: #48373f; }
 .ss-friend { position: absolute; right: 14px; top: calc(var(--up) - 78px); transform-origin: 50% 92%; }
 .ss-friend .cr { display: block; }
-.ss-sheet { position: absolute; left: -7px; right: -7px; top: calc(var(--up) - 7px); bottom: 18px; border: 2.200px solid #b5a199; border-radius: 16px 16px 8px 8px; background: linear-gradient(180deg, #fffdfb 0 15px, #e6dad3 15px 16.500px, #f8f2ed 16.500px); }
-:root[data-scheme="dark"] .ss-sheet { border-color: #2a1a21; background: linear-gradient(180deg, #5d4a54 0 15px, #35262d 15px 16.500px, #4a3941 16.500px); }
+.ss-bed > .ss-sheet { left: -7px; top: calc(var(--up) - 7px); width: calc(100% + 14px); height: calc(100% - var(--up) - 16px); object-fit: cover; object-position: 50% 0; }
 
 .ss-grid { position: relative; z-index: 1; display: flex; flex-direction: column; aspect-ratio: 1; padding: 12px 2px 0; box-sizing: border-box; }
 .ss-row { flex: 1 1 0; min-height: 0; display: flex; }
-.ss-swatch { position: relative; flex: 1 1 0; min-width: 0; padding: calc(1.500px - var(--n) * 0.300px + 3px / var(--n)); border: 0; background: none; cursor: pointer; }
-.ss-swatch:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: -2px; border-radius: 18%; }
+.ss-swatch { position: relative; flex: 1 1 0; min-width: 0; padding: calc(1.5px - var(--n) * 0.3px + 3px / var(--n)); border: 0; background: none; cursor: pointer; }
+.ss-swatch:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: -2px; border-radius: 18%; }
 .ss-lies { position: relative; display: block; width: 100%; height: 100%; transition: scale 320ms var(--pop), opacity 260ms; }
 .ss-swatch:active:not([aria-disabled]) .ss-lies { scale: 0.92; transition-duration: 40ms; }
-.ss-cushion { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 88%; }
-.ss-body { fill: var(--shade); stroke: var(--seam); stroke-width: calc(1.700px + var(--n) * 0.300px); stroke-linejoin: round; }
-.ss-under { fill: #5b3a45; opacity: 0.16; }
-:root[data-scheme="dark"] .ss-under { fill: #1b0e14; opacity: 0.5; }
-.ss-seam { fill: none; stroke: var(--seam); stroke-width: calc(1.400px + var(--n) * 0.220px); stroke-linecap: round; opacity: 0.6; }
+.ss-cushion { position: absolute; inset: 0; transform-origin: 50% 88%; }
+.ss-cushion > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.ss-body { fill: var(--shade); stroke: var(--seam); stroke-width: calc(1.4px + var(--n) * 0.2px); stroke-linejoin: round; }
+.ss-under { fill: #5b3a45; opacity: 0.11; }
+:root[data-scheme="dark"] .ss-under { fill: #1b0e14; opacity: 0.32; }
 .ss-swatch[data-missed] .ss-lies { opacity: 0.4; scale: 0.84; transition-delay: 300ms, 380ms; transition-duration: 320ms, 420ms; }
 .ss-swatch[data-dimmed] .ss-lies { opacity: 0.13; scale: 0.72; }
 .ss-swatch[data-found] { z-index: 4; }
 .ss-swatch[data-found] .ss-lies { scale: 1.08; }
 .ss[data-phase="over"] .ss-swatch:not([data-found]) .ss-lies { opacity: 0.4; }
-.ss-face { fill: none; stroke: #4a1c30; stroke-width: 4.600; stroke-linecap: round; animation: solo-in 90ms linear backwards; }
+.ss-face { fill: none; stroke: #4a1c30; stroke-width: 4.6; stroke-linecap: round; animation: solo-in 90ms linear backwards; }
 .ss-blush { stroke: #d9304f; stroke-opacity: 0.55; stroke-width: 7; }
 /* The mat in front of the bed: what is said lies on it. */
 .ss .solo-foot { grid-template-columns: minmax(0, 1fr) auto; min-height: 62px; width: min(100% - 32px, 420px); margin-bottom: 14px; padding: 0 14px 0 20px; }
-.ss .solo-foot::before { content: ""; position: absolute; z-index: -1; inset: 0; border: 2.200px solid #cdb4a4; border-radius: 22px; background: #fbf3ea; outline: 1.600px dashed #dcc6b8; outline-offset: -8px; }
-:root[data-scheme="dark"] .ss .solo-foot::before { border-color: #20151a; background: #4a3941; outline-color: #5f4a54; }
+.ss-mat { position: absolute; z-index: -1; left: -8px; top: 0; width: calc(100% + 16px); height: calc(100% + 4px); max-width: none; }
 .ss .solo-say { text-align: left; place-items: center start; white-space: nowrap; }
 @media (max-height: 700px) { .ss-bed { --side: min(100cqw - 42px, 100cqh - 136px, 440px); --up: 82px; } .ss-head { top: -20px; } .ss .solo-foot { margin-bottom: 8px; min-height: 56px; padding: 0 8px 0 18px; } .ss .solo-say { font-size: 19px; } }

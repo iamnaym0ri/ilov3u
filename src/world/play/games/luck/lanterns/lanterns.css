@@ -1,12 +1,9 @@
 /* Wishing lanterns: a whole sky, evening by day and night in the dark, over the meadow where the two of them sit. */
-.lanterns-game.lanterns-game { --ground: linear-gradient(180deg, #c5d0f7 0%, #d8d0f6 30%, #f3cddd 52%, #fdd9b8 72%); --bo-wl-far: #c3b3e2; --bo-wl-mid: #a79bd2; --bo-wl-near: #9dbf97; --bo-wl-near-line: #4b7a56; --bo-wl-house: #7f73b3; --bo-wl-tree: #8a80bd; }
-:root[data-scheme="dark"] .lanterns-game.lanterns-game { --ground: linear-gradient(180deg, #1c2148 0%, #2d3266 34%, #514b80 58%, #85627f 76%); --bo-wl-far: #42467a; --bo-wl-mid: #333867; --bo-wl-near: #274239; --bo-wl-near-line: #13241e; --bo-wl-house: #252a52; --bo-wl-tree: #2a2f5a; }
+.lanterns-game.lanterns-game { --ground: linear-gradient(180deg, #c5d0f7 0%, #d8d0f6 30%, #f3cddd 52%, #fdd9b8 72%); --bo-wl-near: #6fa577; --bo-wl-near-line: #2f5f40; }
+:root[data-scheme="dark"] .lanterns-game.lanterns-game { --ground: linear-gradient(180deg, #1c2148 0%, #2d3266 34%, #514b80 58%, #85627f 76%); --bo-wl-near: #1e3d35; --bo-wl-near-line: #0f231f; }
 .bo-wl-evening { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .bo-we-stars { fill: #fff; opacity: .5; animation: bo-wl-twinkle 5s ease-in-out infinite alternate; } :root[data-scheme="dark"] .bo-we-stars { fill: #fffbe8; opacity: 1; }
 @keyframes bo-wl-twinkle { to { opacity: .35; } }
-.bo-we-moon { fill: #fff6dd; } :root[data-scheme="dark"] .bo-we-moon { fill: #ffeebb; }
-.bo-we-cloud { fill: #fff; opacity: .5; } .bo-we-cloud--low { opacity: .38; } :root[data-scheme="dark"] .bo-we-cloud { fill: #8f86bd; opacity: .2; }
-.bo-we-far { fill: var(--bo-wl-far); } .bo-we-mid { fill: var(--bo-wl-mid); } .bo-we-village path { fill: var(--bo-wl-house); } .bo-we-village .bo-we-lit { fill: #ffe39a; } .bo-we-trees { fill: var(--bo-wl-tree); }
 
 .bo-wl { position: relative; }
 .bo-wl-sky { position: absolute; inset: 0; pointer-events: none; }
@@ -22,15 +19,12 @@ button.bo-wl-one.bo-wl-one:disabled { cursor: default; pointer-events: none; } b
 @keyframes bo-wl-breathe { from { opacity: .5; transform: scale(.93); } to { opacity: .95; transform: scale(1.05); } }
 
 /* ---------- the meadow ---------- */
-.bo-wl-front { position: relative; z-index: 2; flex: none; margin-top: auto; height: 214px; background: linear-gradient(transparent 44px, var(--bo-wl-near) 44px); pointer-events: none; }
+.bo-wl-front { position: relative; z-index: 2; flex: none; margin-top: auto; height: 214px; pointer-events: none; }
 .bo-wl-front::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 30px); z-index: -1; background: var(--bo-wl-near); }
-.bo-wl-meadow { position: absolute; left: 0; top: 0; width: 100%; height: 46px; overflow: visible; } .bo-wm-land { fill: var(--bo-wl-near); } .bo-wm-edge { fill: none; stroke: var(--bo-wl-near-line); stroke-width: 2.200; vector-effect: non-scaling-stroke; }
-.bo-wl-tufts { position: absolute; left: 0; top: 44px; width: 100%; height: calc(100% - 44px); } .bo-wt-grass { fill: none; stroke: var(--bo-wl-near-line); stroke-width: 2; stroke-linecap: round; opacity: .6; } :root[data-scheme="dark"] .bo-wt-grass { stroke: #4a7263; } :root[data-scheme="dark"] .bo-wl-tufts g { opacity: .7; }
-.bo-wl-front::before { content: ""; position: absolute; left: 0; right: 0; top: 45px; bottom: 0; background: var(--bo-wl-near); }
+.bo-wl-meadow { position: absolute; left: 0; top: -30px; width: 100%; height: auto; }
 .bo-wl-little { position: absolute; bottom: 92px; display: block; transform-origin: 50% 92%; } .bo-wl-little .cr { display: block; } .bo-wl-little--me { left: 8px; } .bo-wl-little--them { right: 8px; }
 .bo-wl-line { position: absolute; left: 50%; bottom: 68px; width: 252px; height: 108px; margin-left: -126px; }
 .bo-wl-posts { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.bo-wp-post, .bo-wp-knob { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.200; stroke-linejoin: round; } .bo-wp-thread { fill: none; stroke: #c8284a; stroke-width: 2.600; } .bo-wp-knot { stroke: #c8284a; stroke-width: 4; stroke-linecap: round; }
 .bo-wl-hook { position: absolute; left: 50%; top: 34px; width: 46px; height: 66.600px; margin-left: -23px; transform-origin: 50% 0; }
 .bo-wl-hook:nth-of-type(1) { left: 24%; top: 31px; } .bo-wl-hook:nth-of-type(3) { left: 76%; top: 31px; }
 .bo-wl-empty { position: absolute; left: 50%; top: 2px; width: 20px; height: 26px; margin-left: -10px; border-radius: 46% 46% 42% 42%; border: 2px dashed var(--bo-wl-near-line); box-sizing: border-box; opacity: .55; }
@@ -44,7 +38,7 @@ button.bo-wl-one.bo-wl-one:disabled { cursor: default; pointer-events: none; } b
 .bo-wl-card__text { margin: 0; padding: 2px 6px 6px; min-height: 60px; display: grid; place-items: center; font: 700 27px/1.16 var(--font-hand); color: var(--k-ink); text-align: center; text-wrap: balance; }
 .bo-wl-wishes { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; }
 .bo-wl-wishes li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 10px; padding: 0 4px; font: 700 19px/1.14 var(--font-hand); color: var(--k-ink); }
-.bo-wl-wishes li svg { width: 30px; height: auto; justify-self: center; }
+.bo-wl-wishes li :is(svg, img) { width: 30px; height: auto; justify-self: center; }
 
 @media (max-height: 700px) {
   .bo-wl-front { height: 178px; } .bo-wl-little { bottom: 70px; } .bo-wl-little .cr { width: 64px !important; height: auto !important; } .bo-wl-line { bottom: 46px; width: 232px; margin-left: -116px; }

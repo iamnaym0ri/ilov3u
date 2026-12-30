@@ -47,30 +47,16 @@
 
 /* the tray with the two cups */
 .bo-tea { display: block; width: min(220px, 62vw); height: auto; overflow: visible; }
-.bo-tray { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
-.bo-tray--under { fill: var(--k-wood-deep); }
-.bo-tray--in { fill: color-mix(in srgb, var(--k-wood) 82%, #fff); stroke: var(--k-wood-deep); stroke-width: 1.600; }
-:root[data-scheme="dark"] .bo-tray--in { fill: color-mix(in srgb, var(--k-wood) 92%, #fff); }
-.bo-cup path, .bo-lid path { stroke-linecap: round; stroke-linejoin: round; }
-:is(.bo-cup, .bo-lid, .bo-cup__mark)[data-owner="a"] { --cup: #fbd3d9; --cup-deep: #f0a6b3; --cup-line: #8d2545; --cup-mark: #e0475f; }
-:is(.bo-cup, .bo-lid, .bo-cup__mark)[data-owner="b"] { --cup: color-mix(in srgb, var(--owner-pale) 38%, #fff); --cup-deep: var(--owner-pale); --cup-line: var(--owner-edge); --cup-mark: var(--owner-fill); }
-.bo-cup__body { fill: var(--cup); stroke: var(--cup-line); stroke-width: 2.400; }
-.bo-cup__shade { fill: var(--cup-deep); opacity: .7; }
-.bo-cup__line { fill: none; stroke: var(--cup-line); }
-.bo-cup__grip { fill: none; stroke: var(--cup); stroke-width: 4; }
-.bo-cup__shine { fill: none; stroke: #fff; stroke-width: 2.800; opacity: .85; }
-.bo-cup__tea { fill: #a8643f; stroke: var(--cup-line); stroke-width: 2.200; }
-.bo-cup__mark { fill: var(--cup-mark); stroke: none; }
+.bo-tea__shade { fill: #3a1d0c; opacity: 0.26; }
 .bo-lid { transition: transform 620ms var(--pop); }
-.bo-lid__dish { fill: var(--cup); stroke: var(--cup-line); stroke-width: 2.400; }
-.bo-lid__foot { fill: var(--cup-deep); stroke: var(--cup-line); stroke-width: 2.200; }
 .bo-steam path { fill: none; stroke: color-mix(in srgb, var(--k-ink) 34%, transparent); stroke-width: 2.600; stroke-linecap: round; opacity: 0; animation: bo-steam 4.6s ease-in-out infinite; }
 .bo-steam path + path { animation-delay: 1.1s; }
 .bo-lid + .bo-steam, .bo-tea:not([data-here]) .bo-steam:has(+ .bo-lid) { visibility: hidden; }
 /* They're here: the saucer comes off, and lies down beside the cup. */
-.bo-tea[data-here] .bo-lid { transform: translate(38px, 38px) rotate(9deg) scale(.86); }
-.bo-tea__thread { fill: none; stroke: #c8284a; stroke-width: 2.200; stroke-linecap: round; }
-.bo-tea__knot { fill: #ee3f5c; stroke: #8d1f3a; stroke-width: 1.800; stroke-linejoin: round; transform-box: fill-box; }
+.bo-tea[data-here] .bo-lid { transform: translate(13px, 52px) rotate(3deg) scale(.9); }
+.bo-tea__thread { fill: none; stroke: #c8284a; stroke-width: 2.6; stroke-linecap: round; }
+.bo-tea__thread--under { stroke: #2f0f16; stroke-width: 3; opacity: 0.22; transform: translate(0.8px, 2px); }
+.bo-tea__thread--lit { stroke: #ff9aab; stroke-width: 0.9; stroke-dasharray: 2.4 1.8; }
 @keyframes bo-steam {
   0% { opacity: 0; transform: translateY(7px); }
   28% { opacity: 1; transform: none; }

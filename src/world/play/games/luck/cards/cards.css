@@ -5,72 +5,54 @@
   container-type: size;
 }
 :root[data-scheme="dark"] .cards { --cloth: #355141; --cloth-deep: #294033; --cloth-line: #14231b; --cloth-seam: #587a66; --cards-ink: #fdf1ea; }
-.cards-room { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cards-stripes rect { fill: #e6dbfa; }
-.cards-light { fill: #fff6dc; opacity: .5; }
-.cards-frame { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
-.cards-frame__in { fill: var(--k-tile); stroke: var(--k-wood-line); stroke-width: 1.400; }
-.cards-frame__heart { fill: #ef7c90; stroke: #8d1f3a; stroke-width: 2; }
-.cards-frame__moon { fill: #bba6ea; stroke: #56408a; stroke-width: 2; stroke-linejoin: round; }
-:root[data-scheme="dark"] .cards-stripes rect { fill: #3f2f52; opacity: .5; }
-:root[data-scheme="dark"] .cards-light { opacity: .05; }
+.cards-room { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.cards-room > * { display: block; width: max(100%, 414px); height: auto; margin-left: calc(50% - max(50%, 207px)); }
+.cards-threads { position: absolute; }
 
 .cards-far { flex: none; display: flex; justify-content: center; align-items: flex-end; gap: 34px; height: 78px; margin-bottom: -16px; pointer-events: none; }
 .cards-far i { display: block; transform-origin: 50% 92%; }
 .cards-far .cr { display: block; }
-.cards-table { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; padding: 0 16px 14px; background: linear-gradient(var(--cloth), var(--cloth)) 0 59px / 100% 100% no-repeat; }
+.cards-table { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; padding: 0 16px 14px; background: linear-gradient(var(--cloth), var(--cloth)) 0 64px / 100% 100% no-repeat; }
 .cards-table::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 60px); z-index: -1; background: var(--cloth); }
-.cards-rim, .cards-seam { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; }
-.cards-rim path { vector-effect: non-scaling-stroke; }
-.cards-rim__wood { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.500; }
-.cards-rim__cloth { fill: var(--cloth); stroke: var(--cloth-line); stroke-width: 2.200; }
-.cards-table > .cards-rim { clip-path: inset(-20px 0 0 0); }
-.cards-seam { top: 10px; }
-.cards-seam path { fill: none; stroke: var(--cloth-seam); stroke-width: 2.400; stroke-dasharray: 9 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cards-cloth { position: absolute; left: 0; right: 0; top: -4px; bottom: 0; overflow: hidden; pointer-events: none; }
+.cards-cloth > * { display: block; width: 100%; height: auto; max-width: none; }
+/* (Down there it's plain cloth, so that it runs on under the screen's edge.) */
+.cards-cloth::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(color-mix(in srgb, var(--cloth) 0%, transparent), var(--cloth)); }
 
 /* ---------- a card ---------- */
-.lilac-card { position: absolute; inset: 0; border-radius: 10.500%/7.500%; box-sizing: border-box; border: 2.200px solid var(--card-line); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.lilac-card--face { --card-line: #6d4b63; --card-ink: #8d1f3a; display: grid; place-items: center; background: #fffaf3; color: var(--card-ink); }
-:root[data-scheme="dark"] .lilac-card--face { background: #f1e6da; }
-.lilac-card--face::before { content: ""; position: absolute; inset: 5%; border-radius: 9px; border: 1.500px solid color-mix(in srgb, var(--card-ink) 20%, transparent); }
+.lilac-card { position: absolute; inset: 0; border-radius: 10.5%/7.5%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lilac-card__print { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lilac-card--face { --card-line: #7a566b; --card-ink: #a81f40; color: var(--card-ink); }
 .lilac-card[data-suit="moon"] { --card-ink: #56408a; }
-.lilac-card[data-suit="flower"] { --card-ink: #2f6446; }
-.lilac-card[data-suit="star"] { --card-ink: #94610c; }
-.lilac-card__corner { position: absolute; top: 7%; left: 9%; display: grid; justify-items: center; gap: 3px; font: 700 calc(var(--card-w) * .15)/1 var(--font-hand); }
-.lilac-card__corner .card-suit { width: calc(var(--card-w) * .11); }
-.lilac-card__corner--end { top: auto; left: auto; right: 9%; bottom: 7%; transform: rotate(180deg); }
-.lilac-card__middle { display: grid; justify-items: center; gap: calc(var(--card-w) * .03); }
-.lilac-card__middle b { font: 700 calc(var(--card-w) * .5)/.86 var(--font-hand); letter-spacing: -.03em; }
-.lilac-card__middle .card-suit { width: calc(var(--card-w) * .31); }
-.card-suit { display: block; overflow: visible; }
-.lilac-card--back { --card-line: #56408a; background: #fffaf3; }
-.lilac-card--back svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bo-lb-in { fill: #b39de6; stroke: #8f76cb; stroke-width: 1.400; }
-.bo-lb-dots path { fill: #cdbcf3; }
-.bo-lb-oval { fill: #fffaf3; stroke: #56408a; stroke-width: 2; }
-.bo-lb-thread { fill: none; stroke: #c8284a; stroke-width: 1.800; stroke-linecap: round; }
-.bo-lb-heart { fill: #e8536c; stroke: #8d1f3a; stroke-width: 2; stroke-linejoin: round; }
+.lilac-card[data-suit="flower"] { --card-ink: #245a41; }
+.lilac-card[data-suit="star"] { --card-ink: #8a530c; }
+.lilac-card__corner { position: absolute; top: 4%; left: 1%; width: 24%; text-align: center; font: 700 calc(var(--card-w) * .225)/1 var(--font-hand); letter-spacing: -.05em; }
+.lilac-card__corner[data-two] { left: 0; font-size: calc(var(--card-w) * .19); letter-spacing: -.09em; }
+.lilac-card__corner--end, .lilac-card__corner--end[data-two] { top: auto; left: auto; right: 1%; bottom: 4%; transform: rotate(180deg); }
+.lilac-card__corner--end[data-two] { right: 0; }
+.lilac-card--back { --card-line: #56408a; }
 
 /* the pile, at the far side: smaller */
 .cards-pile { position: relative; width: calc(var(--card-w) * .54); aspect-ratio: 5 / 7; margin-top: 44px; translate: calc(var(--card-w) * .56) 0; }
-.cards-pile .lilac-card--back { border-width: 1.800px; box-shadow: 0 2px 0 #fffaf3, 0 3px 0 #56408a, 0 5px 0 #fffaf3, 0 6px 0 #56408a, 0 8px 0 #fffaf3, 0 9.500px 0 #56408a, 0 14px 8px -3px rgb(20 50 30 / .3); }
-.cards-pile[data-left="3"] .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3px 0 #56408a, 0 5px 0 #fffaf3, 0 6.500px 0 #56408a, 0 11px 8px -3px rgb(20 50 30 / .3); }
-.cards-pile[data-left="2"] .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3.500px 0 #56408a, 0 8px 8px -3px rgb(20 50 30 / .3); }
+.cards-pile .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3px 0 #56408a, 0 5px 0 #fffaf3, 0 6px 0 #56408a, 0 8px 0 #fffaf3, 0 9.5px 0 #56408a, 0 14px 8px -3px rgb(20 50 30 / .3); }
+.cards-pile[data-left="3"] .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3px 0 #56408a, 0 5px 0 #fffaf3, 0 6.5px 0 #56408a, 0 11px 8px -3px rgb(20 50 30 / .3); }
+.cards-pile[data-left="2"] .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3.5px 0 #56408a, 0 8px 8px -3px rgb(20 50 30 / .3); }
 .cards-pile[data-left="1"] .lilac-card--back { box-shadow: 0 2px 0 #56408a, 0 5px 6px -3px rgb(20 50 30 / .3); }
 .cards-pile[data-left="0"] .lilac-card--back { opacity: .35; box-shadow: none; }
 .cards-pile > small { position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; white-space: nowrap; font: 700 16px/1 var(--font-hand); color: var(--cards-ink); opacity: .75; }
 
 /* the two places, sewn onto the cloth: the heap, and the new one beside it */
 .cards-spots { align-self: center; position: relative; display: grid; grid-template-columns: repeat(2, var(--card-w)); gap: 18px; perspective: 900px; }
-.cards-spot { aspect-ratio: 5 / 7; border: 2.200px dashed var(--cloth-seam); border-radius: 10.500%/7.500%; box-sizing: border-box; }
+.cards-spot { width: 100% !important; height: auto !important; aspect-ratio: 5 / 7; }
 .cards-one { position: absolute; left: 0; top: 0; width: var(--card-w); aspect-ratio: 5 / 7; transform: translateX(0); transition: transform 360ms var(--go); transform-style: preserve-3d; }
 .cards-one[data-on="new"] { z-index: 3; transform: translateX(calc(100% + 18px)); transform-origin: calc(150% + 18px) 50%; }
 .cards-turn { position: absolute; inset: 0; transform: rotate(var(--tilt)); transform-style: preserve-3d; transition: transform 360ms var(--go); }
 .cards-one[data-on="new"] .cards-turn { transform: rotate(calc(var(--tilt) * .3)); }
-.cards-turn .lilac-card--face { box-shadow: 0 2.500px 0 #d9c7ba, 0 3.500px 0 var(--card-line), 0 9px 9px -4px rgb(20 50 30 / .35); }
+.cards-turn .lilac-card--face { box-shadow: 0 2.5px 0 #d9c7ba, 0 3.5px 0 var(--card-line), 0 9px 9px -4px rgb(20 50 30 / .35); }
 .cards-one:not(:nth-last-child(-n + 2)) .lilac-card--face { box-shadow: none; }
 .cards-turn .lilac-card--back { transform: rotateY(180deg); }
 
+.cards-line, .cards-streak, .cards-keys { position: relative; }
 .cards-line { margin: 0; min-height: 40px; display: grid; place-items: center; font: 700 23px/1.1 var(--font-hand); color: var(--cards-ink); text-align: center; }
 .cards-line > span:last-child { animation: solo-say var(--t-small) var(--go) backwards; }
 
@@ -78,21 +60,26 @@
 .cards-streak { display: flex; align-items: center; justify-content: center; gap: 9px; height: 34px; margin-bottom: 12px; }
 .cards-streak svg { display: block; width: 19px; height: 19px; overflow: visible; transform-origin: 50% 85%; }
 .cards-streak svg[data-big] { width: 27px; height: 27px; }
-.cards-streak path { fill: var(--cloth-deep); stroke: var(--cloth-line); stroke-opacity: .45; stroke-width: 2; stroke-linejoin: round; }
-.cards-streak [data-lit] path { fill: #ee4863; stroke: #8d1f3a; stroke-opacity: 1; }
-.cards-streak[data-gold] path { fill: #ee4863; stroke: #8d1f3a; stroke-opacity: 1; }
-.cards-streak[data-gold] [data-lit] path { fill: #f8cd58; stroke: #94610c; }
+.cards-sewn:not([fill]) { fill: var(--cloth-deep); }
+.cards-sewn { stroke: var(--cloth-line); stroke-opacity: .5; stroke-width: 1.3; stroke-linejoin: round; }
+.cards-sewn__under { fill: var(--cloth-line); opacity: .22; }
+.cards-sewn__stitch { fill: none; stroke: var(--cloth-seam); stroke-width: .9; stroke-dasharray: 1.7 1.2; stroke-linecap: round; opacity: .75; }
+.cards-sewn__shine { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; opacity: .9; }
+.cards-streak [data-lit] .cards-sewn, .cards-streak[data-gold] .cards-sewn { stroke: #8d1f3a; stroke-opacity: 1; }
+.cards-streak [data-lit] .cards-sewn__stitch, .cards-streak[data-gold] .cards-sewn__stitch { stroke: #ffd3db; opacity: .6; }
+.cards-streak[data-gold] [data-lit] .cards-sewn { stroke: #94610c; }
 
 .cards-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 400px); }
 .cards-key { display: flex; align-items: center; justify-content: center; gap: 11px; min-height: 66px; padding: 4px 10px 7px; border: 0; border-radius: 20px; background: var(--k-card); color: var(--k-ink); box-shadow: 0 4px 0 color-mix(in srgb, var(--cloth-line) 72%, var(--cloth)); cursor: pointer; transition: transform 260ms var(--pop), box-shadow 260ms var(--pop); }
 .cards-key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--cloth-line) 72%, var(--cloth)); transition-duration: 40ms; }
-.cards-key:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: 3px; }
-.cards-key > svg { width: 26px; height: 26px; fill: none; stroke: var(--k-accent); stroke-width: 3.600; stroke-linecap: round; stroke-linejoin: round; }
+.cards-key:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: 3px; }
+.cards-key > svg { width: 26px; height: 26px; fill: none; stroke: var(--k-accent); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 .cards-key > span { display: grid; justify-items: start; gap: 4px; font: 700 23px/1 var(--font-hand); }
-.cards-key small { font: 500 12.500px/1 var(--font-ui); color: var(--k-soft); }
+.cards-key small { font: 500 12.5px/1 var(--font-ui); color: var(--k-soft); }
 
 @media (max-height: 700px) {
   .cards { --card-w: min(36cqw, (100cqh - 318px) / 1.4, 158px); }
+  .cards-room > * { margin-top: -22px; }
   .cards-far { height: 66px; }
   .cards-far .cr { width: 70px !important; height: auto !important; }
   .cards-pile { margin-top: 38px; }

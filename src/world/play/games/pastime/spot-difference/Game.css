@@ -36,6 +36,8 @@
 
 .spot-pic { position: relative; margin: 0 auto; touch-action: none; cursor: pointer; }
 .spot-pic > img { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 4px; box-shadow: 0 0 0 2px #4d1c33, 0 4px 0 1px var(--lines); pointer-events: none; -webkit-user-drag: none; }
+img.spot-still { animation: spot-there 200ms ease-out; }
+span.spot-still { display: block !important; border-radius: 4px; background: #f3e4d2; box-shadow: 0 0 0 2px #4d1c33; }
 .spot-corner { position: absolute; z-index: 1; width: 25px; height: 25px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 25'%3E%3Cpath d='M1.500 23V4C1.500 2.500 2.500 1.500 4 1.500H23Z' fill='%23f7b9c6' stroke='%237f1231' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M5 16V6.500C5 5.500 5.500 5 6.500 5H16' fill='none' stroke='%23fff' stroke-width='1.800' stroke-linecap='round'/%3E%3C/svg%3E"); pointer-events: none; }
 .spot-corner:nth-of-type(1) { left: -6px; top: -6px; }
 .spot-corner:nth-of-type(2) { right: -6px; top: -6px; transform: rotate(90deg); }
@@ -68,6 +70,7 @@
 .spot-friend { display: block; transform-origin: 50% 92%; }
 .spot-friend .cr { display: block; }
 
+@keyframes spot-there { from { opacity: 0; } }
 @keyframes spot-up { to { transform: rotateX(90deg); } }
 @keyframes spot-down { from { transform: rotateX(-90deg); } }
 @keyframes spot-shade { to { opacity: 0.34; } }
@@ -75,4 +78,4 @@
 @keyframes spot-put { to { transform: scale(0.5) rotate(10deg); opacity: 0; } }
 @keyframes spot-glow { from { opacity: 0.5; transform: scale(0.88); } to { opacity: 1; transform: scale(1.04); } }
 @keyframes spot-miss { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(1.2); } }
-@media (prefers-reduced-motion: reduce) { .spot-glass, .spot-glass[data-off], .spot-hint { animation: none; } .spot-glass[data-off] { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spot-glass, .spot-glass[data-off], .spot-hint, img.spot-still { animation: none; } .spot-glass[data-off] { opacity: 0; } }

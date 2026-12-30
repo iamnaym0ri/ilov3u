@@ -1,18 +1,15 @@
 /* The tea table under the window (Place.jsx). `--bo-under`: where the two of them's shelf ends, from the top of the screen. */
-.bo-tearoom { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --cloth: #d3e0f7; --cloth-check: #b8ccf0; --cloth-line: #55689c; position: absolute; inset: 0; transition: opacity 420ms linear; }
-:root[data-scheme="dark"] .bo-tearoom { --cloth: #313e5e; --cloth-check: #3c4b70; --cloth-line: #161d31; }
+.bo-tearoom { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --cloth: #c4d4f4; position: absolute; inset: 0; transition: opacity 420ms linear; }
+:root[data-scheme="dark"] .bo-tearoom { --cloth: #37466c; }
 .bo-tearoom[data-away] { opacity: 0; }
 .bo-tearoom__wall { position: absolute; left: 0; right: 0; top: var(--bo-under); height: 140px; overflow: hidden; }
-.bo-tearoom__window { position: absolute; left: 50%; top: -4px; width: 280px; height: 140px; margin-left: -140px; overflow: visible; }
-.bo-tearoom__table { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--bo-under) + 128px); border-top: 2.500px solid var(--cloth-line); background: linear-gradient(90deg, var(--cloth-check) 50%, transparent 50%) 50% 0 / 44px 44px, linear-gradient(color-mix(in srgb, var(--cloth-check) 62%, transparent) 50%, transparent 50%) 50% 0 / 44px 44px, var(--cloth); }
-.bo-tearoom__table::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: color-mix(in srgb, var(--cloth) 60%, #fff); }
-:root[data-scheme="dark"] .bo-tearoom__table::before { background: color-mix(in srgb, var(--cloth) 88%, #fff); }
+.bo-tearoom__window { position: absolute; left: 50%; bottom: 3px; width: 300px; height: 214px; max-width: none; margin-left: -150px; }
+.bo-tearoom__table { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--bo-under) + 136px); background: var(--bo-cloth, none) 50% 0 / 88px 88px, var(--cloth); }
+/* (The cloth's far hem; its loops of lace stand up against the wall.) */
+.bo-tearoom__table::before { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 14px; background: var(--bo-hem, none) 50% 0 / 44px 14px repeat-x; }
+/* The daylight that falls in through the window's panes, and less of it the nearer one sits. */
+.bo-tearoom__light { position: absolute; inset: 0; background: radial-gradient(60% 260px at 46% 8%, rgb(255 252 236 / 0.5), rgb(255 252 236 / 0)), linear-gradient(rgb(52 72 130 / 0) 40%, rgb(52 72 130 / 0.16)); }
+:root[data-scheme="dark"] .bo-tearoom__light { background: radial-gradient(60% 260px at 46% 8%, rgb(186 186 255 / 0.16), rgb(186 186 255 / 0)), linear-gradient(rgb(8 10 28 / 0) 30%, rgb(8 10 28 / 0.36)); }
 .bo-tearoom .cups-jug { left: 14px; top: -34px; width: 54px; } .bo-tearoom .cups-plate { right: 8px; top: -6px; width: 84px; }
-.bo-bt-frame { fill: var(--k-tile); stroke: var(--k-wood-line); stroke-width: 2.500; } .bo-bt-sky { fill: #cfe8fb; } .bo-bt-sun { fill: #ffdf8f; } .bo-bt-cloud { fill: #fff; }
-.bo-bt-hill { fill: #bfe0b6; } .bo-bt-hill--near { fill: #a5d3a1; } .bo-bt-bars { fill: none; stroke: var(--k-wood-line); stroke-width: 11; } .bo-bt-bars--in { stroke: var(--k-tile); stroke-width: 6.500; }
-.bo-bt-cloth { fill: #fbd9a4; stroke: #a0692a; stroke-width: 2.400; stroke-linejoin: round; } .bo-bt-fold { fill: none; stroke: #e6b469; stroke-width: 2.600; stroke-linecap: round; } .bo-bt-tie { fill: none; stroke: #e2637c; stroke-width: 7; stroke-linecap: round; }
-.bo-bt-sill { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
-:root[data-scheme="dark"] .bo-bt-sky { fill: #2c3563; } :root[data-scheme="dark"] .bo-bt-sun { fill: #f6ecc8; } :root[data-scheme="dark"] .bo-bt-cloud { fill: #46518a; } :root[data-scheme="dark"] .bo-bt-hill { fill: #2c4a48; } :root[data-scheme="dark"] .bo-bt-hill--near { fill: #25403c; }
-:root[data-scheme="dark"] .bo-bt-cloth { fill: #8c6238; stroke: #3f2813; } :root[data-scheme="dark"] .bo-bt-fold { stroke: #734d28; }
-@media (max-height: 700px) { .bo-tearoom { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-tearoom__wall { height: 80px; } .bo-tearoom__window { top: -62px; } .bo-tearoom__table { top: calc(var(--bo-under) + 70px); } }
+@media (max-height: 700px) { .bo-tearoom { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-tearoom__wall { height: 80px; } .bo-tearoom__table { top: calc(var(--bo-under) + 76px); } }
 @media (prefers-reduced-motion: reduce) { .bo-tearoom { transition: none; } }

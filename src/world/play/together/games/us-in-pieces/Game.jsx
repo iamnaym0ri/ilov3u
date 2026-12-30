@@ -13,7 +13,7 @@ import { useDraft } from "../_made/draft.js";
 import { Loved, Making, OnItsWay, Unwrap, useSays } from "../_made/Gift.jsx";
 import PiecesGift from "../_made/PiecesGift.jsx";
 import { sealMade } from "../_made/send.js";
-import { Cloth, Cup, Lid, PhotoDrawing, Scissors } from "./things.jsx";
+import { Cloth, Cup, Lid, PhotoDrawing, Scissors, Tray } from "./things.jsx";
 import "./pieces.css";
 
 // Us, in pieces (phase 7b): a photo sent as a slide puzzle. The photo is sealed media and its caption
@@ -193,7 +193,7 @@ function Table({ duo, src, caption, from }) {
         <div className="uip-room">
           <div className="uip-set" ref={set}>
             {!done && <Cup />}
-            <span className="uip-tray" ref={tray} data-gone={out || undefined} />
+            <Tray at={tray} gone={out} />
             <div className="uip-print" ref={print} data-in={!out || undefined}>
               <div className="uip-pick">
                 <PieceBoard src={src} puzzle={done ? whole : puzzle} solved={finished} onSlide={finished ? undefined : go} onKnock={knock} peek={peek} peekFrom={small} opens={from ? "lie" : "deal"} label={`the photo in ${view.n} by ${view.n} pieces`} />

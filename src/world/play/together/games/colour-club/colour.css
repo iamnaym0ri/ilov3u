@@ -32,14 +32,11 @@
 .cc-tries li { position: relative; display: grid; justify-items: center; width: 48px; margin-top: 15px; transform-origin: 50% 2px; rotate: calc((1 - var(--i)) * 2.500deg); }
 .cc-tries li:nth-child(3) { margin-top: 18px; }
 .cc-tries li > svg { width: 44px; height: 40px; overflow: visible; }
-.cc-tries li > svg path { stroke: #7d5439; stroke-width: 2.200; stroke-linejoin: round; transition: fill 300ms linear; }
-.cc-tries li:not([data-used]) > svg path { stroke-dasharray: 3.500 4; }
 .cc-tries li[data-new] { animation: cc-swing 760ms var(--go); }
 @keyframes cc-swing { 0% { transform: rotate(0); } 24% { transform: rotate(15deg) scale(1.12); } 50% { transform: rotate(-9deg); } 76% { transform: rotate(4deg); } }
 .cc-tries b { position: absolute; left: 0; right: 0; top: 9px; text-align: center; color: #3a1c2b; font: 700 19px/1 var(--font-hand); font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #fffaf2; paint-order: stroke fill; }
 .cc-peg { position: absolute; z-index: 1; top: -6px; left: 50%; width: 8px; height: 17px; margin-left: -4px; box-sizing: border-box; border: 1.500px solid #7d5439; border-radius: 3px; background: linear-gradient(180deg, #edc79c 0 7px, #7d5439 7px 8.500px, #dcb48c 8.500px); }
-:root[data-scheme="dark"] .cc-tries li:not([data-used]) > svg path { fill: #57414a; stroke: #b99a86; }
-.cc .gift__foot { align-self: stretch; width: min(100%, 440px); height: 56px; min-height: 0; margin: 6px auto 0; }
+:root[data-scheme="dark"] .cc .gift__foot { align-self: stretch; width: min(100%, 440px); height: 56px; min-height: 0; margin: 6px auto 0; }
 .cc-tools .solo-tool, .cc .gift__tools .solo-tool { flex: none; width: 50px; height: 50px; border-radius: 17px; }
 .cc-news { margin: 0 16px; color: var(--k-ink, var(--text)); font: 700 20px/1.1 var(--font-hand); text-align: center; }
 
@@ -53,7 +50,6 @@
 .cc-recipes dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 19px/1.15 var(--font-hand); }
 .cc-recipes dd { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; }
 .cc-recipes svg { width: 16px; height: 20.500px; overflow: visible; animation: cc-drip 300ms calc(620ms + var(--n) * 38ms) var(--pop) backwards; }
-.cc-recipes path { stroke: #6a4a5c; stroke-width: 1.700; stroke-linejoin: round; }
 @keyframes cc-drip { from { opacity: 0; transform: translateY(-11px) scale(0.7); } }
 
 @media (max-height: 700px) {

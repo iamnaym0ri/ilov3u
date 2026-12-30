@@ -9,7 +9,7 @@ import { LATEST, widgetKinds, widgetKindsKey } from "../../lib/widgetKinds.js";
 import { SIGNALS as TAPS } from "../../../shared/taps.js";
 import { BRAND } from "../../../shared/brand.js";
 import { localDay } from "../mail/mailItems.js";
-import { Group, Note, Row, Screen } from "./parts.jsx";
+import { Group, GroupTitle, Note, Row, Screen } from "./parts.jsx";
 import { colourOf } from "../chat/signalArt.jsx";
 import { SignalIcon } from "../chat/signals.jsx";
 import { usePageScheme } from "../../shrine/stage/useScene.js";
@@ -127,7 +127,7 @@ export function WidgetsScreen() {
       {snapshot.error && <Note tone="error">{snapshot.error.message}</Note>}
 
       <section className="me-group wg-how" aria-label="how to add them">
-        <h2 className="app-group-title">how to add them</h2>
+        <GroupTitle>how to add them</GroupTitle>
         <ol className="wg-steps">
           {STEPS.map((words, step) => (
             <li key={words} className="wg-step">

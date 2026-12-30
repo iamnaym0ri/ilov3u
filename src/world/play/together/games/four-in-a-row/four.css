@@ -1,24 +1,8 @@
 /* Four in a row (Game.jsx) and its place, a stall at the fair (Place.jsx). The board fits whatever room the frame leaves (container
-   units) and stands on the counter. Layers, back to front: the holes' colour, the aimed column's tint and the pieces (.four__grid);
-   the board's front, rim included, with real holes (.four__front, one SVG path); lamps, ribbon; the column buttons.
+   units) and stands on the counter. Layers, back to front: the board's other half (.four__back), the aimed column's tint and the
+   pieces (.four__grid); its front, rim included, with real holes (.four__front); lamps, ribbon; the column buttons. Both halves are
+   pictures (fair.jsx), 1020 by 902 units round the board's 1000 by 857.
    Pieces fall from over the board behind the front (fall.js), so they show through the holes on the way down. */
-.four,
-.duo-lobby__show {
-  --four-paint: #7fc6af;
-  --four-paint-lit: #b4e2d2;
-  --four-edge: #46917b;
-  --four-line: #24594b;
-  --four-hole: #2f7463;
-  --four-lamp: #fff3d0;
-}
-:root[data-scheme="dark"] :is(.four, .duo-lobby__show) {
-  --four-paint: #3f8371;
-  --four-paint-lit: #63a893;
-  --four-edge: #245648;
-  --four-line: #10302a;
-  --four-hole: #173f36;
-  --four-lamp: #ffe3a1;
-}
 .four {
   container-type: size;
   display: grid;
@@ -68,26 +52,18 @@
 @keyframes four-hover { from { transform: translateY(1px); } to { transform: translateY(-4px); } }
 @keyframes four-out { from { opacity: 0; scale: 0.5; } }
 
-.four__board {
-  position: relative;
-  aspect-ratio: 7 / 6;
-  border-radius: 24px;
-  box-shadow: 0 0 0 2.500px var(--four-line), 0 9px 0 1px var(--four-edge), 0 9px 0 3.500px var(--four-line);
-  isolation: isolate;
-}
+.four__board { position: relative; aspect-ratio: 7 / 6; isolation: isolate; }
+:is(.four__front, .four__back) { position: absolute; left: -1%; top: -0.933%; width: 102%; max-width: none; height: 105.233%; pointer-events: none; }
+.four__front { z-index: 2; }
 /* It stands on two feet, on the counter. */
-.four__feet { position: relative; z-index: -1; display: flex; justify-content: space-between; height: 17px; margin-top: 1px; padding: 0 9%; }
-.four__feet i { position: relative; width: 17%; border: 2.500px solid var(--four-line); border-radius: 0 0 9px 9px; background: var(--four-edge); }
-.four__feet i::after { content: ""; position: absolute; z-index: -1; left: -9px; right: -13px; bottom: -6px; height: 9px; border-radius: 50%; background: rgb(74 38 20 / 0.24); }
+.four__feet { position: relative; z-index: -1; display: flex; justify-content: space-between; height: 17px; margin-top: 2px; padding: 0 9%; }
+.four__feet > * { width: 21%; height: 22px; margin: 1px -2% 0; object-fit: fill; }
 .four__grid,
 .four__columns { position: absolute; inset: var(--pad); }
 .four__grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(6, 1fr);
-  /* The holes' colour shows through the front; the front covers the rest. */
-  background: var(--four-hole);
-  border-radius: 12px;
 }
 .four__cell { position: relative; }
 /* The aimed column: its empty holes take on your colour (the pieces stay vivid on top). */
@@ -97,27 +73,11 @@
   bottom: 0;
   left: 0;
   width: calc(100% / 7);
-  background: linear-gradient(color-mix(in srgb, var(--owner) 70%, var(--four-hole)), color-mix(in srgb, var(--owner) 46%, var(--four-hole)));
+  background: linear-gradient(color-mix(in srgb, var(--owner) 82%, transparent), color-mix(in srgb, var(--owner) 52%, transparent));
   transform: translateX(calc(var(--col) * 100%));
   transition: transform 110ms ease-out;
 }
-.four__front {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  fill: var(--four-paint);
-  clip-path: inset(0 round 24px);
-  pointer-events: none;
-}
-.four__front .four__shade { fill: var(--four-line); opacity: 0.5; }
-.four__lip { fill: none; stroke: var(--four-paint-lit); stroke-width: 6; stroke-linecap: round; }
-.four__rims { fill: none; stroke: var(--four-line); stroke-width: 5.500; }
-.four__lamps { fill: var(--four-lamp); stroke: var(--four-line); stroke-width: 3.500; }
-/* One light on the board's upper edge, so it reads as one painted piece of wood. */
-.four__board::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 3.500px 0 var(--four-paint-lit); pointer-events: none; }
-.four__lit { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; fill: #ffd35e; pointer-events: none; animation: four-lit 480ms steps(1) 9; }
+.four__lit { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: four-lit 480ms steps(1) 9; }
 .four__lit[data-odd] { animation: four-unlit 480ms steps(1) 9; }
 .four__lit[data-quiet] { animation: none; }
 @keyframes four-lit { 0% { opacity: 1; } 50% { opacity: 0; } }
@@ -126,18 +86,10 @@
 .four__fall { position: absolute; inset: 6.500%; /* (a touch bigger than the hole: the front always overlaps its edge) */ display: grid; transform-origin: 50% 96%; }
 .four__fall[data-preview] { opacity: 0.55; }
 .four__piece { display: grid; place-items: center; width: 100%; height: 100%; }
-.four__piece > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.four-piece__edge { fill: color-mix(in srgb, var(--owner) 74%, #35081f); stroke: color-mix(in srgb, var(--owner) 46%, #2a0719); stroke-width: 3.500; }
-.four-piece__face { fill: var(--owner); }
-.four-piece__groove { fill: color-mix(in srgb, var(--owner) 88%, #35081f); stroke: color-mix(in srgb, var(--owner) 70%, #35081f); stroke-width: 2.500; }
-.four-piece__mark { fill: #fff6ef; }
-.four-piece__light { fill: none; stroke: color-mix(in srgb, var(--owner) 40%, #fff); stroke-width: 5; stroke-linecap: round; }
-/* The last one put down: its rim is lighter. */
-.four__fall[data-last] .four-piece__groove { stroke: #fff6ef; stroke-width: 4; }
+.four__piece > * { display: block; width: 100%; height: 100%; }
 /* The winning four (only once the last one has landed): in front of the board, and a ribbon through them. */
 .four__fall[data-win] { z-index: 4; }
 .four__fall[data-win] .four__piece { transform: scale(1.1); transition: transform 380ms var(--pop) calc(var(--i) * 100ms); }
-.four__fall[data-win] .four-piece__groove { stroke: #fff6ef; stroke-width: 4; }
 .four__thread {
   position: absolute;
   z-index: 3;
@@ -146,8 +98,8 @@
   width: calc(var(--long) * var(--cw));
   height: 14px;
   border-radius: 7px;
-  background: linear-gradient(#ffeab0 0 4px, #f6c453 4px 10px, #d99a2b 10px);
-  box-shadow: 0 0 0 2.500px #7a4a12;
+  background: linear-gradient(rgb(255 255 255 / 0.55) 1px, transparent 1px 12px, rgb(125 72 14 / 0.35) 12px), linear-gradient(#ffeeb8, #f8cf69 30%, #eab043 62%, #fbdc8b 78%, #cf8f2b);
+  box-shadow: 0 0 0 1.500px #7a4a12, 1px 4px 4px 1px rgb(31 87 72 / 0.4);
   transform: rotate(var(--turn));
   transform-origin: 0 50%;
   animation: four-thread 420ms var(--move) 460ms backwards;
@@ -162,73 +114,34 @@
 .four__column:focus-visible { opacity: 1; outline: 3px solid var(--theme-accent); outline-offset: -3px; border-radius: 12px; }
 
 /* ---------- the fair ---------- */
-.four-fair {
-  --four-sky: #fff0dc;
-  --four-lawn: #fbdfbb;
-  --four-wheel: #ecbf97;
-  --four-cloth: #fff8ec;
-  --four-stripe: #f3bfa4;
-  --four-far: #d99f7b;
-  --four-front: #fff6e9;
-  --four-front-2: #ffeed9;
-  position: absolute;
-  inset: 0;
-  background: var(--four-sky);
-}
-:root[data-scheme="dark"] .four-fair {
-  --four-sky: #2b2543;
-  --four-lawn: #372c49;
-  --four-wheel: #5d4f7c;
-  --four-cloth: #594467;
-  --four-stripe: #7a4a63;
-  --four-far: #3a2d50;
-  --four-front: #3c2c38;
-  --four-front-2: #443240;
-}
+.four-fair { --four-sky: linear-gradient(#ffeeda, #fff6e6 46%, #ffe9cd); --four-lawn: linear-gradient(#fce5c6, #fbdcb4 40%, #f9d6ac); --four-rim: #efc795; position: absolute; inset: 0; background: var(--four-sky); }
+:root[data-scheme="dark"] .four-fair { --four-sky: linear-gradient(#262040, #342b50 55%, #40325a); --four-lawn: linear-gradient(#3d3150, #33283f 60%); --four-rim: #5a4870; }
 .four-fair > * { position: absolute; }
-.four-fair [data-c="0"] { fill: #e8707f; }
-.four-fair [data-c="1"] { fill: #f9d288; }
-.four-fair [data-c="2"] { fill: #b79be2; }
-.four-fair [data-c="3"] { fill: #93cfb9; }
-:root[data-scheme="dark"] .four-fair [data-c="0"] { fill: #c9586b; }
-:root[data-scheme="dark"] .four-fair [data-c="1"] { fill: #ffd98a; }
-:root[data-scheme="dark"] .four-fair [data-c="2"] { fill: #9a7fd0; }
-:root[data-scheme="dark"] .four-fair [data-c="3"] { fill: #5fa38d; }
-.four-fair__lawn { left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 330px); background: var(--four-lawn); border-radius: 50% 50% 0 0 / 34px 34px 0 0; }
-.four-fair__wheel { right: -34px; bottom: calc(env(safe-area-inset-bottom, 0px) + 372px); width: 270px; height: 270px; fill: none; stroke: var(--four-wheel); stroke-width: 4; animation: four-wheel 150s linear infinite; }
-.four-fair__wheel .four-fair__car { stroke: var(--four-far); stroke-width: 2.500; opacity: 0.9; }
-.four-fair__wheel .four-fair__hub { fill: var(--four-cloth); }
+.four-fair__lawn { left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 366px); background: var(--four-lawn); border-radius: 50% 50% 0 0 / 34px 34px 0 0; box-shadow: inset 0 2.500px 0 var(--four-rim); }
+.four-fair__wheel { right: -34px; bottom: calc(env(safe-area-inset-bottom, 0px) + 372px); width: 270px; height: 270px; }
+.four-fair__wheel > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.four-fair__wheel > :first-child { left: 13%; top: 47%; width: 74.070%; height: 70.370%; }
+.four-fair__wheel > :last-child { animation: four-wheel 150s linear infinite; will-change: transform; }
 @keyframes four-wheel { to { transform: rotate(360deg); } }
-.four-fair__tents { left: 0; width: 100%; bottom: calc(env(safe-area-inset-bottom, 0px) + 372px); height: 260px; overflow: visible; }
-.four-fair__cloth { fill: var(--four-cloth); }
-.four-fair__stripe { fill: var(--four-stripe); }
-.four-fair__line { fill: none; stroke: var(--four-far); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.four-fair__flag { stroke: var(--four-far); stroke-width: 2; stroke-linejoin: round; }
-.four-fair__flags { left: 0; top: calc(env(safe-area-inset-top, 0px) + 126px); width: 100%; height: 70px; overflow: visible; stroke: none; }
-.four-fair__string { fill: none; stroke: var(--four-far); stroke-width: 2.500; }
-/* The counter: its top with the board on it, its edge, its cloth. It comes up when a game begins. */
+/* (As wide as the screen, or wider so that its height is right; its foot in the middle.) */
+.four-fair__tents { left: 0; width: 100%; bottom: calc(env(safe-area-inset-bottom, 0px) + 332px); height: 310px; object-fit: cover; object-position: 50% 100%; }
+.four-fair__flags { left: 0; top: calc(env(safe-area-inset-top, 0px) + 126px); width: 100%; height: 70px; object-fit: fill; }
+/* The counter: its top with the board on it, its edge (the picture of _tables/wood.jsx, three quarters large), its cloth. It comes up
+   when a game begins. */
 .four-fair__counter {
   left: 0;
   right: 0;
   bottom: 0;
   height: calc(env(safe-area-inset-bottom, 0px) + 134px);
-  border-top: 2.500px solid var(--k-wood-line);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 66%, #fff) 0 17px, var(--k-wood) 17px 25px, var(--k-wood-line) 25px 27.500px, transparent 27.500px),
-    repeating-linear-gradient(90deg, var(--four-front) 0 46px, var(--four-front-2) 46px 92px);
-  background-position: 0 0, calc(50% + 23px) 0;
+  background: var(--bo-counter, linear-gradient(var(--k-wood), var(--k-wood))) 50% -72px / 384px 120px repeat-x, var(--four-cloth, none) 50% 30px / 92px 130px repeat-x, var(--four-cloth, none) 50% 160px / 92px 130px repeat-x, linear-gradient(#fff3e2, #fff3e2);
   transform: translateY(102%);
   transition: transform 420ms var(--go);
 }
-:root[data-scheme="dark"] .four-fair__counter { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 84%, #fff) 0 17px, var(--k-wood) 17px 25px, var(--k-wood-line) 25px 27.500px, transparent 27.500px), repeating-linear-gradient(90deg, var(--four-front) 0 46px, var(--four-front-2) 46px 92px); background-position: 0 0, calc(50% + 23px) 0; }
+:root[data-scheme="dark"] .four-fair__counter { background-color: #40303c; background-image: var(--bo-counter, none), var(--four-cloth, none), var(--four-cloth, none); }
 .four-fair[data-open] .four-fair__counter { transform: none; }
 @media (max-height: 700px) {
   .four-fair__wheel { bottom: calc(env(safe-area-inset-bottom, 0px) + 330px); width: 220px; height: 220px; }
-  .four-fair__tents { bottom: calc(env(safe-area-inset-bottom, 0px) + 236px); }
+  .four-fair__tents { bottom: calc(env(safe-area-inset-bottom, 0px) + 196px); }
   .four-fair__flags { top: calc(env(safe-area-inset-top, 0px) + 112px); height: 54px; }
   .four-fair__counter { height: calc(env(safe-area-inset-bottom, 0px) + 122px); }
 }
-
-/* On the start page (Demo.jsx). */
-.four-show__back { border-radius: calc(13 * var(--u)); background: var(--four-hole); box-shadow: 0 0 0 calc(1.500 * var(--u)) var(--four-line), 0 calc(5 * var(--u)) 0 calc(1 * var(--u)) var(--four-edge), 0 calc(5 * var(--u)) 0 calc(2.200 * var(--u)) var(--four-line); }
-.four-show__front .four__front { clip-path: inset(0 round calc(13 * var(--u))); }

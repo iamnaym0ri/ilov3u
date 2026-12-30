@@ -17,9 +17,10 @@ export default function Game({ duo }) {
   const { view, done } = duo;
   const body = useSealedParts([view?.item]);
   const bouquet = view?.item ? body(view.item) : null;
+  const [painted, setPainted] = useState(false); // (what's inside is ready to come out)
   if (duo.making) return <Table gift={duo} />;
   if (!view) return null;
-  const draw = (open) => <BouquetGift bouquet={bouquet} open={open && Boolean(bouquet)} />;
+  const draw = (open) => <BouquetGift bouquet={bouquet} open={open && Boolean(bouquet)} onReady={() => setPainted(true)} />;
   if (view.making) return <OnItsWay duo={duo} what="the bouquet" draw={draw} tag={TAG} openMs={OPEN_MS} opened={done} at={view.openedAt} />;
   return (
     <Unwrap
@@ -28,7 +29,7 @@ export default function Game({ duo }) {
       draw={draw}
       tag={TAG}
       openMs={OPEN_MS}
-      ready={Boolean(bouquet)}
+      ready={Boolean(bouquet) && painted}
       start={done && duo.revealed}
       onOpen={() => duo.move({ type: "open" })}
       onOpened={() => duo.reveal?.()}

@@ -262,7 +262,7 @@ test("when it gets hungry in the middle of a leap it lands first, and then goes 
 
 test("while somebody leafs through the page it makes short ways only: no climbing, and it doesn't set off just because it wants to", () => {
   let stayed = 0;
-  for (let seed = 1; seed <= 40; seed++)
+  for (let seed = 1; seed <= 70; seed++)
     lucky(seed, () => {
       const life = begin(["corgi", "tabby"][seed % 2], PAGE());
       live(life, 3);

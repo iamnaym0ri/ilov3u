@@ -3,7 +3,7 @@
 // catalogue of flowers, wraps and ribbons it draws from.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CARD_MAX, FAN, MAX_FLOWERS, MAX_SHELF, MAX_SIZE, MIN_SIZE, TIE, addFlower, arrange, bouquetName, clampToFan, duplicate, handleTo, lean, moveTo, pinchTo, placeNew, pushHistory, removeItem, sameBouquet, shelve, stemPath, surprise, tidyCard, toBack, toFront, turnOf, unshelve } from "../src/world/play/games/artsy/bouquet/logic.js";
+import { CARD_MAX, FAN, MAX_FLOWERS, MAX_SHELF, MAX_SIZE, MIN_SIZE, TIE, addFlower, arrange, bouquetName, clampToFan, duplicate, handleTo, lean, lookOf, moveTo, pinchTo, placeNew, pushHistory, removeItem, sameBouquet, shelve, stemPath, surprise, tidyCard, toBack, toFront, turnOf, unshelve } from "../src/world/play/games/artsy/bouquet/logic.js";
 
 const inFan = ([x, y]) => {
   const dx = (x - FAN.cx) / FAN.rx, dy = (y - FAN.cy) / FAN.ry;
@@ -57,7 +57,7 @@ test("bouquet: moving keeps heads in the fan, pinch and the handle size and turn
   assert.ok(lean(60, 120) < 0 && lean(240, 120) > 0, "flowers lean away from the middle");
   assert.equal(turnOf({ ...rose, x: 240, t: 10 }), Math.round((lean(240, 160) + 10) * 10) / 10);
   const d = stemPath(rose);
-  assert.match(d, /^M[\d.-]+ [\d.-]+Q[\d.-]+ [\d.-]+ 150 300L[\d.-]+ 396$/, "every stem gathers at the tie and runs down past it");
+  assert.match(d, /^M[\d.-]+ [\d.-]+Q[\d.-]+ [\d.-]+ 150 300L[\d.-]+ 386$/, "every stem gathers at the tie and runs down past it");
 });
 
 test("bouquet: layers, copies, removing and undo history", () => {
@@ -95,6 +95,15 @@ test("bouquet: arranging spreads every flower over the fan, blooms in the middle
   assert.ok(Math.min(...greens.map(dist)) > Math.max(...blooms.map(dist)) - 0.2, "greenery sits further out than the blooms");
   assert.ok(neat.findIndex((each) => roleOf(each.kind) !== "green") >= greens.length, "greenery stays behind");
   assert.deepEqual(arrange(items, roleOf), neat, "the same bouquet always settles the same way");
+});
+
+test("bouquet: a flower is always the same drawing, and three of a kind are three different ones", () => {
+  assert.equal(lookOf("fabc123"), lookOf("fabc123"), "it follows from its id alone: the same on both phones");
+  let items = [];
+  const random = seeded(3);
+  for (let i = 0; i < 3; i++) items = addFlower(items, placeNew(items, { kind: "rose", role: "bloom" }, random), "bloom");
+  assert.equal(new Set(items.map((item) => lookOf(item.id) % 3)).size, 3);
+  assert.equal(new Set(items.map((item) => item.id)).size, 3);
 });
 
 test("bouquet: the card, a name, and partner A's vase shelf", () => {
@@ -148,45 +157,27 @@ test("the papers fit inside the picture: the viewBox has padding on each side", 
   const { readFile } = await import("node:fs/promises");
   const { PAD, VIEW, VIEW_W, W, H } = await import("../src/world/play/games/artsy/bouquet/logic.js");
   assert.equal(VIEW, `${-PAD} 0 ${VIEW_W} ${H}`);
-  const wraps = await readFile(new URL("../src/world/play/games/artsy/bouquet/wraps.jsx", import.meta.url), "utf8");
-  const pathOf = (name) => new RegExp(`const ${name} = "([^"]+)"`).exec(wraps)[1];
-  // Points along an absolute M/L/C/H/V/Z path.
-  const points = (d) => {
-    const out = [];
-    const tokens = d.match(/[MLCHVZ]|-?\d*\.?\d+/g);
-    let cmd = null, cur = [0, 0], start = [0, 0];
-    for (let i = 0; i < tokens.length; ) {
-      if (/[MLCHVZ]/.test(tokens[i])) cmd = tokens[i++];
-      const n = () => Number(tokens[i++]);
-      if (cmd === "Z") { out.push(start); cur = start; continue; }
-      if (cmd === "M") { cur = start = [n(), n()]; out.push(cur); cmd = "L"; continue; }
-      if (cmd === "L") { cur = [n(), n()]; out.push(cur); continue; }
-      if (cmd === "H") { cur = [n(), cur[1]]; out.push(cur); continue; }
-      if (cmd === "V") { cur = [cur[0], n()]; out.push(cur); continue; }
-      const [p0, c1, c2, p3] = [cur, [n(), n()], [n(), n()], [n(), n()]];
-      for (let k = 1; k <= 40; k++) {
-        const t = k / 40, m = 1 - t;
-        out.push([0, 1].map((j) => m ** 3 * p0[j] + 3 * m * m * t * c1[j] + 3 * m * t * t * c2[j] + t ** 3 * p3[j]));
-      }
-      cur = p3;
-    }
-    return out;
-  };
-  const turned = (list, deg, [cx, cy]) => {
-    const r = (deg * Math.PI) / 180;
-    return list.map(([x, y]) => [cx + (x - cx) * Math.cos(r) - (y - cy) * Math.sin(r), cy + (x - cx) * Math.sin(r) + (y - cy) * Math.cos(r)]);
-  };
-  // Every rotate(…) the wraps give a paper, and the paper itself.
-  const turns = [...wraps.matchAll(/d=\{(BACK|BACK_FRILL|FRONT)\} transform="rotate\((-?\d+) 150 320\)( scale\(([\d.]+)\) translate\((-?\d+) (-?\d+)\))?"/g)];
-  assert.ok(turns.length >= 5, "the turned papers");
-  const xs = [];
-  for (const [, name, deg, , scale = "1", tx = "0", ty = "0"] of turns) {
-    const placed = points(pathOf(name)).map(([x, y]) => [(x + Number(tx)) * Number(scale), (y + Number(ty)) * Number(scale)]);
-    for (const [x] of turned(placed, Number(deg), [150, 320])) xs.push(x);
-  }
+  // The papers are plain numbers now (paper.js), folded close round a few flowers and open for many.
+  const { OPEN, SHEETS, closer, cornerOf, offSide, openFor, sheet } = await import("../src/world/play/games/artsy/bouquet/paper.js");
   const stroke = 1.5;
-  assert.ok(Math.min(...xs) - stroke >= -PAD, `the left papers (${Math.min(...xs).toFixed(1)}) inside the picture`);
-  assert.ok(Math.max(...xs) + stroke <= W + PAD, `the right papers (${Math.max(...xs).toFixed(1)}) inside the picture`);
+  let narrower = 0;
+  for (const open of OPEN) {
+    const rims = Object.values(SHEETS).flatMap((plan) => sheet(plan, open).rim), xs = rims.map(([x]) => x), ys = rims.map(([, y]) => y);
+    assert.ok(Math.min(...xs) - stroke >= -PAD && Math.max(...xs) + stroke <= W + PAD, `the papers, open ${open}, are inside the picture`);
+    assert.ok(Math.min(...ys) - stroke >= 0, "and don't stick out at its top");
+    assert.ok(Math.max(...xs) - Math.min(...xs) > narrower, "a step further open is wider");
+    narrower = Math.max(...xs) - Math.min(...xs);
+    assert.deepEqual(closer([150, 300], open), [150, 300], "it's always tied at the same place");
+    assert.ok(cornerOf(open)[0] >= 0);
+  }
+  assert.equal(openFor([]), OPEN[0]);
+  assert.equal(openFor([{ x: 150, y: 165, s: 1 }]), OPEN[0], "one flower: folded close");
+  assert.equal(openFor([{ x: 40, y: 120, s: 1 }, { x: 262, y: 120, s: 1 }]), 1, "flowers far out: all the way open");
+  // Nothing sits beside the paper, however low or far out it's put, and however large it is.
+  for (const kind of ["rose", "babys-breath", "fern"]) for (const s of [0.5, 1, 1.6]) for (const [x, y] of [[-50, 260], [400, 230], [20, 180], [150, 400]]) {
+    const [nx, ny] = clampToFan(x, y, s, kind);
+    assert.ok(offSide(nx, ny).far >= Math.min(58, (kind === "babys-breath" ? 50 : kind === "fern" ? 30 : 31) * s) - 1.5, `${kind} ${s} at ${nx} ${ny} keeps off the paper's side`);
+  }
   const art = await readFile(new URL("../src/world/play/games/artsy/bouquet/Bouquet.jsx", import.meta.url), "utf8");
   assert.match(art, /viewBox=\{VIEW\}/);
   const editor = await readFile(new URL("../src/world/play/games/artsy/bouquet/Game.jsx", import.meta.url), "utf8");

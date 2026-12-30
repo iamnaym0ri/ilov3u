@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { canFill, decodeIds, distanceField, hintRegion, idColour, labelSpots, nextColour, progress, toPicture, viewBox, zoomAround } from "../src/world/play/games/artsy/colour-by-number/logic.js";
 import { PICTURES } from "../src/world/play/games/artsy/colour-by-number/pictures.js";
 import { smooth, star } from "../src/world/play/games/artsy/colour-by-number/shapes.js";
+import { handsOf, painting } from "../src/world/play/games/artsy/colour-by-number/finished.js";
 import { readdirSync, existsSync } from "node:fs";
 import { FOLDS, PALETTES, SLICE_CHOICES, beadPoints, copyPoint, isBlank, nearestCheckpoint, nextFold, strokeColour, symmetry, tidyPoints, visibleStrokes } from "../src/world/play/games/artsy/kaleidoscope/logic.js";
 import { STORE_PREFIX, readJson, writeJson } from "../src/world/play/games/artsy/_kit/store.js";
@@ -97,6 +98,20 @@ test("colour by number: progress, the next paint, the hint and what a tap can fi
   assert.equal(hintRegion(picture, [1, 2], 1, []), -1);
 });
 
+test("colour by number: every field has its painter, and a painting is whole at any moment", () => {
+  for (const picture of PICTURES) {
+    assert.equal(handsOf(picture.id).fields.length, picture.regions.length, `${picture.id}: one for each field, in the same order`);
+    for (const svg of [painting(picture), painting(picture, { filled: new Set([0, 3]), lines: 2 }), painting(picture, { filled: new Set(), lines: 2 })]) {
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, picture.id);
+      assert.equal((svg.match(/<g[ >]/g) ?? []).length, (svg.match(/<\/g>/g) ?? []).length, `${picture.id}: every group is closed`);
+      const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(new Set(ids).size, ids.length, `${picture.id}: no name twice`);
+      for (const [, id] of svg.matchAll(/(?:url\(#|href="#)([^)"]+)/g)) assert.ok(ids.includes(id), `${picture.id}: ${id} is there`);
+    }
+    assert.equal(painting(picture), painting(picture), "the same on every phone");
+  }
+});
+
 test("colour by number: zooming keeps the picture point under the fingers and the view on the picture", () => {
   const stage = { width: 390, height: 600 }, picture = { width: 360, height: 480 };
   const whole = viewBox({ z: 1, cx: 180, cy: 240 }, stage, picture);
@@ -184,7 +199,8 @@ test("artsy saves survive bad or missing storage", () => {
   assert.equal(readJson("x", 1, null), 1);
 });
 
-// New sticker designs the artsy games bring along (each game's stickers.js), by id.
+// The stickers the artsy games can give (each game's stickers.js), by id.
+const { STICKER_ARTS } = await import("../src/shared/stickers/names.js");
 const artsyDir = new URL("../src/world/play/games/artsy/", import.meta.url);
 const GAME_STICKERS = new Map();
 for (const folder of readdirSync(artsyDir)) {
@@ -206,7 +222,7 @@ test("artsy rewards: the server's catalogue names them (phase 7a), each with its
   for (const [id, sticker] of GAME_STICKERS) {
     assert.ok(!known.has(id), `${id} doesn't reuse a catalogue id`);
     assert.ok(sticker.name && sticker.line, `${id} has a name and a line`);
-    assert.match(sticker.art, /^<(path|g|circle|rect|ellipse)/, `${id} is 64×64 svg markup`);
+    assert.ok(STICKER_ARTS.includes(sticker.art), `${id} has its picture (shared/stickers)`);
   }
   assert.ok(!CATALOGUE_GAMES.some((game) => game.id === "sticker-scene"), "the sticker scenes are gone from the shelf");
   assert.ok(known.has("st-kitten"), "the sticker scene's old reward stays in her catalogue");

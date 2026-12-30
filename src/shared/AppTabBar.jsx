@@ -5,6 +5,7 @@ import { useNotes } from "../lib/notes.js";
 import { haptic } from "../lib/native.js";
 import { tabOf, tabRoot } from "../lib/appLinks.js";
 import { setPendingRestore, tabDepth, tabTarget } from "./AppFrame.jsx";
+import { glide } from "./glide.js";
 import "./AppTabBar.css";
 import { useDuoTurns } from "../world/play/together/useDuo.js";
 import { useCard } from "../lib/account.js";
@@ -140,9 +141,11 @@ export default function AppTabBar() {
     event.preventDefault();
     haptic("light");
     if (key !== current) {
-      const { to, y } = tabTarget(key);
-      setPendingRestore(y);
-      navigate(to, { replace: true });
+      glide(() => {
+        const { to, y } = tabTarget(key);
+        setPendingRestore(y);
+        navigate(to, { replace: true });
+      });
       return;
     }
     // The tab partner A is on: back to its first screen, then to the top.

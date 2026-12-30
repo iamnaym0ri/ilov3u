@@ -18,6 +18,7 @@ import "../../../shrine/stage/portrait.css";
 import "../../../shrine/stage/frames.css";
 import "../../../shrine/stage/items.css";
 import { chatLook } from "../../chat/theme/index.js";
+import { coverOf } from "../../play/coverOf.js";
 import PhoneScreen from "../../draw/PhoneScreen.jsx";
 import { Back, FlapIn, FlapOut, Pocket } from "../../mail/Envelope.jsx";
 import Jar from "../../mail/Jar.jsx";
@@ -366,7 +367,7 @@ function Us() {
         {GAMES.map((game, i) => (
           <span key={game} className="fr-line__game" data-n={i}>
             <i />
-            <img src={`/covers/${game}.svg`} alt="" draggable="false" />
+            <img src={coverOf(game)} alt="" draggable="false" />
           </span>
         ))}
         <span className="fr-line__heart" data-share="4">

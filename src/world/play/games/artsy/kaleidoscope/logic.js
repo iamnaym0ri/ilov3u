@@ -15,10 +15,11 @@ export const PALETTES = [
   { id: "sea", name: "sea glass", colors: ["#2f6f8a", "#5fb3c8", "#a9e4e8", "#e8fbf7", "#8fa3e8", "#f3d9ff"] },
 ];
 
+// (`lit`: the same paper lit from behind, from its middle to its edge; `dust`: what glitters in it; `shade`: the ring's shadow on it.)
 export const PAPERS = [
-  { id: "night", name: "night", fill: "#1d1038", guide: "rgb(255 255 255 / 0.16)" },
-  { id: "lilac", name: "lilac", fill: "#f3ecfc", guide: "rgb(110 79 163 / 0.18)" },
-  { id: "cream", name: "cream", fill: "#fff8ee", guide: "rgb(110 79 163 / 0.16)" },
+  { id: "night", name: "night", fill: "#1d1038", guide: "rgb(255 255 255 / 0.13)", lit: ["#523394", "#28154f", "#0f0626"], dust: "#d9c6ff", shade: ["#0d0420", 1] },
+  { id: "lilac", name: "lilac", fill: "#f3ecfc", guide: "rgb(110 79 163 / 0.18)", lit: ["#fffdff", "#f1e8fc", "#d9c8f3"], dust: "#ffffff", shade: ["#4b2f86", 0.5] },
+  { id: "cream", name: "cream", fill: "#fff8ee", guide: "rgb(110 79 163 / 0.16)", lit: ["#ffffff", "#fff6e8", "#f3dcc0"], dust: "#f0c98a", shade: ["#7a4522", 0.46] },
 ];
 
 export const BRUSHES = [

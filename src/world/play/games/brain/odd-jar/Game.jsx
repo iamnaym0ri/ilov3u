@@ -4,7 +4,9 @@ import { feel } from "../../_solo/feel.js";
 import { burst, hop, nope, spring, stillness, swell, swing } from "../../_solo/motion.js";
 import { useShow } from "../../_solo/show.jsx";
 import { readStore, usePageVisible, writeStore } from "../common/hooks.js";
+import { Still } from "../../_solo/paint.jsx";
 import Jar from "./Jar.jsx";
+import { OnTopArt } from "./shelf.jsx";
 import { HEARTS, clue, inspect, newRun, nextShelf } from "./logic.js";
 import "./odd-jar.css";
 
@@ -33,30 +35,7 @@ function restore() {
 }
 
 /** What stands on top of the cupboard, where there's room: a teapot, bowls, a plant that hangs down a little. */
-const OnTop = () => (
-  <svg className="oj-top" viewBox="0 0 340 62" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
-    <g stroke="#a65f33" strokeWidth="2.600">
-      <path d="M66 30c-16-6-18 14-4 18" fill="none" strokeWidth="6" />
-      <path d="M66 30c-16-6-18 14-4 18" fill="none" stroke="#f3b27a" strokeWidth="2.200" />
-      <path d="M104 40c10-2 10-14 18-15l3 3c-8 6-6 20-22 24z" fill="#f3b27a" />
-      <path d="M62 40c0-13 9-20 22-20s22 7 22 20c0 8-4 15-9 20H71c-5-5-9-12-9-20z" fill="#f3b27a" />
-      <path d="M72 23c3-5 7-7 12-7s9 2 12 7z" fill="#e2955b" />
-      <circle cx="84" cy="13" r="3.600" fill="#e2955b" />
-      <path d="M68 40c0-7 4-12 10-14" fill="none" stroke="#fde0bf" strokeWidth="3.400" />
-    </g>
-    <g stroke="#4b6d96" strokeWidth="2.600">
-      <path d="M148 46h52c-1 8-7 14-14 14h-24c-7 0-13-6-14-14z" fill="#a9c4e4" />
-      <path d="M152 33h44c-1 8-6 13-12 13h-20c-6 0-11-5-12-13z" fill="#dbe8f6" />
-      <path d="M158 38c1 3 3 5 6 6" fill="none" stroke="#fff" strokeWidth="2.600" />
-    </g>
-    <g stroke="#3d6b4a" strokeWidth="2.400">
-      <path d="M252 38c-16-20-26-14-28-8 8 0 16 4 24 10zM256 36c-6-20 2-32 10-32 4 10 0 22-6 32zM262 38c8-18 22-20 28-12-8 2-16 8-22 14z" fill="#8cc49a" />
-      <path d="M238 38h40l-5 22h-30z" fill="#ef9f9a" stroke="#9c4148" />
-      <path d="M276 40c12 0 17 6 17 18" fill="none" />
-      <path d="M284 44c5-5 10-3 11 0-4 4-8 4-11 0zM293 54c5-3 9 0 9 3-4 2-8 1-9-3z" fill="#8cc49a" strokeWidth="1.800" />
-    </g>
-  </svg>
-);
+const OnTop = () => <Still id="jar:top" box={[0, 0, 340, 62]} width={340} className="oj-top" style={{ width: null, height: null }}><OnTopArt /></Still>;
 
 export default function OddJar({ onFinish }) {
   const [run, setRun] = useState(restore);
@@ -137,9 +116,9 @@ export default function OddJar({ onFinish }) {
           cork.animate(
             [
               { transform: "none", easing: "cubic-bezier(0.1, 0.7, 0.4, 1)" },
-              { transform: "translate(13px, -34px) rotate(150deg)", offset: 0.42, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
-              { transform: "translate(27px, 6px) rotate(320deg)", opacity: 1, offset: 0.86 },
-              { transform: "translate(29px, 14px) rotate(340deg)", opacity: 0 },
+              { transform: "translate(18px, -46px) rotate(150deg)", offset: 0.42, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
+              { transform: "translate(37px, 8px) rotate(320deg)", opacity: 1, offset: 0.86 },
+              { transform: "translate(40px, 19px) rotate(340deg)", opacity: 0 },
             ],
             { duration: 640, fill: "forwards" },
           );

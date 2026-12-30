@@ -1,8 +1,8 @@
-/* Picture stitch: linen in a wooden hoop, on a sewing table. The numbers stand on the linen; a stitch is a cross of thread,
-   pulled through one arm after the other. When every line is right the thread takes its real colours, and the picture
-   comes off the linen as a patch. */
-.ps, .ps-pictures { --ps-thread: #cb3f62; --ps-linen: #fffaf0; --ps-weave: #f1e5d2; --ps-hole: #cdb594; --ps-under: #eadbc3; --ps-baste: #8fa9dc; }
-:root[data-scheme="dark"] :is(.ps, .ps-pictures) { --ps-thread: #ef7f9c; --ps-linen: #4c3b35; --ps-weave: #56443d; --ps-hole: #2f211d; --ps-under: #3a2b27; --ps-baste: #7d93c4; }
+/* Picture stitch: linen in a beech hoop, on a sewing table. The numbers stand on the linen; a stitch is two arms of twisted cotton,
+   pulled from hole to hole one after the other (all of it painted in stitchArt.js). When every line is right the thread takes its
+   real colours, and the linen is set anew with the picture in the middle of the hoop. */
+.ps, .ps-pictures { --ps-linen: #f8eedd; --ps-hole: #b79a75; --ps-pen: #7f9bd8; }
+:root[data-scheme="dark"] :is(.ps, .ps-pictures) { --ps-linen: #503e37; --ps-hole: #2f211d; --ps-pen: #8ba4d8; }
 .solo[data-game="picture-stitch"] { --k-wood: #e2b57f; --k-wood-deep: #bf8a57; --k-wood-line: #82552f; }
 :root[data-scheme="dark"] .solo[data-game="picture-stitch"] { --k-wood: #7d5839; --k-wood-deep: #5a3d27; --k-wood-line: #2a180d; }
 /* The table: apricot boards. */
@@ -14,20 +14,20 @@
 .ps-set { position: relative; margin-top: 14px; }
 .ps-board { position: relative; display: grid; touch-action: none; }
 .ps-things { position: absolute; z-index: -1; left: 50%; bottom: calc(100% + 2px); width: 380px; max-width: none; margin-left: -190px; pointer-events: none; }
-.ps-reel { fill: var(--k-wood); stroke: var(--k-wood-line); }
-/* (linen, hanging out under the hoop) */
-.ps-cloth { position: absolute; inset: -24px -30px -34px; rotate: 1.600deg; border: 2px dashed color-mix(in srgb, var(--ps-hole) 80%, var(--ps-linen)); border-radius: 7px; background: var(--ps-under); }
-.ps-hoop { position: absolute; inset: -16px -13px -16px; border: 2.400px solid var(--k-wood-line); border-radius: 48px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 66%, #fff) 0 5px, var(--k-wood) 5px); box-shadow: 0 7px 0 -1px var(--k-wood-deep), 0 7px 0 1.400px var(--k-wood-line), 0 18px 16px -8px rgb(110 50 20 / 0.34); }
-.ps-hoop::before { content: ""; position: absolute; inset: 4.500px; border: 1.600px solid color-mix(in srgb, var(--k-wood-line) 60%, var(--k-wood)); border-radius: 42px; }
-/* (the screw that holds it tight) */
-.ps-hoop > i { position: absolute; left: 50%; top: -13px; width: 54px; height: 17px; margin-left: -27px; box-sizing: border-box; border: 2px solid #8a5d17; border-radius: 5px; background: linear-gradient(90deg, transparent 12px, #8a5d17 12px 14px, transparent 14px 36px, #8a5d17 36px 38px, transparent 38px), linear-gradient(180deg, #ffeab4 0 4px, #f0c35c 4px); }
-.ps-linen { position: absolute; inset: -5px -2px -5px; border: 1.800px solid var(--k-wood-line); border-radius: 38px; background: linear-gradient(180deg, color-mix(in srgb, #7a4a26 24%, transparent) 0 5px, transparent 5px), repeating-linear-gradient(0deg, var(--ps-weave) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, var(--ps-weave) 0 1px, transparent 1px 4px), var(--ps-linen); }
+/* (the cloth, hanging out under the hoop: its frayed edge is in the hoop's picture; inside the hoop the linen can be moved) */
+.ps-cloth { position: absolute; inset: -27px -32px -42px; background: var(--weave) 7px 5px / calc(var(--cell) * 3) auto var(--ps-linen); }
+.ps-hoop { position: absolute; z-index: 2; left: -52px; top: -46px; max-width: none; pointer-events: none; }
+.ps-well { position: absolute; inset: -7px -6px -7px; overflow: hidden; border-radius: 34px; background: var(--ps-linen); }
+.ps-linen { position: absolute; inset: -24px calc(var(--cw) * -2 - 24px) calc(var(--ch) * -2 - 24px) -24px; background: var(--weave) calc(var(--cw) * 2 + 30px) calc(var(--ch) * 2 + 31px) / calc(var(--cell) * 3) auto; transform-origin: calc(var(--cw) * 2 + 30px + var(--cell) * var(--n) / 2) calc(var(--ch) * 2 + 31px + var(--cell) * var(--n) / 2); }
 
 .ps-all { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin: 0 -8px 0 auto; padding: 0 8px; border: 0; border-radius: 14px; background: none; font: inherit !important; font-size: 19px !important; color: var(--k-accent) !important; cursor: pointer; transition: scale 260ms var(--pop); }
 .ps-all:active { scale: 0.94; transition-duration: 40ms; }
 .ps-cols { position: relative; grid-column: 2; grid-row: 1; display: grid; align-items: end; }
 .ps-rows { position: relative; grid-column: 1; grid-row: 2; display: grid; }
-.ps-cols > span, .ps-rows > span { display: flex; color: var(--k-ink); font: 700 17px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+/* (behind the numbers the weave is quieter) */
+.ps-cols::before, .ps-rows::before { content: ""; position: absolute; inset: 0 0 -10px -10px; border-radius: 0 0 0 30px; background: var(--ps-linen); opacity: 0.62; }
+.ps-cols::before { inset: -10px -10px 0 calc(var(--cw) * -2 - 10px); border-radius: 30px 30px 0 0; }
+.ps-cols > span, .ps-rows > span { position: relative; display: flex; color: var(--k-ink); font: 700 17px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
 .ps-cols > span { flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 7px; }
 .ps-rows > span { align-items: center; justify-content: flex-end; gap: 6px; padding-right: 9px; }
 .ps-cols b, .ps-rows b { font: inherit; transition: opacity 260ms 180ms; }
@@ -36,47 +36,54 @@
 .ps-cols, .ps-rows { transition: opacity 0.4s; }
 .ps[data-solved] :is(.ps-cols, .ps-rows) { opacity: 0; }
 
-.ps-cells { position: relative; z-index: 1; grid-column: 2; grid-row: 2; display: grid; touch-action: none; outline: none; cursor: pointer; background: radial-gradient(circle at 50% 50%, var(--ps-hole) 0 1.500px, transparent 2.200px) calc(var(--cell) / -2) calc(var(--cell) / -2) / var(--cell) var(--cell); }
-.ps-cells::before { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 1.500px color-mix(in srgb, var(--ps-hole) 70%, transparent); border-radius: 3px; background: linear-gradient(90deg, var(--ps-under) 1px, transparent 1px) 0 0 / var(--cell) var(--cell), linear-gradient(0deg, var(--ps-under) 1px, transparent 1px) 0 0 / var(--cell) var(--cell); opacity: 0.9; transition: opacity 0.3s; }
+.ps-cells { position: relative; z-index: 1; grid-column: 2; grid-row: 2; display: grid; touch-action: none; outline: none; cursor: pointer; }
+/* (squares drawn with the blue pen that comes out in water: it's gone when the picture is done) */
+.ps-cells::before { content: ""; position: absolute; inset: 0 -1px -1px 0; background: linear-gradient(90deg, var(--ps-pen) 1px, transparent 1px) 0 0 / var(--cell) var(--cell), linear-gradient(0deg, transparent calc(100% - 1px), var(--ps-pen) 0) 0 0 / var(--cell) var(--cell); opacity: 0.42; transition: opacity 0.4s; }
 .ps-cells:focus-visible { box-shadow: 0 0 0 3px var(--focus-ring); }
 .ps-cell { position: relative; width: var(--cell); height: var(--cell); }
-/* (a chalk dot: this one stays empty) */
-.ps-cell::before { content: ""; position: absolute; inset: 37%; border-radius: 50%; background: color-mix(in srgb, var(--k-ink) 46%, transparent); scale: 0; transition: scale 200ms var(--pop); }
+/* (a dot of the same pen: this one stays empty) */
+.ps-cell::before { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(circle at 46% 44%, color-mix(in srgb, var(--ps-pen) 70%, #26386e) 0 38%, color-mix(in srgb, var(--ps-pen) 60%, transparent) 60%, transparent 72%); scale: 0; transition: scale 200ms var(--pop); }
+:root[data-scheme="dark"] .ps-cell::before { background: radial-gradient(circle at 46% 44%, #b9caf2 0 38%, color-mix(in srgb, var(--ps-pen) 60%, transparent) 60%, transparent 72%); }
 .ps-cell[data-mark="cross"]::before { scale: 1; }
 .ps-x { position: absolute; inset: 0; display: block; transform-origin: 50% 80%; }
-.ps-x::before, .ps-x::after { content: ""; position: absolute; left: -6%; top: 31%; width: 112%; height: 38%; box-sizing: border-box; border-radius: calc(var(--cell) * 0.19); border: 1.200px solid color-mix(in srgb, var(--thread, var(--ps-thread)) 66%, #4a1024); background: linear-gradient(180deg, rgb(255 255 255 / 0.42) 0 22%, transparent 22% 74%, rgb(60 0 30 / 0.16) 74%), repeating-linear-gradient(118deg, rgb(60 0 30 / 0.13) 0 1.500px, transparent 1.500px 6px), var(--thread, var(--ps-thread)); transform-origin: 4% 50%; transition: transform 90ms var(--leave), background-color 0.4s ease var(--d, 0ms), border-color 0.4s ease var(--d, 0ms); }
-.ps-x::before { transform: rotate(-45deg) scaleX(0); transform-origin: 50% 50%; clip-path: none; }
-.ps-x::after { transform: rotate(45deg) scaleX(0); transform-origin: 50% 50%; }
-.ps-cell[data-mark="stitch"] .ps-x::before { transform: rotate(-45deg); transition: transform 130ms var(--go), background-color 0.4s ease var(--d, 0ms), border-color 0.4s ease var(--d, 0ms); }
-.ps-cell[data-mark="stitch"] .ps-x::after { transform: rotate(45deg); transition: transform 170ms 90ms var(--pop), background-color 0.4s ease var(--d, 0ms), border-color 0.4s ease var(--d, 0ms); }
+.ps-x::before, .ps-x::after { content: ""; position: absolute; left: -25%; top: 25%; width: 150%; height: 50%; background: var(--up) 50% 50% / 100% 100% no-repeat; transition: transform 90ms var(--leave); }
+.ps-x::after { background-image: var(--down); }
+.ps-x::before { transform: rotate(-45deg) scaleX(0); }
+.ps-x::after { transform: rotate(45deg) scaleX(0); }
+.ps-cell[data-mark="stitch"] .ps-x::before { transform: rotate(-45deg); transition: transform 130ms var(--go); }
+.ps-cell[data-mark="stitch"] .ps-x::after { transform: rotate(45deg); transition: transform 170ms 90ms var(--pop); }
 .ps-cells:focus-visible .ps-cell[data-cursor] { outline: 2.500px solid var(--focus-ring); outline-offset: -2px; }
 .ps-cell[data-flash="wrong"] { background: color-mix(in srgb, var(--accent-red) 20%, transparent); border-radius: 22%; }
 .ps-cell[data-flash="nudge"] { background: color-mix(in srgb, var(--mat-gold) 70%, transparent); border-radius: 22%; }
 /* (every fifth line: a blue running thread, as people who sew make themselves) */
-.ps-baste > i { position: absolute; border: 0 dashed var(--ps-baste); opacity: 0.85; transition: opacity 0.3s; }
-.ps-baste { position: absolute; width: 0; height: 0; pointer-events: none; }
-.ps-baste > i:first-child { left: -1px; top: calc(var(--cell) * -5); height: calc(var(--cell) * 5); border-left-width: 2.200px; }
-.ps-baste > i:last-child { top: -1px; left: calc(var(--cell) * -5); width: calc(var(--cell) * 5); border-top-width: 2.200px; }
+.ps-baste > i { position: absolute; left: 0; top: -0.15em; width: calc(var(--cell) * 5); height: 0.3em; font-size: var(--cell); background: var(--run) 0 0 / var(--cell) 100% repeat-x; transition: opacity 0.4s; }
+.ps-baste { position: absolute; z-index: -1; width: 0; height: 0; pointer-events: none; }
+.ps-baste > i:first-child { rotate: -90deg; transform-origin: 0 50%; }
+.ps-baste > i:last-child { left: calc(var(--cell) * -5); }
 .ps-needle { position: absolute; z-index: 5; left: calc(50% + 142px); top: -48px; width: 0; height: 0; pointer-events: none; transition: opacity 0.2s; }
 /* (no table to be seen round the hoop, no pincushion: it comes only with the finger) */
 .ps-set[data-bare] .ps-needle:not([data-on]) { opacity: 0; }
-.ps-needle > svg { position: absolute; left: -6px; top: -62px; width: 72px; height: 68px; max-width: none; overflow: visible; }
-.ps-tail { fill: none; stroke: var(--ps-thread); stroke-width: 2.800; }
+.ps-needle > * { position: absolute; left: -6px; top: -62px; max-width: none; }
 .ps[data-solved] .ps-needle { opacity: 0; }
 .ps-count { position: absolute; z-index: 6; left: 0; top: 0; width: 38px; height: 34px; margin: -17px 0 0 -19px; display: grid; place-items: center; border-radius: 13px; background: var(--k-ink); color: var(--k-card); font: 700 21px/1 var(--font-hand); opacity: 1; scale: 1; transition: scale 200ms var(--pop), opacity 120ms; pointer-events: none; }
 .ps-count[data-on="no"] { opacity: 0; scale: 0.5; }
 
-/* ---------- done: the numbers go, the picture comes to the middle of the hoop, and up off the linen ---------- */
-.ps-shade { grid-column: 2; grid-row: 2; margin: -4px; border-radius: 20px; background: rgb(90 40 20 / 0.24); opacity: 0; }
-.ps[data-solved] .ps-shade { transition: opacity 0.3s var(--lift), transform 0.5s var(--lift) var(--pop); }
-.ps[data-solved] .ps-cells { transition: transform 0.5s var(--lift) var(--pop); }
-.ps[data-solved] .ps-cells { transform: translate(calc(var(--cw) * -1), calc(var(--ch) * -1 - 7px)) rotate(-2deg) scale(1.05); }
-.ps[data-solved] .ps-shade { opacity: 1; transform: translate(calc(var(--cw) * -1 + 5px), calc(var(--ch) * -1 + 9px)) rotate(-2deg) scale(1.05); }
-.ps[data-solved] .ps-cells::before { inset: -10px; border-radius: 17px; opacity: 1; box-shadow: none; border: 5px solid var(--ps-thread); background: #5563a0; outline: 2.400px dashed color-mix(in srgb, var(--ps-thread) 58%, #fff); outline-offset: -4px; animation: solo-in 0.24s calc(var(--lift) - 140ms) backwards; }
-:root[data-scheme="dark"] .ps[data-solved] .ps-cells::before { background: #333e69; }
-.ps-cell[data-thread] { background: color-mix(in srgb, var(--thread) 78%, #7a5a6c); transition: background-color 0.4s var(--d); }
-.ps[data-solved] .ps-cells { background: none; }
-.ps[data-solved] .ps-baste > i, .ps[data-solved] .ps-cell::before { opacity: 0; }
+/* ---------- done: the numbers go, and the linen is pulled over until the picture sits in the middle of its hoop ---------- */
+.ps[data-solved] :is(.ps-cells, .ps-linen) { transform: translate(calc(var(--cw) * -1), calc(var(--ch) * -1)) scale(var(--grow)); }
+.ps[data-fresh] :is(.ps-cells, .ps-linen) { transition: transform 0.6s var(--lift) var(--pop); }
+.ps[data-solved] .ps-cells::before, .ps[data-solved] .ps-cell::before, .ps[data-solved] .ps-baste > i { opacity: 0; }
+.ps[data-solved] .ps-cells[data-ready] .ps-x { visibility: hidden; transition: visibility 0s var(--d, 0s); }
+/* (the window is a square on its corner, as wide as the picture from corner to corner) */
+.ps-wipe { position: absolute; left: 50%; top: 50%; width: calc(var(--cell) * var(--n) * 1.5); height: calc(var(--cell) * var(--n) * 1.5); margin: calc(var(--cell) * var(--n) * -0.75) 0 0 calc(var(--cell) * var(--n) * -0.75); rotate: 45deg; overflow: hidden; pointer-events: none; }
+.ps-wipe > span { display: grid; place-items: center; width: 100%; height: 100%; }
+.ps-wipe img { width: calc(var(--cell) * (var(--n) + 0.6)); height: auto; max-width: none; rotate: -45deg; }
+.ps-wipe[data-fresh], .ps-wipe[data-fresh] > span { animation: ps-window var(--wipe) 260ms linear backwards; }
+.ps-wipe[data-fresh] > span { animation-name: ps-still; }
+.ps-wipe[data-name="lines"][data-fresh], .ps-wipe[data-name="lines"][data-fresh] > span { animation-delay: 560ms; }
+@keyframes ps-window { from { transform: translateX(-100%); } }
+@keyframes ps-still { from { transform: translateX(100%); } }
+.ps-bow { position: absolute; z-index: 3; left: 50%; top: -45px; max-width: none; margin-left: -35px; transform-origin: 50% 25%; animation: ps-tied 520ms var(--pop) backwards; pointer-events: none; }
+@keyframes ps-tied { from { transform: scale(0.3) rotate(-14deg); opacity: 0; } }
 
 /* The table's front, with the tape measure along its edge. */
 .ps-foot { position: relative; flex: none; width: min(100%, 420px); min-height: 162px; margin: 0 auto; display: grid; align-content: end; gap: 4px; }
@@ -84,27 +91,27 @@
 :root[data-scheme="dark"] .ps-foot::before { background: repeating-linear-gradient(90deg, #35230a 0 1.600px, transparent 1.600px 41.400px) 0 0 / 100% 11px no-repeat, repeating-linear-gradient(90deg, #35230a 0 1.200px, transparent 1.200px 10.350px) 0 0 / 100% 6px no-repeat, linear-gradient(180deg, #8f7033 0 15px, #1d110d 15px 17px, #2c1d1b 17px); }
 .ps-foot > .solo-say { min-height: 36px; margin-top: 12px; }
 .ps-mode { display: inline-flex; align-items: center; gap: 9px; }
-.ps-mode::before { content: ""; width: 20px; height: 20px; border-radius: 6px; }
-.ps-mode--stitch::before { background: linear-gradient(45deg, transparent 34%, var(--ps-thread) 34% 66%, transparent 66%), linear-gradient(-45deg, transparent 34%, var(--ps-thread) 34% 66%, transparent 66%); }
-.ps-mode--cross::before { background: radial-gradient(circle, currentColor 0 3.200px, transparent 3.800px), var(--ps-linen); box-shadow: inset 0 0 0 1.500px var(--ps-hole); }
+.ps-mode::before { content: ""; width: 24px; height: 24px; border-radius: 6px; }
+.ps-mode--stitch::before { width: 26px; height: 26px; background: var(--pair) 50% 50% / contain no-repeat; }
+.ps-mode--cross::before { background: radial-gradient(circle, color-mix(in srgb, var(--ps-pen) 70%, #26386e) 0 3px, transparent 4.500px), var(--weave) 5px 5px / 66px auto, var(--ps-linen); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ps-hole) 70%, transparent); }
 .ps-done { display: grid; justify-items: center; gap: 8px; }
 .ps-done > span { display: flex; align-items: flex-end; gap: 2px; height: 52px; }
 .ps-done > span .cr { animation: solo-up 420ms var(--pop) backwards; }
 .ps-done > span .cr + .cr { animation-delay: 80ms; }
 .ps-done .solo-go { animation: solo-up 340ms 200ms var(--go) backwards; }
 .ps-done .solo-say { font-size: 27px; }
-.ps-mini { position: relative; display: grid; grid-template-columns: repeat(var(--w), 1fr); width: 100%; aspect-ratio: 1; box-sizing: border-box; padding: 5px; border-radius: 10px; overflow: hidden; background: var(--ps-linen); box-shadow: inset 0 0 0 1.500px var(--ps-hole); }
-.ps-mini > i { border-radius: 24%; box-shadow: inset 0 0 0 .5px rgb(60 0 30 / 0.16); }
-.ps-mini > i:not([style]) { box-shadow: none; }
-.ps-mini[data-solved] { border: 3px solid var(--ps-thread); box-shadow: none; outline: 1.400px dashed color-mix(in srgb, var(--ps-thread) 55%, #fff); outline-offset: -2.300px; }
+.ps-mini { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+.ps-mini > * { grid-area: 1 / 1; }
+.ps-mini > .ps-hooplet { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; }
+.ps-mini > :not(.ps-hooplet, b) { position: relative; width: 64% !important; height: auto !important; margin-top: 3%; }
 .solo-card.ps-pictures { max-height: 100%; grid-template-rows: auto minmax(0, 1fr); }
 .ps-gallery { display: grid; align-content: start; gap: 14px; width: calc(100% + 16px); margin: 0 -8px; padding: 2px 8px 6px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .ps-gallery section { display: grid; gap: 8px; }
 .ps-gallery h3 { margin: 0; font: 700 17px/1 var(--font-hand); color: var(--k-soft); }
 .ps-gallery__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-.ps-gallery button { padding: 6px; border: 0; border-radius: 15px; background: var(--k-sunk); cursor: pointer; touch-action: pan-y; }
+.ps-gallery button { padding: 5px; border: 0; border-radius: 19px; background: var(--k-sunk); cursor: pointer; touch-action: pan-y; }
 .ps-gallery button { transition: scale 260ms var(--pop); }
 .ps-gallery button:active { scale: 0.94; transition-duration: 40ms; }
 .ps-gallery button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--k-accent); }
-.ps-gallery__new { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--ps-linen); box-shadow: inset 0 0 0 1.500px var(--ps-hole); font: 700 26px/1 var(--font-hand); color: var(--k-faint); }
+.ps-gallery__new > b { position: relative; font: 700 24px/1 var(--font-hand); color: color-mix(in srgb, var(--k-ink) 62%, transparent); }
 @media (max-height: 700px) { .ps-foot { min-height: 136px; gap: 0; } .ps-foot > .solo-say { min-height: 28px; margin-top: 10px; font-size: 19px; } .ps-set { margin-top: 0; } }

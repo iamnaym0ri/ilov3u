@@ -41,7 +41,26 @@ export const BASKET_FRONT = `<path d="M3 16.4C3 13 5.4 11.6 9 12.4c23 5 55 5 78 
 export const CUSHION = `<path d="M3.4 12C3.400 5.600 20 2.200 46 2.200s42.600 3.400 42.600 9.800S84 21 78 21H14C8 21 3.400 18.400 3.400 12Z" fill="#c9627a" ${L}/><path d="M9 11c1-4.400 16-6.400 37-6.400S82 6.600 83 11s-16 5.600-37 5.600S8 15.400 9 11Z" fill="#f3b3b9"/><path d="M14 9.400c4-1.800 11-2.900 19-3.200" fill="none" stroke="#fde0de" stroke-width="1.800" stroke-linecap="round"/>`;
 const FEATHER = `<path d="M12.600 1.500C17.600 5.400 20.200 11.600 18.600 17.400L16 17.600 17.700 20.800C16.700 24 14.800 26.800 12 29 9 26.600 7 23.800 6.100 20.400L8.600 19.400 5.500 16.800C4.500 11 7.400 5 12.600 1.500Z" fill="#a8d3f6" ${L}/><path d="M12.700 3.200C16.800 7 18.700 12 17.500 16.300L14 16.500 16.500 21C15.600 23.500 14.200 25.700 12.200 27.400 12.800 19 13 10.600 12.700 3.200Z" fill="#79aee2"/><path d="M12.600 6.500C12.900 14 12.600 21.500 12 30M12.800 12.400l3-2.600M12.700 17l2.600-2.200M12.500 12.400L9.300 10M12.500 16.800L9.400 14.400M12.200 22.400L9.800 20.600" fill="none" stroke="#41729f" stroke-width="1.200" stroke-linecap="round"/><circle cx="12" cy="31.800" r="2.700" fill="#f7ca75" stroke="${INK}" stroke-width="1.900"/><circle cx="11.300" cy="31.100" r=".8" fill="#fff3cf"/>`;
 
+// Its wings are two hearts lying on their sides, folded together with every stroke.
+const WINGS = { rose: ["#f58ca0", "#ffc4cb", "#d9566f"], lilac: ["#b79af0", "#dccdfb", "#8a68cf"] };
+const flyArt = ({ kind }) => {
+  const [c, light, deep] = WINGS[kind] ?? WINGS.rose;
+  const half = `<path d="M13 13C11.600 6.800 7 2.600 3.400 3.800 0 5 1.200 11 5.200 13 2.400 14.200 2.600 18.800 6 19.600c3.200.7 6.200-2.600 7-6.600Z" fill="${c}" stroke="${INK}" stroke-width="1.500" stroke-linejoin="round"/><path d="M11 11.600C9.600 8 7 5.600 4.900 6.100c-1.700.5-1 3.900 1.900 5.200 1.400.6 2.800.6 4.200.3Z" fill="${light}"/><path d="M10.800 14.800c-1.400-.4-3.400.2-4.200 1.500-.6 1 .3 1.900 1.400 1.600 1.300-.3 2.300-1.700 2.800-3.100Z" fill="${deep}" opacity=".55"/>`;
+  return `<g class="pt-wings">${half}<g transform="matrix(-1 0 0 1 26 0)">${half}</g></g><path d="M12.200 8.400C11.600 6 10.400 4.600 9 4.200M13.800 8.400c.6-2.400 1.800-3.800 3.200-4.200" fill="none" stroke="${INK}" stroke-width="1.100" stroke-linecap="round"/><path d="M13 8.200v11" stroke="${INK}" stroke-width="2.800" stroke-linecap="round"/>`;
+};
+const DREAMS = {
+  bone: `<path d="M-6.600-2.700a2.500 2.500 0 1 0-2.700 2.500 2.500 2.500 0 1 0 3.100 1.900l12.200-1.600a2.500 2.500 0 1 0 2.700-2.500A2.500 2.500 0 1 0 5.700-4.200Z" fill="#fff" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/>`,
+  ball: `<circle r="6.400" fill="#d3e36c" stroke="${INK}" stroke-width="1.600"/><path d="M-4.800-3.600C-1.800-2.800.2-4 .6-6.200M5.400 3.400C2.400 2.400.4 3.600-.2 6.200" fill="none" stroke="#fffbe0" stroke-width="1.500" stroke-linecap="round"/>`,
+  heart: `<path d="M0 6.400C-3.600 4-7.600 1.200-7.600-2.400-7.600-5-5.600-6.600-3.400-6.400-1.800-6.200-.6-5.200 0-3.800.6-5.200 1.800-6.200 3.400-6.400c2.200-.2 4.200 1.400 4.200 4C7.600 1.200 3.600 4 0 6.400Z" fill="#e0475b" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/><path d="M-4.800-3.200c.3-.8.9-1.200 1.600-1.200" stroke="#ffb3bd" stroke-width="1.400" stroke-linecap="round" fill="none"/>`,
+  fish: `<path d="M-8 .2C-5.400-4.200 1.200-5 4.600-.6L8.600-4V4.600L4.600 1.200C1.200 5.200-5.400 4.600-8 .2Z" fill="#8fc3ea" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/><circle cx="-4.400" cy="-.8" r=".95" fill="${INK}"/><path d="M-1.200-2.600c.9 1.600.9 3.600 0 5.200" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round"/>`,
+  mouse: `<path d="M-7.600 3.600C-7.600-.8-3.800-3.800.2-3.800c4.200 0 6.800 3 6.800 7.400Z" fill="#c7b8c4" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/><circle cx="-2.400" cy="-3.600" r="2.200" fill="#f3b3b9" stroke="${INK}" stroke-width="1.400"/><circle cx="-4.900" cy=".6" r=".9" fill="${INK}"/><path d="M7 3.400c2.200 0 2.600-2 1.400-3" fill="none" stroke="${INK}" stroke-width="1.500" stroke-linecap="round"/>`,
+};
+const dreamArt = ({ kind, way }) =>
+  `<g class="pt-cloud"><g fill="#fffaf5" stroke="${INK}" stroke-width="1.700"><circle cx="5" cy="42" r="2.300"/><circle cx="10.500" cy="35.500" r="3.500"/><path d="M18 30.500c-5 .3-7.800-3-7-6.800.6-3 3.200-4.600 5.600-4.400C15.800 14 19.600 10.600 24 11.600 26 7.400 31.600 6 35.400 9.200c4.600-2 9.600.8 9.800 5.600 4 .9 5.800 4 5 7.400-.8 3.500-4 5.400-7.200 4.800-2 3.600-7 4.800-10.600 2.500-3.800 3.300-10.600 3.300-14.400 1Z" stroke-linejoin="round"/></g><g transform="translate(31 20.400) scale(${way < 0 ? -1 : 1} 1)">${DREAMS[kind] ?? DREAMS.heart}</g></g>`;
+
 const KINDS = {
+  fly: { w: 26, h: 24, art: (one) => svg(26, 24, flyArt(one)), at: [13, 20] },
+  dream: { w: 54, h: 46, art: (one) => svg(54, 46, dreamArt(one)), at: [3, 45] },
   ball: { w: 26, h: 26, art: (one) => svg(26, 26, one.kind === "mouse" ? MOUSE : one.kind === "bone" ? BONE : BALL), at: [13, 13] },
   yarn: { w: 26, h: 26, art: () => svg(26, 26, YARN), at: [13, 13] },
   bowlBack: { w: 40, h: 24, art: (one) => svg(40, 24, bowlBack(one)), at: [20, 22.8], back: true },
@@ -158,6 +177,13 @@ export function things(back, front) {
           p.bits.forEach((one, k) => (one.gone ? drop(`bit${k}`) : put(`bit${k}`, k ? one : { ...one, y: one.y + 9.8 * u }, u * 0.92)));
         }
       } else for (const key of ["cloth", "bundle", "bit0", "bit1", "bit2"]) drop(key);
+      if (t.fly) {
+        const f = t.fly;
+        const el = move("fly", f, `translate3d(${n(f.x)}px,${n(f.y)}px,0) rotate(${n(f.lean)}deg) scale(${n(f.size * 100 * u * 1.16) / 100})`);
+        if ((el.dataset.sits === "1") !== Boolean(f.on)) el.dataset.sits = f.on ? "1" : "";
+      } else drop("fly");
+      if (t.dream) move("dream", t.dream, `translate3d(${n(t.dream.x + t.dream.way * 7 * u)}px,${n(t.dream.y - 3 * u)}px,0) scale(${n(t.dream.size * 100 * u * t.dream.way * 1.1) / 100},${n(t.dream.size * 100 * u * 1.1) / 100})`);
+      else drop("dream");
       if (t.feather) {
         const f = t.feather;
         move("feather", f, `translate3d(${n(f.px)}px,${n(f.py)}px,0) rotate(${n(180 + f.spin)}deg) scale(.86)`);

@@ -7,7 +7,8 @@ import { Roll, useShow } from "../../_solo/show.jsx";
 import { Frame, Stars } from "../_kit/Frame.jsx";
 import { useSavedState } from "../_kit/hooks.js";
 import { MAX_DROPS, PAINTS, PASS, ROUNDS, closeness, mixDrops, newPalette, nextStep, starsFor, targetOf } from "./club.js";
-import { GlassHeart, Pots } from "./Paint.jsx";
+import { dab, wood } from "./clubArt.js";
+import { GlassHeart, Pots, Thing } from "./Paint.jsx";
 import "./club.css";
 
 // Colour club: a paint table. Their half of a glass heart holds a colour; the droppers bring paint into yours (it mixes like real
@@ -273,10 +274,7 @@ function Line({ palette, results, at, target }) {
             <i className="club-peg" aria-hidden="true" />
             <span className="club-card" data-open={open || undefined} data-long={each.name.length > 11 || undefined}>
               {result ? (
-                <svg className="club-dab" viewBox="0 0 90 26" aria-hidden="true" key={result.hex}>
-                  <path d="M5 13C4 5 14 3 26 5c14 2 26-3 40-2 12 1 20 4 19 11s-10 9-24 8c-12-1-24 2-36 1S6 21 5 13Z" fill={result.hex} />
-                  <path d="M15 9c10-2 20 0 30-2" />
-                </svg>
+                <Thing className="club-dab" box="0 0 90 26" key={result.hex} of={dab(result.hex, result.id)} />
               ) : (
                 <span className="club-dab club-dab--none" aria-hidden="true" style={i === at && target ? { "--dab": target } : undefined} />
               )}
@@ -298,20 +296,9 @@ const SPOTS = [
 ];
 const Palette = ({ results }) => (
   <span className="club-palette">
-    <svg viewBox="0 0 260 128" role="img" aria-label={results.map((each) => `${each.name}, ${each.stars} stars`).join("; ")}>
-      <path className="club-palette__edge" d="M14 74C10 34 62 8 130 8s120 26 116 64c-3 26-34 26-54 22-16-3-26 4-28 14-2 12-18 16-44 14C70 122 17 108 14 74Z" />
-      <path className="club-palette__wood" d="M14 68C10 28 62 4 130 4s120 26 116 62c-3 26-34 26-54 22-16-3-26 4-28 14-2 12-18 16-44 14C70 116 17 102 14 68Z" />
-      <path className="club-palette__grain" d="M32 58c30-20 70-30 110-30M40 86c20 10 40 14 62 15M190 26c16 6 30 14 36 26" />
-      <ellipse className="club-palette__hole" cx="122" cy="95" rx="15" ry="9.500" />
-      {results.map((each, i) => (
-        <g key={each.id} transform={`translate(${SPOTS[i][0]} ${SPOTS[i][1]}) rotate(${SPOTS[i][2]})`}>
-          <g className="club-palette__dab" style={{ "--i": i }}>
-            <path d="M-26 2C-28-10-14-17-2-16S25-14 27-2 14 17 0 16-25 14-26 2Z" fill={each.hex} />
-            <path className="club-palette__light" d="M-15-6C-10-10-4-11 3-10" />
-          </g>
-        </g>
-      ))}
-    </svg>
+    <span role="img" aria-label={results.map((each) => `${each.name}, ${each.stars} stars`).join("; ")}>
+      <Thing box="0 0 260 128" of={wood(results.map((each) => each.hex), SPOTS)} />
+    </span>
     <span className="club-palette__names">
       {results.map((each) => (
         <span key={each.id}>

@@ -8,8 +8,8 @@ import { KeepCard } from "../_kit/Keep.jsx";
 import { useCalm, useElementSize, usePageVisible, useSavedState } from "../_kit/hooks.js";
 import { BRUSHES, PALETTES, PAPERS, SIZE, SIZES, SIZE_NAMES, SLICE_CHOICES, copyPoint, isBlank, nearestCheckpoint, strokeColour, symmetry, tidyPoints, turned, visibleStrokes } from "./logic.js";
 import { paintDrawing, paintStroke } from "./render.js";
-import { Coach, Evening, Guides, Ring, Shine, Stand } from "./Scope.jsx";
-import { BrushIcon, Gem, MirrorIcon, PaletteIcon, SizeIcon, SliceIcon, SpinIcon, SweepIcon } from "./icons.jsx";
+import { Coach, Evening, Guides, Plates, Ring, Shine, Stand, lit, useScope } from "./Scope.jsx";
+import { BrushIcon, Gem, MirrorIcon, PaletteIcon, Six, SizeIcon, SliceIcon, SpinIcon, SweepIcon } from "./icons.jsx";
 import "./kaleidoscope.css";
 
 // The kaleidoscope: a thing of brass and wood on the window sill. One stroke in its glass is turned and mirrored into a flower;
@@ -43,6 +43,8 @@ export default function Kaleidoscope({ onFinish }) {
   const stage = useElementSize(stageRef);
   const wide = Math.max(150, Math.floor(Math.min(stage.width - 14, (stage.height - 4) / 1.13, 440)));
   const side = Math.round(wide * 0.845);
+  const scope = useScope(wide, paper);
+  const standing = Boolean(stage.width && scope.ring && scope.stand);
   const dpr = Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
   const strokes = useRef(settings.strokes);
   const undone = useRef(settings.undone);
@@ -229,11 +231,11 @@ export default function Kaleidoscope({ onFinish }) {
   }, [side, dpr, stage.width, redraw, paintLayersSoon]);
   // The first moment: it's put down on the sill, and its ring still turns a little.
   useLayoutEffect(() => {
-    if (!stage.width || stillness()) return;
+    if (!standing || stillness()) return;
     turn.current.ring = -0.9;
     spring(ringRef.current, { rotate: -100 }, { rotate: 0 }, { kind: [38, 9] });
     turn.current.ring = 0;
-  }, [Boolean(stage.width)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [standing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- the finger in the glass ----------
   const pointer = useRef(null);
@@ -394,7 +396,7 @@ export default function Kaleidoscope({ onFinish }) {
     feel("tap");
   };
   const inked = settings.brush === "eraser" ? "ink" : settings.brush;
-  const papers = useMemo(() => PAPERS.map((each) => <i key={each.id} style={{ background: each.fill }} />), []);
+  const papers = useMemo(() => PAPERS.map((each) => <i key={each.id} style={{ background: lit(each) }} />), []);
   const at = PAPERS.indexOf(paper);
 
   return (
@@ -423,7 +425,7 @@ export default function Kaleidoscope({ onFinish }) {
 
         <div className="kal-stage" ref={stageRef}>
           <Note note={note} />
-          <div className="kal-scope" style={{ width: wide, height: Math.round(wide * 1.15) }}>
+          <div className="kal-scope" data-standing={standing || undefined} style={{ width: wide, height: Math.round(wide * 1.15) }}>
             <div className="kal-us" ref={usRef} aria-hidden="true">
               <Little who="them" size={wide * 0.145} mood={drawing ? "awake" : blank ? "awake" : "happy"} sit />
               <Little who="me" size={wide * 0.145} mood={drawing ? "awake" : blank ? "awake" : "happy"} sit flip />
@@ -431,15 +433,11 @@ export default function Kaleidoscope({ onFinish }) {
             <div className="kal-round">
               <div className="kal-ring" {...ringHand}>
                 <span ref={ringRef} className="kal-ring__turns">
-                  <Ring />
+                  <Ring url={scope.ring} />
                 </span>
               </div>
               <div className="kal-glass" ref={glassRef} data-blank={blank || undefined}>
-                <span className="kal-papers" aria-hidden="true">
-                  {papers.map((each, i) => (
-                    <span key={i} data-on={i === at || undefined}>{each}</span>
-                  ))}
-                </span>
+                <Plates paper={paper} wide={wide} />
                 <canvas ref={inkRef} className="kal-canvas kal-ink" aria-hidden="true" />
                 <canvas ref={withRef} className="kal-canvas kal-turns" aria-hidden="true" />
                 <canvas ref={backRef} className="kal-canvas kal-turns" aria-hidden="true" />
@@ -461,10 +459,10 @@ export default function Kaleidoscope({ onFinish }) {
                 {coach && <Coach n={settings.n} mirror={settings.mirror} calm={calm} leaving={leaving} night={paper.id === "night"} />}
                 {blank && <p className="kal-hello" data-first={coach || undefined} data-leaving={leaving || drawing || undefined}>{coach ? "one stroke, and it blooms" : "draw here"}</p>}
               </div>
-              <Shine />
+              <Shine url={scope.shine} />
               {askRing && <Hand move="up" x="95%" y="54%" />}
             </div>
-            <Stand />
+            <Stand url={scope.stand} />
           </div>
         </div>
 
@@ -494,9 +492,7 @@ export default function Kaleidoscope({ onFinish }) {
               <div className="kal-options" data-of="palette" role="radiogroup" aria-label="palette">
                 {PALETTES.map((each) => (
                   <button key={each.id} type="button" role="radio" aria-checked={palette.id === each.id} className="solo-key kal-option" onClick={() => choose({ palette: each.id })}>
-                    <span className="kal-six" aria-hidden="true">
-                      {each.colors.map((colour) => <i key={colour} style={{ background: colour }} />)}
-                    </span>
+                    <Six palette={each} />
                     <b>{each.name}</b>
                   </button>
                 ))}
@@ -505,7 +501,7 @@ export default function Kaleidoscope({ onFinish }) {
               <div className="kal-row">
                 <div className="kal-gems" role="radiogroup" aria-label={`colours, ${palette.name}`}>
                   <button type="button" className="kal-gem kal-gem--box solo-touch" aria-label={`change colours (now ${palette.name})`} aria-expanded={false} onClick={() => open("palette")}>
-                    <PaletteIcon colours={palette.colors} />
+                    <PaletteIcon palette={palette} />
                   </button>
                   {palette.colors.map((colour, i) => (
                     <button key={`${palette.id}${i}`} type="button" role="radio" className="kal-gem solo-touch" aria-checked={!settings.turns && settings.colour === i && settings.brush !== "eraser"} aria-label={`colour ${i + 1}`} onClick={() => { set({ colour: i, turns: false, brush: inked }); feel("set", i); }}>

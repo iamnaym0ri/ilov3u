@@ -8,13 +8,15 @@ import { carry } from "../_kit/carry.js";
 import { Frame, Note, Sheet, useNote } from "../_kit/Frame.jsx";
 import { useCalm, useElementSize, usePageVisible, useSavedState } from "../_kit/hooks.js";
 import { KeepCard } from "../_kit/Keep.jsx";
-import { loadImage, usePartner } from "../_kit/share.js";
+import { usePartner } from "../_kit/share.js";
 import { newId } from "../_kit/store.js";
 import { useGive } from "../../../together/games/_made/useGive.js";
-import Bouquet from "./Bouquet.jsx";
+import { Painted } from "../../_solo/paint.jsx";
+import Bouquet, { Standing, onto, prepare } from "./Bouquet.jsx";
 import { FLOWERS, flowerById, nameOf, roleOf } from "./flowers.jsx";
-import { CARD_BOX, RIBBONS, Ribbon, WRAPS, WrapBack, WrapFront } from "./wraps.jsx";
-import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, PAD, VIEW, VIEW_W, addFlower, arrange, bouquetName, clampToFan, duplicate, handleTo, lean, moveTo, pickBouquet, pinchTo, placeNew, pushHistory, removeItem, shelve, surprise, tidyCard, toBack, toFront, turnOf, unshelve, updateItem } from "./logic.js";
+import { CARD_BOX, RIBBONS, Ribbon } from "./ribbons.jsx";
+import { WRAPS, WrapBack, WrapFront } from "./wraps.jsx";
+import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, PAD, VIEW, VIEW_W, addFlower, arrange, bouquetName, clampToFan, duplicate, handleTo, lean, moveTo, nextLook, pickBouquet, pinchTo, placeNew, pushHistory, removeItem, shelve, surprise, tidyCard, toBack, toFront, turnOf, unshelve, updateItem } from "./logic.js";
 import { BackIcon, BowIcon, Bucket, FluffIcon, LayerIcon, OutIcon, Tub, TwoIcon, VaseIcon, WallShelf } from "./Shop.jsx";
 import { useSway } from "./sway.js";
 import "./bouquet.css";
@@ -49,6 +51,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
   const [finished, setFinished] = useState(null); // the shelf entry that was just tied up
   const [tie, setTie] = useState("open"); // "open" | "tying" | "tied"
   const [glad, setGlad] = useState(false);
+  const [surprised, setSurprised] = useState(0);
   const [note, say] = useNote(2800);
   const calm = useCalm();
   const visible = usePageVisible();
@@ -79,7 +82,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
   const placeRing = (item, off = null) => {
     const ring = ringRef.current;
     if (!ring || !item) return;
-    const r = 30 * (item.s ?? 1);
+    const r = 42 * (item.s ?? 1);
     const a = ((turnOf(item) + 45) * Math.PI) / 180;
     ring.setAttribute("transform", `translate(${item.x + (off?.x ?? 0)} ${item.y + (off?.y ?? 0)})`);
     ring.querySelector("[data-ring]")?.setAttribute("r", String(r));
@@ -180,7 +183,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
         const [px, py] = [box.left + box.width / 2 + at.x, box.top + box.height / 2 + at.y];
         const inside = !cancelled && y < rect.bottom - rect.height * 0.16 && px > rect.left - 20 && px < rect.right + 20;
         if (!inside) return void spring(node, at, { scale: 0.8, opacity: 0 }, { kind: "soft" }).then(() => node.remove());
-        const [x, spot] = clampToFan(...toBouquet(px, py));
+        const [x, spot] = clampToFan(...toBouquet(px, py), 1, flower.id);
         const item = { ...placeNew(draft.items, { kind: flower.id, c: draft.colours?.[flower.id] ?? 0, role: flower.role }), x, y: spot, t: 0 };
         comeIn(item, flower);
         coming.current.push(() => {
@@ -343,18 +346,15 @@ export default function BouquetMaker({ onFinish, gift = null }) {
   function takeOut(item) {
     const head = svgRef.current.querySelector(`[data-flower="${item.id}"]`);
     if (head && !stillness()) {
-      const box = head.getBoundingClientRect(), root = rootRef.current.getBoundingClientRect();
+      const root = rootRef.current.getBoundingClientRect(), at = inPage(item.x, item.y), half = 70;
       const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      const flower = flowerById(item.kind);
-      const [x, y, w, h] = flower.box, side = Math.max(w, h);
-      const size = side * (svgRef.current.getBoundingClientRect().width / VIEW_W) * (item.s ?? 1);
-      node.setAttribute("viewBox", `${x + w / 2 - side / 2} ${y + h / 2 - side / 2} ${side} ${side}`);
+      const size = half * 2 * (svgRef.current.getBoundingClientRect().width / VIEW_W) * (item.s ?? 1);
+      node.setAttribute("viewBox", `${-half} ${-half} ${half * 2} ${half * 2}`);
       node.setAttribute("class", "bq-flying");
-      node.style.cssText = `left:${box.left - root.left + box.width / 2 - size / 2}px;top:${box.top - root.top + box.height / 2 - size / 2}px;width:${size}px;height:${size}px`;
+      node.style.cssText = `left:${at.x - root.left - size / 2}px;top:${at.y - root.top - size / 2}px;width:${size}px;height:${size}px`;
       for (const child of head.childNodes) node.append(child.cloneNode(true));
       rootRef.current.append(node);
-      const at = node.getBoundingClientRect();
-      fly(node, at, { x: at.left + size / 2 + (item.x > 150 ? 40 : -40), y: rootRef.current.getBoundingClientRect().bottom - 90 }, { arc: 60, ms: 380, spin: item.x > 150 ? 70 : -70, scale: [1, 0.7], hold: true }).then(() => node.remove());
+      fly(node, node.getBoundingClientRect(), { x: at.x + (item.x > 150 ? 40 : -40), y: root.bottom - 90 }, { arc: 60, ms: 380, spin: item.x > 150 ? 70 : -70, scale: [1, 0.7], hold: true }).then(() => node.remove());
     }
     change((old) => ({ items: removeItem(old.items, item.id) }));
     setSelected(null);
@@ -362,15 +362,60 @@ export default function BouquetMaker({ onFinish, gift = null }) {
     feel("gone");
   }
 
+  // ---------- a surprise ----------
+  // The next one is thought up and painted while nothing else is to be done, so it's there at once.
+  const upNext = useRef(null);
+  const thinkUp = () => (upNext.current = { bouquet: surprise(CATALOGUE), painted: null });
+  useEffect(() => {
+    let here = true;
+    const timer = setTimeout(() => {
+      const one = upNext.current ?? thinkUp();
+      one.painted ??= prepare(one.bouquet, () => here || upNext.current !== one);
+    }, 2600);
+    return () => {
+      here = false;
+      clearTimeout(timer);
+    };
+  }, [surprised]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function surpriseMe() {
+    const one = upNext.current ?? thinkUp();
+    upNext.current = null;
+    setSelected(null);
+    feel("tap");
+    one.painted ??= prepare(one.bouquet);
+    // Not painted yet: the paper is shaken out meanwhile, a moment at the most.
+    let there = false;
+    one.painted.then(() => (there = true));
+    await new Promise((go) => setTimeout(go, 0));
+    for (let i = 0; i < 5 && !there; i++) {
+      gives(i % 2 ? 0.5 : -0.5, 0.8);
+      await Promise.race([one.painted, new Promise((go) => setTimeout(go, 340))]);
+    }
+    if (!svgRef.current) return;
+    settleFrom([]);
+    setTie("open");
+    change({ ...one.bouquet, editing: null });
+    setSurprised((n) => n + 1);
+    feel("right", 1);
+  }
+
   // ---------- tying it up ----------
-  function tieUp() {
+  async function tieUp() {
     if (!used || tie === "tying") return;
     setSelected(null);
+    // (never half a bouquet: one that isn't all painted yet gets a moment)
+    if (soonTied.current) return;
+    soonTied.current = true;
+    await Promise.race([prepare(bouquet), new Promise((go) => setTimeout(go, 1500))]);
+    soonTied.current = false;
+    if (!svgRef.current) return;
     const name = bouquetName(draft.items, nameOf);
     const result = shelve(shelf, bouquet, { id: newId("bq"), name, editing: draft.editing });
     setSaved((old) => ({ ...START, ...old, shelf: result.shelf, editing: result.entry.id }));
     // A new bouquet on the shelf is the report (an edited one isn't another); the server counts them.
     if (result.added) onFinish?.({});
+    made.current = { of: result.entry, picture: paintBouquet(result.entry) }; // (ready by the time the card is up)
+    made.current.picture.catch(() => {});
     const done = () => {
       setTie("tied");
       setGlad(false);
@@ -407,6 +452,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
       done();
     });
   }
+  const made = useRef(null), soonTied = useRef(false);
   const skip = useRef(null); // (a tap while it's being tied: the card at once)
 
   /** The one that's tied goes to its place on the shelf, and a new paper stands there. */
@@ -471,14 +517,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
             icon="hint"
             label="surprise"
             disabled={tie === "tying"}
-            onClick={() => {
-              const next = surprise(CATALOGUE);
-              settleFrom([]);
-              setSelected(null);
-              setTie("open");
-              change({ ...next, editing: null });
-              feel("right", 1);
-            }}
+            onClick={surpriseMe}
           >
             {narrow ? null : "surprise"}
           </Tool>
@@ -489,7 +528,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
 
         <div className="bq-stage" ref={stageRef} onPointerUp={() => tie === "tying" && skip.current && (show(() => {}), skip.current(), (skip.current = null))}>
           <Note note={note} />
-          {wall && <WallShelf shelfRef={wallRef} entries={seen} count={shelf.length} onOpen={() => { setSelected(null); setShelfOpen(true); feel("tap"); }} />}
+          {wall && <WallShelf shelfRef={wallRef} width={Math.min(stage.width - 26, 390)} entries={seen} count={shelf.length} onOpen={() => { setSelected(null); setShelfOpen(true); feel("tap"); }} />}
           {/* (For two, both of you already stand on the beam above.) */}
           {!gift && (
             <div className="bq-us" ref={usRef} aria-hidden="true">
@@ -515,7 +554,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
             </svg>
             {!used && <p className="bq-hello" aria-hidden="true">tap a flower,<br />or pull one up</p>}
           </div>
-          <span className="bq-stand" style={{ width, height }}><Tub /></span>
+          <span className="bq-stand" style={{ width, height }}><Tub width={width} /></span>
         </div>
 
         <div className="solo-table bq-counter">
@@ -544,7 +583,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
                   ) : (
                     <div className="bq-buckets" role="tabpanel">
                       {FLOWERS.filter((flower) => flower.role === tab).map((flower) => (
-                        <Bucket key={flower.id} flower={flower} c={draft.colours?.[flower.id] ?? 0} onAdd={addKind} onPull={pull} />
+                        <Bucket key={flower.id} flower={flower} c={draft.colours?.[flower.id] ?? 0} look={nextLook(draft.items, flower.id)} onAdd={addKind} onPull={pull} />
                       ))}
                       {!used && !history.length && tab === "bloom" && <Hand x={52} y={34} />}
                     </div>
@@ -575,7 +614,7 @@ export default function BouquetMaker({ onFinish, gift = null }) {
           title="tied with a bow"
           name={finished?.name}
           line="it’s on your vase shelf"
-          make={() => paintBouquet(svgRef.current, finished?.card)}
+          make={() => (made.current?.of === finished ? made.current.picture : paintBouquet(finished))}
           picture={{ file: "bouquet", title: `bouquet · ${finished?.name}`, alt: `a bouquet of ${finished?.name}`, caption: finished?.card || "" }}
           drawn={finished && <Bouquet bouquet={finished} label={finished.name} />}
           gift={{ ...giving, body: () => pickBouquet(finished) }}
@@ -641,19 +680,10 @@ function Choices({ label, options, value, onPick, Thumb, swatch = (colour) => co
   );
 }
 const WrapThumb = memo(function WrapThumb({ id, c }) {
-  return (
-    <svg viewBox="-12 44 324 240" aria-hidden="true">
-      <WrapBack wrap={{ id, c }} />
-      <WrapFront wrap={{ id, c }} />
-    </svg>
-  );
+  return <Painted id={`bwt:${id}:${c}`} box={[-14, 50, 328, 248]} width={66}><g><WrapBack wrap={{ id, c }} open={0.85} /><WrapFront wrap={{ id, c }} open={0.85} /></g></Painted>;
 });
 const RibbonThumb = memo(function RibbonThumb({ id, c }) {
-  return (
-    <svg viewBox="92 268 116 86" aria-hidden="true">
-      <Ribbon ribbon={{ id, c }} />
-    </svg>
-  );
+  return <Painted id={`brt:${id}:${c}`} box={[78, 262, 144, 109]} width={66}><Ribbon ribbon={{ id, c }} /></Painted>;
 });
 
 function CardPicker({ value, onChange }) {
@@ -689,7 +719,7 @@ function ShelfSheet({ open, shelf, onClose, onOpen, onRemove }) {
           {shelf.map((entry) => (
             <div key={entry.id} className="bq-vase">
               <button type="button" className="bq-vase__open solo-touch" onClick={() => onOpen(entry)} aria-label={`open ${entry.name} to change it`}>
-                <Bouquet bouquet={entry} label={entry.name} />
+                <Standing bouquet={entry} label={entry.name} width={112} />
                 <span>{entry.name}</span>
               </button>
               <button type="button" className="bq-vase__remove" data-sure={asking === entry.id || undefined} aria-label={asking === entry.id ? "sure? remove it" : `remove ${entry.name}`} onClick={() => (asking === entry.id ? (onRemove(entry.id), setAsking(null)) : setAsking(entry.id))}>
@@ -706,7 +736,8 @@ function ShelfSheet({ open, shelf, onClose, onOpen, onRemove }) {
 }
 
 /** The bouquet as a 900 × 1200 picture on soft lilac paper, its card written in partner A's handwriting font. */
-async function paintBouquet(svg, card) {
+async function paintBouquet(bouquet) {
+  const { card } = bouquet;
   const canvas = document.createElement("canvas");
   canvas.width = 900;
   canvas.height = 1200;
@@ -716,20 +747,14 @@ async function paintBouquet(svg, card) {
   glow.addColorStop(1, "#efe2f8");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 900, 1200);
-  const clone = svg.cloneNode(true);
-  clone.querySelectorAll("[data-card-text]").forEach((node) => node.remove());
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  clone.setAttribute("width", "900");
-  clone.setAttribute("height", "1200");
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" }));
-  try {
-    ctx.drawImage(await loadImage(url), 0, 0, 900, 1200);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const k = 900 / VIEW_W, high = Math.round(H * k), top = Math.round((1200 - high) / 2);
+  ctx.save();
+  ctx.translate(0, top);
+  await onto(ctx, bouquet, k);
+  ctx.restore();
   if (card) {
     const font = getComputedStyle(document.documentElement).getPropertyValue("--font-hand").trim() || "cursive";
-    const size = card.length > 12 ? 11 : 13;
+    const size = card.length > 12 ? 10.5 : 13;
     try {
       await document.fonts?.load(`700 ${size * 3}px ${font}`);
     } catch {
@@ -738,15 +763,14 @@ async function paintBouquet(svg, card) {
     const { x, y, w, h, turn } = CARD_BOX;
     ctx.save();
     // (The drawing shows a margin at its sides: logic.js VIEW. The words go where its tag is.)
-    const k = 900 / VIEW_W;
-    ctx.translate(PAD * k, (1200 - H * k) / 2);
+    ctx.translate(PAD * k, top);
     ctx.scale(k, k);
     ctx.translate(x, y);
     ctx.rotate((turn * Math.PI) / 180);
     ctx.font = `700 ${size}px ${font}`;
-    ctx.fillStyle = "#5d3f78";
+    ctx.fillStyle = "#6b2a4a";
     ctx.textAlign = "center";
-    ctx.fillText(card, w / 2 + 4, h / 2 + 5, w - 10);
+    ctx.fillText(card, w / 2 + 5, h / 2 + 5, w - 14);
     ctx.restore();
   }
   return canvas;

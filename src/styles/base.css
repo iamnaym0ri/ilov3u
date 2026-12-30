@@ -270,8 +270,22 @@ a {
 
 /* ---------- die-cut sticker look ---------- */
 
+/* The white edge and the shadow are in the picture (shared/stickers/cut.jsx). */
 .sticker-art {
-  overflow: visible;
+  display: inline-grid;
+  place-items: center;
+}
+.sticker-art > img {
+  display: block;
+  animation: sticker-art-in 160ms ease-out backwards;
+}
+@keyframes sticker-art-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A sticker that comes as a picture from elsewhere has neither. */
+img.sticker-art {
   filter:
     drop-shadow(2px 0 0 var(--white))
     drop-shadow(-2px 0 0 var(--white))

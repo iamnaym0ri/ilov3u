@@ -8,7 +8,7 @@ import { useLuck } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
 import { keepRound, keptRound } from "../_kit/keep.js";
 import { chances, guessTurn, newDeck, newGame } from "./logic.js";
-import { CardBack, CardFace, Room } from "./art.jsx";
+import { CardBack, CardFace, Room, Sewn, Spot, Table, Threads, useNext } from "./art.jsx";
 import "./cards.css";
 
 // Lilac cards, on a card table in the evening. Their little one deals: the next card is thrown off the pile, turns over in the air and
@@ -153,6 +153,7 @@ export default function CardsGame({ onFinish }) {
 
   const showing = fresh?.result ? fresh : null;
   const left = game.deck.length;
+  useNext(game.deck[0]);
   // What's still in the deck (a fresh deck when it's empty): a same number counts as right either way.
   // (While a card is in the air the buttons still say what they said, so they don't give it away.)
   const odds = useRef(null);
@@ -179,6 +180,7 @@ export default function CardsGame({ onFinish }) {
       }
     >
       <Room />
+      <Threads />
       <div ref={stage} className="solo-col cards">
         <div className="cards-far" aria-hidden="true">
           <i ref={me}>
@@ -189,20 +191,14 @@ export default function CardsGame({ onFinish }) {
           </i>
         </div>
         <div className="cards-table">
-          <svg className="cards-rim" viewBox="0 0 414 60" preserveAspectRatio="none" aria-hidden="true">
-            <path className="cards-rim__wood" d="M-6 66V40Q207-20 420 40V66Z" />
-            <path className="cards-rim__cloth" d="M-6 66V54Q207-5 420 54V66Z" />
-          </svg>
-          <svg className="cards-seam" viewBox="0 0 414 60" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-6 66Q207 6 420 66" />
-          </svg>
+          <Table />
           <div className="cards-pile" ref={pile} data-left={Math.min(4, Math.ceil(left / 13))}>
             <CardBack />
             <small>{left ? `${left} left` : "a new deck"}</small>
           </div>
           <div className="cards-spots">
-            <span className="cards-spot" aria-hidden="true" />
-            <span className="cards-spot" aria-hidden="true" />
+            <Spot />
+            <Spot />
             {[...heap.map((one) => ({ ...one, on: "heap" })), ...(fresh ? [{ ...fresh, on: "new" }] : [])].map((one, i, all) => (
               <div key={one.key} ref={i === 0 ? first : undefined} className="cards-one" data-card={one.key} data-on={one.on} aria-hidden={i < all.length - (fresh ? 2 : 1) || undefined} style={{ "--tilt": `${tilt(one.key)}deg` }}>
                 <div className="cards-turn">
@@ -218,9 +214,7 @@ export default function CardsGame({ onFinish }) {
           </p>
           <div className="cards-streak" ref={row} aria-hidden="true" data-gold={streak > 10 || undefined}>
             {Array.from({ length: 10 }, (_, i) => (
-              <svg key={i} viewBox="0 0 24 24" data-lit={i < lit || undefined} data-big={i % 5 === 4 || undefined}>
-                <path d="M12 21S3 14.800 3 8.600A4.700 4.700 0 0 1 12 6.400a4.700 4.700 0 0 1 9 2.200C21 14.800 12 21 12 21Z" />
-              </svg>
+              <Sewn key={i} lit={i < lit} gold={streak > 10} big={i % 5 === 4} />
             ))}
           </div>
           <div className="cards-keys">

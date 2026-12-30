@@ -7,7 +7,9 @@
 import { useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
 import { BlockedScreen, DataScreen, DeleteScreen, DevicesScreen, LegalScreen, YouScreen } from "../me/AccountScreens.jsx";
-import { Group, Row } from "../me/parts.jsx";
+import { Piece } from "../me/Head.jsx";
+import { Hands } from "../me/Hours.jsx";
+import { Doors, Floor, Group, Row, Shelf } from "../me/parts.jsx";
 import SignOutSheet from "../me/SignOutSheet.jsx";
 import "../me/MeSection.css";
 
@@ -23,8 +25,12 @@ function SettingsList() {
         </button>
         <h1 className="app-section__title">settings</h1>
         <p className="app-section__subtitle">your account, your data, and our pages</p>
+        <Piece name="/world/me/you">
+          <Hands zone={Intl.DateTimeFormat().resolvedOptions().timeZone} />
+        </Piece>
       </header>
-      <div className="app-section__body">
+      <Shelf />
+      <div className="app-section__body set-chest">
         <Group title="account">
           <Row to="/world/me/you" icon="clock" tone="sky" label="you" hint="time zone and quiet hours" />
           <Row to="/world/me/devices" icon="devices" tone="sky" label="devices" />
@@ -38,7 +44,9 @@ function SettingsList() {
         <Group>
           <Row onClick={() => setSigningOut(true)} icon="door" tone="plum" label="sign out" danger />
         </Group>
+        <Doors />
       </div>
+      <Floor />
       <SignOutSheet open={signingOut} onClose={() => setSigningOut(false)} />
     </div>
   );

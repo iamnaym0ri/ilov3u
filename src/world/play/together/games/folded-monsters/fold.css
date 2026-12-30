@@ -2,6 +2,7 @@
    with its folds lies on it, the crayons stand in their tray. Every step is sized with container units of `.fold-steps`. */
 .fold { position: relative; height: 100%; min-height: 0; color: var(--k-ink); }
 .fold, .fold-show {
+  --fold-shade: 0 1px 2px rgb(90 45 20 / .3), 2px 8px 13px rgb(90 45 20 / .24);
   --sheet: #fffaf3;
   --sheet-low: #f6ead9;
   --sheet-line: #cfae92;
@@ -12,6 +13,7 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M31.1 14.5l-0.3 -0.3M51.4 35.1l1.1 0.4M3.6 41.6l0.4 0.2M40.8 79.4l0.5 0.5M60.2 91.0l-0.9 -0.5M93.7 4.5l0.5 -0.6M13.8 11.3l-0.6 1.7M17.3 55.8l-0.6 -0.7M52.6 6.0l0.6 0.2M65.3 41.0l-0.5 1.2M43.5 28.8l0.4 -1.5M23.4 55.1l-1.9 -0.3M70.0 27.6l0.5 -0.1M40.1 72.7l0.7 1.0M3.8 64.1l0.1 -1.3M84.0 30.1l-0.5 -1.3M55.7 43.8l1.1 -1.7M45.5 63.8l1.5 0.6M62.1 95.3l0.4 -0.7M37.0 64.2l1.1 0.2M16.1 11.2l1.6 0.6M12.4 23.8l-1.4 1.2M7.7 43.1l-1.8 -0.6M78.7 82.9l-0.2 1.0M34.4 84.9l0.6 -0.2M16.9 22.3l0.1 1.2M56.6 25.2l1.1 0.0M35.4 54.4l1.5 -0.5M49.5 59.3l-0.2 -0.4M86.4 74.9l1.2 -1.2M37.7 38.3l1.1 0.9M6.0 6.5l0.2 0.6M32.6 5.0l0.6 0.0M9.7 34.9l1.8 0.3M59.0 14.3l-0.0 0.9M35.0 11.8l1.2 -1.7M44.7 46.4l0.4 0.2M32.9 25.4l0.3 -0.5M2.2 91.3l-0.6 -0.1M52.1 2.6l-2.0 -0.4M82.9 66.8l-0.1 1.0M16.0 74.1l-1.7 -0.3M31.6 21.4l0.8 -1.9M81.9 77.4l0.7 -1.5M21.8 49.7l-0.2 0.3M2.7 26.8l-0.1 1.5M91.8 42.9l1.9 -0.8M91.7 35.0l0.1 0.7M18.9 19.6l-1.4 -1.3M80.7 46.0l-1.0 -1.4M8.1 63.4l1.4 -0.9M72.0 45.9l0.7 1.5M31.9 76.9l1.0 -0.2M38.5 90.9l-0.1 -0.6M12.2 14.5l1.4 -1.0M14.0 79.3l1.5 -0.2M33.6 52.7l0.2 0.2M93.2 62.4l-2.0 -0.3M41.6 83.7l0.3 -0.6M24.2 28.1l0.1 1.4M24.9 40.2l1.3 1.4M34.0 44.0l-1.7 -1.0M40.4 88.1l-1.3 -0.0M50.3 1.8l-0.6 0.2M0.4 76.7l0.5 1.0M69.6 53.4l-0.6 1.1M53.3 75.3l1.0 0.8M23.9 26.6l0.2 -1.2M53.9 73.0l0.9 -0.6M58.8 48.5l-1.5 -0.1M43.4 51.2l-2.0 0.3M67.1 84.1l0.7 -0.3M53.7 90.6l0.3 -0.5M11.7 42.4l0.7 0.3M7.0 64.3l0.4 -1.9M14.8 68.7l-0.3 -0.5M84.8 92.9l0.4 2.0M38.2 46.8l1.8 -0.1M15.5 41.4l-0.9 -0.1M18.8 30.6l-0.1 -0.3M53.2 42.3l0.9 0.1M59.9 49.2l1.9 0.8M75.7 93.3l0.6 0.5M3.8 74.8l-0.1 0.5M40.5 87.5l0.3 -0.7M14.3 88.2l-1.4 -0.7M8.6 5.5l-0.4 -1.0M7.0 90.1l-1.2 -1.3M8.0 82.2l1.7 0.8M43.6 32.6l-1.9 -0.6M25.7 12.4l-0.7 -0.1M10.5 15.5l0.6 0.2M30.0 29.3l0.0 -0.8M48.0 17.1l-0.2 0.3M24.0 1.5l-0.1 -1.3M18.2 45.6l0.4 -0.2M78.6 41.5l-1.8 0.1M37.7 48.6l-0.8 -1.9M32.9 79.9l-0.4 -1.4M38.9 33.4l0.5 0.2M6.8 71.1l-0.0 0.6M8.1 80.8l1.0 -1.1M27.1 23.3l-0.3 1.1M15.1 42.8l-0.2 2.0M93.4 52.5l0.1 2.0M29.7 34.2l1.0 0.0M45.6 48.3l0.4 1.2M0.5 25.4l0.9 0.5M4.0 2.2l-0.2 0.7M56.2 50.8l0.0 -1.5M68.7 84.4l-0.7 0.6M94.5 14.3l-0.2 -1.4M4.2 80.2l1.1 -0.9M70.4 78.0l0.8 1.0M48.4 80.2l0.6 -1.7M56.1 85.7l-0.6 -1.4M22.1 3.0l0.6 0.7M10.1 80.2l-1.3 -0.5M60.1 65.3l-0.3 0.0M76.6 71.8l-1.3 -0.0M63.3 6.3l-0.1 -0.8M7.1 25.5l-0.1 -0.7M71.0 93.7l-1.0 0.0M46.0 65.6l0.1 -1.4M61.7 7.4l0.5 0.6M71.3 29.2l-0.3 -0.1M5.8 25.8l-0.7 -1.4M64.9 27.9l-1.1 -0.1M44.8 11.4l0.5 -0.4M93.9 89.9l1.1 0.1M78.7 92.9l-0.7 0.2M20.1 90.8l0.3 1.3M13.6 50.3l0.5 -0.2M78.7 48.8l1.2 -1.0M22.2 86.2l-0.3 0.0M0.3 47.2l-0.8 0.3M13.5 33.0l-0.7 1.7M0.2 72.1l0.3 -0.4M88.9 68.5l0.7 -0.5M35.7 37.7l1.4 -0.0M34.6 41.1l-0.1 0.4M9.8 80.1l-0.4 1.9M23.9 25.5l-0.6 -0.0M35.8 91.8l1.3 -1.2M60.6 87.7l1.2 -0.5M69.1 4.7l-0.1 -1.1M72.3 61.9l-0.1 0.4M89.0 12.2l-0.9 0.2M28.6 70.9l0.8 -0.1M63.0 28.9l-0.9 -0.4M16.1 15.5l0.5 1.9M47.7 21.1l1.7 -1.2M43.2 13.4l0.2 0.4M32.8 8.7l0.1 0.8M54.7 85.2l-0.0 -1.0M39.7 50.3l-0.6 0.6M6.0 26.6l0.5 -0.1M48.3 60.4l0.4 -0.5M26.0 23.9l-0.9 0.7M91.6 81.5l0.2 -0.2M3.1 68.1l0.9 -0.7M56.4 0.0l-1.5 1.2M79.3 82.1l0.7 -0.1M10.5 14.8l-1.5 -0.2M90.4 69.3l-1.0 -1.3M43.9 52.9l1.7 0.4M22.3 88.3l-0.5 -0.7M12.3 24.2l-1.0 -1.2M10.8 6.8l-1.3 -0.2M37.3 21.5l-0.3 -0.2M28.9 44.2l1.4 -0.4M84.8 45.6l0.1 0.7M92.2 67.6l-0.1 0.3M47.8 64.7l-0.7 0.4M64.1 88.8l0.1 0.4M32.5 40.4l-0.3 -0.6M76.5 71.0l-0.7 -0.0M93.1 29.9l0.3 -0.6M21.3 73.0l-0.6 1.9M47.6 18.0l0.2 1.0M63.9 91.1l0.6 0.8M20.4 93.5l0.2 0.3M5.8 37.8l1.5 -1.1M70.3 95.8l0.8 -0.4M17.8 89.8l-0.0 -0.4M63.8 36.3l-0.6 0.6M16.2 0.3l-0.2 0.9M91.7 11.9l0.7 -0.2M34.2 78.9l0.5 -1.0M4.7 45.5l-1.4 1.4M18.5 35.0l0.3 -0.2M39.4 77.9l0.0 -0.4M3.3 6.0l0.7 -0.4M71.7 86.3l-0.4 0.7M91.9 59.2l-0.1 1.6M30.4 26.5l1.7 0.0M88.0 60.9l0.3 -0.1M22.5 45.6l1.9 -0.5M37.1 24.1l-1.1 0.5M89.1 17.6l0.5 -1.5M79.0 74.2l-0.7 -0.6M30.7 34.7l0.1 -0.4M18.9 72.3l0.0 0.4M3.3 53.0l-0.9 1.8M84.8 94.8l-0.0 0.4M9.3 47.9l-0.3 -1.1M22.5 40.0l-1.1 -1.0M71.8 81.3l-0.3 -0.4M80.7 28.2l-0.9 -0.4M70.9 19.1l0.0 0.7M14.7 84.9l-0.8 -0.4M38.0 95.3l-0.7 -0.0M77.6 62.7l0.5 -0.0M45.6 78.6l1.0 -1.6M3.9 28.2l0.5 0.4M93.4 56.0l0.9 -0.4M83.1 43.1l-0.1 1.7M90.8 10.2l-1.2 -0.8M20.9 35.4l0.4 0.5M24.5 57.5l-0.4 -0.5M1.1 31.4l-0.3 -0.6M30.0 19.5l0.4 -1.2M6.1 9.7l-1.0 0.8M61.4 8.8l0.8 1.3M39.3 27.2l-0.7 1.9M30.0 54.4l-0.7 0.8M83.0 95.7l-0.4 0.5M69.9 19.6l1.9 0.1M40.7 78.8l-1.6 1.1M44.2 15.6l1.3 0.1M61.5 87.3l1.2 0.8M35.6 48.4l0.5 0.6M50.0 88.8l0.9 0.7M77.3 92.8l0.2 0.5M90.5 93.7l-0.4 0.0M88.9 37.2l1.2 -0.8M79.2 15.4l0.2 -0.7M38.8 81.2l0.3 -0.6M20.9 38.4l-1.0 -0.1M11.8 23.7l-0.3 -1.9M3.9 54.0l0.0 -0.4M80.5 11.3l-1.0 -0.8M60.2 29.4l-1.2 0.7M40.9 63.2l-1.0 0.4M2.2 59.4l-0.7 0.0M73.3 74.9l-0.6 0.2M45.4 10.3l0.7 0.8M8.8 42.4l-0.4 -0.0M61.1 7.9l-0.2 -1.7M49.1 5.2l-1.0 -0.0M91.3 13.1l1.3 -1.6M70.3 78.2l0.7 1.9M47.2 91.8l0.5 -0.3M75.7 89.3l0.9 0.4M72.6 15.2l0.6 -0.5M78.3 13.8l-2.0 -0.0M20.0 25.2l-0.9 -0.0M3.5 17.5l1.1 1.7M65.2 86.0l0.8 1.5M11.0 50.9l-0.6 -0.7M83.8 53.3l-1.7 -0.9M10.0 95.3l-0.7 -0.7M76.6 25.4l1.3 -0.1M34.6 73.4l-0.6 0.2M71.4 4.6l0.3 -0.7M61.4 94.5l-1.3 -0.8M30.0 0.2l0.6 0.1M59.1 41.5l-1.9 -0.1M12.7 21.8l-0.2 -0.3M0.3 34.1l0.7 0.6M21.5 56.0l-0.6 -0.4M59.9 45.6l1.3 1.5M23.4 14.3l1.2 0.8M83.6 75.1l-0.6 0.4M1.1 61.9l-0.9 -0.4M62.0 42.6l1.5 -0.6M23.9 86.7l1.2 0.3M39.0 22.8l1.6 0.6M1.2 52.9l0.5 -0.2M19.2 58.4l-1.5 -0.1M78.1 16.8l-0.3 0.8M4.7 85.4l0.3 -1.6M0.6 81.1l-0.0 -1.1M71.2 43.4l0.1 0.5M22.3 3.7l-0.8 1.4M66.7 81.2l-0.2 -0.8M53.2 41.9l0.3 -1.2M25.5 61.6l0.7 -0.2M84.5 1.5l-0.0 0.7M71.4 90.7l-0.0 -0.9M84.5 31.5l0.1 1.9M60.5 66.5l-1.1 -1.8M45.1 80.6l-0.6 -1.7M42.0 69.6l-0.8 -0.4M20.3 59.8l1.7 0.9M13.9 2.6l1.5 1.2M33.1 13.6l0.4 0.1M66.5 60.9l-0.5 -1.5M6.3 56.7l-1.2 1.3M78.7 85.6l1.7 0.7M87.8 90.7l0.5 0.4M10.7 3.3l1.0 -1.4M60.9 79.2l-0.6 -0.6M9.6 9.4l0.0 -0.7M30.6 40.7l0.8 0.1M27.1 68.7l-0.6 0.6M92.5 48.4l0.8 -1.1M3.0 39.6l-1.6 0.7M33.3 67.6l-0.7 -0.2M82.8 8.7l0.3 -0.5M0.1 19.4l0.2 -2.1M0.4 47.1l-1.7 0.1M17.7 47.5l-1.0 1.5M25.0 90.6l-0.1 0.7M67.1 47.8l1.1 0.9M7.8 75.6l-0.6 -1.6M60.3 34.1l-0.8 0.6M85.5 8.3l0.3 -0.2M19.8 25.3l1.0 -0.7M36.4 84.9l0.1 1.1M51.0 72.4l0.0 -1.5M33.5 31.4l1.0 1.5M63.6 71.2l0.5 1.0M74.2 55.6l0.8 0.8M85.0 22.8l0.3 0.8M67.5 81.0l0.3 0.5M23.8 31.4l-0.6 -0.1M31.5 18.2l1.6 -0.3M9.8 92.4l0.8 0.6M94.4 76.3l-0.1 -1.1' stroke='%23fffaf3' stroke-width='.9' stroke-linecap='round' stroke-opacity='.8'/%3E%3C/svg%3E");
 }
 :root[data-scheme="dark"] :is(.fold, .fold-show) {
+  --fold-shade: 0 1px 2px rgb(8 3 3 / .5), 2px 9px 14px rgb(8 3 3 / .5);
   --sheet: var(--dk-paper);
   --sheet-low: #cfc3b4;
   --sheet-line: #8b7060;
@@ -22,7 +24,7 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M31.1 14.5l-0.3 -0.3M51.4 35.1l1.1 0.4M3.6 41.6l0.4 0.2M40.8 79.4l0.5 0.5M60.2 91.0l-0.9 -0.5M93.7 4.5l0.5 -0.6M13.8 11.3l-0.6 1.7M17.3 55.8l-0.6 -0.7M52.6 6.0l0.6 0.2M65.3 41.0l-0.5 1.2M43.5 28.8l0.4 -1.5M23.4 55.1l-1.9 -0.3M70.0 27.6l0.5 -0.1M40.1 72.7l0.7 1.0M3.8 64.1l0.1 -1.3M84.0 30.1l-0.5 -1.3M55.7 43.8l1.1 -1.7M45.5 63.8l1.5 0.6M62.1 95.3l0.4 -0.7M37.0 64.2l1.1 0.2M16.1 11.2l1.6 0.6M12.4 23.8l-1.4 1.2M7.7 43.1l-1.8 -0.6M78.7 82.9l-0.2 1.0M34.4 84.9l0.6 -0.2M16.9 22.3l0.1 1.2M56.6 25.2l1.1 0.0M35.4 54.4l1.5 -0.5M49.5 59.3l-0.2 -0.4M86.4 74.9l1.2 -1.2M37.7 38.3l1.1 0.9M6.0 6.5l0.2 0.6M32.6 5.0l0.6 0.0M9.7 34.9l1.8 0.3M59.0 14.3l-0.0 0.9M35.0 11.8l1.2 -1.7M44.7 46.4l0.4 0.2M32.9 25.4l0.3 -0.5M2.2 91.3l-0.6 -0.1M52.1 2.6l-2.0 -0.4M82.9 66.8l-0.1 1.0M16.0 74.1l-1.7 -0.3M31.6 21.4l0.8 -1.9M81.9 77.4l0.7 -1.5M21.8 49.7l-0.2 0.3M2.7 26.8l-0.1 1.5M91.8 42.9l1.9 -0.8M91.7 35.0l0.1 0.7M18.9 19.6l-1.4 -1.3M80.7 46.0l-1.0 -1.4M8.1 63.4l1.4 -0.9M72.0 45.9l0.7 1.5M31.9 76.9l1.0 -0.2M38.5 90.9l-0.1 -0.6M12.2 14.5l1.4 -1.0M14.0 79.3l1.5 -0.2M33.6 52.7l0.2 0.2M93.2 62.4l-2.0 -0.3M41.6 83.7l0.3 -0.6M24.2 28.1l0.1 1.4M24.9 40.2l1.3 1.4M34.0 44.0l-1.7 -1.0M40.4 88.1l-1.3 -0.0M50.3 1.8l-0.6 0.2M0.4 76.7l0.5 1.0M69.6 53.4l-0.6 1.1M53.3 75.3l1.0 0.8M23.9 26.6l0.2 -1.2M53.9 73.0l0.9 -0.6M58.8 48.5l-1.5 -0.1M43.4 51.2l-2.0 0.3M67.1 84.1l0.7 -0.3M53.7 90.6l0.3 -0.5M11.7 42.4l0.7 0.3M7.0 64.3l0.4 -1.9M14.8 68.7l-0.3 -0.5M84.8 92.9l0.4 2.0M38.2 46.8l1.8 -0.1M15.5 41.4l-0.9 -0.1M18.8 30.6l-0.1 -0.3M53.2 42.3l0.9 0.1M59.9 49.2l1.9 0.8M75.7 93.3l0.6 0.5M3.8 74.8l-0.1 0.5M40.5 87.5l0.3 -0.7M14.3 88.2l-1.4 -0.7M8.6 5.5l-0.4 -1.0M7.0 90.1l-1.2 -1.3M8.0 82.2l1.7 0.8M43.6 32.6l-1.9 -0.6M25.7 12.4l-0.7 -0.1M10.5 15.5l0.6 0.2M30.0 29.3l0.0 -0.8M48.0 17.1l-0.2 0.3M24.0 1.5l-0.1 -1.3M18.2 45.6l0.4 -0.2M78.6 41.5l-1.8 0.1M37.7 48.6l-0.8 -1.9M32.9 79.9l-0.4 -1.4M38.9 33.4l0.5 0.2M6.8 71.1l-0.0 0.6M8.1 80.8l1.0 -1.1M27.1 23.3l-0.3 1.1M15.1 42.8l-0.2 2.0M93.4 52.5l0.1 2.0M29.7 34.2l1.0 0.0M45.6 48.3l0.4 1.2M0.5 25.4l0.9 0.5M4.0 2.2l-0.2 0.7M56.2 50.8l0.0 -1.5M68.7 84.4l-0.7 0.6M94.5 14.3l-0.2 -1.4M4.2 80.2l1.1 -0.9M70.4 78.0l0.8 1.0M48.4 80.2l0.6 -1.7M56.1 85.7l-0.6 -1.4M22.1 3.0l0.6 0.7M10.1 80.2l-1.3 -0.5M60.1 65.3l-0.3 0.0M76.6 71.8l-1.3 -0.0M63.3 6.3l-0.1 -0.8M7.1 25.5l-0.1 -0.7M71.0 93.7l-1.0 0.0M46.0 65.6l0.1 -1.4M61.7 7.4l0.5 0.6M71.3 29.2l-0.3 -0.1M5.8 25.8l-0.7 -1.4M64.9 27.9l-1.1 -0.1M44.8 11.4l0.5 -0.4M93.9 89.9l1.1 0.1M78.7 92.9l-0.7 0.2M20.1 90.8l0.3 1.3M13.6 50.3l0.5 -0.2M78.7 48.8l1.2 -1.0M22.2 86.2l-0.3 0.0M0.3 47.2l-0.8 0.3M13.5 33.0l-0.7 1.7M0.2 72.1l0.3 -0.4M88.9 68.5l0.7 -0.5M35.7 37.7l1.4 -0.0M34.6 41.1l-0.1 0.4M9.8 80.1l-0.4 1.9M23.9 25.5l-0.6 -0.0M35.8 91.8l1.3 -1.2M60.6 87.7l1.2 -0.5M69.1 4.7l-0.1 -1.1M72.3 61.9l-0.1 0.4M89.0 12.2l-0.9 0.2M28.6 70.9l0.8 -0.1M63.0 28.9l-0.9 -0.4M16.1 15.5l0.5 1.9M47.7 21.1l1.7 -1.2M43.2 13.4l0.2 0.4M32.8 8.7l0.1 0.8M54.7 85.2l-0.0 -1.0M39.7 50.3l-0.6 0.6M6.0 26.6l0.5 -0.1M48.3 60.4l0.4 -0.5M26.0 23.9l-0.9 0.7M91.6 81.5l0.2 -0.2M3.1 68.1l0.9 -0.7M56.4 0.0l-1.5 1.2M79.3 82.1l0.7 -0.1M10.5 14.8l-1.5 -0.2M90.4 69.3l-1.0 -1.3M43.9 52.9l1.7 0.4M22.3 88.3l-0.5 -0.7M12.3 24.2l-1.0 -1.2M10.8 6.8l-1.3 -0.2M37.3 21.5l-0.3 -0.2M28.9 44.2l1.4 -0.4M84.8 45.6l0.1 0.7M92.2 67.6l-0.1 0.3M47.8 64.7l-0.7 0.4M64.1 88.8l0.1 0.4M32.5 40.4l-0.3 -0.6M76.5 71.0l-0.7 -0.0M93.1 29.9l0.3 -0.6M21.3 73.0l-0.6 1.9M47.6 18.0l0.2 1.0M63.9 91.1l0.6 0.8M20.4 93.5l0.2 0.3M5.8 37.8l1.5 -1.1M70.3 95.8l0.8 -0.4M17.8 89.8l-0.0 -0.4M63.8 36.3l-0.6 0.6M16.2 0.3l-0.2 0.9M91.7 11.9l0.7 -0.2M34.2 78.9l0.5 -1.0M4.7 45.5l-1.4 1.4M18.5 35.0l0.3 -0.2M39.4 77.9l0.0 -0.4M3.3 6.0l0.7 -0.4M71.7 86.3l-0.4 0.7M91.9 59.2l-0.1 1.6M30.4 26.5l1.7 0.0M88.0 60.9l0.3 -0.1M22.5 45.6l1.9 -0.5M37.1 24.1l-1.1 0.5M89.1 17.6l0.5 -1.5M79.0 74.2l-0.7 -0.6M30.7 34.7l0.1 -0.4M18.9 72.3l0.0 0.4M3.3 53.0l-0.9 1.8M84.8 94.8l-0.0 0.4M9.3 47.9l-0.3 -1.1M22.5 40.0l-1.1 -1.0M71.8 81.3l-0.3 -0.4M80.7 28.2l-0.9 -0.4M70.9 19.1l0.0 0.7M14.7 84.9l-0.8 -0.4M38.0 95.3l-0.7 -0.0M77.6 62.7l0.5 -0.0M45.6 78.6l1.0 -1.6M3.9 28.2l0.5 0.4M93.4 56.0l0.9 -0.4M83.1 43.1l-0.1 1.7M90.8 10.2l-1.2 -0.8M20.9 35.4l0.4 0.5M24.5 57.5l-0.4 -0.5M1.1 31.4l-0.3 -0.6M30.0 19.5l0.4 -1.2M6.1 9.7l-1.0 0.8M61.4 8.8l0.8 1.3M39.3 27.2l-0.7 1.9M30.0 54.4l-0.7 0.8M83.0 95.7l-0.4 0.5M69.9 19.6l1.9 0.1M40.7 78.8l-1.6 1.1M44.2 15.6l1.3 0.1M61.5 87.3l1.2 0.8M35.6 48.4l0.5 0.6M50.0 88.8l0.9 0.7M77.3 92.8l0.2 0.5M90.5 93.7l-0.4 0.0M88.9 37.2l1.2 -0.8M79.2 15.4l0.2 -0.7M38.8 81.2l0.3 -0.6M20.9 38.4l-1.0 -0.1M11.8 23.7l-0.3 -1.9M3.9 54.0l0.0 -0.4M80.5 11.3l-1.0 -0.8M60.2 29.4l-1.2 0.7M40.9 63.2l-1.0 0.4M2.2 59.4l-0.7 0.0M73.3 74.9l-0.6 0.2M45.4 10.3l0.7 0.8M8.8 42.4l-0.4 -0.0M61.1 7.9l-0.2 -1.7M49.1 5.2l-1.0 -0.0M91.3 13.1l1.3 -1.6M70.3 78.2l0.7 1.9M47.2 91.8l0.5 -0.3M75.7 89.3l0.9 0.4M72.6 15.2l0.6 -0.5M78.3 13.8l-2.0 -0.0M20.0 25.2l-0.9 -0.0M3.5 17.5l1.1 1.7M65.2 86.0l0.8 1.5M11.0 50.9l-0.6 -0.7M83.8 53.3l-1.7 -0.9M10.0 95.3l-0.7 -0.7M76.6 25.4l1.3 -0.1M34.6 73.4l-0.6 0.2M71.4 4.6l0.3 -0.7M61.4 94.5l-1.3 -0.8M30.0 0.2l0.6 0.1M59.1 41.5l-1.9 -0.1M12.7 21.8l-0.2 -0.3M0.3 34.1l0.7 0.6M21.5 56.0l-0.6 -0.4M59.9 45.6l1.3 1.5M23.4 14.3l1.2 0.8M83.6 75.1l-0.6 0.4M1.1 61.9l-0.9 -0.4M62.0 42.6l1.5 -0.6M23.9 86.7l1.2 0.3M39.0 22.8l1.6 0.6M1.2 52.9l0.5 -0.2M19.2 58.4l-1.5 -0.1M78.1 16.8l-0.3 0.8M4.7 85.4l0.3 -1.6M0.6 81.1l-0.0 -1.1M71.2 43.4l0.1 0.5M22.3 3.7l-0.8 1.4M66.7 81.2l-0.2 -0.8M53.2 41.9l0.3 -1.2M25.5 61.6l0.7 -0.2M84.5 1.5l-0.0 0.7M71.4 90.7l-0.0 -0.9M84.5 31.5l0.1 1.9M60.5 66.5l-1.1 -1.8M45.1 80.6l-0.6 -1.7M42.0 69.6l-0.8 -0.4M20.3 59.8l1.7 0.9M13.9 2.6l1.5 1.2M33.1 13.6l0.4 0.1M66.5 60.9l-0.5 -1.5M6.3 56.7l-1.2 1.3M78.7 85.6l1.7 0.7M87.8 90.7l0.5 0.4M10.7 3.3l1.0 -1.4M60.9 79.2l-0.6 -0.6M9.6 9.4l0.0 -0.7M30.6 40.7l0.8 0.1M27.1 68.7l-0.6 0.6M92.5 48.4l0.8 -1.1M3.0 39.6l-1.6 0.7M33.3 67.6l-0.7 -0.2M82.8 8.7l0.3 -0.5M0.1 19.4l0.2 -2.1M0.4 47.1l-1.7 0.1M17.7 47.5l-1.0 1.5M25.0 90.6l-0.1 0.7M67.1 47.8l1.1 0.9M7.8 75.6l-0.6 -1.6M60.3 34.1l-0.8 0.6M85.5 8.3l0.3 -0.2M19.8 25.3l1.0 -0.7M36.4 84.9l0.1 1.1M51.0 72.4l0.0 -1.5M33.5 31.4l1.0 1.5M63.6 71.2l0.5 1.0M74.2 55.6l0.8 0.8M85.0 22.8l0.3 0.8M67.5 81.0l0.3 0.5M23.8 31.4l-0.6 -0.1M31.5 18.2l1.6 -0.3M9.8 92.4l0.8 0.6M94.4 76.3l-0.1 -1.1' stroke='%23e2dcd5' stroke-width='.9' stroke-linecap='round' stroke-opacity='.8'/%3E%3C/svg%3E");
 }
 .fold p { margin: 0; }
-.fold svg { max-width: none; }
+.fold :is(svg, img) { max-width: none; }
 .fold button { -webkit-tap-highlight-color: transparent; }
 .fold-steps { container-type: size; height: 100%; }
 /* From drawing to waiting the paper stays where it lies: only what stood round it goes. */
@@ -31,26 +33,16 @@
 @keyframes fold-gone { to { opacity: 0; } }
 
 /* ---------- the table (Place.jsx) ---------- */
-.fold-place { background: #fbd6b8; }
-.fold-place__light { fill: #fff; fill-opacity: 0.22; }
-.fold-place__wax { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.62; }
-.fold-place__wax [data-c="yellow"] { stroke: #f2b632; }
-.fold-place__wax [data-c="blue"] { stroke: #74aee0; }
-.fold-place__wax [data-c="green"] { stroke: #7fbf8e; }
-.fold-place__wax [data-c="red"] { stroke: #ea7f86; }
-.fold-place__wax [data-c="brown"] { stroke: #c78f66; }
-:root[data-scheme="dark"] .fold-place { background: #3b2a2a; }
-:root[data-scheme="dark"] .fold-place__light { fill: #ffcf9a; fill-opacity: 0.05; }
-:root[data-scheme="dark"] .fold-place__wax { opacity: 0.4; }
+.fold-place { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 50%; }
 
 /* ---------- three parts between the folds, small: who draws which ---------- */
 .fold-parts { position: absolute; z-index: 2; left: 0; right: 0; top: 9px; display: flex; justify-content: center; height: 46px; margin: 0 auto; pointer-events: none; }
-.fold-parts > span { flex: 0 1 118px; min-width: 0; box-sizing: border-box; border: 2px solid var(--sheet-line); border-radius: 3px; background: var(--sheet); color: #6b3f3a; transform: skewY(-3.500deg); transition: background-color 260ms linear; }
-.fold-parts > span:nth-child(2) { margin: 0 -2px; background: var(--sheet-low); transform: skewY(3.500deg); }
-.fold-parts > span[data-state="done"] { background: var(--kraft); border-color: var(--kraft-line); color: #5f3d1a; }
-.fold-parts > span[data-state="done"]:nth-child(2) { background: var(--kraft-low); }
-.fold-parts > span[data-state="now"] { z-index: 1; border-color: var(--owner); background: color-mix(in srgb, var(--owner-soft) 72%, #fffaf3); color: var(--owner-ink); }
-:root[data-scheme="dark"] .fold-parts > span[data-state="now"] { background: color-mix(in srgb, var(--owner) 30%, #f3e8dc); color: #46152a; }
+.fold-parts > span { flex: 0 1 118px; min-width: 0; box-sizing: border-box; border: 1.200px solid var(--sheet-line); border-radius: 2px; background: linear-gradient(90deg, rgb(255 255 255 / .6), rgb(255 255 255 / 0) 55%, rgb(140 90 50 / .2)), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--sheet); box-shadow: 0 1px 1px rgb(90 45 20 / .24), 1px 5px 6px rgb(90 45 20 / .2); color: #6b3f3a; transform: skewY(-3.500deg); transition: background-color 260ms linear; }
+.fold-parts > span:nth-child(2) { margin: 0 -1px; background: linear-gradient(90deg, rgb(140 90 50 / .26), rgb(140 90 50 / 0) 34%, rgb(255 255 255 / .5)), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--sheet-low); transform: skewY(3.500deg); }
+.fold-parts > span[data-state="done"] { background: linear-gradient(90deg, rgb(255 255 255 / .34), rgb(255 255 255 / 0) 55%, rgb(110 65 25 / .24)), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--kraft); border-color: var(--kraft-line); color: #5f3d1a; }
+.fold-parts > span[data-state="done"]:nth-child(2) { background: linear-gradient(90deg, rgb(110 65 25 / .3), rgb(110 65 25 / 0) 34%, rgb(255 255 255 / .26)), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--kraft-low); }
+.fold-parts > span[data-state="now"] { z-index: 1; border-color: var(--owner); background: linear-gradient(90deg, rgb(255 255 255 / .6), rgb(255 255 255 / 0) 60%, color-mix(in srgb, var(--owner) 14%, transparent)), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, color-mix(in srgb, var(--owner-soft) 72%, #fffaf3); color: var(--owner-ink); }
+:root[data-scheme="dark"] .fold-parts > span[data-state="now"] { background: linear-gradient(90deg, rgb(255 255 255 / .3), rgb(255 255 255 / 0) 60%), color-mix(in srgb, var(--owner) 30%, #f3e8dc); color: #46152a; }
 .fold-parts > span > span { display: grid; justify-items: center; align-content: center; gap: 1px; height: 100%; padding: 0 5px 2px; transform: skewY(3.500deg); }
 .fold-parts > span:nth-child(2) > span { transform: skewY(-3.500deg); }
 .fold-parts b { font: 700 20px/0.95 var(--font-hand); }
@@ -61,10 +53,10 @@
 .fold :is(.ink-page, .ink-pad) { border-radius: 0; background-color: var(--sheet); box-shadow: none; }
 /* Wax doesn't reach into the paper: specks of the paper's own colour lie over the drawing (on the bare paper nobody sees them). */
 .fold :is(.ink-page)::after, .fold-show .ink-page::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: var(--grain) 0 0 / 96px 96px; pointer-events: none; }
-.fold-layers > i { position: absolute; z-index: -1; box-sizing: border-box; height: 46px; border: 2px solid var(--kraft-line); border-radius: 5px; background: var(--kraft); }
+.fold-layers > i { position: absolute; z-index: -1; box-sizing: border-box; height: 46px; border: 1.200px solid var(--kraft-line); border-radius: 3px; background: linear-gradient(rgb(255 255 255 / .45), rgb(255 255 255 / 0) 10px), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--kraft); box-shadow: 1px 2px 4px rgb(90 45 20 / .28); }
 .fold-layers__up { left: 7px; right: 4px; top: -8px; rotate: 0.6deg; }
-.fold-layers > .fold-layers__up--2 { left: 3px; right: 10px; top: -13px; rotate: -0.9deg; background: var(--kraft-low); }
-.fold-layers > .fold-layers__down { left: 5px; right: 5px; bottom: -9px; border-color: var(--sheet-line); background: var(--sheet); rotate: -0.4deg; }
+.fold-layers > .fold-layers__up--2 { left: 3px; right: 10px; top: -13px; rotate: -0.9deg; background: linear-gradient(rgb(255 255 255 / .3), rgb(255 255 255 / 0) 8px), var(--kraft-low); }
+.fold-layers > .fold-layers__down { left: 5px; right: 5px; bottom: -9px; border-color: var(--sheet-line); background: linear-gradient(0deg, rgb(140 90 50 / .2), rgb(140 90 50 / 0) 9px), var(--sheet); rotate: -0.4deg; }
 .fold-layers > .fold-layers__down--2 { left: 8px; right: 3px; bottom: -14px; background: var(--sheet-low); rotate: 0.7deg; }
 
 /* ---------- drawing a part ---------- */
@@ -73,7 +65,7 @@
 .fold__studio, .fold__wait { --stack: 1.19; --page: min(100cqw - 24px, (100cqh - 260px) * var(--stack), 460px); }
 .fold__studio--first { --stack: 1.333; }
 .fold__studio .studio__paper { position: relative; z-index: 0; flex: none; width: var(--page); }
-.fold__studio .ink-zone, .fold__sheet { position: relative; border-radius: 4px; background: var(--sheet); box-shadow: 0 0 0 2px var(--sheet-line), 0 5px 0 1px var(--sheet-edge); }
+.fold__studio .ink-zone, .fold__sheet { position: relative; border-radius: 3px; background: var(--sheet); box-shadow: 0 0 0 1.200px var(--sheet-line), 0 2.500px 0 .6px var(--sheet), 0 3.500px 0 1px var(--sheet-edge), var(--fold-shade); }
 .fold__studio .ink-kit { width: min(100%, 440px); }
 /* The strip below the dotted line, which peeks through to the next drawer. */
 .fold__studio--band .ink-pad {
@@ -103,14 +95,14 @@
 .fold__sheet > .fold__strip { z-index: 1; }
 .fold__next { position: relative; transform-origin: 50% 0; border-radius: 0 0 4px 4px; background: var(--sheet); }
 /* (Until it opens the paper is only as long as the strip.) */
-.fold__lying[data-folding] .fold__next { position: absolute; left: 0; right: 0; top: 100%; box-shadow: 0 0 0 2px var(--sheet-line), 0 5px 0 1px var(--sheet-edge); }
+.fold__lying[data-folding] .fold__next { position: absolute; left: 0; right: 0; top: 100%; box-shadow: 0 0 0 1.200px var(--sheet-line), 0 3.500px 0 1px var(--sheet-edge), var(--fold-shade); }
 .fold__lying .fold-layers { animation: fold-in 160ms linear backwards; }
 .fold__next .ink-page__skip { display: none; }
 .fold-shade { position: absolute; inset: 0; z-index: 4; border-radius: inherit; background: #4a2412; opacity: 0; pointer-events: none; }
 /* The part drawn a moment ago, down to its fold. */
-.fold__flap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 100%; margin-bottom: calc(var(--page) * -0.09); transform-origin: 50% 88%; clip-path: inset(-3px -3px 12% -3px); box-shadow: 0 0 0 2px var(--sheet-line); }
+.fold__flap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 100%; margin-bottom: calc(var(--page) * -0.09); transform-origin: 50% 88%; clip-path: inset(-3px -3px 12% -3px); box-shadow: 0 0 0 1.200px var(--sheet-line); }
 .fold__rest { position: absolute; z-index: 5; left: 56%; top: 58%; width: 40px; rotate: 62deg; }
-.fold__rest::before { content: ""; position: absolute; left: 10px; top: 10px; width: 30px; height: 104px; border-radius: 9px; background: rgb(70 21 42 / 0.13); }
+.fold__rest::before { content: ""; position: absolute; left: 10px; top: 10px; width: 30px; height: 104px; border-radius: 9px; background: linear-gradient(90deg, rgb(70 21 42 / .2), rgb(70 21 42 / 0)); }
 .fold__rest > svg { position: relative; width: 100%; }
 .fold__under { display: grid; justify-items: center; gap: 9px; margin: auto 0; animation: fold-up 320ms 180ms var(--go) backwards; }
 .fold__under[data-late] { animation-delay: 980ms; }
@@ -123,21 +115,20 @@
 .unfold { position: relative; width: var(--w); height: calc(var(--w) * 2.25); cursor: pointer; }
 .unfold__all { position: relative; width: 100%; height: 100%; perspective: 1100px; }
 .unfold .ink-page { background-image: none; /* plain paper: the creature, not the grid it was drawn on */ }
-.unfold__flat, .unfold__face, .unfold__back { box-shadow: 0 0 0 2px var(--sheet-line); }
+.unfold__flat, .unfold__face, .unfold__back { box-shadow: 0 0 0 1.200px var(--sheet-line); }
 .unfold__flat { position: relative; border-radius: 5px 5px 0 0; }
 .unfold__flat .ink-page { border-radius: 5px 5px 0 0; }
 .unfold__hinge { position: absolute; left: 0; right: 0; top: 100%; transform-origin: 50% 0; transform-style: preserve-3d; }
 .unfold__hinge--1 { top: calc(var(--w) * 0.75); }
 .unfold__face { position: relative; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 /* The folds stay in the paper: one part a little darker than the next, and a line where it was bent. */
-.unfold__face::before { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 2; height: 9px; border-top: 1.5px solid rgb(151 101 58 / 0.42); background: linear-gradient(to bottom, rgb(151 101 58 / 0.2), transparent); pointer-events: none; }
+.unfold__face::before { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 2; height: 16px; border-top: 1px solid rgb(151 101 58 / .5); background: linear-gradient(to bottom, rgb(255 255 255 / .9) 0 1px, rgb(151 101 58 / .24) 1.500px, rgb(151 101 58 / .08) 7px, transparent); pointer-events: none; }
 .unfold__hinge--1 > .unfold__face .ink-page { background-color: color-mix(in srgb, var(--sheet) 55%, var(--sheet-low)); }
 .unfold__hinge--2 > :is(.unfold__face, .unfold__face .ink-page, .unfold__back, .fold-shade) { border-radius: 0 0 5px 5px; }
-.unfold__hinge--2 > .unfold__face { box-shadow: 0 0 0 2px var(--sheet-line), 0 6px 0 1px var(--sheet-edge); clip-path: inset(0 -4px -9px -4px); }
-.unfold__back { position: absolute; inset: 0; display: grid; place-items: center; transform: rotateX(180deg); opacity: 0; background: linear-gradient(var(--kraft-low) 0 0) 50% 0 / 100% 7px no-repeat, var(--kraft); box-shadow: 0 0 0 2px var(--kraft-line); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.unfold__hinge--2 > .unfold__face { box-shadow: 0 0 0 1.200px var(--sheet-line), 0 3px 0 .6px var(--sheet), 0 4px 0 1px var(--sheet-edge); clip-path: inset(0 -4px -9px -4px); }
+.unfold__back { position: absolute; inset: 0; display: grid; place-items: center; transform: rotateX(180deg); opacity: 0; background: linear-gradient(rgb(110 65 25 / .5), rgb(110 65 25 / .14) 7px, rgb(110 65 25 / 0) 16px), linear-gradient(160deg, rgb(255 255 255 / .42), rgb(255 255 255 / 0) 50%, rgb(110 65 25 / .2)), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--kraft); box-shadow: 0 0 0 1.200px var(--kraft-line); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .fold-seal { position: relative; width: 32%; max-width: 64px; overflow: visible; }
-.fold-seal__edge { fill: #e0475f; stroke: #8d1f38; stroke-width: 3; stroke-linejoin: round; }
-.fold-seal__light { fill: none; stroke: #fff; stroke-opacity: 0.6; stroke-width: 3.4; stroke-linecap: round; }
+.fold__packet { filter: none; box-shadow: 0 4px 0 1px var(--kraft-low), 0 5px 0 1.600px var(--kraft-line), var(--fold-shade); }
 .fold__packet > .fold-seal { position: absolute; left: 34%; top: 27%; width: 32%; }
 
 /* ---------- open: the creature, who drew it, its names ---------- */
@@ -152,10 +143,10 @@
 .fold__side[data-shown] { opacity: 1; visibility: visible; transition: opacity 200ms linear 300ms; }
 .fold__below { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; flex: 1; width: 100%; min-height: 0; }
 .fold-tags { display: flex; justify-content: center; gap: 12px; max-width: 100cqw; padding-top: 14px; }
-.fold-tag { position: relative; display: grid; justify-items: center; align-content: center; box-sizing: border-box; min-width: 118px; max-width: 182px; min-height: 58px; padding: 9px 14px 8px; border: 2px solid var(--owner); border-radius: 13px 13px 8px 8px; background: #fffaf3; color: var(--owner-ink); box-shadow: 0 3px 0 color-mix(in srgb, var(--owner) 55%, #cfae92); }
+.fold-tag { position: relative; display: grid; justify-items: center; align-content: center; box-sizing: border-box; min-width: 118px; max-width: 182px; min-height: 58px; padding: 9px 14px 8px; border: 1.300px solid color-mix(in srgb, var(--owner) 80%, #5a2030); border-radius: 13px 13px 5px 5px; background: radial-gradient(circle at 50% 5px, #7d5030 0 2px, #d9a052 2.400px 4px, #8f5b20 4.300px 4.800px, transparent 5.200px), linear-gradient(168deg, rgb(255 255 255 / .8), rgb(255 255 255 / 0) 46%), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, #fffaf3; color: var(--owner-ink); box-shadow: inset 0 0 0 2.500px #fffdf8, inset 0 0 0 3.300px color-mix(in srgb, var(--owner) 34%, transparent), var(--fold-shade); }
 .fold-tag:nth-child(odd) { transform: rotate(-1.6deg); }
 .fold-tag:nth-child(even) { transform: rotate(1.8deg); }
-:root[data-scheme="dark"] .fold-tag { background: #efe6dc; color: color-mix(in srgb, var(--owner) 62%, #2a0c18); }
+:root[data-scheme="dark"] .fold-tag { background: radial-gradient(circle at 50% 5px, #4a2c1c 0 2px, #c08a45 2.400px 4px, #6f4418 4.300px 4.800px, transparent 5.200px), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, #efe6dc; color: color-mix(in srgb, var(--owner) 62%, #2a0c18); }
 .fold-tag > span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden; font: 600 12px/1.25 var(--font-ui); white-space: nowrap; }
 .fold-tag .duo-mark { flex: none; width: 11px; height: 11px; fill: var(--owner); }
 .fold-tag strong { max-width: 100%; overflow-wrap: anywhere; font: 700 21px/1.02 var(--font-hand); text-align: center; text-wrap: balance; }
@@ -163,7 +154,6 @@
 @keyframes fold-think { 50% { opacity: 0.35; } }
 .fold-tag--same { --owner: var(--duo-a); --owner-ink: #8d1f38; max-width: 290px; }
 .fold-cord { position: absolute; left: 50%; bottom: calc(100% - 7px); width: 20px; margin-left: -10px; overflow: visible; }
-.fold-cord path { fill: none; stroke: var(--accent-red); stroke-width: 2.4; stroke-linecap: round; }
 .fold-tag > .fold-tag__change { position: absolute; left: -17px; top: -17px; min-width: 44px; width: 44px; height: 44px; padding: 0; scale: 0.8; }
 
 /* ---------- naming ---------- */
@@ -177,10 +167,10 @@
   box-sizing: border-box;
   height: 50px;
   padding: 0 12px 2px 36px;
-  border: 2px solid var(--sheet-line);
-  border-radius: 25px 9px 9px 25px;
-  background: radial-gradient(circle at 19px 50%, var(--kraft-low) 0 5px, var(--kraft-line) 5.4px 7px, transparent 7.6px), var(--sheet);
-  box-shadow: 0 3px 0 var(--sheet-edge);
+  border: 1.300px solid var(--sheet-line);
+  border-radius: 25px 6px 6px 25px;
+  background: radial-gradient(circle at 18px 48%, #7d5030 0 3.500px, #ffe9a8 4px 4.600px, #e3aa45 5px 6.400px, #8f5b20 6.900px 7.400px, transparent 8px), linear-gradient(168deg, rgb(255 255 255 / .8), rgb(255 255 255 / 0) 46%), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, var(--sheet);
+  box-shadow: inset 0 0 0 2.500px #fffdf8, inset 0 0 0 3.300px rgb(190 130 80 / .36), var(--fold-shade);
   color: #46152a;
   font: 700 21px/1.2 var(--font-hand);
   -webkit-user-select: text;
@@ -203,15 +193,18 @@
 .fold__reveal:has(.fold__name input:focus) .fold__name-row { flex-wrap: wrap; }
 .fold__reveal:has(.fold__name input:focus) .fold__name input { flex-basis: 100%; }
 .fold__reveal:has(.fold__name input:focus) .fold__name-it { flex: 1; }
-.fold .fold__thumb-paper { border-radius: 3px; background-image: linear-gradient(to bottom, transparent 33%, rgb(151 101 58 / 0.32) 33% 33.7%, rgb(151 101 58 / 0.09) 33.7% 66.4%, rgb(151 101 58 / 0.32) 66.4% 67%, transparent 67%); background-size: 100% 100%; box-shadow: 0 0 0 1.5px var(--sheet-line), 0 3px 0 1px var(--sheet-edge); }
+.fold .fold__thumb-paper { border-radius: 3px; background-image: linear-gradient(to bottom, transparent 33%, rgb(151 101 58 / 0.32) 33% 33.7%, rgb(151 101 58 / 0.09) 33.7% 66.4%, rgb(151 101 58 / 0.32) 66.4% 67%, transparent 67%); background-size: 100% 100%; box-shadow: 0 0 0 1px var(--sheet-line), 0 2px 0 .6px var(--sheet-edge), 1px 5px 8px rgb(90 45 20 / .3); }
 .fold .fold__thumb-paper::after { background-size: 48px 48px; }
 
 /* ---------- the monster book: an album with a red cloth cover ---------- */
 .fold-book { position: absolute; z-index: 14; inset: 0; }
-.fold-book__book { position: absolute; inset: 8px 9px 4px; border: 2px solid #7a1f33; border-radius: 8px 15px 15px 8px; background: linear-gradient(90deg, #a82b43 0 13px, #8d2036 13px 16px, #c93b54 16px); }
-:root[data-scheme="dark"] .fold-book__book { background: linear-gradient(90deg, #872437 0 13px, #6d1a2b 13px 16px, #a02f45 16px); }
-.fold-book__page { position: absolute; inset: 7px 8px 8px 17px; display: flex; flex-direction: column; border-radius: 3px 9px 9px 3px; background: linear-gradient(90deg, rgb(120 70 40 / 0.2), transparent 16px), #fff6e8; color: #46152a; box-shadow: 0 0 0 1.5px #d8b996, 3px 3px 0 1px #ecd6ba; }
-:root[data-scheme="dark"] .fold-book__page { background: linear-gradient(90deg, rgb(20 6 2 / 0.4), transparent 16px), #46343a; color: var(--k-ink); box-shadow: 0 0 0 1.5px #2c1d22, 3px 3px 0 1px #37272d; }
+.fold-book__book { isolation: isolate; position: absolute; inset: 8px 9px 4px; border-radius: 9px 12px 12px 9px; background: linear-gradient(90deg, #a82b43, #c93b54 16px); box-shadow: 0 1px 2px rgb(60 10 20 / .5), 3px 10px 18px rgb(60 20 10 / .4); }
+.fold-book__book::before, .fold-book__cover::before { content: ""; position: absolute; inset: 0; z-index: -1; border-style: solid; border-width: 34px; border-image: var(--fold-cover, none) 28.333% fill / 34px / 0 round; }
+/* The back of the book: rounded cloth and the groove beside it. */
+.fold-book__book::after, .fold-book__cover::after { content: ""; position: absolute; z-index: -1; left: 1px; top: 1px; bottom: 1px; width: 19px; border-radius: 8px 0 0 8px; background: linear-gradient(90deg, rgb(70 5 22 / .5), rgb(255 190 190 / .34) 26%, rgb(70 5 22 / .1) 62%, rgb(70 5 22 / .5) 80%, rgb(255 190 190 / .24) 92%, rgb(70 5 22 / 0)); }
+:root[data-scheme="dark"] .fold-book__book { background: linear-gradient(90deg, #872437, #a02f45 16px); }
+.fold-book__page { position: absolute; inset: 7px 8px 8px 17px; display: flex; flex-direction: column; border-radius: 3px 9px 9px 3px; background: linear-gradient(90deg, rgb(120 70 40 / .34), rgb(120 70 40 / .1) 9px, transparent 26px), linear-gradient(168deg, rgb(255 255 255 / .7), transparent 40%), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, #fff6e8; color: #46152a; box-shadow: 0 0 0 1px #cfae88, 1.500px 1.500px 0 #fffaf0, 2px 2px 0 .6px #cfae88, 3.500px 3.500px 0 #f7e8d2, 4px 4px 0 .6px #b9925f, 5px 6px 7px rgb(60 5 20 / .5); }
+:root[data-scheme="dark"] .fold-book__page { background: linear-gradient(90deg, rgb(20 6 2 / .5), rgb(20 6 2 / .16) 9px, transparent 26px), #46343a; color: var(--k-ink); box-shadow: 0 0 0 1px #2c1d22, 2px 2px 0 .6px #5b474d, 3.500px 3.500px 0 #37272d, 4px 4px 0 .6px #1d1116; }
 .fold-book__head { flex: none; display: flex; align-items: baseline; gap: 10px; padding: 4px 4px 0 20px; }
 .fold-book__head h3 { margin: 0; font: 700 27px/1.1 var(--font-hand); }
 .fold-book__head > span { flex: 1; font: 600 12.5px/1 var(--font-ui); opacity: 0.72; }
@@ -231,15 +224,15 @@ li:nth-child(3n + 1) > .fold-book__card > .ink-page { rotate: -1.6deg; }
 li:nth-child(3n + 2) > .fold-book__card > .ink-page { rotate: 1.2deg; }
 li:nth-child(3n) > .fold-book__card > .ink-page { rotate: -0.7deg; }
 /* A strip of tape holds it. */
-.fold-book__card::before { content: ""; position: absolute; z-index: 2; left: 50%; top: -8px; width: 42px; height: 16px; margin-left: -21px; rotate: -4deg; background: rgb(245 178 190 / 0.86); }
-li:nth-child(3n + 2) > .fold-book__card::before { rotate: 5deg; background: rgb(168 208 238 / 0.86); }
-li:nth-child(3n) > .fold-book__card::before { rotate: -2deg; background: rgb(248 215 130 / 0.88); }
+.fold-book__card::before { content: ""; position: absolute; z-index: 2; left: 50%; top: -8px; width: 42px; height: 16px; margin-left: -21px; rotate: -4deg; background: linear-gradient(90deg, rgb(255 255 255 / .4) 0 1.500px, rgb(255 255 255 / 0) 1.500px calc(100% - 1.500px), rgb(255 255 255 / .4) 0), linear-gradient(rgb(255 255 255 / .45), rgb(255 255 255 / 0) 45%), rgb(245 178 190 / .86); box-shadow: 0 1px 2px rgb(90 45 20 / .28); clip-path: polygon(0 0, 100% 0, calc(100% - 2px) 18%, 100% 36%, calc(100% - 2px) 54%, 100% 72%, calc(100% - 2px) 88%, 100% 100%, 0 100%, 2px 88%, 0 72%, 2px 54%, 0 36%, 2px 18%); }
+li:nth-child(3n + 2) > .fold-book__card::before { rotate: 5deg; background-color: rgb(168 208 238 / 0.86); }
+li:nth-child(3n) > .fold-book__card::before { rotate: -2deg; background-color: rgb(248 215 130 / 0.88); }
 .fold-book__card strong { display: -webkit-box; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; font: 700 17px/1.05 var(--font-hand); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .fold-book__free { aspect-ratio: 1000 / 2250; box-sizing: border-box; border: 2px dashed #dcbd98; border-radius: 4px; }
 :root[data-scheme="dark"] .fold-book__free { border-color: #6d5157; }
 .fold-book__card > span:last-child { font: 600 11px/1.1 var(--font-ui); opacity: 0.72; }
-.fold-book__cover { position: absolute; inset: -2px; z-index: 5; display: grid; place-items: center; border: 2px solid #7a1f33; border-radius: 8px 15px 15px 8px; background: linear-gradient(90deg, #a82b43 0 13px, #8d2036 13px 16px, #d6435c 16px); transform-origin: 0 50%; opacity: 0; pointer-events: none; }
-.fold-book__cover > span { padding: 16px 26px 20px; border: 2px solid #a5784a; border-radius: 9px; background: #fff6e8; color: #8d1f38; font: 700 34px/0.95 var(--font-hand); text-align: center; rotate: -2deg; }
+.fold-book__cover { position: absolute; inset: -2px; z-index: 5; display: grid; place-items: center; border-radius: 9px 12px 12px 9px; background: linear-gradient(90deg, #a82b43, #d6435c 16px); transform-origin: 0 50%; opacity: 0; pointer-events: none; }
+.fold-book__cover > span { padding: 16px 26px 20px; border: 1.500px solid #8f5b20; border-radius: 7px; background: linear-gradient(168deg, #fff, rgb(255 255 255 / 0) 46%), var(--bo-fibre, linear-gradient(transparent 0 0)) 0 0 / 140px, #fff6e8; box-shadow: inset 0 0 0 3px #fff9ec, inset 0 0 0 4.200px #dba545, 0 0 0 3px #e0b04f, 0 0 0 4px #8f5b20, 1px 6px 9px rgb(60 5 20 / .45); color: #8d1f38; font: 700 34px/0.95 var(--font-hand); text-align: center; rotate: -2deg; }
 /* One of them, close up. */
 .fold .fold__monster { --w: min(100vw - 210px, (100dvh - 372px) / 2.25, 230px); gap: 8px; }
 .fold__when { color: var(--k-soft); font: 600 12px/1.2 var(--font-ui); }

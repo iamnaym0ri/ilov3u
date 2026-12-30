@@ -1,12 +1,12 @@
 /* Red thread: a pin board in a birch frame that hangs from a nail, its yarn on a shelf below. The felt is
    the same deep pond green in light and dark, so the threads keep their colours. */
-.rth-room { --rth-felt: #265660; --rth-felt-deep: #1b434c; --rth-birch: #efd3a6; --rth-birch-deep: #d9b27c; --rth-birch-line: #7d5439; --rth-twine: #d8b487; --rth-twine-edge: #8a6140; --ground: #e3e9f2; --rth-paper: #e3e9f2; --rth-mould: #cdd7e5; --rth-low: #f6f1e8; --rth-low-line: #ddd2c1; }
+.rth-room { --rth-felt: #265660; --rth-felt-deep: #1b434c; --rth-birch: #efd3a6; --rth-birch-deep: #d9b27c; --rth-birch-line: #7d5439; --rth-twine: #d8b487; --rth-twine-edge: #8a6140; --ground: #e3e9f2; --rth-paper: #e3e9f2; --rth-mould: #cdd7e5; --rth-low: #f6f1e8; --rth-low-line: #ddd2c1; --rth-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='74'%3E%3Cg fill='none' stroke='%237d5439' stroke-linecap='round' stroke-opacity='.2'%3E%3Cpath d='M4 5q40 3 84-1M110 9q30-4 70 1M20 17q26 3 52 0M100 22q36 3 80-2M2 33q40-4 88 1M120 37q28 3 60 0M34 46q30 3 66-1M126 52q26-3 58 0M6 60q34 3 74-1M96 68q38 2 86-2'/%3E%3C/g%3E%3C/svg%3E"); }
 :root[data-scheme="dark"] .rth-room { --rth-felt: #1f4750; --rth-felt-deep: #14353d; --rth-birch: #8a6549; --rth-birch-deep: #6a4a35; --rth-birch-line: #2b1a13; --rth-twine: #a98662; --rth-twine-edge: #4a3222; --ground: #252b38; --rth-paper: #252b38; --rth-mould: #30384a; --rth-low: #332f35; --rth-low-line: #221f24; }
 .rth { position: relative; padding: 0 0 6px; isolation: isolate; }
 /* A papered wall with a moulding round the board; below it white boards, where the words and the yarn are. */
 .rth-den { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 104px) 0 0; pointer-events: none; border-top: 5px solid var(--rth-mould); background: var(--rth-paper); }
-.rth-den::before { content: ""; position: absolute; inset: 14px 12px 232px; border: 3px solid var(--rth-mould); border-radius: 4px; box-shadow: inset 0 0 0 5px var(--rth-paper), inset 0 0 0 6.500px var(--rth-mould); }
-.rth-den::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 188px); border-top: 9px solid var(--rth-low); background: linear-gradient(var(--rth-low-line) 0 2.500px, transparent 2.500px), linear-gradient(90deg, transparent calc(100% - 2px), var(--rth-low-line) calc(100% - 2px)) 22px 0 / 69px 100%, var(--rth-low); }
+.rth-den::before { content: ""; position: absolute; inset: 14px 12px 232px; border: 3px solid var(--rth-mould); border-radius: 4px; box-shadow: inset 0 0 0 5px var(--rth-paper), inset 0 0 0 6.5px var(--rth-mould); }
+.rth-den::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 188px); border-top: 9px solid var(--rth-low); background: linear-gradient(var(--rth-low-line) 0 2.5px, transparent 2.5px), linear-gradient(90deg, transparent calc(100% - 2px), var(--rth-low-line) calc(100% - 2px)) 22px 0 / 69px 100%, var(--rth-low); }
 .rth-bows { display: inline-flex; align-items: center; gap: 5px; }
 .rth-bow path { stroke: #8f1330; stroke-width: 2.4; }
 .rth-bow path[fill="none"] { stroke: #ffb3bd; stroke-width: 2; }
@@ -14,12 +14,12 @@
 /* it hangs: everything turns about the nail */
 .rth-hang { display: grid; justify-items: center; transform-origin: 50% 9px; }
 .rth-cord { display: block; margin-bottom: -10px; overflow: visible; }
-.rth-frame { position: relative; padding: 11px; border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--rth-birch) 74%, #fff) 0 3px, var(--rth-birch) 3px); box-shadow: inset 0 0 0 2.4px var(--rth-birch-line), inset 0 -7px 0 0 var(--rth-birch-deep), 0 10px 0 -5px color-mix(in srgb, var(--rth-birch-line) 26%, transparent); }
-.rth-felt { position: relative; border-radius: 15px; background-color: var(--rth-felt); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke-linecap='round' stroke-width='1.1'%3E%3Cpath d='M5 9l4 1M27 4l-2 4M39 15l4-2M13 24l3 3M31 27l4 1M8 39l3-3M24 38l1 4M41 36l-3 3' stroke='%23fff' stroke-opacity='.075'/%3E%3Cpath d='M17 12l-3 2M34 9l2 3M5 28l2-3M22 18l4 1M41 26l1 3M18 44l3-2M33 41l2 3' stroke='%23000' stroke-opacity='.13'/%3E%3C/g%3E%3C/svg%3E"); box-shadow: 0 0 0 2.4px var(--rth-birch-line), inset 0 5px 0 0 var(--rth-felt-deep); touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.rth-frame { position: relative; padding: 11px; border-radius: 24px; background: var(--rth-grain), linear-gradient(135deg, color-mix(in srgb, var(--rth-birch) 45%, #fff), var(--rth-birch) 30%, var(--rth-birch) 62%, var(--rth-birch-deep)); box-shadow: inset 0 0 0 1.5px var(--rth-birch-line), inset 1.5px 2.5px 0 1.5px rgb(255 255 255 / .5), inset 0 -5px 5px 0 color-mix(in srgb, var(--rth-birch-line) 45%, transparent), 0 12px 14px -8px color-mix(in srgb, var(--rth-birch-line) 60%, transparent); }
+.rth-felt { position: relative; border-radius: 15px; background-color: var(--rth-felt); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke-linecap='round' stroke-width='1.1'%3E%3Cpath d='M5 9l4 1M27 4l-2 4M39 15l4-2M13 24l3 3M31 27l4 1M8 39l3-3M24 38l1 4M41 36l-3 3' stroke='%23fff' stroke-opacity='.075'/%3E%3Cpath d='M17 12l-3 2M34 9l2 3M5 28l2-3M22 18l4 1M41 26l1 3M18 44l3-2M33 41l2 3' stroke='%23000' stroke-opacity='.13'/%3E%3C/g%3E%3C/svg%3E"); box-shadow: 0 0 0 2.4px var(--rth-birch-line), inset 0 5px 0 0 var(--rth-felt-deep); touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; box-shadow: inset 0 3px 7px rgb(4 18 24 / .6), inset 0 0 0 1.5px color-mix(in srgb, var(--rth-felt-deep) 60%, #000), 0 1px 0 rgb(255 255 255 / .5); }
 .rth-hem { position: absolute; inset: 5px; border: 2px dashed rgb(255 248 230 / 0.2); border-radius: 11px; pointer-events: none; }
 .rth-yarn { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
 .rth-end { position: absolute; width: 0; height: 0; pointer-events: none; }
-.rth-button { --s: calc(var(--rth-cell, 60px) * 0.8); position: absolute; display: grid; place-items: center; width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(circle, #fffaf2 0 58%, transparent 59%), var(--c); box-shadow: 0 0 0 2.2px var(--i), 0 4px 0 1.6px rgb(6 22 28 / 0.4); }
+.rth-button { --s: calc(var(--rth-cell, 60px) * 0.8); position: absolute; display: grid; place-items: center; width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(circle at 42% 36%, #ffffff 0 20%, #fff6ea 46%, #f1dfcb 57%, transparent 58%), radial-gradient(circle, transparent 57%, var(--i) 58% 61%, transparent 62%), linear-gradient(145deg, color-mix(in srgb, var(--c) 40%, #fff), var(--c) 34%, color-mix(in srgb, var(--c) 72%, var(--i))); box-shadow: 0 0 0 1.3px var(--i), inset 1.5px 1.8px 1.5px rgb(255 255 255 / .75), inset -1.5px -2px 2px color-mix(in srgb, var(--i) 45%, transparent), 0 4px 5px 1px rgb(6 22 28 / .5); }
 .rth-button > svg { width: 62%; height: 62%; overflow: visible; }
 .rth-end[data-us] .rth-button > svg { width: 84% !important; height: auto !important; margin-top: -16%; }
 .rth-end[data-picked] .rth-button { animation: rth-wait 900ms var(--move) infinite; }
@@ -30,14 +30,15 @@
 .rth-cells button:focus-visible { outline: 3px solid #ffe2a4; outline-offset: -3px; }
 /* always as high as two lines, so the board never changes size while it's played */
 .rth > .solo-say { flex: none; box-sizing: border-box; height: 50px; min-height: 0; padding: 0 16px; }
+.rth-light { position: absolute; }
 /* the shelf: one ball of yarn for each pair */
 .rth-shelf { position: relative; flex: none; display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: min(100% - 28px, 440px); margin: 2px auto 14px; padding: 0 8px; }
-.rth-shelf::before { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 11px; border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--rth-birch) 74%, #fff) 0 3px, var(--rth-birch) 3px 7px, var(--rth-birch-deep) 7px); box-shadow: 0 0 0 2.2px var(--rth-birch-line); }
+.rth-shelf::before { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 11px; border-radius: 4px; background: var(--rth-grain), linear-gradient(color-mix(in srgb, var(--rth-birch) 45%, #fff), var(--rth-birch) 45%, var(--rth-birch-deep)); box-shadow: 0 0 0 1.5px var(--rth-birch-line), 0 7px 8px -3px color-mix(in srgb, var(--rth-birch-line) 50%, transparent); }
 .rth-shelf::after { content: ""; position: absolute; left: 34px; right: 34px; bottom: -20px; height: 9px; border: solid var(--rth-birch-line); border-width: 0 5px; }
 .rth-ball { position: relative; z-index: 1; flex: 1 1 0; max-width: 58px; min-width: 0; height: 54px; padding: 0; border: 0; background: none; display: grid; place-items: end center; cursor: pointer; }
 .rth-ball svg { display: block; width: 50px; height: 50px; max-width: none; margin-inline: -8px; overflow: visible; }
 .rth-ball g { transform-box: view-box; }
-.rth-ball__size { transform: scale(var(--big)); transform-origin: 22px 42.600px; }
+.rth-ball__size { transform: scale(var(--big)); transform-origin: 22px 42.6px; }
 .rth-ball__left { transform: scale(var(--left)); transform-origin: 22px 42px; transition: transform 200ms var(--go); }
 .rth-ball__turn { transform: rotate(var(--turn)); transform-origin: 22px 24px; transition: transform 260ms var(--go); }
 .rth-ball__bow { transform: scale(0); transform-origin: 22px 29px; transition: transform 160ms var(--leave); }

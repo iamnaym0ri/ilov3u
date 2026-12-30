@@ -7,10 +7,14 @@ import { burst, hop, nope, places, settle as settleDown, stillness, swell, word 
 import { Roll } from "../../../games/_solo/show.jsx";
 import { Mark } from "../../DuoStage.jsx";
 import { duoKey } from "../../useDuo.js";
+import { Painted } from "../../../games/_solo/paint.jsx";
 import { Growth } from "../_words/Bloom.jsx";
+import { useFibre } from "../_tables/paper.jsx";
+import { HeadArt, LeavesArt, ScorePotArt, SunArt, night, useBed } from "./garden-art.jsx";
 import "./garden.css";
 import { localStore } from "../../../../../lib/deviceUser.js";
 
+const FREE = { width: null, height: null }; // (garden.css says how large)
 // letter garden: the same garden of letters for you both, one 80-second
 // round each, whenever you like. Before your round the plots stay covered; press start and they
 // sprout. Swipe through touching plots to spell a word: the plots glow green while the word is a new
@@ -92,6 +96,7 @@ export default function Game({ duo }) {
 // ---------- the garden bed (every stage draws its plots with this) ----------
 
 export function Bed({ size, grid, path = [], result = null, glow = null, growth = null, small = false, enter = false, bedRef, tipRef, handlers, label, interactive = false, onPlot = null, ghost = null }) {
+  const art = useBed();
   const on = new Map(path.map((at, index) => [at, index]));
   const centre = (at) => [(at % size) + 0.5, Math.floor(at / size) + 0.5];
   // While you play, each plot is also a button, so VoiceOver and keyboards can spell by tapping
@@ -99,7 +104,7 @@ export function Bed({ size, grid, path = [], result = null, glow = null, growth 
   // disabled) when the clock stops, so the plots don't remount and sprout all over again.
   const Plot = interactive ? "button" : "span";
   return (
-    <div className="garden-bed" data-size={size} data-small={small || undefined} data-covered={!grid || undefined} role={interactive ? "group" : grid ? "img" : undefined} aria-label={label}>
+    <div className="garden-bed" style={art} data-drawn={art ? "" : undefined} data-size={size} data-small={small || undefined} data-covered={!grid || undefined} role={interactive ? "group" : grid ? "img" : undefined} aria-label={label}>
       <div className="garden-bed__plots" ref={bedRef} {...handlers}>
         {Array.from({ length: size * size }, (_, at) => {
           const index = on.get(at);
@@ -140,11 +145,18 @@ export function Bed({ size, grid, path = [], result = null, glow = null, growth 
           <svg className="garden-bed__vine" viewBox={`0 0 ${size * 100} ${size * 100}`} data-result={result || undefined} data-glow={glow || undefined}>
             <g className="garden-bed__under">{path.slice(1).map((at, i) => <Reach key={at} from={centre(path[i])} to={centre(at)} />)}</g>
             <g className="garden-bed__stem">{path.slice(1).map((at, i) => <Reach key={at} from={centre(path[i])} to={centre(at)} />)}</g>
+            <g className="garden-bed__shine">{path.slice(1).map((at, i) => <Reach key={at} from={centre(path[i])} to={centre(at)} />)}</g>
             {path.slice(1).map((at, i) => {
               // A leaf on every stretch, on this side and on that.
               const [[x, y], [u, v]] = [centre(path[i]), centre(at)];
               const turn = (Math.atan2(v - y, u - x) * 180) / Math.PI;
-              return <path key={at} className="garden-bed__leaf" d="M-7 0C-6-13 4-19 16-19 15-7 6 1-7 0Z" transform={`translate(${(x + u) * 50} ${(y + v) * 50}) rotate(${turn}) scale(1 ${i % 2 ? -1 : 1})`} />;
+              return (
+                <g key={at} transform={`translate(${(x + u) * 50} ${(y + v) * 50}) rotate(${turn}) scale(1 ${i % 2 ? -1 : 1})`}>
+                  <path className="garden-bed__curl" d="M6 4C12 12 21 12 21 6S13 2 14 8" />
+                  <path className="garden-bed__leaf" d="M-7 0C-7-14 3-22 17-22 17-8 7 1-7 0Z" />
+                  <path className="garden-bed__vein" d="M-4-3C2-9 8-14 14-19M2-9V-15M6-12H12" />
+                </g>
+              );
             })}
             {/* The letters sit on the vine like beads, so a word stays readable while you draw it. */}
             {path.map((at) => {
@@ -152,6 +164,7 @@ export function Bed({ size, grid, path = [], result = null, glow = null, growth 
               return (
                 <g key={at} className="garden-bed__bead">
                   <circle cx={x} cy={y} r="31" />
+                  <path className="garden-bed__glint" d={`M${x - 24} ${y - 5}A25 25 0 0 1 ${x - 5} ${y - 24}`} />
                   <text x={x} y={y + 14}>
                     {shownTile(grid[at])}
                   </text>
@@ -629,10 +642,9 @@ function Round({ duo }) {
           <i key={deadline} style={{ animationDelay: `-${elapsed}ms`, animationPlayState: over ? "paused" : "running" }} />
           {/* The sun goes along it. */}
           <em key={`sun${deadline}`} style={{ animationDelay: `-${elapsed}ms`, animationPlayState: over ? "paused" : "running" }}>
-            <svg viewBox="0 0 40 40">
-              <path d="M20 2.500v5M20 32.500v5M2.500 20h5M32.500 20h5M7.600 7.600l3.600 3.600M28.800 28.800l3.600 3.600M7.600 32.400l3.600-3.600M28.800 11.200l3.600-3.600" />
-              <circle cx="20" cy="20" r="9.500" />
-            </svg>
+            <span>
+              <Painted now id={`garden:sun:${seconds <= 10}`} box={[0, 0, 40, 40]} width={40} style={FREE}><SunArt low={seconds <= 10} /></Painted>
+            </span>
           </em>
         </span>
         <span className="garden__seconds" key={seconds <= 10 ? seconds : "calm"}>
@@ -832,6 +844,7 @@ function useCountUp(target, delay = 0) {
 }
 
 function Reveal({ duo }) {
+  const paper = useFibre();
   const { view, me, names, result } = duo;
   const them = other(me);
   const { size, grid } = view;
@@ -872,7 +885,7 @@ function Reveal({ duo }) {
   const crowned = result?.ended ? null : winner;
 
   return (
-    <div className="garden garden--reveal" data-owner={me}>
+    <div className="garden garden--reveal" style={paper} data-owner={me}>
       <div className="reveal-scores" data-winner={winner} ref={scoresRef}>
         <RevealScore role={me} name="you" of={Math.max(rounds[me].score, rounds[them].score, 1)} score={rounds[me].score} words={rounds[me].words.length} won={crowned === me} delay={250} />
         <span className="reveal-scores__vs" aria-hidden="true">
@@ -955,18 +968,13 @@ function RevealScore({ role, name, score, of, words, won, delay }) {
           </svg>
         </span>
         <span className="reveal-score__leaves">
-          <svg viewBox="0 0 80 40">
-            <path d="M40 34C24 35 12 26 9 10c17-1 29 8 31 24ZM40 28C42 13 53 5 69 6 67 20 56 29 40 28Z" />
-          </svg>
+          <Painted now id="garden:leaves" box={[0, 0, 80, 40]} width={66} style={FREE}><LeavesArt /></Painted>
         </span>
         <span className="reveal-score__head">
-          <Head />
+          <Painted now id={`garden:head:${role}`} box={[0, 0, 80, 80]} width={64} style={FREE}><HeadArt owner={role} /></Painted>
         </span>
       </div>
-      <svg className="reveal-score__pot" viewBox="0 0 150 62" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M17 18h116l-11 40c-.6 1.600-2 2.500-3.600 2.500H31.600c-1.600 0-3-.9-3.600-2.500Z" />
-        <path d="M9 5.500C9 3.600 10.600 2 12.500 2h125c1.900 0 3.500 1.600 3.500 3.500v11c0 1.900-1.600 3.500-3.500 3.500h-125C10.600 20 9 18.400 9 16.500Z" />
-      </svg>
+      <Painted now id={`garden:pot:${role}:${night()}`} box={[0, 0, 150, 62]} width={150} className="reveal-score__pot" style={FREE}><ScorePotArt owner={role} dark={night()} /></Painted>
       <span className="reveal-score__name">
         <Mark owner={role} />
         {name}
@@ -977,12 +985,3 @@ function RevealScore({ role, name, score, of, words, won, delay }) {
     </div>
   );
 }
-const Head = () => (
-  <svg viewBox="0 0 80 80">
-    {[0, 45, 90, 135, 180, 225, 270, 315].map((turn) => (
-      <path key={turn} d="M40 40C30 32 28 16 34 8c3-4 9-4 12 0 6 8 4 24-6 32Z" transform={`rotate(${turn} 40 40)`} />
-    ))}
-    <circle cx="40" cy="40" r="12.500" />
-    <path className="reveal-score__light" d="M33.500 38c1-3 3.200-4.800 6.200-5" />
-  </svg>
-);

@@ -8,14 +8,16 @@ import { Frame } from "../_kit/Frame.jsx";
 import { useCalm, useElementSize, useSavedState } from "../_kit/hooks.js";
 import { KeepCard } from "../_kit/Keep.jsx";
 import { pictureById } from "./pictures.js";
-import PictureArt, { INK, deepOf, paintPicture, regionSpots } from "./PictureArt.jsx";
+import PictureArt, { INK, deepOf, regionSpots } from "./PictureArt.jsx";
+import { CARD, Details, FRAMED, Finished, SHEET, paintPicture, useFinished } from "./Painting.jsx";
 import { MAX_ZOOM, canFill, decodeIds, hintRegion, labelSpots, nextColour, progress, toPicture, viewBox, zoomAround } from "./logic.js";
+import Brush from "./Brush.jsx";
 import Wall, { Bars, frameOf } from "./Wall.jsx";
 import "./colour-by-number.css";
 
 // Colour by number, in a small studio: a sketch comes out of the plan chest onto the board, colour runs into its fields from under the
-// finger, and a finished picture gets its frame and its nail on the wall.
-const FRAMED = 0.93;
+// finger and dries into folds, grain and glaze (finished.js); with the last field light and shade come over all of it, and the painting
+// gets its frame and its nail on the wall.
 const EMPTY = { current: null, fills: {}, finished: {} };
 const RULES = (
   <ul>
@@ -71,7 +73,7 @@ export default function ColourByNumber({ onFinish: onFinished }) {
         line={card ? `${finishedOn(saved.finished?.[card.picture.id]?.at(-1))}${times > 1 ? `, ${times} times now` : ""}` : null}
         make={() => paintPicture(card.picture)}
         picture={{ file: `colour-by-number-${card?.picture.id}`, title: `colour by number: ${card?.picture.name}`, alt: `a coloured-in picture: ${card?.picture.name}` }}
-        drawn={card && <PictureArt picture={card.picture} filled={card.picture.regions.map((_, i) => i)} strokeWidth={1.2} uid={`done-${card.picture.id}`} />}
+        drawn={card && <Finished picture={card.picture} width={CARD} uid={`done-${card.picture.id}`} />}
         more={
           <>
             {card?.fresh && <Quiet onClick={() => { setCard(null); back(board.current?.(), true); }}>hang it on the wall</Quiet>}
@@ -91,7 +93,7 @@ const finishedOn = (iso) => {
 function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onClose }) {
   const calm = useCalm();
   const show = useShow();
-  const stageRef = useRef(null), paperRef = useRef(null), svgRef = useRef(null), boxRef = useRef(null), rootRef = useRef(null), brushRef = useRef(null), dipRef = useRef(null), clipRef = useRef(null), frameRef = useRef(null), shineRef = useRef(null);
+  const stageRef = useRef(null), paperRef = useRef(null), svgRef = useRef(null), boxRef = useRef(null), rootRef = useRef(null), brushRef = useRef(null), dipRef = useRef(null), clipRef = useRef(null), frameRef = useRef(null), shineRef = useRef(null), details = useRef(null);
   const stage = useElementSize(stageRef);
   const done = useMemo(() => new Set(filled), [filled]);
   const state = progress(picture, done);
@@ -103,6 +105,7 @@ function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onC
   const [pulse, setPulse] = useState(-1);
   const [zoom, setZoom] = useState(1);
   const [framing, setFraming] = useState(false);
+  const [lit, setLit] = useState(false); // (all of it is painted: light and shade have come over it)
   const view = useRef({ z: 1, cx: picture.width / 2, cy: picture.height / 2 });
   const tween = useRef(0);
   const lastTap = useRef(null);
@@ -112,6 +115,11 @@ function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onC
   const doneNow = useRef(done); // (two quick taps between two drawings)
   doneNow.current = new Set([...done, ...doneNow.current]);
   const fit = stage.width ? Math.min(stage.width / picture.width, stage.height / picture.height) : 0;
+  // (made ready while the last fields are being painted)
+  const nearly = fit && state.done > state.total * 0.6 ? picture : null;
+  const finished = useFinished(nearly, picture.width * fit);
+  useFinished(nearly, CARD);
+  useFinished(nearly, SHEET);
 
   // Where each number sits (once per picture). A shape too small to ever tap counts as painted.
   useEffect(() => {
@@ -156,11 +164,12 @@ function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onC
       const box = viewBox(next, stage, picture);
       view.current = { z: box.z, cx: box.cx, cy: box.cy };
       svgRef.current?.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
+      details.current?.view(box, fit);
       return box;
     },
-    [stage, picture],
+    [stage, picture, fit],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     apply(view.current);
   }, [apply]);
   const settle = () => setZoom(view.current.z);
@@ -314,6 +323,7 @@ function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onC
       apply(whole);
       settle();
       framed.current = true;
+      setLit(true);
       setFraming(true);
       paperRef.current.style.transform = `scale(${FRAMED})`;
       onDone();
@@ -325,6 +335,9 @@ function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onC
         animateTo(whole);
         await rest(340);
       }
+      setLit(true);
+      feel("slide");
+      await rest(760);
       spring(clipRef.current, null, { y: -40, opacity: 0 }, { kind: "set", hold: true });
       framed.current = true;
       setFraming(true);
@@ -461,11 +474,13 @@ function Easel({ picture, from, filled, boardRef, onPaint, onFinish, onDone, onC
             })()}
             label={`${picture.name}: ${state.done} of ${state.total} shapes painted`}
           />
+          {fit > 0 && <Details picture={picture} filled={done} blooms={blooms} api={details} calm={calm} size={fit} />}
+          {finished && <img className="cbn-lit" src={finished} alt="" draggable="false" data-on={lit || undefined} style={{ width: picture.width * fit, height: picture.height * fit }} />}
           {framing && (
             <>
               <span className="cbn-glass" style={{ width: picture.width * fit, height: picture.height * fit }} aria-hidden="true"><i ref={shineRef} /></span>
               <svg ref={frameRef} className="cbn-frame" style={frame} viewBox={`-29 -29 ${picture.width + 58} ${picture.height + 58}`} aria-hidden="true">
-                <Bars picture={picture} wood={frameOf(picture.id)} />
+                <Bars picture={picture} wood={frameOf(picture.id)} uid="easel" />
               </svg>
             </>
           )}
@@ -518,23 +533,24 @@ function FirstHand({ picture, spots, selected, paper, root }) {
   return at ? <Hand x={at[0]} y={at[1]} /> : null;
 }
 
+/** A bulldog clip of lacquered steel, its two wire handles folded up. */
 const Clip = ({ nodeRef, away }) => (
   <span className="cbn-clip" ref={nodeRef} aria-hidden="true">
     <svg viewBox="0 0 96 46" data-away={away || undefined}>
-      <path d="M36 15C36 2 60 2 60 15" fill="none" stroke={INK} strokeWidth="8" />
-      <path d="M36 15C36 2 60 2 60 15" fill="none" stroke="#d8dee9" strokeWidth="3.600" />
-      <path d="M12 16h72l6 20a5 5 0 0 1-5 6H11a5 5 0 0 1-5-6Z" fill="#dc2f51" stroke={INK} strokeWidth="2.600" strokeLinejoin="round" />
-      <path d="M17 21h52" stroke="#f58ba0" strokeWidth="3.400" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="cbn-c-tin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f77f97" /><stop offset=".2" stopColor="#e23a5c" /><stop offset=".72" stopColor="#c42149" /><stop offset="1" stopColor="#8e1537" /></linearGradient>
+      </defs>
+      <path d="M9 38h78l1.500 5H7.500Z" fill="#4a1c2c" opacity=".26" />
+      <path d="M36 17C34 1 62 1 60 17M42 17C41 7.500 55 7.500 54 17" fill="none" stroke="#4c5676" strokeWidth="4.600" />
+      <path d="M36 17C34 1 62 1 60 17M42 17C41 7.500 55 7.500 54 17" fill="none" stroke="#c3cce0" strokeWidth="3" />
+      <path d="M37 11C39 5 45 4.600 48 4.600" fill="none" stroke="#fff" strokeWidth="1.200" strokeLinecap="round" />
+      <path d="M12 16h72l6 20a5 5 0 0 1-5 6H11a5 5 0 0 1-5-6Z" fill="url(#cbn-c-tin)" stroke="#5d0f29" strokeWidth="1.500" strokeLinejoin="round" />
+      <path d="M12.500 19.300h71M8.500 36.500h79" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.200" strokeLinecap="round" />
+      <path d="M8.200 34.600h79.600" fill="none" stroke="#5d0f29" strokeOpacity=".5" strokeWidth="1.100" />
+      <path d="M16 23.500h34M55 23.500h7" stroke="#ffd3dc" strokeOpacity=".9" strokeWidth="2.200" strokeLinecap="round" />
+      <path d="M30 14.500h36v4.500H30Z" fill="#dfe5f2" stroke="#4c5676" strokeWidth="1" />
     </svg>
   </span>
-);
-const Brush = ({ c = "#dc2f51" }) => (
-  <svg viewBox="0 0 34 92" aria-hidden="true">
-    <path d="M14 60 25.500 5C26.500 1 31 2 30.500 6L20.500 61Z" fill="#dc2f51" stroke={INK} strokeWidth="2.200" strokeLinejoin="round" />
-    <path d="M23.500 20 26 8" stroke="#f58ba0" strokeWidth="2.200" strokeLinecap="round" />
-    <path d="M12.500 69 14.500 56l7 1.500L18 70Z" fill="#dfe3ee" stroke={INK} strokeWidth="2.200" strokeLinejoin="round" />
-    <path d="M12.500 68.500 18.500 70C20 79 14 85 6.500 89 5 81 7 73 12.500 68.500Z" fill={c} stroke={INK} strokeWidth="2.200" strokeLinejoin="round" />
-  </svg>
 );
 const Heart = () => <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z" fill="currentColor" /></svg>;
 /** Dark numbers on light paint, light on dark. */

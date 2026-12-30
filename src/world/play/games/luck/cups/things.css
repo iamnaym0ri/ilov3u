@@ -1,6 +1,2 @@
 /* The jug and the plate of biscuits (Place.jsx, TeaThings): on this game's table and on the one for two. Each place says where they stand. */
-.cups-jug, .cups-plate { position: absolute; overflow: visible; }
-.bo-cj-body { fill: #fffdf8; stroke: #3f4f80; stroke-width: 2.500; stroke-linejoin: round; } .bo-cj-grip { fill: none; stroke: #3f4f80; stroke-width: 7; stroke-linecap: round; }
-.bo-cj-band { fill: none; stroke: #7f9bdc; stroke-width: 6; } .bo-cj-milk { fill: none; stroke: #dbe4f6; stroke-width: 3; stroke-linecap: round; }
-.bo-cp-under { fill: #b9c8ea; stroke: #3f4f80; stroke-width: 2.400; } .bo-cp-plate { fill: #fffdf8; stroke: #3f4f80; stroke-width: 2.400; } .bo-cp-in { fill: none; stroke: #b9c8ea; stroke-width: 2; }
-.bo-cp-bite { fill: #e9b06b; stroke: #8b5526; stroke-width: 2.400; stroke-linejoin: round; } .bo-cp-dots { stroke: #6f3f1b; stroke-width: 4.500; stroke-linecap: round; }
+.cups-jug, .cups-plate { position: absolute; height: auto; }

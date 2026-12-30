@@ -3,9 +3,12 @@ import { COLS, ROWS, landingRow } from "../../../../../../shared/duo/four-in-a-r
 import { haptic } from "../../../../../lib/native.js";
 import { feel } from "../../../games/_solo/feel.js";
 import { hop, nope, spring, stillness } from "../../../games/_solo/motion.js";
+import { Painted } from "../../../games/_solo/paint.jsx";
 import { useShow } from "../../../games/_solo/show.jsx";
 import { useDuoSignal } from "../../useDuo.js";
-import { Front, Lit, Piece } from "./Board.jsx";
+import { night } from "../_tables/parts.jsx";
+import { Back, Front, Lit, Piece } from "./Board.jsx";
+import { FootArt } from "./fair.jsx";
 import { fall } from "./fall.js";
 
 // Four in a row. Take your piece (or press on the board) and slide: it hangs on the finger over the
@@ -297,6 +300,7 @@ export default function Game({ duo }) {
           </div>
         </div>
         <div ref={boardRef} className="four__board" role="group" aria-label={`board. you are ${pieceName(me)}s`}>
+          <Back />
           <div ref={gridRef} className="four__grid" aria-hidden="true">
             {glowCol != null && <span className="four__glow" data-owner={me} style={{ "--col": glowCol }} />}
             {Array.from({ length: COLS * ROWS }, (_, at) => {
@@ -305,7 +309,7 @@ export default function Game({ duo }) {
                 <span key={at} className="four__cell" data-at={at} data-col={at % COLS}>
                   {owner ? (
                     <span className="four__fall" data-win={winOrder.has(at) || undefined} data-last={view?.last === at || undefined} style={{ "--i": winOrder.get(at) ?? 0, "--n": at % COLS }}>
-                      <Piece owner={owner} />
+                      <Piece owner={owner} ring={winOrder.has(at) || view?.last === at} />
                     </span>
                   ) : (
                     at === previewAt && (
@@ -331,8 +335,7 @@ export default function Game({ duo }) {
           </div>
         </div>
         <div className="four__feet" aria-hidden="true">
-          <i />
-          <i />
+          {[0, 1].map((i) => <Painted key={i} id={`four:foot:${night()}`} box={[-4, 0, 80, 26]} width={80} style={{ width: null, height: null }}><FootArt dark={night()} /></Painted>)}
         </div>
       </div>
       <p className="sr-only" aria-live="polite">

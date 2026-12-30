@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { HEARTS, LEVELS } from "../../../../../../shared/duo/hush.js";
 import { feel } from "../../../games/_solo/feel.js";
 import { burst, deal, fly, hold, letGo, lift, spring, squash } from "../../../games/_solo/motion.js";
+import { Painted, PaintedIn } from "../../../games/_solo/paint.jsx";
 import { useDrag } from "../../../games/_solo/show.jsx";
 import { play as sound } from "../../../games/luck/_kit/sound.js";
 import { Mark as Avatar } from "../../DuoStage.jsx";
@@ -9,6 +10,7 @@ import { useDuoSignal } from "../../useDuo.js";
 import Soft from "../_live/Heart.jsx";
 import Waiting from "../_live/Waiting.jsx";
 import { reducedMotion, useQuickPoll, useReached, useToLocal } from "../_live/live.js";
+import { CandleArt, FlameArt, MoonArt, useNight } from "./night-art.jsx";
 import "./hush.css";
 
 // hush: live, together, without a word. A table at night under a window: their cards stand on the sill,
@@ -17,6 +19,7 @@ import "./hush.css";
 // to the table yourself, when it feels right. A card that was played too early isn't anyone's fault: the
 // lower card comes to lie beside it, a candle goes out, and you keep going. Rules: shared/duo/hush.js.
 
+const FREE = { width: null, height: null }; // (hush.css says how large)
 const HOLD_MS = 1500;
 const MISS_MS = 2800;
 const CLEAR_MS = 2400;
@@ -26,6 +29,7 @@ const FINAL_MS = 2100;
 
 export default function Game({ duo }) {
   const { view, me, them, names, here } = duo;
+  const night = useNight();
   const move = duo.move;
   const toLocal = useToLocal(duo);
   const themName = names[them] ?? "them";
@@ -209,7 +213,7 @@ export default function Game({ duo }) {
   const fresh = view.level === 1 && view.phase === "ready" && !view.ready[me] && !view.ready[them];
   if (!here && fresh) {
     return (
-      <div className="hush hush--waiting" data-me={me}>
+      <div className="hush hush--waiting" data-me={me} style={night}>
         <Waiting duo={duo} title="hush is for two" line="the cards wait until you’re both here ♡" />
       </div>
     );
@@ -224,7 +228,7 @@ export default function Game({ duo }) {
   const hearts = moment?.kind === "miss" ? moment.hearts : moment?.kind === "clear" && moment.bonus ? view.hearts - 1 : view.hearts;
   const level = pastLevel ? moment.level : view.level;
   return (
-    <div className="hush" ref={room} data-me={me} data-phase={view.phase} data-lit={Math.min(3, hearts)} style={{ "--level": level }}>
+    <div className="hush" ref={room} data-me={me} data-phase={view.phase} data-lit={Math.min(3, hearts)} style={{ ...night, "--level": level }}>
       <Window level={level}>
         <TheirHand count={pastLevel ? 0 : view.theirs} owner={them} name={themName} reach={theirReach} />
       </Window>
@@ -279,10 +283,7 @@ const Moon = () => (
       <circle cx="23" cy="23" r="21" />
     </clipPath>
     <g clipPath="url(#hush-moon)">
-      <circle cx="23" cy="23" r="21" />
-      <circle className="hush__crater" cx="15" cy="16" r="4" />
-      <circle className="hush__crater" cx="29" cy="31" r="5" />
-      <circle className="hush__crater" cx="31" cy="13" r="2.4" />
+      <PaintedIn id="hush:moon" box={[6, 6, 80, 80]} scale={0.7} x={2} y={2} width={42} height={42}><MoonArt /></PaintedIn>
       <circle className="hush__shadow" cx="23" cy="23" r="22" />
     </g>
   </svg>
@@ -296,10 +297,6 @@ const Window = ({ level, children }) => (
       {STARS.map(([x, y, d], i) => (
         <span key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
       ))}
-      <svg className="bo-hu-roofs" viewBox="0 0 420 46" preserveAspectRatio="xMidYMax slice">
-        <path d="M0 46V26l16-12 16 12v4h14V18h30v12h12l20-16 20 16v6h22V22l12-9 12 9v16h26V26h34v10h18l22-18 22 18h16V24h30v8h14l18-14 18 14v14Z" />
-        <path className="bo-hu-panes" d="M12 30h7v8h-7ZM54 26h6v7h-6ZM103 33h7v8h-7ZM210 32h6v7h-6ZM264 34h7v8h-7ZM366 32h7v8h-7Z" />
-      </svg>
       <i />
       <i />
     </div>
@@ -329,7 +326,6 @@ function useCloseUp(row, count) {
   }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const FLAME = "M15 24C8.5 19.6 5.5 16 5.5 11.6 5.5 8.4 7.9 6 10.8 6c1.8 0 3.3.9 4.2 2.500C15.9 6.9 17.4 6 19.2 6c2.9 0 5.3 2.4 5.3 5.6 0 4.4-3 8-9.5 12.400Z";
 /** The hearts are candles: a flame for each one left, a curl of smoke for each one lost. */
 function Hearts({ hearts, fresh }) {
   const shown = Math.max(HEARTS, hearts);
@@ -337,13 +333,10 @@ function Hearts({ hearts, fresh }) {
     <span className="hush-hearts" role="img" aria-label={`${hearts} heart${hearts === 1 ? "" : "s"} left`}>
       {Array.from({ length: shown }, (_, i) => (
         <svg key={i} viewBox="0 0 30 56" data-full={i < hearts || undefined} data-fresh={(fresh && i === hearts - 1) || undefined} style={{ "--i": i }} aria-hidden="true">
-          <path className="bo-hu-wax" d="M8 32c0-3 14-3 14 0v19c0 3-14 3-14 0Z" />
-          <path className="bo-hu-drip" d="M8 33c2 3 3 0 4.5 1.500S13 41 15 40s1-6 2.5-6S20 37 22 34v-2c0-3-14-3-14 0Z" />
-          <path className="bo-hu-wick" d="M15 31v-5" />
+          <PaintedIn id="hush:candle" box={[0, 0, 30, 58]} scale={1.8}><CandleArt /></PaintedIn>
           <path className="bo-hu-smoke" d="M15 24c-5-4 4-7 0-12s3-6 1-10" />
           <g className="bo-hu-flame">
-            <path d={FLAME} />
-            <path className="bo-hu-core" d="M15 21.500c-3-2.2-4.6-4-4.6-6.2 0-1.5 1-2.5 2.3-2.5 1 0 1.8.5 2.3 1.4.5-.9 1.3-1.4 2.3-1.4 1.3 0 2.3 1 2.3 2.5 0 2.2-1.6 4-4.6 6.200Z" />
+            <PaintedIn id="hush:flame" box={[-8, -8, 46, 46]} scale={1.8}><FlameArt /></PaintedIn>
           </g>
         </svg>
       ))}
@@ -687,16 +680,7 @@ function ShhMoment() {
   return (
     <div className="hush-moment hush-moment--shh" role="status" aria-live="assertive">
       {/* The moon itself, a finger on its lips. */}
-      <svg className="hush-moment__shh" viewBox="0 0 92 92" aria-hidden="true">
-        <circle cx="46" cy="46" r="38" fill="#ffe9bd" />
-        <circle cx="30" cy="27" r="6" fill="#f6d79a" />
-        <circle cx="66" cy="66" r="4.5" fill="#f6d79a" />
-        <path d="M24 42q6 6 12 0M56 42q6 6 12 0" fill="none" stroke="#5a2c3e" strokeWidth="3.4" strokeLinecap="round" />
-        <circle cx="25" cy="53" r="5" fill="#f9a8a0" />
-        <circle cx="67" cy="53" r="5" fill="#f9a8a0" />
-        <circle cx="46" cy="57" r="4.6" fill="#8d3146" />
-        <rect x="40.5" y="48" width="11" height="40" rx="5.5" fill="#fff6e3" stroke="#5a2c3e" strokeWidth="2.6" />
-      </svg>
+      <Painted now id="hush:shh" box={[0, 0, 92, 92]} width={92} className="hush-moment__shh" style={FREE}><MoonArt asleep /></Painted>
       <p className="hush-moment__big">shh…</p>
     </div>
   );
@@ -706,6 +690,7 @@ function ShhMoment() {
 /** The end: all eight levels together, or how far you got, with the last level's cards in order. */
 function End({ duo, themName }) {
   const { view, result, me } = duo;
+  const night = useNight();
   const won = result?.won;
   const stopped = result?.ended === "stopped";
   const reached = won ? LEVELS : (result?.level ?? view.level);
@@ -724,7 +709,7 @@ function End({ duo, themName }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const trail = [...(view.pile ?? []).map((p) => ({ card: p.card, by: p.by, kind: "played" })), ...(view.missed ?? []).map((m) => ({ card: m.card, by: m.by, kind: "aside" })), ...left].sort((a, b) => a.card - b.card);
   return (
-    <div className="hush hush--end" ref={room} data-me={me} data-lit={won ? 3 : 1} data-won={won || undefined} style={{ "--level": reached }}>
+    <div className="hush hush--end" ref={room} data-me={me} data-lit={won ? 3 : 1} data-won={won || undefined} style={{ ...night, "--level": reached }}>
       <Window level={reached} />
       <i className="bo-hu-pool" aria-hidden="true" />
       <div className="hush-end">

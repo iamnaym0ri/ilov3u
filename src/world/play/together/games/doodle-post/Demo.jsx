@@ -1,6 +1,7 @@
 import { At, Finger, Scene } from "../../demo.jsx";
 import Sketch from "../_draw/Sketch.jsx";
 import { line, oval } from "../_draw/strokes.js";
+import { useFibre } from "../_tables/paper.jsx";
 import "./doodle.css";
 
 // Doodle post on its start page: a doodle draws itself, and the word is spelled from the letters.
@@ -24,6 +25,7 @@ const tileAt = (i) => ({ x: 160 + (i - 2.5) * 38, y: 221 });
 const slotAt = (i) => ({ x: 160 + (i - 1) * 34, y: 185 });
 
 export default function Demo() {
+  const paper = useFibre();
   return (
     <Scene beats={[3300, 480, 480, 480, 1900, 420]} rest={4}>
       {(beat) => {
@@ -43,7 +45,7 @@ export default function Demo() {
               const down = nth >= 0 && nth < placed;
               return (
                 <At key={letter} {...(down ? slotAt(nth) : tileAt(i))} y={down ? slotAt(nth).y - (beat === 4 ? 3 : 0) : 221} w={32} h={30} s={beat === 4 && down ? 1.12 : 1} o={beat === 4 && !down ? 0.35 : 1} ms={340} ease="var(--pop)" wait={beat === 4 && down ? nth * 60 : 0}>
-                  <span className="doodle-show__tile" data-right={(beat === 4 && down) || undefined}>{letter}</span>
+                  <span className="doodle-show__tile" style={paper} data-right={(beat === 4 && down) || undefined}>{letter}</span>
                 </At>
               );
             })}

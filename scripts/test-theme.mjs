@@ -95,7 +95,7 @@ const EXCEPTIONS = [
   { files: /^src\/world\/sketchbook\/(art|marks|Phone)\.jsx$|^src\/world\/sketchbook\/\w+\.css$/, why: "round 3: the sketchbook and the drawn iPhone" },
   { files: /^src\/shared\/ask\/art\.jsx$|^src\/world\/draw\/(PhoneScreen\.jsx|screen\.css|arrive\.css|setup\/(Setup|scenes)\.jsx|setup\/\w+\.css)$/, why: "round 4: the little phone of the setup film, the paper in a phone's shape, the things the iPhone looks after are drawings" },
   { files: /^src\/world\/me\/MeSection\.css$/, lines: /#ebe3fb|#6b4aa3|#413557/, why: "round 2: lavender is half of our logo, and one of the settings icons' tones" },
-  { files: /^src\/shared\/stickers\/StickerArt\.jsx$/, why: "sticker art" },
+  { files: /^src\/shared\/stickers\/\w+\.jsx$/, why: "sticker art" },
   { files: /^src\/world\/studio\/drawingTools\.js$/, why: "paint colours people draw with" },
   { files: /^ios\/App\/Shared\/LoveNote\.swift$/, lines: /static let inks/, why: "request 491: the love note's inks (src/world/draw/ink.js, the duo's paints), mirrored for the widget" },
   { files: /^src\/world\/chat\/(signals|signalArt|Composer|Message)\.jsx$/, why: "each signal's own colour (the iPhone's notification and widget code draw the same ones)" },
@@ -120,6 +120,8 @@ const EXCEPTIONS = [
   { files: /^src\/world\/chat\/theme\/themes\.css$/, why: "#259 U2: the chosen chat looks (every theme but the first, and the day's looks inside the chat) keep their own full palettes; the first theme is held to the palette by the test below" },
   { files: /^src\/world\/chat\/theme\/list\.js$/, lines: /key: "(white|dark)"/, why: "the chosen looks' chips (#259 U2)" },
   { files: /^src\/shared\/logo\/art\.js$/, why: "the logo's own pieces, copied from the kit (brand/logo/svg; the test below holds every colour to it)" },
+  { files: /^src\/world\/me\/(drawn\/(icons|looks|pieces|workshop)|friend\/art|news\/art|Hours)\.jsx$/, why: "round 10: the settings' little chest and its pictures, the card to a friend, the theatre of what's new, the quiet hours' sky: drawings" },
+  { files: /^src\/world\/me\/(settings|widgets\/widgetsPage)\.css$/, lines: /set-who|wg-demos/, why: "round 10: the lavender half of the pair, and the evening sky behind the small widgets" },
   { files: /^src\/styles\/palette\.css$/, why: "the palette's own lilac whisper: focus ring, logo outline, switches, the chip pink, the gradient's foot, the lavender tint" },
   { files: /^scripts\/(make-ios-assets|make-placeholder-icons)\.mjs$/, lines: /Night|night|paper\.png|#8a6bbf|#3a2350|#1f1430|#d9c8f5|#2b2350/, why: "the alternate app icons (left as they are, 2i)" },
 ];

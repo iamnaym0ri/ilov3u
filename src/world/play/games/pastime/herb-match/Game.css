@@ -10,8 +10,6 @@
 
 .herb-count { display: inline-flex; align-items: center; gap: 7px; }
 .herb-flowers { display: inline-flex; gap: 2px; }
-.herb-star__petals { fill: #f58aa8; stroke: #a3234a; }
-.herb-star__eye { fill: #fde08f; stroke: #a3234a; }
 .herb-flowers svg { transition: transform var(--t-small) var(--go), opacity var(--t-small); opacity: 0.3; transform: scale(0.84); }
 .herb-flowers [data-on] { opacity: 1; transform: none; }
 .solo-end .herb-flowers { gap: 6px; }
@@ -23,17 +21,10 @@
 :root[data-scheme="dark"] .herb-fence { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='110'%3E%3Cpath d='M0 26h46v11H0zM0 74h46v11H0z' fill='%23384f47' stroke='%2325382f' stroke-width='2'/%3E%3Cpath d='M8 112V18L23 4l15 14v94z' fill='%23405a50' stroke='%2325382f' stroke-width='2.200' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .herb-basket { position: relative; width: 108px; height: 88px; transform-origin: 50% 4px; }
 .herb-basket__art { display: block; width: 100%; height: 100%; overflow: visible; }
-.herb-basket__art path { fill: none; stroke: #85552f; stroke-width: 2.400; stroke-linecap: round; stroke-linejoin: round; }
-.herb-basket__art .herb-basket__nail { stroke: #7d8f86; stroke-width: 5; }
-.herb-basket__art .herb-basket__handle { stroke: #85552f; stroke-width: 7; }
-.herb-basket__art .herb-basket__in { fill: #9a6a3f; }
-.herb-basket__art .herb-basket__body { fill: #e2b478; }
-.herb-basket__art .herb-basket__weave { stroke: #c08e52; stroke-width: 2.200; }
-.herb-basket__art .herb-basket__rim { fill: #edc68f; }
 .herb-basket__art .herb-basket__mouth { stroke: none; }
 .herb-basket__heap { transition: transform 420ms cubic-bezier(.3, 1.5, .5, 1); }
 .herb-basket__heap[data-empty] { visibility: hidden; }
-.herb-basket b { position: absolute; left: 50%; top: 49px; display: flex; align-items: center; justify-content: center; gap: 3px; width: 72px; height: 32px; margin-left: -36px; box-sizing: border-box; border: 2px solid #85552f; border-radius: 9px; background: #fffaf0; color: #43201f; font: 700 25px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
+.herb-basket b { position: absolute; left: 50%; top: 49px; display: flex; align-items: center; justify-content: center; gap: 3px; width: 72px; height: 32px; margin-left: -36px; box-sizing: border-box; border: 1px solid #b98d58; border-radius: 9px; background: #fffaf0; box-shadow: 0 1.500px 3px rgb(80 45 20 / 0.35); color: #43201f; font: 700 25px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
 .herb-basket b > svg:first-child { flex: none; width: 25px; height: 25px; }
 .herb-basket[data-done] b { background: #dff2d2; color: #2f7d4b; }
 .herb-basket[data-done] b > svg:last-child { animation: solo-pop 320ms var(--pop) backwards; }
@@ -53,9 +44,12 @@
 .herb-frame > i:nth-of-type(3) { left: -5px; bottom: -5px; height: 24px; }
 .herb-frame > i:nth-of-type(4) { right: -5px; bottom: -5px; height: 24px; }
 .herb-board { position: relative; touch-action: none; border-radius: 4px; background: radial-gradient(ellipse 31% 9% at 50% 88%, var(--hill) 96%, transparent) 0 0 / var(--cell) var(--cell), conic-gradient(var(--earth-b) 25%, var(--earth-a) 0 50%, var(--earth-b) 0 75%, var(--earth-a) 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2); box-shadow: 0 0 0 2.200px var(--k-wood-line), inset 0 5px 0 color-mix(in srgb, var(--hill) 70%, transparent); cursor: pointer; }
+.herb-board > .herb-tile, .herb-board > .herb-vine { opacity: 0; }
+.herb-board[data-painted] > .herb-tile, .herb-board[data-painted] > .herb-vine { opacity: 1; }
+.herb-tile { transition: opacity 180ms linear; }
 .herb-tile { position: absolute; z-index: 1; width: var(--cell); height: var(--cell); pointer-events: none; }
 .herb-tile > i { display: grid; place-items: center; width: 100%; height: 100%; transform-origin: 50% 90%; }
-.herb-tile__art { width: 84%; height: 84%; overflow: visible; }
+.herb-tile__art { width: 92%; height: 92%; overflow: visible; }
 .herb-tile[data-gone] { z-index: 6; }
 .herb-tile[data-selected], .herb-tile[data-hint] { z-index: 2; }
 .herb-tile[data-selected]::before { content: ""; position: absolute; inset: 1px; border-radius: 26%; background: #fffaf0; box-shadow: 0 0 0 3px var(--k-accent); }

@@ -2,12 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FREEZE_MS, GRACE_MS, SYMBOLS } from "../../../../../../shared/duo/one-in-common.js";
 import { feel } from "../../../games/_solo/feel.js";
 import { burst } from "../../../games/_solo/motion.js";
+import { PaintedIn } from "../../../games/_solo/paint.jsx";
 import { play, unlockAudio } from "../../../games/luck/_kit/sound.js";
 import { Face, Mark, useFaces } from "../../Players.jsx";
 import Waiting from "../_live/Waiting.jsx";
+import { useFibre } from "../_tables/paper.jsx";
 import { reducedMotion, useMoveQueue, useNow, useReached, useToLocal } from "../_live/live.js";
 import { Countdown, Link } from "./Bits.jsx";
 import Card from "./Card.jsx";
+import { StackArt } from "./china.jsx";
 import Results from "./Results.jsx";
 
 // The race (both here, live). Each of you holds a card; one sits in the middle. The first right tap
@@ -25,6 +28,7 @@ export default function Race({ duo }) {
   const { view, me, them, names, here } = duo;
   const send = useMoveQueue(duo);
   const toLocal = useToLocal(duo);
+  const paper = useFibre();
   const themName = names[them] ?? "them";
   const playing = view.phase === "play";
   // This phone's own line to the server: no answer for 5 s and it shows no live card (an offline
@@ -347,7 +351,7 @@ export default function Race({ duo }) {
   }
 
   return (
-    <div className="oic" data-me={me} data-mode="race" onPointerDownCapture={unlockAudio}>
+    <div className="oic" style={paper} data-me={me} data-mode="race" onPointerDownCapture={unlockAudio}>
       <div className="oic__table" ref={table}>
         {inMoment && cheering && moment.by === me && moment.before && <Link key={moment.round} host={table} pull={moment.stage === "fly"} />}
         <div className="oic__slot" data-slot="middle">
@@ -389,8 +393,7 @@ function Pile({ owner, count, side }) {
         <ellipse className="bo-oic-pile__spot" cx="28" cy="36" rx="25" ry="7" />
         {Array.from({ length: many }, (_, i) => (
           <g key={i === many - 1 ? `top${count}` : i} data-top={i === many - 1 || undefined}>
-            <ellipse className="bo-oic-pile__plate" cx="28" cy={34 - i * 4.5} rx="22" ry="6.500" />
-            <ellipse className="bo-oic-pile__in" cx="28" cy={33 - i * 4.5} rx="13" ry="3.200" />
+            <PaintedIn id={`oic:stack:${owner}`} box={[0, 0, 48, 18]} x={4} y={26.5 - i * 4.5} width={48} height={18} scale={1.1}><StackArt owner={owner} /></PaintedIn>
           </g>
         ))}
       </svg>

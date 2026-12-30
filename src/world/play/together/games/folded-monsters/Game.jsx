@@ -18,7 +18,7 @@ import { dropDraft, loadDraft } from "../_draw/draft.js";
 import { sealDrawing } from "../_draw/sealed.js";
 import { line } from "../_draw/strokes.js";
 import { comesOver, goesBack, triedFirst, turn } from "./folding.js";
-import { BookIcon, Cord, Die, Layers, Parts, Seal } from "./Paper.jsx";
+import { BookIcon, Cord, Die, Layers, Parts, Seal, usePapers } from "./Paper.jsx";
 import "./fold.css";
 
 // folded monsters: a tall paper folded in three, on a table they've scribbled on with wax crayons. Draw your part seeing only the strip
@@ -56,6 +56,7 @@ function useOpenedView(view, result) {
 }
 
 export default function Game({ duo: sealed }) {
+  const look = usePapers();
   const opened = useOpenedView(sealed.view, sealed.result);
   const duo = { ...sealed, view: opened.view, result: opened.result };
   const { view, me, names, match, done } = duo;
@@ -83,7 +84,7 @@ export default function Game({ duo: sealed }) {
   else if (view.parts?.length === PARTS.length) [at, body] = ["open", <Reveal key="open" duo={duo} onBook={openBook} booked={book} />];
   else [at, body] = ["shut", <Unfinished key="shut" duo={duo} onBook={openBook} />];
   return (
-    <div className="fold" data-owner={me} data-at={at}>
+    <div className="fold" style={look} data-owner={me} data-at={at}>
       {drawing && <Parts order={view.order} part={view.part} who={(role) => whoLabel(role, me, names)} />}
       <Swap className="fold-steps" at={`${match.id}-${at}-${drawing ? view.part : ""}`} way={at === "wait" ? "fold" : "fade"}>
         {body}

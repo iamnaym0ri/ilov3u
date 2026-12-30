@@ -1,6 +1,8 @@
-// Charm drop's charms: each falling piece is a string of one kind of charm, drawn for this app. The same
-// flat little shapes paint the jar (as cached sprites) and the "next" pictures (SVG).
+// Charm drop's charms: each falling piece is a string of one kind of charm, drawn for this app (jar.jsx). The same sweets are the
+// jar's own little pictures (one per kind) and what's "next".
+import { Painted, stamp } from "../../_solo/paint.jsx";
 import { PIECES, cellsOf } from "./engine.js";
+import { BeadArt } from "./jar.jsx";
 
 /** `fill`, a lighter `top`, the `edge` (its lower lip and outline) and a `motif` in a 20 × 20 box. */
 export const CHARM_LOOKS = {
@@ -23,8 +25,8 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/** One charm per kind, painted once at the board's size. */
-export function makeSprites(cell, dpr) {
+/** One charm per kind, painted once at the board's size: plain ones at once, the real ones as soon as they're there (then `ready`). */
+export function makeSprites(cell, dpr, ready) {
   const sprites = {};
   for (const [type, look] of Object.entries(CHARM_LOOKS)) {
     const canvas = document.createElement("canvas");
@@ -51,6 +53,8 @@ export function makeSprites(cell, dpr) {
     ctx.fill(new Path2D(look.motif));
     sprites[type] = canvas;
   }
+  const real = Object.entries(CHARM_LOOKS).map(async ([type, look]) => [type, await stamp(<BeadArt look={look} />, [0, 0, 20, 20], Math.ceil(cell * dpr))]);
+  Promise.all(real).then((all) => ready(Object.fromEntries(all)), () => {});
   return sprites;
 }
 
@@ -67,37 +71,13 @@ export function CharmCell({ type, size = 14 }) {
   const minX = Math.min(...xs), minY = Math.min(...ys);
   const w = Math.max(...xs) - minX + 1, h = Math.max(...ys) - minY + 1;
   return (
-    <svg className="drop-piece" viewBox={`0 0 ${w * 20} ${h * 20}`} width={w * size} height={h * size} aria-label={`${type} charm`} role="img">
+    <Painted now id={`drop:${type}`} box={[0, 0, w * 20, h * 20]} width={w * size} className="drop-piece">
       {cells.map(([x, y], i) => (
         <g key={i} transform={`translate(${(x - minX) * 20} ${(y - minY) * 20})`}>
-          <Bead look={look} />
+          <BeadArt look={look} />
         </g>
       ))}
-    </svg>
-  );
-}
-
-const Bead = ({ look }) => (
-  <>
-    <rect x=".6" y=".6" width="18.800" height="18.800" rx="5.200" fill={look.edge} />
-    <rect x="1.800" y="1.800" width="16.400" height="15" rx="4.200" fill={look.fill} />
-    <path d="M1.800 4.200A4.200 4.200 0 0 1 6 1.800H14A4.200 4.200 0 0 1 18.200 4.200Z" fill={look.top} />
-    <path d={look.motif} transform="translate(4.600 4.200) scale(.54)" fill="#fffaf5" />
-  </>
-);
-
-export function CharmDropIcon() {
-  const rows = [[14, 45, "crown"], [23, 45, "crown"], [32, 45, "star"], [41, 45, "star"], [14, 36, "leaf"], [32, 36, "star"], [23, 9, "locket"], [32, 9, "locket"], [23, 18, "locket"], [32, 18, "locket"]];
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" strokeLinejoin="round">
-      <path d="M11 17H53V48C53 54.500 48.500 58 43 58H21C15.500 58 11 54.500 11 48Z" fill="#edf3ff" stroke="#4d63a8" strokeWidth="2.600" />
-      {rows.map(([x, y, type]) => (
-        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(.45)`}>
-          <Bead look={CHARM_LOOKS[type]} />
-        </g>
-      ))}
-      <path d="M8 14.500H18M46 14.500H56" stroke="#4d63a8" strokeWidth="4.600" strokeLinecap="round" />
-    </svg>
+    </Painted>
   );
 }
 

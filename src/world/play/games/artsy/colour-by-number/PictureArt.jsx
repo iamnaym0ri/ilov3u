@@ -161,26 +161,3 @@ export async function regionSpots(picture, labelSpots, decodeIds) {
   spotCache.set(picture.id, spots);
   return spots;
 }
-
-/** The finished picture as a big PNG for the chat or partner A's doodle gallery. */
-export function paintPicture(picture, width = 1080) {
-  const scale = width / picture.width;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = Math.round(picture.height * scale);
-  const ctx = canvas.getContext("2d");
-  ctx.scale(scale, scale);
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.strokeStyle = INK;
-  for (const region of picture.regions) {
-    const path = new Path2D(region.d);
-    ctx.fillStyle = picture.palette[region.c].hex;
-    ctx.fill(path, region.rule ?? "nonzero");
-    ctx.lineWidth = 1.8;
-    ctx.stroke(path);
-  }
-  ctx.lineWidth = 1.5;
-  for (const d of picture.lines) ctx.stroke(new Path2D(d));
-  return canvas;
-}

@@ -15,6 +15,7 @@ import { GAITS } from "./gaits.js";
 import { POSES, homeOf, poseOf, wayTo } from "./poses.js";
 import { MOVES, moveAt } from "./moves.js";
 import { Bow, FROM_ABOVE, MIDDLE, Turn, asSpring } from "../turn.js";
+import { Rests } from "../rests.js";
 import { aheadNow, fromGround, landed, plan, plant, toGround } from "../ground.js";
 
 export const GROUND = 86;
@@ -114,6 +115,7 @@ export class Rig {
     this.going = 0; // 0: it stands, 1: it walks
     this.walking = false;
     this.wagging = Math.random();
+    this.rests = new Rests(this.t);
     this.pose = pose;
     this.way = [];
     this.move = null;
@@ -468,6 +470,7 @@ export class Rig {
       if (Math.random() < (quiet ? 0.5 : 0.45) && !this.still) (s.t5.v += rnd(240, 420) * (Math.random() < 0.7 ? 1 : -1)), (s.t4.v += rnd(60, 160));
     }
     this.wagging += dt * (0.3 + wag * 0.62);
+    this.rests.step(dt, t, !(asleep || this.walking || this.airborne || this.hunt || this.still || this.calmly));
 
     // --- and its ears hear something
     if (t > this.earAt) {
@@ -488,7 +491,7 @@ export class Rig {
   get calm() {
     if (this.move || this.cut || this.answers.length || this.palm || this.glance || this.hears.until || this.lands || this.purrs || this.walking || !this.turner.done || (this.bent && !landed(this)) || this.going > 0 || this.wait > 0 || this.t > this.blinkAt - 0.1 || this.t > this.tailAt - 0.1 || this.t > this.earAt - 0.1) return false;
     const { s, feet } = this;
-    if (s.wag.to > 0.04 || s.wag.at > 0.04 || s.tl.to > 0 || s.tl.at > 0.02) return false;
+    if (s.wag.to > 0.04 || s.wag.at > 0.04 || s.tl.to > 0 || s.tl.at > 0.02 || !this.rests.calm(this.t)) return false;
     for (const one of this.all) if (!one.calm) return false;
     for (const k of LEGS) if (feet[k].step || (feet[k].up && !(feet[k].ux.calm && feet[k].uy.calm)) || !feet[k].size.calm) return false;
     return true;
@@ -507,14 +510,14 @@ export class Rig {
     // (Braking it sits back on its hind legs; before a leap it's a spring pressed together, and its bottom can't wait.)
     const skid = s.skid.at, load = s.load.at, eager = load > 0.3 ? Math.sin(this.t * 40) * (load - 0.3) * 0.7 : 0;
     const p = this.pet, dent = s.dent.at;
-    const hip = [b.hip[0] + s.hx.at + go("x") + (m.hip?.[0] ?? 0) + lean * 1.2 - skid * 3 - load * 1.6 + eager, b.hip[1] + s.hy.at + go("y") * lively + (m.hip?.[1] ?? 0) - arch * 1.4 + dip + skid * 3 + load * 1.4 - (p ? p.hips * 2 + p.root * 1.2 : 0) + dent * 0.7];
+    const hip = [b.hip[0] + s.hx.at + this.rests.x.at * 0.8 * (1 - s.arms.at) + go("x") + (m.hip?.[0] ?? 0) + lean * 1.2 - skid * 3 - load * 1.6 + eager, b.hip[1] + s.hy.at + go("y") * lively + (m.hip?.[1] ?? 0) - arch * 1.4 + dip + skid * 3 + load * 1.4 - (p ? p.hips * 2 + p.root * 1.2 : 0) + dent * 0.7];
     const lowDeg = b.back[0] + s.low.at + go("low") * lively + (m.back?.[0] ?? 0) + lean * -2 + arch * 13 + skid * 8 - load * 2 + (p ? p.mid * 9 - p.hips * 5 + p.chest * 2 - p.rough * 5 : 0) - dent * 3;
     const upDeg = b.back[1] + s.up.at + go("up") * lively + (m.back?.[1] ?? 0) - sad * 4 + lean * -2 - arch * 12 + skid * 7 - load * 5 + (p ? p.chest * 6 - p.mid * 9 + p.rough * 3 : 0) + dent * 2;
     const short = s.short.at;
     const mid = reach(hip, b.long[0] * short, lowDeg);
     const chest = reach(mid, b.long[1] * short, upDeg);
     const bump = s.bump.at;
-    let neckDeg = b.neck.at + s.neck.at + go("neck") + (m.neck?.[0] ?? 0) - sad * 26 + lean * -4 + bump * 12 + skid * 9 - load * 6 + (p ? p.head * (5 + p.rub * 5) + p.chest * 4 - p.rough * 8 : 0);
+    let neckDeg = b.neck.at + s.neck.at + this.rests.neck.at * 0.8 + go("neck") + (m.neck?.[0] ?? 0) - sad * 26 + lean * -4 + bump * 12 + skid * 9 - load * 6 + (p ? p.head * (5 + p.rub * 5) + p.chest * 4 - p.rough * 8 : 0);
     let neckLen = Math.max(2, b.neck.long + s.long.at + (m.neck?.[1] ?? 0) + bump * 2.6 + (p ? p.head * 0.8 : 0) - load * 0.8);
     // (Swinging round it takes its head up and in: far out in front it would fly.)
     const round = Math.sin(this.turner.chest.at) ** 2;
@@ -566,7 +569,7 @@ export class Rig {
       top[0] = mix(top[0], still[0], hold * 0.7);
       top[1] = mix(top[1], still[1] + 0.7 * breath * deep + (this.gait === "run" ? -1.6 * g : 0), hold);
     }
-    const tilt = s.head.at + go("head") + (m.head ?? 0) + sad * 9 + s.leanR.at + clamp(s.pitch.at * (s.pitch.at < 0 ? 15 : 6), -15, 9) + (this.look?.tilt ?? 0) - s.skid.at * 7 + s.load.at * 3 + (hand ? hand.head * hand.rub * 7 : 0);
+    const tilt = s.head.at + this.rests.head.at * 0.8 + go("head") + (m.head ?? 0) + sad * 9 + s.leanR.at + clamp(s.pitch.at * (s.pitch.at < 0 ? 15 : 6), -15, 9) + (this.look?.tilt ?? 0) - s.skid.at * 7 + s.load.at * 3 + (hand ? hand.head * hand.rub * 7 : 0);
     line.push([top[0] - 1, top[1] + 1, f3, g3]);
 
     // --- which way each part of it looks: seen from above its back is a bow
@@ -696,7 +699,7 @@ export class Rig {
       line, legs, tail, wrap, turned, front: this.front || m.front, lowDeg, upDeg, roll, press, under,
       tuck: s.tuck.at,
       head: {
-        at: top, tilt, yaw: s.yaw.at, pitch: clamp(s.pitch.at, -1.4, 1.4), gx: s.gx.at, gy: s.gy.at, lids, wink: m.wink ?? 0, smile: clamp(s.smile.at, 0, 1), pupil: clamp(s.pupil.at, 0, 1.05),
+        at: top, tilt, yaw: s.yaw.at + this.rests.yaw.at, pitch: clamp(s.pitch.at, -1.4, 1.4), gx: s.gx.at, gy: s.gy.at, lids, wink: m.wink ?? 0, smile: clamp(s.smile.at, 0, 1), pupil: clamp(s.pupil.at, 0, 1.05),
         jaw: clamp(Math.max(s.jaw.at, m.jaw ?? 0, this.pant ? 0.62 + pant * 0.16 : 0), 0, 1.4), tongue: m.tongue ?? (this.pant ? 1 : 0), sad, snout: m.snout ?? 0,
         ear: s.ear.at + ears + (m.ears?.[0] ?? 0), ear2: s.ear2.at + ears * 0.85 + (m.ears?.[1] ?? m.ears?.[0] ?? 0), sw: s.sw.at + (m.sw?.[0] ?? 0), sw2: s.sw2.at + (m.sw?.[1] ?? 0),
         whisk: s.whisk.at + (m.whisk ?? 0) + (m.snout ?? 0) * 0.3,

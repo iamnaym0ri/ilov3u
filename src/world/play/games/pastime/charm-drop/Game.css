@@ -1,33 +1,16 @@
 /* Charm drop: the kitchen. A big glass jar on the counter, little shelves with what comes next, four keys on the wood. */
 .drop { --glass: #4d63a8; --glass-soft: #a9bbe6; --inside: #eaf1fd; }
 :root[data-scheme="dark"] .drop { --glass: #8fa5e6; --glass-soft: #4a5a8c; --inside: #1f2438; }
-.drop-place { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; background: #d9e7f7; pointer-events: none; }
-.drop-place__line { fill: none; stroke: #eaf2fc; stroke-width: 5; }
-.drop-place__flower { fill: #c3d6f0; }
-:root[data-scheme="dark"] .drop-place { background: #29314a; }
-:root[data-scheme="dark"] .drop-place__line { stroke: #232a40; }
-:root[data-scheme="dark"] .drop-place__flower { fill: #35405f; }
+.drop-place { position: fixed; z-index: -1; inset: 0; background: #d9e7f7 50% 104px / 156px auto; pointer-events: none; }
+:root[data-scheme="dark"] .drop-place { background-color: #29314a; }
 
 .drop-stage { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 14px; padding: 0 6px; touch-action: none; }
 
 /* ---------- the jar ---------- */
 .drop-jar { position: relative; z-index: 1; flex: none; margin-bottom: -7px; padding: 0 6px 12px; transform-origin: 50% 100%; }
 .drop-jar canvas { position: relative; display: block; border-radius: 0 0 calc(var(--cell) * 0.42) calc(var(--cell) * 0.42); }
-.drop-jar::before { content: ""; position: absolute; inset: -3px 0 0; box-sizing: border-box; border: 2.600px solid var(--glass); border-radius: 6px 6px calc(var(--cell) * 0.72) calc(var(--cell) * 0.72); background: linear-gradient(180deg, var(--inside) 0 calc(100% - 9px), var(--glass-soft) calc(100% - 9px) 100%); box-shadow: 0 8px 0 -3px rgb(70 40 30 / 0.2); }
-/* Its glass: a line inside the wall, a long light on the left, a short one on the right. They lie over the charms. */
-.drop-glass { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
-.drop-glass::before { content: ""; position: absolute; inset: 0 2.600px 2.600px; border: 3px solid var(--glass-soft); border-top: 0; border-radius: 0 0 calc(var(--cell) * 0.62) calc(var(--cell) * 0.62); opacity: 0.55; }
-.drop-glass i { position: absolute; border-radius: 9px; background: #fff; }
-.drop-glass i:nth-child(1) { left: 8px; top: 5%; width: 5px; height: 46%; opacity: 0.75; }
-.drop-glass i:nth-child(2) { left: 8px; top: 53%; width: 5px; height: 6%; opacity: 0.75; }
-.drop-glass i:nth-child(3) { right: 8px; bottom: 7%; width: 4px; height: 16%; opacity: 0.6; }
-:root[data-scheme="dark"] .drop-glass i { opacity: 0.16; }
-.drop-lip { position: absolute; z-index: 3; left: -7px; right: -7px; top: -14px; height: 17px; box-sizing: border-box; border: 2.600px solid var(--glass); border-radius: 9px; background: linear-gradient(180deg, #fff 0 4px, var(--glass-soft) 4px 7px, color-mix(in srgb, var(--inside) 82%, #fff) 7px 100%); }
-:root[data-scheme="dark"] .drop-lip { background: linear-gradient(180deg, #7284bd 0 3px, #4a5a8c 3px 6px, #3b4468 6px 100%); }
-.drop-cork { position: absolute; z-index: 4; left: 0; top: -44px; width: 100%; height: 48px; overflow: visible; }
-.drop-cork__side { fill: #c08a5a; stroke: #6d4024; stroke-width: 2.600; stroke-linejoin: round; }
-.drop-cork__top { fill: #dcae7c; stroke: #6d4024; stroke-width: 2.600; stroke-linejoin: round; }
-.drop-cork__spots { fill: none; stroke: #a8713f; stroke-width: 3; stroke-linecap: round; }
+.drop-back, .drop-front { position: absolute; left: -14px; top: -26px; max-width: none; pointer-events: none; } .drop-front { z-index: 3; }
+.drop-cork { position: absolute; z-index: 4; left: 6px; top: -44px; max-width: none; }
 .drop-first { position: absolute; inset: 0; z-index: 5; pointer-events: none; animation: solo-in 260ms linear backwards; }
 .drop-first b { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; font: 700 22px/1.15 var(--font-hand); text-wrap: balance; }
 
@@ -41,13 +24,13 @@
 .drop-waits { display: block; transform-origin: 50% 100%; }
 .drop-then .drop-waits { opacity: 1; }
 .drop-piece { display: block; }
-.drop-keep { position: relative; display: grid; justify-items: center; align-items: end; width: 66px; height: 96px; margin-top: 16px; padding: 0 0 13px; border: 0; background: none; cursor: pointer; }
-/* (A small glass with a red rim.) */
-.drop-keep > span { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 60px; height: 60px; border: 2.600px solid var(--glass); border-top-color: transparent; border-radius: 5px 5px 17px 17px; background: linear-gradient(90deg, transparent 6px, rgb(255 255 255 / 0.7) 6px 10px, transparent 10px) no-repeat, color-mix(in srgb, var(--inside) 86%, transparent); transition: opacity 180ms linear; }
-.drop-keep > span::before { content: ""; position: absolute; left: -6px; right: -6px; top: -5px; height: 9px; box-sizing: border-box; border: 2px solid var(--primary-pressed); border-radius: 5px; background: var(--accent-red); }
+.drop-keep { position: relative; display: grid; justify-items: center; align-items: end; width: 66px; height: 96px; margin-top: 26px; padding: 0 0 13px; border: 0; background: none; cursor: pointer; }
+/* (A small glass with a red lid.) */
+.drop-keep small { top: -10px; }
+.drop-keep__glass { position: absolute; left: 0; bottom: 11px; }
+.drop-keep > span { position: relative; display: grid; place-items: center; width: 60px; height: 58px; }
 .drop-keep::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: 4px; height: 9px; box-sizing: border-box; border: 2px solid var(--k-wood-line); border-radius: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 66%, #fff) 0 2.500px, var(--k-wood) 2.500px 100%); box-shadow: 0 6px 0 -2px rgb(60 50 90 / 0.13); }
 .drop-keep:disabled > span { opacity: 0.5; }
-:root[data-scheme="dark"] .drop-keep > span { background: color-mix(in srgb, var(--inside) 86%, transparent); }
 .drop-keep:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 12px; }
 .drop-them { display: block; margin: auto 0 -9px; transform-origin: 50% 92%; }
 .drop-them .cr { display: block; }
@@ -64,7 +47,7 @@
   .drop-keys { padding-top: 17px; padding-bottom: 8px; }
   .drop-next { height: 80px; }
   .drop-then { height: 50px; }
-  .drop-keep { height: 92px; margin-top: 14px; }
-  .drop-keep small { top: -5px; }
+  .drop-keep { height: 90px; margin-top: 20px; }
+  .drop-keep small { top: -14px; }
   .drop-them .cr { width: 56px !important; height: auto !important; }
 }

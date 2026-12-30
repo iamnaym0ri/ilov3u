@@ -1,7 +1,17 @@
 // What lies on the table in folded monsters: the paper with its folds (what is folded away peeks out behind it), the three parts as a
 // small folded strip, the name tags, and the drawn signs on the buttons.
 import { PARTS } from "../../../../../../shared/duo/folded-monsters.js";
+import { Painted, usePicture } from "../../../games/_solo/paint.jsx";
 import { Mark } from "../../Players.jsx";
+import { useFibre } from "../_tables/paper.jsx";
+import { CordArt, CoverArt, DieArt, SealArt, night } from "./fold-art.jsx";
+
+const FREE = { width: null, height: null }; // (fold.css says how large)
+/** For fold.css: the paper's fibres, and the cloth cover of the monster book. */
+export function usePapers() {
+  const dark = night(), cover = usePicture(`fold:cover:${dark}`, <CoverArt dark={dark} />, [0, 0, 120, 120], 120);
+  return { ...useFibre(), ...(cover && { "--fold-cover": `url("${cover}")` }) };
+}
 
 /** What is folded away: the parts already drawn stand out over the upper edge, the ones to come under the lower one. */
 export function Layers({ part }) {
@@ -41,25 +51,8 @@ export const BookIcon = ({ size = 21 }) => (
     <path d="M7.700 13.800C5.700 12.500 5.200 11 6 10.200 6.700 9.600 7.500 9.900 7.700 10.700 7.900 9.900 8.800 9.600 9.400 10.200 10.200 11 9.700 12.500 7.700 13.800Z" fill="currentColor" strokeWidth="0.8" />
   </svg>
 );
-const PIPS = { 1: [[12, 12]], 2: [[8, 8], [16, 16]], 3: [[7.5, 7.5], [12, 12], [16.5, 16.5]], 4: [[8, 8], [16, 8], [8, 16], [16, 16]], 5: [[7.5, 7.5], [16.5, 7.5], [12, 12], [7.5, 16.5], [16.5, 16.5]], 6: [[8, 7], [16, 7], [8, 12], [16, 12], [8, 17], [16, 17]] };
-export const Die = ({ n = 5 }) => (
-  <svg className="fold-die" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-    <rect x="2.500" y="2.500" width="19" height="19" rx="5" fill="#fffdf8" stroke="currentColor" strokeWidth="2.200" />
-    {PIPS[n].map(([x, y]) => (
-      <circle key={`${x}-${y}`} cx={x} cy={y} r="1.900" fill="currentColor" />
-    ))}
-  </svg>
-);
+export const Die = ({ n = 5 }) => <Painted now id={`fold:die:${n}`} box={[0, 0, 24, 24]} width={26} className="fold-die"><DieArt of={n} /></Painted>;
 /** The heart that keeps the folded paper shut. */
-export const Seal = () => (
-  <svg className="fold-seal" viewBox="0 0 48 46" aria-hidden="true">
-    <path className="fold-seal__edge" d="M24 42C6 30 3 21 5 14 8 4 20 4 24 12 28 4 40 4 43 14 45 21 42 30 24 42Z" />
-    <path className="fold-seal__light" d="M11 17C11.500 12.500 14.500 10.500 17.500 11" />
-  </svg>
-);
+export const Seal = () => <Painted now id="fold:seal" box={[0, 0, 48, 46]} width={64} className="fold-seal" style={FREE}><SealArt /></Painted>;
 /** A bit of the red thread, from the paper down to a tag. */
-export const Cord = () => (
-  <svg className="fold-cord" viewBox="0 0 20 24" aria-hidden="true">
-    <path d="M10 24C4 16 4 8 9 0M10 24C16 16 16 8 12 0" />
-  </svg>
-);
+export const Cord = () => <Painted now id="fold:cord" box={[0, 0, 20, 24]} width={20} className="fold-cord" style={FREE}><CordArt /></Painted>;

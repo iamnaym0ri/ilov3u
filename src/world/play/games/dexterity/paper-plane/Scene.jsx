@@ -1,12 +1,17 @@
 // Beside the canvas in paper plane: the two of them at their windows (only their own drawings can be
 // anybody's little one), and a slip at the bottom that says how far the letter has come.
+import { useMemo, useState } from "react";
 import { Little } from "../../_solo/Solo.jsx";
 import { SPRITES } from "./art.js";
 import "./plane.css";
 
+let drawings = 0;
 const Drawn = ({ name, width }) => {
   const [svg, w, h] = SPRITES[name];
-  return <svg viewBox={`0 0 ${w} ${h}`} width={width} height={(width * h) / w} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+  // Each one has gradients of its own: several stand on the page at once.
+  const [own] = useState(() => `ppl${++drawings}-`);
+  const inside = useMemo(() => ({ __html: svg.replace(/ id="/g, ` id="${own}`).replace(/url\(#/g, `url(#${own}`) }), [svg, own]);
+  return <svg viewBox={`0 0 ${w} ${h}`} width={width} height={(width * h) / w} aria-hidden="true" dangerouslySetInnerHTML={inside} />;
 };
 
 function Window({ who, doing = "wait", paper = 0, spot, put }) {

@@ -1,4 +1,4 @@
-import { ByNumberIcon } from "../../_solo/icons.js";
+import ByNumberIcon from "./Icon.jsx";
 
 // colour by number: original lilac line-art pictures, tap the numbered shapes to paint them.
 export default {

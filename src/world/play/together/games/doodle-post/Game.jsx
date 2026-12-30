@@ -15,7 +15,7 @@ import { Pen, inkTones } from "../_draw/Pens.jsx";
 import { sealDrawing, useSealedDrawing } from "../_draw/sealed.js";
 import { dropDraft } from "../_draw/draft.js";
 import { line } from "../_draw/strokes.js";
-import { Envelope, Letterbox, Peg, Pegs, Postmark, Stamp } from "./Post.jsx";
+import { Envelope, Letterbox, Peg, Pegs, Postmark, Stamp, usePost } from "./Post.jsx";
 import "./doodle.css";
 
 // doodle post: pick a word (three letters on the desk), draw it with the small kit on the paper that hangs from the thread, stamp it
@@ -37,6 +37,7 @@ const watched = new Set();
 const posted = new Set();
 
 export default function Game({ duo }) {
+  const look = usePost();
   const { view, me, them, names, done, match } = duo;
   const said = useAnnouncements(duo);
   const [cheer, enough] = useCheer(duo);
@@ -59,7 +60,7 @@ export default function Game({ duo }) {
   else if (at === "guess") body = <Guess duo={duo} />;
   else body = <Waiting duo={duo} />;
   return (
-    <div className="doodle" data-owner={me} data-at={at}>
+    <div className="doodle" style={look} data-owner={me} data-at={at}>
       <span className="doodle-gate" data-here={outside || undefined}>
         <Letterbox name={names[them]} up={at === "theirs"} full={at === "theirs"} />
       </span>

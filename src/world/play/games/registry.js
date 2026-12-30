@@ -2,8 +2,7 @@
 // `games/<shelf>/<game-id>/index.js` default-exports its game's card. The cards are tiny and load
 // eagerly; each game's own code loads only when partner A opens it (`load()`).
 const modules = import.meta.glob("./*/*/index.js", { eager: true });
-// New sticker designs a game brings along (`stickers.js` beside its index, or one per shelf), so
-// the hub can draw them before the coordinator adds them to the catalogue.
+// The stickers a game can give (`stickers.js` beside its index, or one per shelf): names and lines only, the drawings come when one is shown.
 const stickerModules = import.meta.glob(["./*/*/stickers.{js,jsx}", "./*/stickers.{js,jsx}"], { eager: true });
 
 export const SHELVES = [
@@ -24,16 +23,12 @@ export const GAMES = Object.values(modules)
 export const gamesOnShelf = (shelf) => GAMES.filter((game) => game.shelf === shelf);
 export const gameById = (id) => GAMES.find((game) => game.id === id) ?? null;
 
-/**
- * Sticker designs from the game folders, by id: { id, art, name, line, render? }. `art` may be a
- * component, the inside of a 64×64 SVG as markup, an image path, or a name the module's own
- * `AnySticker` renderer knows (passed along as `render`).
- */
+/** The games' stickers by id: { id, art, name, line }. `art` is the picture's name (shared/stickers/names.js). */
 export const GAME_STICKERS = new Map(
   Object.values(stickerModules)
     .flatMap((module) => {
       const list = module.default ?? module.stickers ?? module.STICKERS;
-      return Array.isArray(list) ? list.map((sticker) => ({ ...sticker, render: module.AnySticker ?? null })) : [];
+      return Array.isArray(list) ? list : [];
     })
     .filter((sticker) => sticker?.id)
     .map((sticker) => [sticker.id, sticker]),

@@ -12,3 +12,11 @@ export function deviceHint(device) {
   if (device?.awayAt) return `${AWAY_HINT} · it rejoins when it’s opened`;
   return `last used ${day(device?.lastSeenAt)}`;
 }
+
+/** Its drawing in front of the name (drawn/icons.jsx): what its name says it is, else what it signed in with. */
+export function deviceIcon(device) {
+  const name = String(device?.label ?? "");
+  if (/ipad|tablet/i.test(name)) return "tablet";
+  if (/phone/i.test(name) || (device?.platform === "ios" && !/mac|safari|chrome|firefox|edge/i.test(name))) return "phone";
+  return "laptop";
+}

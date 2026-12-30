@@ -1,6 +1,7 @@
 import { At, Finger, Scene, pick, u } from "../../demo.jsx";
 import { Face } from "../../Players.jsx";
 import { Bloom } from "../_words/Bloom.jsx";
+import { useCards } from "./field-art.jsx";
 import "./whisper.css";
 
 // Whisper grid on its start page: a word is whispered, the other one plants two cards, and they bloom.
@@ -9,7 +10,7 @@ const TWO = [1, 5];
 const spot = (i) => ({ x: 62 + (i % 3) * 98, y: 112 + Math.floor(i / 3) * 46 });
 
 export default function Demo({ duo }) {
-  const them = duo?.me === "b" ? "a" : "b";
+  const them = duo?.me === "b" ? "a" : "b", art = useCards();
   return (
     <Scene beats={[700, 1500, 650, 550, 700, 550, 2300, 420]} rest={6}>
       {(beat) => (
@@ -26,7 +27,7 @@ export default function Demo({ duo }) {
             const grown = nth >= 0 && beat >= 6;
             return (
               <At key={word} {...spot(i)} y={spot(i).y - (on && !grown ? 5 : 0)} w={90} h={38} r={on && !grown ? -2 : 0} ms={260} ease="var(--pop)" style={{ zIndex: on ? 2 : 0 }}>
-                <span className="wg-show__card" data-on={(on && !grown) || undefined} data-grown={grown || undefined}>
+                <span className="wg-show__card" style={art} data-drawn={art ? "" : undefined} data-on={(on && !grown) || undefined} data-grown={grown || undefined}>
                   {word}
                   {grown && <Bloom tone={them === "a" ? 0 : 1} />}
                 </span>

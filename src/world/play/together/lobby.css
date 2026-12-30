@@ -10,7 +10,8 @@
   padding: 14px 16px 8px;
   box-sizing: border-box;
 }
-/* A small table, seen from where one stands: its top with a cloth on it, its front edge, two legs. */
+/* A small table, seen from where one stands: bent wood round a linen cloth, its front edge, two legs (TableArt in _tables/wood.jsx:
+   382 wide, its top 290 high, the cloth 14.500 in; everything here is a share of that). */
 .bo-tablebox {
   align-self: stretch;
   width: 100%;
@@ -21,61 +22,34 @@
 }
 .bo-table {
   position: relative;
-  width: min(100cqw, 128cqh - 60px, 382px);
-  padding-bottom: 34px;
+  width: min(100cqw, 114cqh, 382px);
+  aspect-ratio: 382 / 334;
 }
-.bo-table__legs {
+.bo-table__wood {
   position: absolute;
-  left: 9%;
-  right: 9%;
-  bottom: 2px;
-  height: 44px;
-  background: linear-gradient(90deg, var(--k-wood-line) 0 2.5px, var(--k-wood-deep) 2.5px 19.5px, var(--k-wood-line) 19.5px 22px, transparent 22px calc(100% - 22px), var(--k-wood-line) calc(100% - 22px) calc(100% - 19.5px), var(--k-wood-deep) calc(100% - 19.5px) calc(100% - 2.5px), var(--k-wood-line) calc(100% - 2.5px));
-}
-.bo-table__legs::after {
-  content: "";
-  position: absolute;
-  left: -14px;
-  right: -14px;
-  bottom: -5px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(70 21 42 / 0.2), transparent) 0 0 / 52px 100% no-repeat, radial-gradient(closest-side, rgb(70 21 42 / 0.2), transparent) 100% 0 / 52px 100% no-repeat;
+  left: -1.571%;
+  top: -1.198%;
+  width: 103.141%;
+  height: auto;
+  max-width: none;
 }
 .bo-table__top {
-  position: relative;
-  padding: 12px;
-  border: 2.5px solid var(--k-wood-line);
-  border-radius: 30px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 4px, var(--k-wood) 4px 100%);
-  box-shadow: 0 9px 0 -2px var(--k-wood-deep), 0 9px 0 0.500px var(--k-wood-line), 0 20px 18px -10px rgb(70 20 35 / 0.3);
+  position: absolute;
+  left: 3.796%;
+  right: 3.796%;
+  top: 4.341%;
 }
-/* The cloth, with a seam in the colour of its row. */
+/* What the game shows, on the cloth. */
 .duo-lobby__show {
-  --bo-seam: #e58fa0;
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 320 / 236;
+  aspect-ratio: 353 / 261;
   container-type: size;
   border-radius: 19px;
-  background: var(--k-tile);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--k-wood-line) 45%, transparent);
   overflow: hidden;
 }
-.duo-lobby__show::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 2px dashed color-mix(in srgb, var(--bo-seam) 62%, transparent);
-  border-radius: 14px;
-  pointer-events: none;
-}
-.duo[data-kind="fun"] .duo-lobby__show { --bo-seam: #eba45f; }
-.duo[data-kind="team"] .duo-lobby__show { --bo-seam: #7fa9d8; }
-.duo[data-kind="made"] .duo-lobby__show { --bo-seam: var(--duo-b); }
-:root[data-scheme="dark"] .bo-table__top { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 86%, #fff) 0 4px, var(--k-wood) 4px 100%); }
 .duo-lobby__art {
   display: grid;
   place-items: center;
@@ -177,7 +151,6 @@
     gap: 10px;
     padding: 8px 16px 0;
   }
-  .bo-table { padding-bottom: 26px; }
   .bo-rules { font-size: 15px; }
   .bo-rules, .bo-rules ul { gap: 4px; }
   .duo-lobby__go { gap: 9px; }

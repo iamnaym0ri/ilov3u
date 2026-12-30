@@ -2,8 +2,8 @@
 // breath of air goes through all of them. Each has a small spring of its own; a stem always ends where its head is.
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { stillness } from "../../_solo/motion.js";
-import { flowerById } from "./flowers.jsx";
-import { headTransform, stemPath } from "./logic.js";
+import { flowerById, footOf } from "./flowers.jsx";
+import { headTransform, lookOf, seat, stemPath } from "./logic.js";
 
 const PARTS = ["x", "y", "t", "s"];
 const HARD = { x: [250, 17], y: [250, 17], t: [150, 9], s: [420, 22] }; // [how strong, how damped]
@@ -21,20 +21,26 @@ export function useSway(items, held, after) {
   says.current = after;
 
   const register = useCallback((id, part, el) => {
-    if (el) nodes.current.set(`${id}:${part}`, el);
+    if (el) {
+      nodes.current.set(`${id}:${part}`, el);
+      if (part !== "head" && all.current.get(id)?.gone) el.style.opacity = "0"; // (its head is still in the air)
+    }
     else nodes.current.delete(`${id}:${part}`);
   }, []);
   const one = (id) => all.current.get(id) ?? all.current.set(id, still()).get(id);
   const draw = useCallback((item, off = null) => {
     const flower = flowerById(item.kind);
-    const [head, stem] = [nodes.current.get(`${item.id}:head`), nodes.current.get(`${item.id}:stem`)];
+    const [head, stem, leaf] = ["head", "stem", "leaf"].map((part) => nodes.current.get(`${item.id}:${part}`));
     if (!flower || !head) return;
+    item = seat(item);
     const now = off ? { ...item, x: item.x + off.x, y: item.y + off.y, t: (item.t ?? 0) + off.t, s: (item.s ?? 1) * (1 + off.s) } : item;
-    head.setAttribute("transform", headTransform(now));
-    if (stem) for (const path of stem.children) path.setAttribute("d", stemPath(now, flower.base));
+    const place = headTransform(now);
+    head.setAttribute("transform", place);
+    leaf?.setAttribute("transform", place);
+    if (stem) for (const path of stem.children) path.setAttribute("d", stemPath(now, footOf(flower, lookOf(item.id))));
     const hide = off?.gone ? "0" : "";
     if (head.style.opacity !== hide) head.style.opacity = hide;
-    if (stem && stem.style.opacity !== hide) stem.style.opacity = hide;
+    for (const part of [stem, leaf]) if (part && part.style.opacity !== hide) part.style.opacity = hide;
   }, []);
 
   const tick = useCallback((time) => {

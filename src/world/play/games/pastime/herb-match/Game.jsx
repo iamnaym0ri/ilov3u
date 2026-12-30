@@ -72,6 +72,7 @@ const RULES = (
 
 export default function HerbMatch({ onFinish }) {
   const initial = useMemo(restore, []);
+  const [painted, setPainted] = useState(false); // (the bed is shown with all its herbs, not one after the other)
   const [garden, setGarden] = useState(initial.garden);
   const [best, setBest] = useState(initial.best ?? {});
   // What stands in the bed and how it came to (`how`), what has just been plucked and is on its way, and the vines that came loose.
@@ -446,7 +447,7 @@ export default function HerbMatch({ onFinish }) {
       best={Math.max(0, ...Object.keys(best).map(Number))}
       rules={RULES}
     >
-      <HerbSprite />
+      <HerbSprite onReady={() => setPainted(true)} />
       <Yard />
       <div className="solo-col herb">
         <div className="herb-goals" role="status" aria-live="polite" data-many={plan.goals.length + (plan.vines ? 1 : 0) > 3 || undefined}>
@@ -478,6 +479,7 @@ export default function HerbMatch({ onFinish }) {
               <div
                 ref={board}
                 className="herb-board"
+                data-painted={painted || undefined}
                 style={{ "--cell": `${cell}px`, width: cell * w, height: cell * h }}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}

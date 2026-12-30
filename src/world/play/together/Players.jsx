@@ -6,6 +6,7 @@ import { feel } from "../games/_solo/feel.js";
 import { burst, hop, stillness, way } from "../games/_solo/motion.js";
 import { Roll, useShow } from "../games/_solo/show.jsx";
 import { useUs } from "../games/_solo/us.jsx";
+import { Bead, useShelf } from "./games/_tables/parts.jsx";
 
 // The two of them at the top of every game for two, on a wooden beam that runs from one side of the screen to the other: each
 // one's little one beside their picture, their names on the beam, and a red thread between the names with a heart on it.
@@ -80,12 +81,11 @@ function Thread({ at }) {
   return (
     <span ref={row} className="bo-thread" data-at={at}>
       <svg viewBox="0 0 100 24" preserveAspectRatio="none">
-        <path d={`M0 3Q50 ${3 + DIP * 0.5} 100 3`} />
+        {/* spun wool: its shade on the wood, its dark side, itself, and the light on each turn of it */}
+        {["shade", "dark", "wool", "spun"].map((part) => <path key={part} className={`bo-thread__${part}`} d={`M0 3Q50 ${3 + DIP * 0.5} 100 3`} />)}
       </svg>
       <i ref={bead} style={{ left: `${PLACE[at] * 100}%`, top: `${3 + hangs(PLACE[at])}px` }}>
-        <svg viewBox="0 0 24 24">
-          <path d="M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z" />
-        </svg>
+        <Bead />
       </i>
     </span>
   );
@@ -100,6 +100,7 @@ export function Players({ duo, card, waking = false }) {
   const faces = useFaces();
   const us = useUs();
   const bar = useRef(null);
+  const shelf = useShelf();
   const nodes = { me: useRef(null), them: useRef(null) };
   const show = useShow();
   const [act, setAct] = useState(null); // null | "in" | "kiss" | "out": the two of them, at the end
@@ -243,7 +244,7 @@ export function Players({ duo, card, waking = false }) {
         </div>
         {seat(them)}
       </div>
-      <div className="bo-beam" aria-hidden="true">
+      <div className="bo-beam" style={shelf} aria-hidden="true">
         <span className="duo-seat__name" data-owner={me} data-turn={mine || undefined}>
           you
         </span>

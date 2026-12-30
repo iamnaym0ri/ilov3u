@@ -1,4 +1,4 @@
-import { ColourClubIcon } from "../../_solo/icons.js";
+import ColourClubIcon from "./Icon.jsx";
 
 // The colour club on the artsy shelf of the app's library: drops of paint into a heart of glass, until your half has their colour
 // (Game.jsx). The website keeps its slider version (src/world/play/PaletteParty.jsx).

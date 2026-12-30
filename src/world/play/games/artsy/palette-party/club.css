@@ -16,7 +16,6 @@
 .club-line li[data-now] .club-card { animation: club-turn 520ms var(--go) backwards; }
 @keyframes club-turn { from { transform: rotateX(70deg); } 55% { transform: rotateX(-14deg); } }
 .club-dab { display: block; width: 76%; height: 21px; overflow: visible; animation: club-dab 420ms 120ms var(--go) backwards; transform-origin: 0 50%; }
-.club-dab path + path { fill: none; stroke: #fff; stroke-opacity: 0.6; stroke-width: 2.600; stroke-linecap: round; }
 .club-dab--none { width: 68px; height: 15px; box-sizing: border-box; border: 1.800px dashed #c9a896; border-radius: 9px; animation: none; }
 @keyframes club-dab { from { transform: scaleX(0); } }
 :root[data-scheme="dark"] .club-card { border-color: #1e1016; background: #57414a; color: #f8e9ec; }
@@ -39,13 +38,7 @@
 .club-next { animation: solo-up 340ms 900ms var(--go) backwards; }
 .club-palette { display: grid; gap: 8px; width: min(100%, 270px); }
 .club-palette svg { display: block; width: 100%; overflow: visible; }
-.club-palette__edge { fill: var(--k-wood-deep); stroke: var(--k-wood-line); stroke-width: 2.400; }
-.club-palette__wood { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
-.club-palette__grain { fill: none; stroke: var(--k-wood-deep); stroke-width: 1.800; stroke-linecap: round; opacity: 0.6; }
-.club-palette__hole { fill: var(--k-card); stroke: var(--k-wood-line); stroke-width: 2.400; }
 .club-palette__dab { animation: club-splat 420ms calc(260ms + var(--i) * 130ms) var(--pop) backwards; }
-.club-palette__dab path { stroke: #5b3b48; stroke-opacity: 0.45; stroke-width: 1.800; }
-.club-palette__dab .club-palette__light { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 3.400; stroke-linecap: round; }
 @keyframes club-splat { from { opacity: 0; transform: scale(0.2); } }
 .club-palette__names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .club-palette__names > span { display: grid; justify-items: center; align-content: start; gap: 3px; }

@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Solo, { Choice, Go, Hand, Little, Quiet, Say } from "../../_solo/Solo.jsx";
 import { feel } from "../../_solo/feel.js";
+import { Painted, Still, usePicture } from "../../_solo/paint.jsx";
 import { burst, clear, fly, hop, land, nope, squash, stop } from "../../_solo/motion.js";
 import { Roll, useShow } from "../../_solo/show.jsx";
 import { readStore, usePageVisible, useReducedMotion, writeStore } from "../common/hooks.js";
 import { LEVELS, buddyMove, describeMove, emptyBoard, outcome, winner } from "./logic.js";
+import { BLANKET, BOARD, PIECE, blanket, board as plank, meadow, piece, puff } from "./picnic.js";
 import "./three-in-a-row.css";
 
 // Three in a row: your little one with the blossoms, theirs with the sprigs, in three moods (sleepy
@@ -43,36 +45,25 @@ function restore() {
   return newRound("thoughtful", 0, Object.fromEntries(LEVELS.map((level) => [level, blankTally()])));
 }
 
-/** A turned wooden piece: its edge, its painted face, one light on it, and on it a blossom or a sprig. */
-const Token = ({ who, tilt }) => (
-  <svg viewBox="0 0 100 100" className="ttt-token" data-who={who} style={{ rotate: `${tilt}deg` }} aria-hidden="true">
-    <path className="ttt-token__edge" d="M6 50v7c0 22.500 19.700 39 44 39s44-16.500 44-39v-7Z" />
-    <circle className="ttt-token__face" cx="50" cy="48" r="44" />
-    <path className="ttt-token__light" d="M17 41C20 26 31 16 45 13.500" />
-    <g transform="translate(50 48.500) scale(.66) translate(-50 -50)">{who === "you" ? BLOSSOM : SPRIG}</g>
-  </svg>
+const night = () => document.documentElement.dataset.scheme === "dark";
+const FREE = { width: undefined, height: undefined };
+const face = (who, kind) => ({ svg: piece(who, kind) });
+const WIDE = 104; // px a piece is painted for
+/** A turned wooden piece, and painted on it a blossom or a sprig. */
+const Token = ({ who, tilt, kind }) => (
+  <span className="ttt-token" data-who={who} aria-hidden="true">
+    <Painted now id={`ttt-${who}${kind}`} box={PIECE} width={WIDE} style={{ ...FREE, rotate: `${tilt}deg` }}>{face(who, kind)}</Painted>
+  </span>
 );
-const BLOSSOM = (
-  <g stroke="#a3234a" strokeWidth="5" strokeLinejoin="round">
-    {[0, 72, 144, 216, 288].map((turn, i) => (
-      <path key={turn} d="M50 50C36 42 30 25 38 14.500 42 9.800 47.500 11.500 50 16.500 52.500 11.500 58 9.800 62 14.500 70 25 64 42 50 50Z" transform={`rotate(${turn} 50 52)`} fill={i % 2 ? "#f27a9c" : "#f792ae"} />
-    ))}
-    <path d="M50 38V25M63 47l12-5M58 63l8 11M42 63l-8 11M37 47l-12-5" fill="none" strokeWidth="3" strokeLinecap="round" opacity=".45" />
-    <circle cx="50" cy="52" r="10.500" fill="#f9cf62" stroke="#a3681f" strokeWidth="4" />
-    <path d="M45.500 50c.8-2.200 2.500-3.500 4.700-3.700" fill="none" stroke="#fff1c4" strokeWidth="2.800" strokeLinecap="round" />
-  </g>
-);
-const SPRIG = (
-  <g stroke="#2f6446" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
-    <path d="M48 94C49 76 50 56 52 40" fill="none" strokeWidth="5.500" />
-    <path d="M52 42C40 32 41 15 54 6 65 16 64 34 52 42Z" fill="#a9dba0" />
-    <path d="M50.500 60C34 61 20 51 18 35 35 33 48 43 50.500 60Z" fill="#83c48b" />
-    <path d="M51.500 55C53 40 66 30 82 31 82 47 69 57 51.500 55Z" fill="#83c48b" />
-    <path d="M49 80C36 84 22 78 16 66 29 61 43 66 49 80Z" fill="#a9dba0" />
-    <path d="M49.500 76C54 63 68 57 82 61 79 74 65 82 49.500 76Z" fill="#a9dba0" />
-    <path d="M53 34c.5-6 1-11 1-16M44 52c-6-4-11-7-16-10M58 49c6-4 10-7 15-11M42 75c-5-3-10-5-15-6M57 73c5-3 10-6 15-7" fill="none" strokeWidth="2.800" opacity=".4" />
-  </g>
-);
+/** All six are painted before the first one is put down. */
+function usePieces() {
+  usePicture("ttt-you0", face("you", 0), PIECE, WIDE);
+  usePicture("ttt-you1", face("you", 1), PIECE, WIDE);
+  usePicture("ttt-you2", face("you", 2), PIECE, WIDE);
+  usePicture("ttt-buddy0", face("buddy", 0), PIECE, WIDE);
+  usePicture("ttt-buddy1", face("buddy", 1), PIECE, WIDE);
+  usePicture("ttt-buddy2", face("buddy", 2), PIECE, WIDE);
+}
 const TILTS = [-8, 5, -3, 7, -6, 3, -4, 8, -2];
 const centre = (i) => [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100];
 
@@ -86,9 +77,7 @@ function Board({ board, onPlay, disabled, won, hand, cells }) {
   const past = (p, q) => p.map((v, k) => v + Math.sign(v - q[k]) * 30);
   return (
     <div className="ttt-board" role="grid" aria-label="the board">
-      <svg viewBox="0 0 300 300" className="ttt-grain" aria-hidden="true">
-        <path d="M14 101c60-5 118 6 176 1 38-3 66-4 96 1M12 199c44 6 92-4 142-1 54 3 90 5 134-2M20 292c70-4 150 3 262-1M18 10c80 5 170-4 262 1" />
-      </svg>
+      <Still id={`ttt-board:${night()}`} box={BOARD} width={380} className="ttt-plank" style={FREE}>{{ svg: plank(night()) }}</Still>
       {Array.from({ length: 9 }, (_, i) => {
         const cell = board[i];
         return (
@@ -106,7 +95,7 @@ function Board({ board, onPlay, disabled, won, hand, cells }) {
             onPointerDown={(event) => event.isPrimary && onPlay(i)}
             onClick={(event) => event.detail === 0 && onPlay(i)}
           >
-            {cell && <Token who={cell} tilt={cell === "you" ? TILTS[i] : -TILTS[i]} />}
+            {cell && <Token who={cell} tilt={cell === "you" ? TILTS[i] : -TILTS[i]} kind={(i * 2 + Math.floor(i / 3)) % 3} />}
             {hand && i === 4 && <Hand x="54%" y="50%" />}
           </button>
         );
@@ -115,6 +104,7 @@ function Board({ board, onPlay, disabled, won, hand, cells }) {
         <svg viewBox="0 0 300 300" className="ttt-thread" aria-hidden="true">
           <path pathLength="1" d={sewn(past(a, b), past(b, a))} />
           <path pathLength="1" d={sewn(past(a, b), past(b, a))} />
+          <path pathLength="60" d={sewn(past(a, b), past(b, a))} />
         </svg>
       )}
     </div>
@@ -123,46 +113,18 @@ function Board({ board, onPlay, disabled, won, hand, cells }) {
 
 /** Where they play: a blanket on a meadow. */
 const Meadow = () => (
-  <svg className="ttt-meadow" viewBox="0 0 414 896" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <g className="ttt-clouds">
-      <path d="M52 128c-9 0-14-5-14-11s5-10 11-10c1-8 8-13 16-13s14 5 16 11c8-1 14 4 14 11s-6 12-14 12Z" />
-      <path d="M322 166c-7 0-11-4-11-8s4-8 9-8c1-6 6-10 12-10s11 4 12 9c6-1 11 3 11 8s-5 9-11 9Z" />
-    </g>
-    <path className="ttt-far" d="M-10 238C40 194 96 190 142 218c42-46 116-44 156-6 40-26 92-22 126 10v120H-10Z" />
-    <path className="ttt-near" d="M-10 260c70-30 150-34 226-18 76 16 140 6 208-12v700H-10Z" />
-    <g className="ttt-trees">
-      <path d="M20 252c0-20 9-36 21-36s21 16 21 36c0 7-9 10-21 10s-21-3-21-10ZM66 250c0-13 6-23 14-23s14 10 14 23c0 5-6 7-14 7s-14-2-14-7ZM345 236c0-17 7-30 17-30s17 13 17 30c0 6-7 8-17 8s-17-2-17-8Z" />
-    </g>
-    <g className="ttt-blades">
-      <path d="M20 668c1-8 3-12 6-15M26 668c1-6 4-10 8-12M398 660c-1-8-3-12-6-15M392 660c-1-6-4-10-8-12M14 872c1-8 3-12 6-15M20 872c1-6 4-10 8-12M392 880c-1-8-3-12-6-15M386 880c-1-6-4-10-8-12" />
-    </g>
-    <g className="ttt-daisies">
-      {[[374, 634], [48, 638], [206, 872], [96, 880], [322, 874]].map(([x, y]) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
-          <path d="M0-7.500a3.200 3.200 0 0 1 2.800 4.200A3.200 3.200 0 0 1 7.500 0a3.200 3.200 0 0 1-4.700 3.300A3.200 3.200 0 0 1 0 7.500a3.200 3.200 0 0 1-2.800-4.200A3.200 3.200 0 0 1-7.500 0a3.200 3.200 0 0 1 4.700-3.300A3.200 3.200 0 0 1 0-7.500Z" />
-          <circle r="2.400" />
-        </g>
-      ))}
-    </g>
-  </svg>
+  <div className="ttt-meadow" aria-hidden="true">
+    <Still id={`ttt-meadow:${night()}`} box={[0, 0, 414, 896]} width={414} className="ttt-field" style={FREE}>{{ svg: meadow(night()) }}</Still>
+    {[0, 1].map((i) => <Painted key={i} id={`ttt-cloud${i}:${night()}`} box={[-56, -30, 112, 52]} width={i ? 74 : 96} className="ttt-cloud">{{ svg: puff(night(), i) }}</Painted>)}
+  </div>
 );
-const CHECKS = Array.from({ length: 7 }, (_, i) => 18 + i * 44);
-const Blanket = () => (
-  <svg className="ttt-blanket" viewBox="0 0 320 320" preserveAspectRatio="none" aria-hidden="true">
-    <path className="ttt-fringe" d={Array.from({ length: 26 }, (_, i) => `M${8 + i * 12.200} 12V1M${8 + i * 12.200} 308v11`).join("")} />
-    <rect className="ttt-cloth" x="4" y="8" width="312" height="304" rx="9" />
-    <g className="ttt-check">
-      {CHECKS.map((at) => <rect key={at} x={at} y="8" width="22" height="304" />)}
-      {CHECKS.map((at) => <rect key={at} x="4" y={at} width="312" height="22" />)}
-    </g>
-    <rect className="ttt-hem" x="4" y="8" width="312" height="304" rx="9" />
-  </svg>
-);
+const Blanket = () => <Still id={`ttt-blanket:${night()}`} box={BLANKET} width={430} className="ttt-blanket" style={FREE}>{{ svg: blanket(night()) }}</Still>;
 
 export default function ThreeInARow({ onFinish }) {
   const [game, setGame] = useState(restore);
   const [taught, setTaught] = useState(() => readStore(HOWTO, false));
   const visible = usePageVisible();
+  usePieces();
   const reduced = useReducedMotion();
   const { level, board, turn, tally } = game;
   const result = outcome(board);

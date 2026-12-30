@@ -180,7 +180,7 @@ export const PAIRS = [
   ["mild weather", "wild weather"],
   ["squishy", "rock hard"],
   ["everyday", "once in a lifetime"],
-  ["belongs in a café", "belongs in a castle"],
+  ["belongs in a coffee shop", "belongs in a castle"],
   ["magical", "ordinary"],
   ["springy", "autumn-y"],
   ["minty", "chocolatey"],

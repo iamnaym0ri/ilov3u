@@ -9,31 +9,12 @@ import "./Stickers.css";
 // Partner A's sticker collection in the play hub: the picture for any sticker (the drawer's own, or one a
 // game brought along), the little moment when a game gives one, and the sticker book.
 
-/** One sticker's picture, whichever way its art was drawn. */
+/** One sticker's picture. (`art` from the server is a name in the catalogue, never markup.) */
 export function StickerPicture({ id, art, size = 64, className = "" }) {
   const extra = GAME_STICKERS.get(id);
   const drawing = extra?.art ?? art;
-  if (typeof drawing === "function") {
-    const Drawing = drawing;
-    return (
-      <span className={`sticker-picture ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-        <Drawing size={size} />
-      </span>
-    );
-  }
-  // Markup only from the games' own sticker files in this bundle, never from the API: `art` from the
-  // server is a catalogue key, and markup from there could run code (signed updates, IOS-APP.md).
-  if (typeof drawing === "string" && drawing === extra?.art && drawing.trim().startsWith("<")) {
-    return (
-      <svg className={`sticker-art ${className}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawing }} />
-    );
-  }
   if (typeof drawing === "string" && /^(\/|https:)/.test(drawing)) {
     return <img className={`sticker-art ${className}`} src={drawing} width={size} height={size} alt="" />;
-  }
-  if (extra?.render && drawing) {
-    const Render = extra.render;
-    return <Render art={drawing} size={size} className={className} />;
   }
   return <StickerArt art={drawing ?? "star"} size={size} className={className} />;
 }

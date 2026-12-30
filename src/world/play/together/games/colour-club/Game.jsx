@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DROPS_MAX, PAINTS, TRIES, mixDrops } from "../../../../../../shared/duo/colour-club.js";
 import { eyeSays } from "../../../games/artsy/palette-party/club.js";
-import { GlassHeart, Pots } from "../../../games/artsy/palette-party/Paint.jsx";
+import { drop as dropArt, paperHeart } from "../../../games/artsy/palette-party/clubArt.js";
+import { GlassHeart, Pots, Thing } from "../../../games/artsy/palette-party/Paint.jsx";
 import { Go, Hand, Tool } from "../../../games/_solo/Solo.jsx";
 import { feel } from "../../../games/_solo/feel.js";
 import { burst, hop, nope, squash, stillness } from "../../../games/_solo/motion.js";
@@ -252,9 +253,7 @@ function Tries({ tries }) {
       {Array.from({ length: TRIES }, (_, i) => (
         <li key={i} data-used={Boolean(tries[i]) || undefined} data-new={i >= fresh.current || undefined} style={{ "--i": i }}>
           <i className="cc-peg" aria-hidden="true" />
-          <svg viewBox="0 0 44 40" aria-hidden="true">
-            <path d="M22 37C9 28 3 21 3 13.500C3 7.500 7.500 3 13 3c3.900 0 7.200 2.200 9 5.600C23.800 5.200 27.100 3 31 3c5.500 0 10 4.500 10 10.500C41 21 35 28 22 37Z" fill={tries[i]?.colour ?? "#fffaf2"} />
-          </svg>
+          <Thing box="0 0 44 40" of={paperHeart(tries[i]?.colour, i)} />
           {tries[i] && <b>{tries[i].score}</b>}
         </li>
       ))}
@@ -272,9 +271,7 @@ function Recipe({ who, drops }) {
       <dd aria-label={PAINTS.map((paint, i) => (drops[i] ? `${drops[i]} ${paint.id}` : null)).filter(Boolean).join(", ")}>
         {PAINTS.flatMap((paint, i) =>
           Array.from({ length: drops[i] }, (_, k) => (
-            <svg key={`${paint.id}${k}`} viewBox="0 0 18 23" aria-hidden="true" style={{ "--n": n++ }}>
-              <path d="M9 1.500C12.500 7 16.500 10.500 16.500 15a7.500 6.700 0 0 1-15 0C1.500 10.500 5.500 7 9 1.500Z" fill={paint.hex} />
-            </svg>
+            <Thing key={`${paint.id}${k}`} box="0 0 18 23" style={{ "--n": n++ }} of={dropArt(paint.hex, paint.id)} />
           )),
         )}
       </dd>

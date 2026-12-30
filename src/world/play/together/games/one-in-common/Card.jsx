@@ -1,6 +1,10 @@
 import { memo, useRef } from "react";
 import { SYMBOLS } from "../../../../../../shared/duo/one-in-common.js";
+import { Painted, PaintedIn } from "../../../games/_solo/paint.jsx";
+import { FrostArt, MakerArt, usePlate } from "./china.jsx";
 import { cardLayout } from "./layout.js";
+
+const FREE = { width: null, height: null }; // (common.css says how large)
 
 /**
  * One round plate with its eight pictures (a "card" in the rules). `card` is { id, symbols } from the rules' view (null draws the back). Pictures
@@ -9,13 +13,13 @@ import { cardLayout } from "./layout.js";
  */
 function Card({ card, seed, owner, label, onTap, glow = null, glowBy, picked = null, wrong = null, disabled = false, state, className = "", style }) {
   const lastTouch = useRef(0);
+  const plate = usePlate(card ? (owner ?? "gold") : "under");
+  if (plate) style = { ...style, "--plate-art": `url("${plate}")` };
   if (!card) {
     return (
-      <div className={`oic-card oic-card--back ${className}`.trim()} data-owner={owner} data-state={state} style={style} aria-label={label ?? "a card, face down"} role="img">
+      <div className={`oic-card oic-card--back ${className}`.trim()} data-owner={owner} data-state={state} data-china={plate ? "" : undefined} style={style} aria-label={label ?? "a card, face down"} role="img">
         <span className="oic-card__back" aria-hidden="true">
-          <svg viewBox="0 0 24 22">
-            <path d="M12 20S3 14.4 3 8.2A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 9 2.2C21 14.4 12 20 12 20Z" />
-          </svg>
+          <span><Painted id="oic:maker" box={[0, 0, 60, 60]} width={60} style={FREE}><MakerArt /></Painted></span>
         </span>
       </div>
     );
@@ -46,6 +50,7 @@ function Card({ card, seed, owner, label, onTap, glow = null, glowBy, picked = n
       className={`oic-card ${className}`.trim()}
       data-owner={owner}
       data-state={state}
+      data-china={plate ? "" : undefined}
       data-glow-by={glowBy}
       data-live={(onTap && !disabled) || undefined}
       style={style}
@@ -83,9 +88,7 @@ function Card({ card, seed, owner, label, onTap, glow = null, glowBy, picked = n
       })}
       {state === "frozen" && (
         <svg className="bo-oic-frost" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="49" />
-          <path d="M50 26v48M29 38l42 24M71 38 29 62M44 30l6 6 6-6M44 70l6-6 6 6M29.500 46.500l8-1.500-2.700-7.700M70.500 53.500l-8 1.500 2.700 7.700M70.500 46.500l-8-1.500 2.700-7.700M29.500 53.500l8 1.500-2.700 7.700" />
-          <path className="bo-oic-frost__shine" d="M14 40C18 26 28 17 40 13M87 58c-3 13-11 22-22 27" />
+          <PaintedIn id="oic:frost" box={[0, 0, 200, 200]} width={100} height={100} scale={1.6}><FrostArt /></PaintedIn>
         </svg>
       )}
     </div>

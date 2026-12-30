@@ -9,6 +9,11 @@ import { play } from "../../../games/luck/_kit/sound.js";
 import { useDuoSignal } from "../../useDuo.js";
 import { Face, Mark, useFaces } from "../../Players.jsx";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
+import { useFibre } from "../_tables/paper.jsx";
+import { useShelf } from "../_tables/parts.jsx";
+import { Painted, PaintedIn } from "../../../games/_solo/paint.jsx";
+import { PegArt } from "../_tables/wood.jsx";
+import { BudArt, EarthArt, PacketArt, PetalArt, PotArt, TwigArt, night } from "./glass-art.jsx";
 import "./middle.css";
 
 // meet in the middle: both type a word in secret; both show; now each types a word that sits between
@@ -25,6 +30,7 @@ import "./middle.css";
 const keepFocus = (event) => event.preventDefault();
 const LINES = ["ooh, closer ♡", "hmm, interesting…", "getting warmer ♡", "so close!", "almost there ✨", "ooh, nearly ♡", "you two ♡", "warmer… warmer…", "one more ♡"];
 const COUNT_MS = 700;
+const FREE = { width: null, height: null }; // (middle.css says how large)
 /** Names as written (partner A, partner B). */
 const nameOf = (name) => name ?? "";
 /** The word you both said, the same on both phones (the shorter spelling: "watermelon", not "watermelons"). */
@@ -52,16 +58,16 @@ function Chain({ rows, me, them, names, endRef }) {
   );
 }
 
-const PETAL = "M50 50C35 38 33 16 50 3C67 16 65 38 50 50z";
 /** The word you both said, on the flower the two of you grew: a petal of mine, a petal of yours. */
 export function Bloom({ word }) {
   return (
     <span className="mim-bloom">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
-          <g key={i} transform={`rotate(${i * 36} 50 50)`}>
-            <path className="mim-bloom__petal" data-owner={i % 2 ? "b" : "a"} style={{ "--i": i }} d={PETAL} />
-            <path className="bo-mm-vein" style={{ "--i": i }} d="M50 34V16" />
+          <g key={i} transform={`rotate(${(i < 5 ? i * 72 : i * 72 + 36) % 360} 50 50)`}>
+            <g className="mim-bloom__petal" style={{ "--i": i }}>
+              <PaintedIn id={`middle:petal:${i < 5 ? "b" : "a"}`} box={[0, 0, 40, 52]} x={30} y={-0.500} scale={2}><PetalArt of={i < 5 ? "b" : "a"} /></PaintedIn>
+            </g>
           </g>
         ))}
       </svg>
@@ -72,33 +78,31 @@ export function Bloom({ word }) {
   );
 }
 
-const LEAVES = [
-  "M60 66c-4-9-12-12-21-11 3 9 11 14 21 11Z",
-  "M60 60c4-9 12-12 21-11-3 9-11 14-21 11Z",
-  "M60 50c-3-8-10-11-18-10 2 8 9 12 18 10Z",
-  "M60 44c3-8 10-11 18-10-2 8-9 12-18 10Z",
-  "M60 74c-5-6-13-7-21-3 5 7 13 8 21 3Z",
-  "M60 74c5-6 13-7 21-3-5 7-13 8-21 3Z",
-];
+const LEAVES = [[66, 1], [60, -1], [50, 1], [44, -1], [75, 1], [74, -1]]; // how high up the stem, and to which side
 /** The pot in the middle. `steps`: a leaf for each one made. What it says on its label: "?", the count, or a heart. */
 function Pot({ steps, says, host, bloomed, still }) {
+  const dark = night();
   return (
     <span className="bo-mm-pot" ref={host} data-bloomed={bloomed || undefined} data-still={still || undefined}>
       <svg viewBox="0 0 120 138" aria-hidden="true">
         <g className="bo-mm-plant">
           <path className="bo-mm-stem" d="M60 84C59 70 61 52 60 34" />
-          {LEAVES.map((d, i) => (i < steps ? <path key={i} className="bo-mm-leaf" d={d} /> : null))}
+          <path className="bo-mm-stem bo-mm-stem--lit" d="M59.300 84C58.300 70 60.300 52 59.300 34" />
+          {LEAVES.map(([y, side], i) =>
+            i < steps ? (
+              <g key={i} className="bo-mm-leaf" style={{ transformOrigin: `60px ${y}px` }}>
+                <g transform={`translate(60 ${y}) scale(${side} 1)`}>
+                  <PaintedIn id={`middle:twig:${i % 3 === 1}:${dark}`} box={[0, 0, 26, 28]} x={-24} y={-23} scale={1.500}><TwigArt tone={i % 3 === 1 ? 1 : 0} dark={dark} /></PaintedIn>
+                </g>
+              </g>
+            ) : null,
+          )}
           <g className="bo-mm-bud">
-            <path className="bo-mm-left" d="M60 38C48 34 47 20 60 10Z" />
-            <path className="bo-mm-right" d="M60 38C72 34 73 20 60 10Z" />
-            <path className="bo-mm-cup" d="M50 31c2 8 18 8 20 0-3 3-6 1-10 5-4-4-7-2-10-5Z" />
+            <PaintedIn id={`middle:bud:${dark}`} box={[0, 0, 32, 38]} x={44} y={4} scale={1.500}><BudArt dark={dark} /></PaintedIn>
           </g>
         </g>
-        <path className="bo-mm-clay" d="M28 92h64l-7 40a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4Z" />
-        <path className="bo-mm-shade" d="M79 104h9l-5 27a4 4 0 0 1-4 3h-6Z" />
-        <rect className="bo-mm-clay" x="22" y="78" width="76" height="17" rx="3" />
-        <path className="bo-mm-lit" d="M28 83h34" />
-        <rect className="bo-mm-label" x="43" y="101" width="34" height="28" rx="3" />
+        <PaintedIn id={`middle:earth:${dark}`} box={[0, 0, 80, 10]} x={20} y={71.500}><EarthArt dark={dark} /></PaintedIn>
+        <PaintedIn id={`middle:pot:${dark}`} box={[0, 0, 120, 60]} x={0} y={78} scale={1.500}><PotArt dark={dark} /></PaintedIn>
       </svg>
       <b key={says} className="mim-count" data-ask={says === "?" || undefined} aria-label={/\d/.test(says) ? says : undefined}>
         {says}
@@ -122,17 +126,15 @@ const Side = ({ owner, word, from, leaving, back, children }) => (
     ) : (
       children
     )}
-    <i className="bo-mm-peg" aria-hidden="true" />
+    <i className="bo-mm-peg" aria-hidden="true">
+      <Painted now id={`duo:peg:${night()}`} box={[0, 0, 16, 34]} width={16} style={FREE}><PegArt dark={night()} /></Painted>
+    </i>
   </span>
 );
 /** A word put down in secret: a packet of seeds by the pot. */
 const Sealed = ({ owner, side }) => (
   <span className="mim-seal" data-owner={owner} data-side={side}>
-    <svg viewBox="0 0 48 62" aria-hidden="true">
-      <path className="bo-mm-packet" d="M4 6h40v50a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z" />
-      <path className="bo-mm-flap" d="M4 3h40v11H4Z" />
-      <rect className="bo-mm-label" x="11" y="21" width="26" height="29" rx="3" />
-    </svg>
+    <Painted now id={`middle:packet:${owner}`} box={[0, 0, 48, 62]} width={56} className="mim-seal__packet" style={FREE}><PacketArt of={owner} /></Painted>
     <Mark owner={owner} />
   </span>
 );
@@ -140,6 +142,7 @@ const Sealed = ({ owner, side }) => (
 const Path = () => (
   <svg className="mim-path" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
     <path d="M25 0C25 26 38 20 44.500 40M75 0C75 26 62 20 55.500 40" vectorEffect="non-scaling-stroke" />
+    <path className="mim-path__twist" d="M25 0C25 26 38 20 44.500 40M75 0C75 26 62 20 55.500 40" vectorEffect="non-scaling-stroke" />
   </svg>
 );
 
@@ -275,6 +278,7 @@ async function sealPick(view, word) {
 }
 
 export default function Game({ duo: sealed }) {
+  const look = { ...useFibre(), ...useShelf() };
   const duo = useOpened(sealed);
   const { view, me, them, names } = duo;
   const matchId = duo.match.id;
@@ -433,7 +437,7 @@ export default function Game({ duo: sealed }) {
   // The two on the cards aren't in the path above yet; a round showing pushes them up there.
   const rows = pair ? chain.slice(0, Math.max(0, revealing - (shown ? 0 : 1))) : chain.slice(0, -1);
   return (
-    <div className="mim" data-over={over || undefined} data-revealing={pair ? true : undefined}>
+    <div className="mim" style={look} data-over={over || undefined} data-revealing={pair ? true : undefined}>
       <div className="mim-table">
         <i className="bo-mm-threads" aria-hidden="true" />
         <div className="mim-scroll">

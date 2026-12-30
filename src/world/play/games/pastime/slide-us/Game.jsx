@@ -7,7 +7,8 @@ import { burst, clear, hop, spring, stillness, sway } from "../../_solo/motion.j
 import { Roll, useShow } from "../../_solo/show.jsx";
 import { usePageHidden, useSize } from "../_shared/PastimeShell.jsx";
 import { load, save } from "../_shared/storage.js";
-import { scenePicture, svgUrl } from "../spot-difference/scenes.js";
+import { picture as paint } from "../../_solo/paint.jsx";
+import { HEIGHT, WIDTH, scenePicture } from "../spot-difference/scenes.js";
 import { SIZES, canSlide, isPuzzle, isSolved, newPuzzle, slide } from "./engine.js";
 import { PeekButton, PieceBoard } from "./Pieces.jsx";
 import "./Game.css";
@@ -21,8 +22,26 @@ const GAME = "slide-us";
 // "us, in pieces" in play together (shared/duo/us-in-pieces.js), sealed, caption and all.
 const PICTURES = [0, 1, 2, 3].map((i) => {
   const picture = scenePicture(i, 11 + i * 7);
-  return { id: picture.id, url: svgUrl(picture.svg), caption: picture.title };
+  return { id: picture.id, art: picture.art, caption: picture.title };
 });
+/** Their addresses, each once it's painted (so many fine lines are drawn once, not for every piece): the one that's needed first. */
+function usePrints(first) {
+  const [urls, setUrls] = useState({});
+  useEffect(() => {
+    let here = true;
+    const mine = [...PICTURES].sort((a, b) => (b.id === first) - (a.id === first)).map((each) => {
+      const one = paint(`slide:${each.id}`, () => ({ svg: each.art() }), [0, 0, WIDTH, HEIGHT], 390);
+      one.users++;
+      one.making.then(() => here && one.url && setUrls((old) => ({ ...old, [each.id]: one.url })));
+      return one;
+    });
+    return () => {
+      here = false;
+      mine.forEach((one) => one.users--);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return urls;
+}
 const SIZE_WORDS = SIZES.map((n) => [n, `${n}×${n}`, { 3: "gentle", 4: "a while", 5: "an evening" }[n]]);
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -93,6 +112,7 @@ export default function SlideUs({ onFinish }) {
   const { n, puzzle, seconds, taught } = state;
   const at = PICTURES.findIndex((each) => each.id === state.pictureId);
   const picture = PICTURES[at];
+  const prints = usePrints(picture.id);
   const best = state.best[`${picture.id}:${n}`];
   const solved = isSolved(puzzle);
   const running = !solved && !peek && !help && !hidden && !away && puzzle.moves > 0;
@@ -209,16 +229,16 @@ export default function SlideUs({ onFinish }) {
             <div className="slide-hang" ref={frame}>
               <Cord />
               <div className="slide-frame" data-solved={solved || undefined}>
-                <PieceBoard src={picture.url} puzzle={puzzle} solved={solved} onSlide={solved ? undefined : go} onKnock={knock} numbers={numbers} peek={peek} peekFrom={print} opens="whole" label={`a sliding puzzle, ${n} by ${n}`}>
+                {prints[picture.id] && <PieceBoard src={prints[picture.id]} puzzle={puzzle} solved={solved} onSlide={solved ? undefined : go} onKnock={knock} numbers={numbers} peek={peek} peekFrom={print} opens="whole" label={`a sliding puzzle, ${n} by ${n}`}>
                   {!taught && !puzzle.moves && <Hand move="right" x={`${((n - 1.500) / n) * 100}%`} y={`${((n - 0.500) / n) * 100}%`} />}
-                </PieceBoard>
+                </PieceBoard>}
               </div>
             </div>
           </div>
         </div>
         <div className="slide-side">
           <div className="slide-top">
-            <PeekButton src={picture.url} onPeek={setPeek} up={peek} from={print} />
+            <PeekButton src={prints[picture.id]} onPeek={setPeek} up={peek} from={print} />
             <Say at={words}>{words}</Say>
             <i ref={mine}>
               <Little who="them" size={78} mood={solved ? "happy" : "awake"} sit={!solved} flip />
@@ -230,7 +250,7 @@ export default function SlideUs({ onFinish }) {
                 <div className="slide-pictures" role="radiogroup" aria-label="the pictures">
                   {PICTURES.map((each) => (
                     <button key={each.id} type="button" role="radio" aria-checked={each.id === picture.id} className="slide-thumb solo-touch" onClick={() => choose(each.id)} aria-label={each.caption || "a drawn picture"}>
-                      <img src={each.url} alt="" draggable="false" />
+                      <img src={prints[each.id]} alt="" draggable="false" />
                     </button>
                   ))}
                 </div>

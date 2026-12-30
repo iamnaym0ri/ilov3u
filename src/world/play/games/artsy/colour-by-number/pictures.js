@@ -79,8 +79,7 @@ function calicoNap() {
       R(3, zee(142, 194, 28)), R(3, zee(178, 162, 23, 4)), R(3, zee(208, 134, 19, -12)),
     ],
     lines: [
-      "M86 100H128M85 128H128", // window panes
-      "M42 131H128M85 102V160",
+      "M42 131H128M85 60V160", // window panes
       smooth([[94, 306], [102, 311], [110, 306]], { closed: false }),
       smooth([[130, 306], [138, 311], [146, 306]], { closed: false }),
       smooth([[114, 327], [120, 331], [126, 327]], { closed: false }),

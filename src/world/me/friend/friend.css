@@ -1,0 +1,68 @@
+/* "tell a friend" (FriendSheet.jsx): a card in the window. All that moves is a painted picture, moved by transform and opacity. */
+.set-friend { width: 340px; margin: 0 auto; text-align: center; }
+@media (max-width: 359px) { .set-friend { zoom: .86; } }
+.set-friend__window { position: relative; width: 340px; height: 320px; transition: opacity 180ms linear; }
+.set-friend__window[data-waits] { opacity: 0; transition: none; } /* together.js */
+.set-friend__bit { position: absolute; inset: 0; display: block; }
+.set-friend__sky { height: 290px; overflow: hidden; clip-path: inset(6px); }
+.set-friend :is(.set-friend__bit, .set-friend__home, .set-friend__shade, .set-friend__love, .set-plane, .set-card__front, .set-card__back) img { display: block; }
+.set-friend p { margin: 8px 8px 16px; color: var(--text-muted); font: 400 15.500px/1.5 var(--font-ui); text-wrap: balance; }
+.set-friend__send { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; font: 700 17px/1.2 var(--font-ui); }
+.set-friend__home { position: absolute; top: 112px; left: 241px; display: block; }
+.set-friend__home--lit { opacity: 0; }
+.set-friend__home--lit[data-told] { opacity: 1; }
+.set-friend__shade { position: absolute; top: 273px; left: 54px; display: block; }
+
+/* The card: two halves, so it can be folded. */
+.set-card { position: absolute; top: 50px; left: 56px; width: 180px; height: 236px; perspective: 760px; touch-action: none; cursor: grab; }
+.set-card__tilt { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--set-lean, 0deg)) rotateY(var(--set-turn, 0deg)); transition: transform 620ms var(--pop); }
+.set-card[data-held] .set-card__tilt { transition-duration: 70ms; transition-timing-function: linear; }
+.set-card__half { position: absolute; top: 0; left: 0; display: block; width: 90px; height: 236px; overflow: hidden; }
+.set-card__half--right { left: 90px; overflow: visible; transform-origin: 0 50%; transform-style: preserve-3d; }
+.set-card__face, .set-card__back { position: absolute; inset: 0; display: block; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.set-card__face .set-card__front { left: -90px; }
+.set-card__back { transform: rotateY(180deg); }
+.set-card__front { position: absolute; top: 0; left: 0; display: block; width: 180px; height: 236px; }
+.set-card__words { position: absolute; top: 157px; left: 0; display: grid; justify-items: center; gap: 6px; width: 180px; color: #6b2440; }
+.set-card__words .logo-word { font-size: 31px; }
+.set-friend .set-card .set-card__words .logo-word__light { display: block !important; }
+.set-friend .set-card .set-card__words .logo-word__dark { display: none !important; }
+.set-card__words i { font: 700 13.500px/1.1 var(--font-hand); }
+.set-card__shine { position: absolute; inset: 2px; display: block; overflow: hidden; border-radius: 9px; pointer-events: none; opacity: 0; transition: opacity 240ms linear; }
+.set-card[data-held] .set-card__shine { opacity: 1; }
+.set-card__shine i { position: absolute; top: -20px; left: 50px; width: 76px; height: 280px; background: linear-gradient(90deg, #fff0, #ffffff8c 45%, #ffffff8c 55%, #fff0); transform: translateX(var(--set-shine, 0)) rotate(14deg); }
+
+.set-plane { position: absolute; top: 112px; left: 80px; display: block; opacity: 0; pointer-events: none; }
+.set-friend__love { position: absolute; display: block; opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-little-motion="off"]) .set-friend[data-phase="here"] .set-card__tilt { animation: set-card-sway 1500ms ease-in-out 620ms 1; }
+  html:not([data-little-motion="off"]) .set-friend[data-phase="away"] .set-card__half--right { animation: set-card-fold 330ms cubic-bezier(.45, .05, .5, 1) both; }
+  html:not([data-little-motion="off"]) .set-friend[data-phase="away"] .set-card { animation: set-card-away 560ms cubic-bezier(.5, 0, .7, 1) both; }
+  html:not([data-little-motion="off"]) .set-friend[data-phase="away"] .set-friend__shade { animation: set-card-shade 420ms linear both; }
+  html:not([data-little-motion="off"]) .set-friend[data-phase="away"] .set-plane { animation: set-fly 1200ms linear 430ms both; }
+  html:not([data-little-motion="off"]) .set-friend[data-phase="away"] .set-friend__love { animation: set-arrived 1100ms ease-out both; }
+  html:not([data-little-motion="off"]) .set-friend[data-phase="back"] .set-card { animation: set-card-back 620ms cubic-bezier(.22, 1.2, .4, 1) both; }
+}
+
+@keyframes set-card-sway { 0%, 100% { transform: rotateY(0); } 30% { transform: rotateY(-15deg) rotateX(3deg); } 68% { transform: rotateY(11deg) rotateX(-2deg); } }
+@keyframes set-card-fold { to { transform: rotateY(-179.500deg); } }
+@keyframes set-card-away {
+  0% { transform: none; opacity: 1; animation-timing-function: ease-out; }
+  45% { transform: translate3d(38px, -12px, 0) rotate(0deg); opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate3d(42px, -4px, 0) rotate(58deg) scale(.42); opacity: 0; }
+}
+@keyframes set-card-shade { to { opacity: 0; } }
+@keyframes set-fly {
+  0% { transform: translate3d(0, 6px, 0) rotate(14deg) scale(.6); opacity: 0; }
+  9% { transform: translate3d(-4px, 0, 0) rotate(8deg) scale(1); opacity: 1; animation-timing-function: ease-in-out; }
+  28% { transform: translate3d(-34px, 16px, 0) rotate(12deg) scale(1.03); animation-timing-function: cubic-bezier(.4, 0, .8, .7); }
+  52% { transform: translate3d(40px, -36px, 0) rotate(-16deg) scale(.78); animation-timing-function: linear; }
+  70% { transform: translate3d(96px, -52px, 0) rotate(2deg) scale(.5); }
+  86% { transform: translate3d(122px, -26px, 0) rotate(34deg) scale(.27); opacity: 1; }
+  97% { transform: translate3d(126px, -4px, 0) rotate(52deg) scale(.13); opacity: 1; }
+  100% { transform: translate3d(126px, -3px, 0) rotate(52deg) scale(.1); opacity: 0; }
+}
+@keyframes set-arrived { 0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(.2); } 25% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate3d(0, -22px, 0) scale(.9); } }
+@keyframes set-card-back { from { transform: translate3d(0, 46px, 0) scale(.94); opacity: 0; } 40% { opacity: 1; } }

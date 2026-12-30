@@ -1,7 +1,8 @@
 // "look twice": four little places, re-coloured and re-arranged every round, and the rules that
 // pick five differences between the two copies. Written for this site; pure (tested).
 import { seeded, shuffle } from "../_shared/rng.js";
-import { ASYMMETRIC, COLOURS, RADIUS, VARIANTS, drawItem } from "./drawings.js";
+import { ASYMMETRIC, COLOURS, FOOT, RADIUS, VARIANTS, drawItem } from "./drawings.js";
+import { PLACES } from "./places.js";
 
 export const WIDTH = 360;
 export const HEIGHT = 260;
@@ -11,23 +12,12 @@ export const TAP_SLACK = 16; // a tap this far outside a drawing still counts
 const SOFT = ["lilac", "pink", "peach", "butter", "mint", "sky", "coral", "teal"];
 const ALL = Object.keys(COLOURS);
 
-// Items: [type, x, y, scale, colours (one or a list), extra options].
+// Items: [type, x, y, scale, colours (one or a list), extra options]. `hung`: it hangs on a thread this long. What they stand on and
+// hang from is painted in places.js.
 const SCENES = [
   {
     id: "room",
     title: "a cosy room",
-    background: () => `
-      <rect width="360" height="192" fill="#fdeacb"/>
-      <path d="${Array.from({ length: 13 }, (_, i) => `M${i * 30 + 1} 0V192`).join("")}" stroke="#f8dcb2" stroke-width="11"/>
-      <rect y="178" width="360" height="12" fill="#fff8ea"/><path d="M0 178H360M0 190H360" stroke="#46152a" stroke-width="2"/>
-      <rect y="191" width="360" height="70" fill="#d9a674"/>
-      <path d="M0 212H360M0 236H360M58 191V212M176 191V212M300 191V212M118 212V236M246 212V236M40 236V260M190 236V260M318 236V260" stroke="#b5804f" stroke-width="2"/>
-      <path d="M160 208C232 208 286 217 286 232S232 256 160 256 34 247 34 232 88 208 160 208Z" fill="#e8708a" stroke="#46152a" stroke-width="2"/>
-      <path d="M160 215C220 215 264 222 264 232S220 249 160 249 56 242 56 232 100 215 160 215Z" fill="none" stroke="#fde3cf" stroke-width="3"/>
-      <path d="M172 102 178 112M288 102 282 112" stroke="#46152a" stroke-width="3" stroke-linecap="round"/>
-      <path d="M148 94H312V101.500H148Z" fill="#c58c58" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M242 202 238 230M274 202 278 230" stroke="#46152a" stroke-width="5" stroke-linecap="round"/><path d="M242 202 238 230M274 202 278 230" stroke="#c58c58" stroke-width="1.800" stroke-linecap="round"/>
-      <path d="M232 196H284V203H232Z" fill="#c58c58" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>`,
     items: [
       ["window", 68, 72, 1, "cream", { gone: false, size: false, variants: [0, 1] }],
       ["frame", 196, 44, 0.9, ["pink", "lilac", "sky", "butter"]],
@@ -42,22 +32,14 @@ const SCENES = [
       ["cat", 112, 190, 1, ["peach", "grey", "cream", "butter"]],
       ["yarn", 196, 228, 1, ["sky", "pink", "mint", "lilac"]],
       ["cup", 258, 186, 0.95, ["mint", "pink", "sky", "butter"]],
-      ["star", 26, 150, 1, ["butter", "pink", "sky"]],
-      ["heart", 140, 140, 0.9, ["pink", "rose", "lilac"]],
+      ["star", 26, 150, 1, ["butter", "pink", "sky"], { hung: 43 }],
+      ["heart", 140, 140, 0.9, ["pink", "rose", "lilac"], { hung: 35 }],
       ["plant", 30, 212, 1.05, ["coral", "teal", "butter", "lilac"]],
     ],
   },
   {
     id: "garden",
     title: "the herb garden",
-    background: () => `
-      <defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0fb"/><stop offset="1" stop-color="#f3f3e4"/></linearGradient></defs>
-      <rect width="360" height="176" fill="url(#g-sky)"/>
-      <path d="M0 122C40 96 96 98 138 118S246 92 296 100 344 112 360 108V180H0Z" fill="#bfe0a4"/><path d="M0 146C60 124 120 134 176 146S300 130 360 140V180H0Z" fill="#a3d18c"/>
-      ${Array.from({ length: 15 }, (_, i) => `<path d="M${i * 25 + 4} 184V136C${i * 25 + 4} 134 ${i * 25 + 10} 127 ${i * 25 + 12} 127S${i * 25 + 20} 134 ${i * 25 + 20} 136V184Z" fill="#fffaf0" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>`).join("")}
-      <path d="M0 145H360V151.500H0ZM0 167H360V173.500H0Z" fill="#fffaf0" stroke="#46152a" stroke-width="2"/>
-      <path d="M0 184C60 176 130 182 190 179S310 183 360 178V260H0Z" fill="#86c274"/><path d="M0 184C60 176 130 182 190 179S310 183 360 178" fill="none" stroke="#3f7a45" stroke-width="2"/>
-      ${Array.from({ length: 24 }, (_, i) => `<path d="M${(i * 37) % 360 + 6} ${200 + ((i * 53) % 56)}l2.500-6 2 5 3-4" fill="none" stroke="#5b9a55" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}`,
     items: [
       ["sun", 312, 40, 1, ["butter", "peach"]],
       ["cloud", 78, 38, 1, ["cream", "sky", "pink"]],
@@ -74,28 +56,12 @@ const SCENES = [
       ["plant", 314, 206, 1.15, ["teal", "butter", "lilac"]],
       ["mushroom", 22, 240, 0.95, ["rose", "peach", "lilac"]],
       ["snail", 330, 244, 1, ["peach", "pink", "lilac"]],
-      ["heart", 120, 140, 0.8, ["pink", "rose"]],
+      ["heart", 120, 140, 0.8, ["pink", "rose"], { hung: 12 }],
     ],
   },
   {
     id: "market",
     title: "the night market",
-    background: () => `
-      <defs><linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a63b8"/><stop offset=".55" stop-color="#b38ac4"/><stop offset="1" stop-color="#f3a9a0"/></linearGradient></defs>
-      <rect width="360" height="200" fill="url(#m-sky)"/>
-      <path d="M0 108 26 84 52 108V96H78V122L104 100 130 122V88H168V112L196 86 224 112V98H262V120L290 94 318 120V104H360V200H0Z" fill="#7a64ab" opacity=".75"/>
-      <rect y="196" width="360" height="64" fill="#a688bd"/>
-      <path d="M0 212C90 208 270 208 360 212M0 234C90 229 270 229 360 234M50 197 40 211M120 197 116 210M190 197 190 209M260 197 266 210M322 197 332 211M20 212 6 234M92 211 84 231M164 210 162 230M238 210 244 231M306 211 320 233" fill="none" stroke="#8d6fa8" stroke-width="2"/>
-      <path d="M0 196H360" stroke="#46152a" stroke-width="2"/>
-      <path d="M10 40Q180 80 350 40" fill="none" stroke="#46152a" stroke-width="1.800"/>
-      ${[0, 1].map((k) => {
-        const x = 14 + k * 178;
-        return `<path d="M${x + 6} 112V150M${x + 148} 112V150" stroke="#46152a" stroke-width="6"/><path d="M${x + 6} 112V150M${x + 148} 112V150" stroke="#c58c58" stroke-width="2.400"/>
-        <rect x="${x}" y="150" width="154" height="50" rx="3" fill="#dcaa74" stroke="#46152a" stroke-width="2"/><path d="M${x + 1} 167H${x + 153}M${x + 1} 184H${x + 153}" stroke="#b5804f" stroke-width="2"/>
-        <rect x="${x - 4}" y="145" width="162" height="9" rx="3" fill="#f0c998" stroke="#46152a" stroke-width="2"/>
-        ${Array.from({ length: 7 }, (_, i) => `<path d="M${x + i * 22} 96H${x + i * 22 + 22}V113C${x + i * 22 + 22} 121 ${x + i * 22} 121 ${x + i * 22} 113Z" fill="${i % 2 ? "#fffaf0" : k ? "#e2456a" : "#3fa796"}" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>`).join("")}`;
-      }).join("")}
-      ${Array.from({ length: 12 }, (_, i) => `<path d="M${(i * 71) % 350 + 6} ${(i * 29) % 34 + 6}h.1" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".85"/>`).join("")}`,
     items: [
       ["moon", 316, 38, 1.1, ["butter", "cream", "peach"]],
       ["star", 42, 30, 1, ["butter", "cream", "pink"]],
@@ -119,14 +85,6 @@ const SCENES = [
   {
     id: "tea",
     title: "a tea party",
-    background: () => `
-      <rect width="360" height="260" fill="#ffd9bd"/>
-      ${Array.from({ length: 21 }, (_, i) => { const x = (i % 7) * 56 + (Math.floor(i / 7) % 2) * 28 - 4, y = Math.floor(i / 7) * 36 + 62; return `<path d="M${x} ${y + 6}V${y - 4}M${x} ${y + 2}C${x - 5} ${y + 2} ${x - 7} ${y - 1} ${x - 6} ${y - 4}M${x} ${y}C${x + 5} ${y} ${x + 7} ${y - 3} ${x + 6} ${y - 6}" fill="none" stroke="#f2b890" stroke-width="2.200" stroke-linecap="round"/>`; }).join("")}
-      <path d="M0 18q90 22 180 6t180 8" fill="none" stroke="#d9304f" stroke-width="2"/>
-      <path d="M-4 160H364V264H-4Z" fill="#fffaf0"/>
-      <path d="M0 200H360M0 232H360M40 160V260M120 160V260M200 160V260M280 160V260" stroke="#fbd5cb" stroke-width="7"/>
-      <path d="M-4 160H364" stroke="#46152a" stroke-width="2"/><path d="M-4 167${Array.from({ length: 23 }, () => "q8 7 16 0").join("")}" fill="none" stroke="#d9304f" stroke-width="2"/>
-      <path d="M180 158C214 158 238 162.500 238 168S214 178 180 178 122 173.500 122 168 146 158 180 158Z" fill="#fff" stroke="#46152a" stroke-width="2"/><path d="M180 161.500C208 161.500 228 164.500 228 168S208 174.500 180 174.500 132 171.500 132 168 152 161.500 180 161.500Z" fill="none" stroke="#82b2f3" stroke-width="2"/>`,
     items: [
       ["flag", 30, 28, 1, ["pink", "lilac", "sky"]],
       ["flag", 78, 32, 1, ["butter", "mint", "peach"]],
@@ -136,7 +94,7 @@ const SCENES = [
       ["flag", 330, 36, 1, ["peach", "pink", "sky"]],
       ["clock", 54, 92, 1, ["lilac", "sky", "butter"]],
       ["frame", 306, 92, 0.85, ["pink", "mint", "lilac"]],
-      ["heart", 180, 78, 1.1, ["pink", "rose", "lilac"]],
+      ["heart", 180, 78, 1.1, ["pink", "rose", "lilac"], { hung: 61 }],
       ["teapot", 180, 136, 1.25, ["sky", "mint", "pink", "lilac"]],
       ["cup", 104, 150, 1, ["pink", "butter", "lilac"]],
       ["cup", 256, 150, 1, ["mint", "sky", "coral"]],
@@ -205,7 +163,8 @@ function alter(item, kind, random) {
     case "flip":
       return { ...item, flip: !item.flip };
     case "size":
-      return { ...item, s: item.s * (radiusOf(item) > 18 ? 0.66 : 1.45) };
+      // (`home`: how large it was, so it still stands on the same spot, or hangs from it.)
+      return { ...item, s: item.s * (radiusOf(item) > 18 ? 0.66 : 1.45), home: item.s };
     case "look": {
       const others = item.variants.filter((v) => v !== item.variant);
       return { ...item, variant: others[Math.floor(random() * others.length)] };
@@ -261,7 +220,8 @@ export function buildRound(n) {
     title: scene.title,
     top,
     bottom,
-    diffs: chosen.map((c) => ({ id: c.item.id, kind: c.kind, side: c.side, x: c.item.x, y: c.item.y, r: c.r })),
+    // (`y` is where a tap counts; `ring` where the pencil goes round: a larger cup reaches up from its saucer, not down.)
+    diffs: chosen.map((c) => ({ id: c.item.id, kind: c.kind, side: c.side, x: c.item.x, y: c.item.y, r: c.r, ring: c.item.y + (c.kind === "size" ? ((FOOT[c.item.type] ?? 0) * (c.item.s - c.changed.s)) / 2 : 0) })),
   };
 }
 
@@ -280,16 +240,18 @@ export function hitTest(round, found, x, y) {
   return best;
 }
 
-export function sceneSvg(round, side) {
-  const scene = SCENES.find((each) => each.id === round.scene);
-  const items = side === "top" ? round.top : round.bottom;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH * 2}" height="${HEIGHT * 2}">${scene.background()}${items.map(drawItem).join("")}</svg>`;
-}
+/** All that's in a picture, back to front, as SVG text (its frame: `sheet`, or paint.jsx, which makes a finished picture of it). */
+const inside = (scene, items) => `${PLACES[scene.id]()}${items.map((item) => drawItem(item, `${item.id}-`)).join("")}`;
+const sheet = (svg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH * 2}" height="${HEIGHT * 2}">${svg}</svg>`;
+
+export const sceneArt = (round, side) => inside(SCENES.find((each) => each.id === round.scene), side === "top" ? round.top : round.bottom);
+export const sceneSvg = (round, side) => sheet(sceneArt(round, side));
 
 export const svgUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-/** A finished, undisturbed picture of a scene (the slide puzzle's own pictures use these). */
+/** A finished, undisturbed picture of a scene (the slide puzzle's own pictures use these). `art`: without its frame, for paint.jsx. */
 export function scenePicture(sceneIndex, seed = 1) {
   const { scene, items } = dressScene(sceneIndex, seeded(seed));
-  return { id: `scene-${scene.id}`, title: scene.title, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH * 2}" height="${HEIGHT * 2}">${scene.background()}${items.map(drawItem).join("")}</svg>` };
+  const art = () => inside(scene, items);
+  return { id: `scene-${scene.id}`, title: scene.title, art, get svg() { return sheet(art()); } };
 }

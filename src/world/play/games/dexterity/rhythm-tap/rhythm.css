@@ -39,9 +39,11 @@
 .rhythm-song em { font: 700 21px/1 var(--font-hand); color: var(--k-soft); font-variant-numeric: tabular-nums; }
 /* (A record in its sleeve: the chosen one comes out halfway and turns.) */
 .rhythm-sleeve { --big: 74px; position: relative; flex: none; width: calc(var(--big) + 26px); height: var(--big); }
-.rhythm-cover { position: absolute; left: 0; top: 0; width: var(--big); height: var(--big); border-radius: 9px; box-shadow: 0 0 0 2.200px #46152a, 0 3px 0 2px rgb(70 21 42 / 0.16); }
-.rhythm-disc { position: absolute; left: 8px; top: 5px; width: calc(var(--big) - 10px); height: calc(var(--big) - 10px); border-radius: 50%; background: radial-gradient(circle, #fff6ea 0 7%, #46152a 7.500% 10%, #ee7f92 10.500% 27%, #46152a 28% 32%, #5d2740 33% 44%, #46152a 45% 49%, #5d2740 50% 60%, #46152a 61%); transition: transform 420ms cubic-bezier(.3, 1.35, .5, 1); }
-.rhythm-disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 8%, #ffffff2b 11% 14%, transparent 18% 58%, #ffffff2b 61% 64%, transparent 68%); }
+.rhythm-cover { position: absolute; left: -2px; top: -2px; width: calc(var(--big) + 4px); height: calc(var(--big) + 4px); max-width: none; }
+.rhythm-sleeve::before { content: ""; position: absolute; left: 1px; top: 3px; width: var(--big); height: var(--big); border-radius: 9px; background: rgb(70 21 42 / 0.2); }
+.rhythm-disc { position: absolute; left: 8px; top: 5px; width: calc(var(--big) - 10px); height: calc(var(--big) - 10px); border-radius: 50%; transition: transform 420ms cubic-bezier(.3, 1.35, .5, 1); }
+.rhythm-disc > * { display: block; width: 100%; height: 100%; }
+.rhythm-disc::after { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 7%, #ffffff40 11% 13%, transparent 19% 57%, #ffffff40 61% 63%, transparent 69%); }
 .rhythm-song[aria-pressed="true"] .rhythm-disc { transform: translateX(26px) rotate(200deg); }
 .rhythm-song[aria-pressed="true"] .rhythm-disc::after { animation: rhythm-turn 3.6s linear infinite; }
 @keyframes rhythm-turn { to { transform: rotate(360deg); } }
@@ -61,7 +63,6 @@
 .tuner .tuner__pad { touch-action: none; }
 .tuner__pad { position: relative; display: grid; place-items: center; width: 140px; height: 128px; padding: 0; border: 0; background: none; transition: transform var(--t-tap) var(--go); }
 .tuner__pad > * { grid-area: 1 / 1; }
-.tuner__pad svg path { fill: var(--accent-red); }
 .tuner__pad b { position: relative; padding-bottom: 14px; font: 700 23px/1 var(--font-hand); color: #fff7f2; }
 .tuner__pad:active { transform: scale(0.93); }
 .tuner__pulse { position: absolute; inset: 0 6px 12px; border-radius: 50%; border: 4px solid var(--accent-red); opacity: 0; pointer-events: none; }

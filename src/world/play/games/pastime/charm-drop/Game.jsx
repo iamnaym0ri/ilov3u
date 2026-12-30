@@ -8,7 +8,9 @@ import { Roll, useShow } from "../../_solo/show.jsx";
 import { usePause, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { load, save } from "../_shared/storage.js";
 import { COLS, ROWS, drop, ghostOf, hardDrop, hold, isGame, move, newGame, resting, rotate, stepFor } from "./engine.js";
+import { Painted, Still, usePicture } from "../../_solo/paint.jsx";
 import { CharmCell, makeSprites } from "./art.jsx";
+import { CorkArt, JAR, JarArt, KeepArt, TilesArt } from "./jar.jsx";
 import { ROLL_MS, SETTLE_MS, drawRoll, freshLoop, glide, paint, settle } from "./paint.js";
 import "./Game.css";
 
@@ -64,6 +66,8 @@ export default function CharmDrop({ onFinish }) {
   const canvas = useRef(null);
   const jar = useRef(null);
   const sprites = useRef(null);
+  const dark = document.documentElement.dataset.scheme === "dark";
+  const [real, setReal] = useState(0); // (the sweets are painted: the jar is drawn anew with them)
   const timers = useTimers();
   const loop = useRef(freshLoop());
   const [cork, friend] = [useRef(null), useRef(null)];
@@ -227,7 +231,11 @@ export default function CharmDrop({ onFinish }) {
     if (node.width !== COLS * cell * dpr || !sprites.current || sprites.current.cell !== cell) {
       node.width = COLS * cell * dpr;
       node.height = ROWS * cell * dpr;
-      sprites.current = { ...makeSprites(cell, dpr), cell };
+      sprites.current = { ...makeSprites(cell, dpr, (all) => {
+        if (sprites.current?.cell !== cell) return;
+        Object.assign(sprites.current, all);
+        setReal((n) => n + 1);
+      }), cell };
     }
     const ctx = node.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -271,7 +279,7 @@ export default function CharmDrop({ onFinish }) {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [cell, calm, running, over, Boolean(width)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cell, calm, running, over, Boolean(width), real]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the place when the app goes away.
   useEffect(() => {
@@ -408,19 +416,11 @@ export default function CharmDrop({ onFinish }) {
       <div className="solo-col drop">
         <div className="drop-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <div className="drop-jar" ref={jar} style={{ "--cell": `${cell}px` }}>
+            {cell > 0 && <Still id={`drop:back:${cell}:${dark}`} box={JAR(cell * COLS, cell * ROWS)} width={cell * COLS + 40} className="drop-back"><JarArt back w={cell * COLS} h={cell * ROWS} cell={cell} dark={dark} /></Still>}
             <canvas ref={canvas} style={{ width: cell * COLS, height: cell * ROWS }} role="img" aria-label={`the jar. ${g.lines} rows strung, ${g.score} points.`} />
-            <span className="drop-glass" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="drop-lip" aria-hidden="true" />
+            {cell > 0 && <Still id={`drop:front:${cell}:${dark}`} box={JAR(cell * COLS, cell * ROWS)} width={cell * COLS + 40} className="drop-front"><JarArt w={cell * COLS} h={cell * ROWS} cell={cell} dark={dark} /></Still>}
             {corked && (
-              <svg ref={cork} className="drop-cork" viewBox="0 0 200 58" preserveAspectRatio="none" aria-hidden="true">
-                <path className="drop-cork__side" d="M12 24H188L181 52C181 55 178 57 175 57H25C22 57 19 55 19 52Z" vectorEffect="non-scaling-stroke" />
-                <path className="drop-cork__top" d="M8 15C8 8 14 3 22 3H178C186 3 192 8 192 15V20C192 25 188 28 183 28H17C12 28 8 25 8 20Z" vectorEffect="non-scaling-stroke" />
-                <path className="drop-cork__spots" d="M34 13h9M70 18h5M104 11h11M150 17h7M172 11h5M52 40h6M96 44h9M140 39h6" vectorEffect="non-scaling-stroke" />
-              </svg>
+              <Painted now nodeRef={cork} id={`drop:cork:${cell}`} box={[0, 0, cell * COLS, 48]} width={cell * COLS} className="drop-cork"><CorkArt w={cell * COLS} /></Painted>
             )}
             {waiting && !loop.current.empty && (
               <span className="drop-first">
@@ -439,6 +439,7 @@ export default function CharmDrop({ onFinish }) {
             </div>
             <button type="button" className="drop-keep solo-touch" onClick={() => act("hold")} disabled={!g.canHold || over} aria-label={g.hold ? `swap for the ${g.hold} you kept` : "keep this one for later"}>
               <small>keep</small>
+              <Still id={`drop:keep:${dark}`} box={[0, 0, 66, 74]} width={66} className="drop-keep__glass"><KeepArt dark={dark} /></Still>
               <span>{g.hold && <Waiting key={g.hold} type={g.hold} size={11} from={0.4} />}</span>
             </button>
             <i ref={friend} className="drop-them">
@@ -469,20 +470,9 @@ function Waiting({ type, size, from }) {
   );
 }
 
-/** The kitchen: pale tiles, one in a while with a flower on it. */
-const Kitchen = () => (
-  <svg className="drop-place" aria-hidden="true">
-    <defs>
-      <pattern id="drop-tiles" width="156" height="156" patternUnits="userSpaceOnUse">
-        <path className="drop-place__line" d="M0 0H156M0 52H156M0 104H156M0 0V156M52 0V156M104 0V156" />
-        <g className="drop-place__flower" transform="translate(130 78)">
-          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" />
-          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" transform="rotate(90)" />
-          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" transform="rotate(180)" />
-          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" transform="rotate(270)" />
-        </g>
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#drop-tiles)" />
-  </svg>
-);
+/** The kitchen: glazed tiles, one in a while with a flower painted on it. */
+function Kitchen() {
+  const dark = document.documentElement.dataset.scheme === "dark";
+  const url = usePicture(`drop:tiles:${dark}`, <TilesArt dark={dark} />, [0, 0, 156, 312], 156);
+  return <span className="drop-place" style={url ? { backgroundImage: `url("${url}")` } : undefined} aria-hidden="true" />;
+}

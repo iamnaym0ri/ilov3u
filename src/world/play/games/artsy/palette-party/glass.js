@@ -23,6 +23,13 @@ const WHITE = [255, 253, 248], DEEP = [52, 18, 44];
 export function paintGlass(canvas) {
   const ctx = canvas.getContext("2d");
   const paths = { l: new Path2D(HALF.l), r: new Path2D(HALF.r), whole: new Path2D(WHOLE) };
+  // Where the glass is at a height: its left wall, from the pane's foot up. (The right one is the same, mirrored.)
+  const walls = Array.from({ length: 65 }, (_, i) => {
+    let [out, inside] = [14, 149];
+    for (let k = 0; k < 9; k++) ctx.isPointInPath(paths.whole, (out + inside) / 2, 60 + i * 3) ? (inside = (out + inside) / 2) : (out = (out + inside) / 2);
+    return 150 - inside;
+  });
+  const wideAt = (y) => walls[Math.max(0, Math.min(64, Math.round((y - 60) / 3)))];
   const half = () => ({ colour: null, to: null, level: 0, speed: 0, goal: 0, next: null, h: new Float32Array(N), v: new Float32Array(N), clouds: [], drops: [], bubbles: [] });
   const sides = { l: half(), r: half() };
   let joined = 0, joinTo = 0, scale = 1, frame = 0, last = 0, asleep = true, gone = false;
@@ -131,6 +138,25 @@ export function paintGlass(canvas) {
     ctx.closePath();
   }
 
+  /** The surface seen a little from above: its near edge is the wave, its far edge a flat arch from wall to wall. */
+  function face(side) {
+    const one = sides[side], wide = Math.max(6, wideAt(yOf(one.level))), far = [];
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const x = colX(side, i), y = yOf(one.level) + one.h[i];
+      far.push([x, y - 6 * Math.sqrt(Math.max(0, 1 - ((x - 150) / wide) ** 2)) * Math.min(1, wide / 60)]);
+      ctx[i ? "lineTo" : "moveTo"](x, y);
+    }
+    for (const [x, y] of far.reverse()) ctx.lineTo(x, y);
+    ctx.closePath();
+    return far;
+  }
+  const along = (points) => {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](x, y));
+    ctx.stroke();
+  };
+
   function draw() {
     ctx.setTransform(scale, 0, 0, scale, 0, BOX.top * scale);
     ctx.clearRect(0, -BOX.top, BOX.w, BOX.h);
@@ -168,31 +194,53 @@ export function paintGlass(canvas) {
           ctx.fillStyle = g;
           ctx.fillRect(cloud.x - cloud.r, cloud.y - cloud.r, cloud.r * 2, cloud.r * 2);
         }
-        // Its own shade along the glass, and the light on its surface.
-        ctx.lineWidth = 17;
-        ctx.strokeStyle = css(toward(one.colour, DEEP, 0.55), 0.17);
+        // Its depth: clear and even along the pane, deeper towards the wall and the foot. The same on both sides, or two equal
+        // colours wouldn't look equal.
+        const dark = toward(one.colour, DEEP, 0.72), light = toward(one.colour, WHITE, 0.62);
+        const deepen = ctx.createRadialGradient(150, 118, 60, 150, 112, 146);
+        deepen.addColorStop(0, css(dark, 0));
+        deepen.addColorStop(0.55, css(dark, 0.07));
+        deepen.addColorStop(1, css(dark, 0.42));
+        ctx.fillStyle = deepen;
+        ctx.fillRect(0, 0, 300, 260);
+        ctx.lineWidth = 15;
+        ctx.strokeStyle = css(dark, 0.16);
         if (joined < 0.98) (ctx.globalAlpha = 1 - joined), ctx.stroke(paths[side]);
         if (joined > 0.02) (ctx.globalAlpha = joined), ctx.stroke(paths.whole);
         ctx.globalAlpha = 1;
+        // (The light that comes back up from the thick foot of the glass.)
+        const up = ctx.createRadialGradient(150, 236, 2, 150, 226, 52);
+        up.addColorStop(0, css(light, 0.5));
+        up.addColorStop(1, css(light, 0));
+        ctx.fillStyle = up;
+        ctx.fillRect(90, 170, 120, 90);
         ctx.restore();
-        ctx.save();
-        ctx.translate(0, 3.4);
-        pool(side);
-        ctx.restore();
-        ctx.lineWidth = 6.8;
-        ctx.strokeStyle = css(toward(one.colour, WHITE, 0.42), 0.9);
-        ctx.stroke();
-        pool(side);
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = css(toward(one.colour, DEEP, 0.34), 0.85);
-        ctx.stroke();
+        // Its surface: lighter, a bright line where it climbs the glass, a thin dark one at its far side.
+        const far = face(side), top = yOf(one.level);
+        const sheen = ctx.createLinearGradient(0, top - 7, 0, top + 1);
+        sheen.addColorStop(0, css(toward(one.colour, DEEP, 0.16)));
+        sheen.addColorStop(1, css(toward(one.colour, WHITE, 0.5)));
+        ctx.fillStyle = sheen;
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = css(toward(one.colour, DEEP, 0.45), 0.8);
+        along(far);
+        ctx.lineWidth = 1.7;
+        ctx.strokeStyle = css(toward(one.colour, WHITE, 0.8), 0.95);
+        along(Array.from({ length: N }, (_, i) => [colX(side, i), yOf(one.level) + one.h[i]]));
         for (const bubble of one.bubbles) {
           if (bubble.age < 0) continue;
           ctx.beginPath();
           ctx.arc(bubble.x + Math.sin(bubble.age * 6) * 2, bubble.y, bubble.r, 0, 6.3);
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = css(WHITE, 0.72);
+          ctx.fillStyle = css(WHITE, 0.16);
+          ctx.fill();
+          ctx.lineWidth = 0.8;
+          ctx.strokeStyle = css(WHITE, 0.85);
           ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(bubble.x + Math.sin(bubble.age * 6) * 2 - bubble.r * 0.35, bubble.y - bubble.r * 0.4, bubble.r * 0.26, 0, 6.3);
+          ctx.fillStyle = css(WHITE);
+          ctx.fill();
         }
       }
       ctx.restore();
@@ -203,11 +251,20 @@ export function paintGlass(canvas) {
         ctx.bezierCurveTo(drop.x + r * 0.5, drop.y - r * long, drop.x + r, drop.y - r * 0.3, drop.x + r, drop.y);
         ctx.arc(drop.x, drop.y, r, 0, Math.PI);
         ctx.bezierCurveTo(drop.x - r, drop.y - r * 0.3, drop.x - r * 0.5, drop.y - r * long, drop.x, drop.y - r * 1.9 * long);
-        ctx.fillStyle = css(drop.rgb);
+        const round = ctx.createRadialGradient(drop.x - r * 0.35, drop.y - r * 0.4, 0, drop.x, drop.y, r * 1.7);
+        round.addColorStop(0, css(toward(drop.rgb, WHITE, 0.6)));
+        round.addColorStop(0.42, css(drop.rgb));
+        round.addColorStop(1, css(toward(drop.rgb, DEEP, 0.42)));
+        ctx.fillStyle = round;
         ctx.fill();
-        ctx.lineWidth = 1.7;
-        ctx.strokeStyle = css(toward(drop.rgb, DEEP, 0.5));
+        ctx.lineWidth = drop.small ? 0.6 : 0.9;
+        ctx.strokeStyle = css(toward(drop.rgb, DEEP, 0.6));
         ctx.stroke();
+        if (drop.small) continue;
+        ctx.beginPath();
+        ctx.arc(drop.x - r * 0.4, drop.y - r * 0.2, r * 0.2, 0, 6.3);
+        ctx.fillStyle = css(WHITE);
+        ctx.fill();
       }
     }
   }

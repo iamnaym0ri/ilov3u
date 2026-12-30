@@ -74,7 +74,6 @@ export default function Game({ onFinish }) {
           return (
             <button key={each.id} type="button" className="rhythm-song" aria-pressed={each.id === songId} onClick={() => chooseSong(each.id)}>
               <i className="rhythm-sleeve" aria-hidden="true">
-                <i className="rhythm-disc" />
                 <Cover id={each.id} />
               </i>
               <span>

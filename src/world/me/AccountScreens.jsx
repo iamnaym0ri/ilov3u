@@ -17,12 +17,13 @@ import { share, toolsAvailable } from "../../lib/tools.js";
 import { makeZip, toBase64 } from "../../lib/zip.js";
 import LegalSheet from "../legal/LegalSheet.jsx";
 import { usePagesPublished } from "../../lib/sitePages.js";
-import { deviceHint } from "./deviceWords.js";
+import { deviceHint, deviceIcon } from "./deviceWords.js";
 import { haptic } from "../../lib/native.js";
 import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import SafetyCode from "../onboarding/SafetyCode.jsx";
 import { RecoveryStep } from "../onboarding/AccountGate.jsx";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
+import { Hands, NightBand } from "./Hours.jsx";
 import StillPaying from "../plus/StillPaying.jsx";
 import { clockFormat, clockText } from "../../../shared/phoneUnits.js";
 
@@ -199,14 +200,17 @@ export function QuietHours({ onNote }) {
     <Group title="quiet hours" note="what comes then makes no sound, and anything planned waits until they end. they count on all your phones.">
       <SwitchRow icon="moon" tone="sky" label="quiet hours" hint={quiet ? `${onClock(quiet.start)} to ${onClock(quiet.end)}` : "off"} checked={Boolean(quiet)} disabled={busy} onChange={(on) => save({ quietHours: on ? QUIET_DEFAULT : null })} />
       {quiet && (
-        <li className="app-row me-row">
+        <li className="app-row me-row set-quiet">
+          <NightBand start={quiet.start} end={quiet.end} />
           <span className="me-row__times">
             <label>
               from
+              <b aria-hidden="true">{onClock(quiet.start)}</b>
               <input type="time" value={quiet.start} onChange={(event) => event.target.value && event.target.value !== quiet.end && save({ quietHours: { ...quiet, start: event.target.value } })} />
             </label>
             <label>
               to
+              <b aria-hidden="true">{onClock(quiet.end)}</b>
               <input type="time" value={quiet.end} onChange={(event) => event.target.value && event.target.value !== quiet.start && save({ quietHours: { ...quiet, end: event.target.value } })} />
             </label>
           </span>
@@ -228,7 +232,7 @@ export function YouScreen() {
   const alone = Boolean(session.data) && !session.data.space?.id;
 
   return (
-    <Screen title={alone ? "you" : "time zone"}>
+    <Screen title={alone ? "you" : "time zone"} artOver={<Hands zone={data?.tz ?? phoneZone} />}>
       <Group note="it says when your day starts, and when things you plan arrive. your phone keeps it right by itself, also on a trip, until you pick one here.">
         <li className="app-row me-row">
           <label className="me-row__field">
@@ -315,12 +319,12 @@ export function DevicesScreen() {
         {list.map((device) => (
           <Row
             key={device.id}
-            icon="devices"
+            icon={deviceIcon(device)}
             tone={device.thisDevice ? "lilac" : "sky"}
             label={device.label || (device.platform === "ios" ? "iPhone" : "a device")}
             hint={deviceHint(device)}
             onClick={device.thisDevice ? undefined : () => setRemoving(device)}
-            detail={device.thisDevice ? "" : "remove"}
+            does={device.thisDevice ? "" : "remove"}
           />
         ))}
       </Group>
@@ -334,6 +338,7 @@ export function DevicesScreen() {
       <EditSheet
         open={Boolean(removing)}
         title="remove this device?"
+        variant="set-ask"
         onClose={() => setRemoving(null)}
         saveLabel="remove"
         onSave={async () => {
@@ -348,6 +353,7 @@ export function DevicesScreen() {
       <EditSheet
         open={others}
         title="sign out every other device?"
+        variant="set-ask"
         onClose={() => setOthers(false)}
         saveLabel="sign them out"
         onSave={async () => {
@@ -423,7 +429,7 @@ export function SpaceScreen() {
 
   const closing = space.status === "closing";
   return (
-    <Screen title="our space" subtitle={card?.name ? `with ${card.name}` : "with your partner"}>
+    <Screen title="our space" artData={{ shut: closing }} subtitle={card?.name ? `with ${card.name}` : "with your partner"}>
       {closing ? (
         <Group
           title="closed"
@@ -467,6 +473,7 @@ export function SpaceScreen() {
       <EditSheet
         open={leaving}
         title="leave the space?"
+        variant="set-ask"
         onClose={() => setLeaving(false)}
         saveLabel="leave"
         onSave={async () => {
@@ -550,7 +557,7 @@ export function BlockedScreen() {
             tone="plum"
             label={partnerId === b.userId && card?.name ? card.name : "someone you blocked"}
             hint={`since ${when(b.createdAt)}`}
-            detail={busy === b.userId ? "unblocking…" : "unblock"}
+            does={busy === b.userId ? "unblocking…" : "unblock"}
           />
         ))}
       </Group>}
@@ -897,6 +904,7 @@ export function DataScreen() {
       <EditSheet
         open={erasing}
         title="delete what’s on this phone?"
+        variant="set-ask"
         onClose={() => setErasing(false)}
         saveLabel="delete"
         onSave={async () => {
@@ -954,6 +962,7 @@ export function DeleteScreen() {
       <EditSheet
         open={Boolean(proof)}
         title="delete your account?"
+        variant="set-ask"
         onClose={() => setProof(null)}
         saveLabel="delete my account"
         onSave={async () => {

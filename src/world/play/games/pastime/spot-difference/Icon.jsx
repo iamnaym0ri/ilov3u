@@ -1,25 +1,38 @@
-// The shelf card's picture for "look twice": the same little window twice, one thing changed, ringed.
-const Sky = ({ y, moon }) => (
-  <g transform={`translate(0 ${y})`}>
-    <path d="M8 4H56C58 4 59 5 59 7V26C59 28 58 29 56 29H8C6 29 5 28 5 26V7C5 5 6 4 8 4Z" fill="#cfe8ff" />
-    <path d="M5.500 22C16 14 26 18 36 21S52 21 58.500 17V26C58.500 28 57.500 28.500 56 28.500H8C6 28.500 5.500 28 5.500 26Z" fill="#94cf8c" />
-    <path d="M17 23C10.500 18.800 8.800 16 8.800 13.300 8.800 11 10.300 9.500 12.300 9.500 14.400 9.500 16.200 10.800 17 12.700 17.800 10.800 19.600 9.500 21.700 9.500 23.700 9.500 25.200 11 25.200 13.300 25.200 16 23.500 18.800 17 23Z" fill="#ee4f6e" stroke="#8a1533" strokeWidth="2" />
-    {moon ? (
-      <path d="M46 8.500C40.500 8.700 37 12 37 16.500 37 20.800 40.500 23.500 44.500 23 47 22.700 48.800 21.500 49.800 19.500 45.500 20.500 42 18 42.300 14 42.500 11.500 43.800 9.500 46 8.500Z" fill="#fdcf5c" stroke="#93600b" strokeWidth="2" />
-    ) : (
-      <path d="M44 8.500C48.500 8.500 51.500 11.700 51.500 16S48.500 23.500 44 23.500 36.500 20.300 36.500 16 39.500 8.500 44 8.500Z" fill="#fdcf5c" stroke="#93600b" strokeWidth="2" />
-    )}
-    <path d="M8 4H56C58 4 59 5 59 7V26C59 28 58 29 56 29H8C6 29 5 28 5 26V7C5 5 6 4 8 4Z" fill="none" stroke="#46152a" strokeWidth="2.400" />
-  </g>
+// The shelf card's picture for "look twice": two little prints of the same window, by day and by night, and the glass over the heart.
+const Print = ({ night }) => (
+  <>
+    <path d="M-13-15.500H13V15.500H-13Z" fill="#fffaf0" stroke="#7a4a4a" strokeWidth="1.300" />
+    <path d="M-10-12.500H10V8H-10Z" fill={night ? "#353a78" : "#a9d8f6"} />
+    <path d="M-10 2.500C-5-1-1 1 3 2.500S8 2.500 10 1V8H-10Z" fill={night ? "#28285c" : "#7bbd76"} />
+    {night ? <path d="M5-10.500C.8-10.300-1.800-6.600-.2-3.600 1.300-1 5-1.100 6.500-3.500 3.800-3.200 2.300-7 5-10.500Z" fill="#ffe08a" /> : <circle cx="3.500" cy="-6.500" r="3.300" fill="#ffcf52" stroke="#d98a24" strokeWidth=".7" />}
+    <path d="M0-12.500V8M-10-3H10" stroke="#fff6e6" strokeWidth="1.300" />
+    <path d="M-10-12.500H-5.500C-5-7-7-3-10-1.500ZM10-12.500H5.500C5-7 7-3 10-1.500Z" fill="#e0607c" stroke="#8a2340" strokeWidth=".7" />
+    <path d="M-10-12.500H10V8H-10Z" fill="none" stroke="#7a4a4a" strokeWidth="1" />
+  </>
 );
 
 export default function SpotIcon() {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
-      <Sky y={-1} />
-      <Sky y={31} moon />
-      <path d="M33 47C32 39 38 35.500 45 36.500 52.500 37.500 56 42 55 48.500 54 55.500 48 59 41.500 57.500 36 56.500 33 52.500 34 46" fill="none" stroke="#fff" strokeWidth="5.500" />
-      <path d="M33 47C32 39 38 35.500 45 36.500 52.500 37.500 56 42 55 48.500 54 55.500 48 59 41.500 57.500 36 56.500 33 52.500 34 46" fill="none" stroke="#d9304f" strokeWidth="2.800" />
+      <defs>
+        <linearGradient id="lt-i-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff0ba" />
+          <stop offset=".45" stopColor="#e6ac45" />
+          <stop offset="1" stopColor="#96601c" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(18.500 22) rotate(-7) scale(1.120)">
+        <Print />
+      </g>
+      <g transform="translate(44 27) rotate(6) scale(1.120)">
+        <Print night />
+      </g>
+      <path d="M43.500 51 54.500 61" stroke="#4d1c33" strokeWidth="6.400" />
+      <path d="M43.500 51 54.500 61" stroke="#a4506f" strokeWidth="4" />
+      <circle cx="35" cy="43" r="11.500" fill="#fdeede" stroke="#6b4413" strokeWidth="4.600" />
+      <circle cx="35" cy="43" r="11.500" fill="none" stroke="url(#lt-i-rim)" strokeWidth="2.900" />
+      <path d="M35 50.500C29.800 46.800 27.200 44 27.200 41 27.200 38.600 28.900 37 31 37 32.700 37 34.200 37.900 35 39.400 35.800 37.900 37.300 37 39 37 41.100 37 42.800 38.600 42.800 41 42.800 44 40.200 46.800 35 50.500Z" fill="#e2405f" stroke="#8a1533" strokeWidth="1" />
+      <path d="M29.800 40.800C29.800 39.700 30.500 39.100 31.400 39" fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth="1.300" />
     </svg>
   );
 }

@@ -1,13 +1,6 @@
 /* The teacups on their wooden tray (Cups.jsx). The row is sized by its container's width. */
 .cuptable { position: relative; width: 100%; container-type: inline-size; }
-.cuptable__tray { position: absolute; left: 0; right: 0; bottom: -40px; width: 100%; height: 118px; overflow: visible; }
-.cuptable__tray path, .cuptable__tray ellipse { vector-effect: non-scaling-stroke; }
-.ct-grip { fill: none; stroke: var(--k-wood-line, #7d5439); stroke-width: 13; }
-.ct-grip--in { stroke: var(--k-wood-deep, #b98a62); stroke-width: 8; }
-.ct-edge { fill: var(--k-wood-deep, #b98a62); stroke: var(--k-wood-line, #7d5439); stroke-width: 2.500; }
-.ct-wood { fill: color-mix(in srgb, var(--k-wood, #dcb48c) 86%, #fff); stroke: var(--k-wood-line, #7d5439); stroke-width: 2.500; }
-.ct-in { fill: var(--k-wood, #dcb48c); stroke: var(--k-wood-deep, #b98a62); stroke-width: 2; }
-.ct-grain { fill: none; stroke: var(--k-wood-deep, #b98a62); stroke-width: 1.800; stroke-linecap: round; opacity: .55; }
+.cuptable__tray { position: absolute; left: -3.500%; width: 107%; bottom: -46px; height: auto; }
 .cuptable__row { position: relative; width: 88%; margin: 0 auto; height: calc(88cqw / var(--cups) * 1.34); }
 .cuptable__cup { position: absolute; z-index: 3; bottom: 0; width: var(--step); height: 100%; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 48% 88%; -webkit-tap-highlight-color: transparent; }
 /* (Stronger than the kit's `.solo button`: a drag that starts on a cup stays with the cup.) */

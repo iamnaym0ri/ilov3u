@@ -54,6 +54,7 @@ export class Life {
     this.scale = scale;
     this.hour = hour;
     this.calmly = calmly;
+    if (this.rig) this.rig.calmly = calmly;
     this.room = { width: 390, height: 844, floor: 760, ledge: null }; // (live/room.js)
     this.shapes = {};
     this.takes = null; // what it lies in or beside, when that's more than its pose: its bed, its bowl
@@ -767,16 +768,20 @@ export class Life {
     const at = leastOver(this.shape(kind), { ...on, busy, near, u: this.scale, wide: width });
     return at && { ...at, want: null, on };
   }
-  /** Its card has gone from the screen: it comes in from the side, and straight to where it wants to be now. */
-  comeIn() {
+  /**
+   * Its card has gone from the screen: it comes in from the side, and straight to where it wants to be now. `way`: the card has gone
+   * with its page, to the left (1) or to the right (-1): from there it comes after it, along the ground.
+   */
+  comeIn(way = 0) {
     this.y = this.room.floor;
-    const was = clamp(this.x, 60, this.room.width - 60);
-    this.leafed(true);
+    const { width } = this.room;
+    const was = way ? width * (0.5 - way * 0.2) : clamp(this.x, 60, width - 60);
+    if (!way) this.leafed(true);
     this.x = was;
-    const card = this.draw();
-    const to = card === "f" ? this.somewhere(true) : this.find(this.wants, { near: was });
-    const left = (to?.x ?? was) < this.room.width / 2;
-    this.x = left ? -60 : this.room.width + 60;
+    const card = way ? "c" : this.draw();
+    const to = card === "f" ? this.somewhere(true) : this.find(this.wants, { near: was, jump: !way && !this.low });
+    const left = way ? way > 0 : (to?.x ?? was) < width / 2;
+    this.x = left ? -60 : width + 60;
     this.rig.go("stand", { quick: true });
     this.rig.rest();
     this.dir = left ? 1 : -1;

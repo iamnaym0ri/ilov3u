@@ -1,3 +1,4 @@
+import { DrawnIcon } from "../world/me/drawn/icons.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { EditSheet } from "./edit/EditPencil.jsx";
 
@@ -167,18 +168,22 @@ export function Credits({ onClose }) {
     <EditSheet open={open} doneOnly title="a few thank-yous" onClose={close}>
       <dl className="set-thanks">
         <div>
+          <DrawnIcon name="sticker" size={40} />
           <dt>stickers</dt>
           <dd>Fluent Emoji Animated © Microsoft, MIT licence</dd>
         </div>
         <div>
+          <DrawnIcon name="brush" size={40} />
           <dt>fonts</dt>
           <dd>Allura, Parisienne, Gaegu, DotGothic16, Jacquard 24 and M PLUS Rounded 1c, SIL Open Font License 1.1</dd>
         </div>
         <div>
+          <DrawnIcon name="view" size={40} />
           <dt>gifs</dt>
           <dd>Powered by KLIPY</dd>
         </div>
         <div>
+          <DrawnIcon name="heart" size={40} />
           <dt>built on</dt>
           <dd>React, Capacitor, Capgo and many more open-source projects</dd>
         </div>

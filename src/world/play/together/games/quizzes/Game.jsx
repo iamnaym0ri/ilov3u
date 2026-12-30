@@ -13,6 +13,9 @@ import { Loved, Making, OnItsWay, Unwrap, useSays } from "../_made/Gift.jsx";
 import QuizGift from "../_made/QuizGift.jsx";
 import { sealMade } from "../_made/send.js";
 import { IDEAS } from "./ideas.js";
+import { usePicture } from "../../../games/_solo/paint.jsx";
+import { useFibre } from "../_tables/paper.jsx";
+import { DiscArt } from "./cork-art.jsx";
 import { Pin } from "./Pin.jsx";
 import "../_live/sign.css";
 import "./quiz.css";
@@ -47,15 +50,23 @@ function Heart() {
   );
 }
 
+/** The two discs the numbers stand on, for quiz.css. */
+function useDiscs() {
+  const open = usePicture("quiz:disc:open", <DiscArt />, [0, 0, 40, 40], 40), done = usePicture("quiz:disc:done", <DiscArt done />, [0, 0, 40, 40], 40);
+  return open && done ? { "--qz-disc": `url("${open}")`, "--qz-disc-done": `url("${done}")` } : null;
+}
+
 /** The questions as pins with a red thread from one to the next: where you are, which are done. */
 function Beads({ count, at, done, onGo, more }) {
-  const all = count + (more ? 1 : 0);
+  const all = count + (more ? 1 : 0), discs = useDiscs();
   let line = "M-14 14Q2 26 23 23";
   for (let i = 1; i < all; i++) line += `Q${46 * i} 40 ${23 + 46 * i} 23`;
+  line = `${line}Q${46 * all - 2} 26 ${46 * all + 14} 14`;
   return (
-    <div className="qz-beads" role="group" aria-label="the questions">
+    <div className="qz-beads" style={discs} data-drawn={discs ? "" : undefined} role="group" aria-label="the questions">
       <svg className="bo-qz-thread" width={46 * all} height="46" viewBox={`0 0 ${46 * all} 46`} aria-hidden="true">
-        <path d={`${line}Q${46 * all - 2} 26 ${46 * all + 14} 14`} />
+        <path d={line} />
+        <path className="bo-qz-twist" d={line} />
       </svg>
       {Array.from({ length: count }, (_, i) => (
         <button key={i} type="button" className="qz-bead" data-done={done(i) || undefined} aria-current={i === at || undefined} aria-label={`question ${i + 1}`} onClick={() => onGo(i)}>
@@ -79,6 +90,7 @@ function useSide(at) {
 
 /** Writing: one card at a time. */
 function Composer({ duo }) {
+  const paper = useFibre();
   const [draft, setDraft, clearDraft] = useDraft("quizzes", () => ({ questions: [blank()], at: 0, idea: 0 }));
   const { questions, at } = draft;
   const q = questions[at];
@@ -140,7 +152,7 @@ function Composer({ duo }) {
     >
       <Beads count={questions.length} at={at} done={(i) => !missing(questions[i])} onGo={go} more={canGrow && !missing(q) ? () => add() : null} />
       <Swap at={`${at}/${questions.length}`} way={side} className="bo-qz-cards">
-      <div className="qz-card" ref={card}>
+      <div className="qz-card" ref={card} style={paper}>
         <Pin />
         <div className="qz-write">
           <span aria-hidden="true">{`${q.text} `}</span>
@@ -245,10 +257,11 @@ function Answer({ duo, quiz }) {
 
 /** One question on its card, and under it the answers as strips of paper. */
 function Ask({ q, pick, onChoose }) {
+  const paper = useFibre();
   const strips = useRef(null);
   useLayoutEffect(() => void deal([...strips.current.children], { from: { y: 26, rotate: 5, opacity: 0 }, step: 55, delay: 130 }), []);
   return (
-    <div className="qz-ask">
+    <div className="qz-ask" style={paper}>
       <h3>
         <Pin />
         {q.text}
@@ -267,6 +280,7 @@ function Ask({ q, pick, onChoose }) {
 
 /** Both answers to each question, one after the other: a heart between the ones that match. */
 function Results({ duo, quiz, mine, theirs }) {
+  const paper = useFibre();
   const me = "you"; // the server names both seats "your partner"; only the other one's name is known here
   const them = duo.names?.[duo.them] || "them";
   const matches = duo.view.matches ?? [];
@@ -303,7 +317,7 @@ function Results({ duo, quiz, mine, theirs }) {
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="gift gift--make bo-qz" data-open>
-      <ol ref={list} className="qz-results" data-first={first || undefined} style={{ "--step": `${step}ms` }}>
+      <ol ref={list} className="qz-results" data-first={first || undefined} style={{ ...paper, "--step": `${step}ms` }}>
         {quiz.questions.map((q, i) => {
           const ours = q.choices[mine?.picks?.[i]] ?? "…";
           const other = q.choices[theirs?.picks?.[i]] ?? "…";
@@ -323,6 +337,7 @@ function Results({ duo, quiz, mine, theirs }) {
                 <dl>
                   <svg className="bo-qz-loose" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
                     <path d="M0 2C22 17 78 17 100 2" />
+                    <path className="bo-qz-twist" d="M0 2C22 17 78 17 100 2" />
                   </svg>
                   <div>
                     <Pin tone="gold" />

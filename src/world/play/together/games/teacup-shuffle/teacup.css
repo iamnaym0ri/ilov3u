@@ -27,11 +27,12 @@
   34% { transform: scale(0.99, 1.02); }
 }
 .tc-beads { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 26px; margin: 0; padding: 0 14px; list-style: none; }
-.tc-beads::before { content: ""; position: absolute; left: -20px; right: -20px; top: 50%; height: 2.400px; margin-top: -1.200px; border-radius: 2px; background: #c8284a; }
-.tc-beads li { position: relative; width: 16px; height: 16px; border: 2px solid #c8284a; border-radius: 50%; box-sizing: border-box; background: #fff8f4; opacity: 0; }
-:root[data-scheme="dark"] .tc-beads li:not([data-on]) { background: #4a3540; }
+.tc-beads::before { content: ""; position: absolute; left: -20px; right: -20px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: repeating-linear-gradient(112deg, #ff8fa2 0 1.2px, #d3304f 1.2px 3px, #8f1736 3px 4px); box-shadow: 0 2px 2px rgb(24 30 66 / 0.28); }
+/* (Turned beads: of pale wood until their swap is made, then of gold.) */
+.tc-beads li { position: relative; width: 16px; height: 16px; border: 1.2px solid #8a5a38; border-radius: 50%; box-sizing: border-box; background: radial-gradient(circle at 32% 28%, #fff 0 9%, #fdebd0 16%, #e6bf90 62%, #b17f4e); box-shadow: 0 2px 2px rgb(24 30 66 / 0.26); opacity: 0; }
+:root[data-scheme="dark"] .tc-beads li:not([data-on]) { border-color: #2c1a10; background: radial-gradient(circle at 32% 28%, #d8b592 0 9%, #a87d5c 18%, #7a5439 62%, #4c3120); }
 .tc-beads li[data-need] { opacity: 1; }
-.tc-beads li[data-on] { opacity: 1; border-color: #94610c; background: radial-gradient(circle at 36% 32%, #fff3c4 0 18%, #ffd368 20%); animation: tc-bead 340ms var(--pop); }
+.tc-beads li[data-on] { opacity: 1; border-color: #8d5310; background: radial-gradient(circle at 32% 28%, #fff 0 9%, #ffe795 20%, #f3bd45 56%, #b87519); animation: tc-bead 340ms var(--pop); }
 @keyframes tc-bead { from { transform: translateY(-16px) scale(0.5); } 60% { transform: scale(1.16, 0.88); } }
 .tc-tools { flex: none; display: flex; gap: 14px; margin-top: 8px; }
 .tc-tools .solo-quiet:disabled { opacity: 0.45; }

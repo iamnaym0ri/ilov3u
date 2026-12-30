@@ -1,4 +1,6 @@
 import { SYMBOLS } from "../../../../../../shared/duo/one-in-common.js";
+import { useFibre } from "../_tables/paper.jsx";
+import { usePlate } from "./china.jsx";
 
 // The end of a match, drawn in the board: who won and how. Race: how many cards each took and the
 // pictures each found, plus the quickest find. Time trial: both times side by side, slips included.
@@ -9,9 +11,11 @@ export default function Results({ duo }) {
   const { view, me, them, names, result } = duo;
   const themName = names[them] ?? "them";
   const trial = view.mode === "trial";
+  const [mine, theirs] = [usePlate("a"), usePlate("b")];
+  const art = { ...useFibre(), ...(mine && theirs && { "--oic-a": `url("${mine}")`, "--oic-b": `url("${theirs}")` }) };
   // The frame's headline says who won (and celebrates); this is the how.
   return (
-    <div className="oic-end" data-revealed={duo.revealed !== false || undefined}>
+    <div className="oic-end" style={art} data-china={mine && theirs ? "" : undefined} data-revealed={duo.revealed !== false || undefined}>
       <p className="oic-end__kicker">{trial ? "your times" : "cards you each took"}</p>
       {trial ? <TrialRows duo={duo} themName={themName} /> : <RaceColumns duo={duo} themName={themName} />}
       {result?.ended === "called" && <p className="oic-end__note">the race was called early</p>}

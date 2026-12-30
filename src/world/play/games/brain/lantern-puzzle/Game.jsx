@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Solo, { EndCard, Hand, Little, Quiet, Say } from "../../_solo/Solo.jsx";
 import { feel } from "../../_solo/feel.js";
 import { burst, clear, fly, hop, spring, stillness, swing } from "../../_solo/motion.js";
+import { Painted, usePicture } from "../../_solo/paint.jsx";
 import { Roll, useShow } from "../../_solo/show.jsx";
 import { readStore, writeStore } from "../common/hooks.js";
 import { bestTaps, isLit, neighbours, newCorridor, press, starsFor } from "./logic.js";
+import { EavesArt, PaperLantern, PostArt } from "./house.jsx";
 import "./lantern-puzzle.css";
 
 // Lantern corridor (id lantern-puzzle): one corridor after another, under the eaves of a house at dusk. A tap turns that lantern
@@ -13,6 +15,7 @@ import "./lantern-puzzle.css";
 // lighting it in that many earns three stars. The corridor in hand and the stars survive leaving.
 
 const GAME = "lantern-puzzle";
+const FREE = { width: null, height: null }; // (the CSS says how large)
 const SAVE = "ilov3u:brain:lantern-puzzle:v2";
 const HOWTO = "ilov3u:brain:lantern-puzzle:howto";
 
@@ -26,37 +29,31 @@ function restore() {
   return { level: 1, stars: {}, corridor: fresh(1) };
 }
 
+const LIT = <PaperLantern lit />, DARK = <PaperLantern />;
+/** A dark one, and over it the same one burning. */
 const Lantern = () => (
-  <svg viewBox="0 0 64 78" aria-hidden="true" className="lc-lantern">
-    <path d="M32 0v8" stroke="var(--lc-cord)" strokeWidth="2.600" />
-    <path className="lc-paper" d="M22 14C5 20 5 50 22 56H42C59 50 59 20 42 14Z" />
-    <g className="lc-on">
-      <path d="M22 14C5 20 5 50 22 56H42C59 50 59 20 42 14Z" fill="#f9b94f" />
-      <path d="M26 17C16 24 16 46 26 53H38C48 46 48 24 38 17Z" fill="#fde08f" />
-      <path d="M32 27C37 33 38.500 36 38.500 39.500A6.500 6.500 0 0 1 25.500 39.500C25.500 36 28 33.500 32 27Z" fill="#fffbe9" />
-      <path d="M22 14C5 20 5 50 22 56H42C59 50 59 20 42 14Z" fill="none" stroke="#b8651f" strokeWidth="2.600" strokeLinejoin="round" />
-    </g>
-    <path className="lc-ribs" d="M13 24.500C24 28.500 40 28.500 51 24.500M9.800 35.500C22 39 42 39 54.200 35.500M13 46C24 49.500 40 49.500 51 46" fill="none" strokeWidth="1.500" strokeLinecap="round" />
-    <path className="lc-caps" d="M21.500 8h21v6.500h-21ZM21.500 55.500h21V62h-21Z" strokeWidth="2.200" strokeLinejoin="round" />
-    <path className="lc-tassel" d="M32 62v5M28 67h8l1 9H27Z" strokeWidth="2" strokeLinejoin="round" />
-  </svg>
+  <span className="lc-lantern" aria-hidden="true">
+    <Painted now id="corridor:dark" box={[0, 0, 64, 78]} width={110} style={FREE}>{DARK}</Painted>
+    <Painted now id="corridor:lit" box={[0, 0, 64, 78]} width={110} style={FREE} className="lc-on">{LIT}</Painted>
+  </span>
 );
 
 /** The house: tiles along the eaves, two posts that hold the cords, a quiet wall behind, and the porch with their little one. */
-const House = () => (
-  <div className="lc-house" aria-hidden="true">
-    <i className="lc-back" />
-    <i className="lc-boards" />
-    <i className="lc-post" />
-    <i className="lc-post" />
-    <svg className="lc-eaves" viewBox="0 0 414 46" preserveAspectRatio="xMidYMin slice">
-      <path className="lc-tiles" d={`M-23 8H437V24${Array.from({ length: 20 }, () => "a11.500 13 0 0 1-23 0").join("")}Z`} />
-      <path className="lc-joints" d={Array.from({ length: 19 }, (_, i) => `M${i * 23} 10V25`).join("")} />
-      <path className="lc-gloss" d={Array.from({ length: 19 }, (_, i) => `M${i * 23 + 5} 14v9`).join("")} />
-      <path className="lc-ridge" d="M-10 2H424V11H-10Z" />
-    </svg>
-  </div>
-);
+function House() {
+  const dark = document.documentElement.dataset.scheme === "dark";
+  const eaves = usePicture(`corridor:eaves:${dark}`, <EavesArt dark={dark} />, [0, 0, 46, 48], 46);
+  const post = usePicture(`corridor:post:${dark}`, <PostArt dark={dark} />, [0, 0, 22, 160], 22);
+  const of = (url) => (url ? { backgroundImage: `url("${url}")` } : undefined);
+  return (
+    <div className="lc-house" aria-hidden="true">
+      <i className="lc-back" />
+      <i className="lc-boards" />
+      <i className="lc-post" style={of(post)} />
+      <i className="lc-post" style={of(post)} />
+      <i className="lc-eaves" style={of(eaves)} />
+    </div>
+  );
+}
 
 const STAR = "M12 2.800l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17l-5.600 3.100 1.200-6.300L3 9.400l6.300-.8z";
 const Stars = ({ count }) => (

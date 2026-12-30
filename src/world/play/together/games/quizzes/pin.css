@@ -1,7 +1,1 @@
-.bo-pin { position: absolute; z-index: 2; left: 50%; top: -11px; width: 24px; height: 26px; margin-left: -12px; overflow: visible; pointer-events: none; --pin: #e0475f; --pin-top: #f0798b; --pin-line: #8e1f38; }
-.bo-pin[data-tone="gold"] { --pin: #f1bd55; --pin-top: #ffdc8f; --pin-line: #8a5a10; }
-.bo-pin[data-tone="lav"] { --pin: #a48ee0; --pin-top: #c6b6f2; --pin-line: #54418e; }
-.bo-pin__shade { fill: rgb(70 36 14 / .28); }
-.bo-pin__head { fill: var(--pin); stroke: var(--pin-line); stroke-width: 2; }
-.bo-pin__top { fill: var(--pin-top); }
-.bo-pin__light { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.bo-pin { position: absolute; z-index: 2; left: 50%; top: -11px; width: 24px; height: 26px; max-width: none; margin-left: -12px; overflow: visible; pointer-events: none; }

@@ -2,15 +2,6 @@
    stage's width, so the whole scene fits whatever room the frame leaves. */
 .gift {
   --step-line: #5b4569;
-  --step-stone: #ece2dc;
-  --step-stone-top: #f6eee8;
-  --step-frame: #fffaf4;
-  --step-hall: #ffe3a6;
-  --step-leaf: #6f9488;
-  --step-panel: #5f8478;
-  --step-glass: #ffeec4;
-  --step-brass: #f3cd7f;
-  --step-mat: #c9a078;
   --thread: var(--accent-red, #db2f51);
   position: relative;
   display: flex;
@@ -24,13 +15,6 @@
 }
 :root[data-scheme="dark"] .gift {
   --step-line: #2a1a2c;
-  --step-stone: #4f3e46;
-  --step-stone-top: #5f4c55;
-  --step-frame: #75606a;
-  --step-leaf: #4d7267;
-  --step-panel: #41635a;
-  --step-glass: #ffdf9a;
-  --step-mat: #8d6a4e;
 }
 .gift__room {
   flex: 1 1 auto;
@@ -155,9 +139,11 @@
   overflow: visible;
   fill: none;
   stroke: var(--thread);
-  stroke-width: 2.4;
+  stroke-width: 2.6;
   stroke-linecap: round;
 }
+/* (Twisted thread: a light strand in it.) */
+.gift-tag__thread path + path { stroke: #ff9fb0; stroke-width: 1; stroke-dasharray: 2.2 2; }
 .gift-tag__card {
   position: absolute;
   left: calc(var(--u) * 32);
@@ -168,9 +154,13 @@
   max-width: calc(var(--u) * 112);
   padding: calc(var(--u) * 7) calc(var(--u) * 13) calc(var(--u) * 8) calc(var(--u) * 20);
   box-sizing: border-box;
-  border: 1.5px solid #5b4569;
+  border: 1.3px solid #8d6238;
   border-radius: calc(var(--u) * 7);
-  background: radial-gradient(circle at calc(var(--u) * 10) 50%, #5b4569 0, #5b4569 calc(var(--u) * 2.6), transparent calc(var(--u) * 3)), #fff8ea;
+  /* (Card with a brass eyelet the thread runs through, and a line of stitches.) */
+  background:
+    radial-gradient(circle at calc(var(--u) * 10) 50%, #6b3f1c 0 calc(var(--u) * 1.9), #fff0b8 calc(var(--u) * 2.2) calc(var(--u) * 2.9), #d59a35 calc(var(--u) * 3.2) calc(var(--u) * 4.2), #8d5310 calc(var(--u) * 4.4) calc(var(--u) * 4.9), rgb(141 83 16 / 0) calc(var(--u) * 5.2)),
+    linear-gradient(135deg, #fffdf6, #fbeed4 58%, #efd8b0);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2.4) rgb(255 255 255 / 0.5), 0 calc(var(--u) * 2) calc(var(--u) * 2) rgb(60 24 34 / 0.22), calc(var(--u) * 3) calc(var(--u) * 7) calc(var(--u) * 10) rgb(60 24 34 / 0.2);
   color: #4c283a;
   text-align: left;
 }
@@ -240,28 +230,7 @@
 .gift[data-peek] .step {
   opacity: 0.16;
 }
-.step > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.step path,
-.step rect,
-.step circle {
-  stroke: var(--step-line);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.step .step-stone { fill: var(--step-stone); }
-.step .step-stone--top { fill: var(--step-stone-top); }
-.step .step-frame { fill: var(--step-frame); }
-.step .step-hall { fill: var(--step-hall); }
-.step .step-rug { fill: #cf5b6b; stroke-width: 1.4; }
-.step .step-hall__picture rect { fill: #fffaf4; stroke-width: 1.6; }
-.step .step-hall__picture path { fill: #cf5b6b; stroke: none; }
+.step__front, .step__part { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
 .step__leaf {
   position: absolute;
   left: calc(var(--u) * 113);
@@ -278,20 +247,6 @@
 .step[data-open] .step__leaf {
   transform: perspective(900px) rotateY(68deg);
 }
-.step__leaf svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.step .step-leaf { fill: var(--step-leaf); }
-.step .step-glass { fill: var(--step-glass); }
-.step .step-bar { fill: none; stroke: var(--step-leaf); stroke-width: 5; }
-.step .step-panel { fill: var(--step-panel); stroke-opacity: 0.55; stroke-width: 1.5; }
-.step .step-shade { fill: rgb(255 255 255 / 0.12); stroke: none; }
-.step .step-brass { fill: var(--step-brass); }
-.step .step-brass__slot { stroke-width: 3.4; stroke-opacity: 0.55; }
-.step .step-brass__shine { fill: none; stroke: #fff; stroke-width: 1.6; }
 .step__name {
   transition: opacity 160ms linear 200ms;
   position: absolute;
@@ -307,30 +262,10 @@
   color: #4f2b08;
   font: 700 max(12px, calc(var(--u) * 17)) / calc(var(--u) * 24) var(--font-hand);
 }
-.step .step-iron { fill: none; stroke-width: 3; }
-.step .step-lamp__cap { fill: var(--step-line); }
-.step .step-lamp__glass { fill: #ffedbd; }
-.step .step-lamp__glow { fill: #ffd98a; stroke: none; opacity: 0.32; }
-.step .step-lamp__flame { fill: #f3a63d; stroke: none; }
-.step .step-leafy { fill: #8ab08a; }
-.step .step-leafy__vein { fill: none; stroke-width: 1.3; stroke-opacity: 0.5; }
-.step .step-pot,
-.step .step-pot__rim { fill: #e39a72; }
-.step .step-mat { fill: var(--step-mat); }
-.step .step-mat__line { fill: none; stroke-width: 1.2; stroke-opacity: 0.45; stroke-dasharray: 2 4; }
-.step .step-boot--a { fill: #e9b860; }
-.step .step-boot--b { fill: #9c86c9; }
-.step .step-boot__band { fill: none; stroke-opacity: 0.6; stroke-width: 1.4; }
-
-/* The rose round the door, and the knocks. */
-.step .step-vine__stem { fill: none; stroke: #5d8a5c; stroke-width: 4; }
-.step .step-vine__leaf { fill: #8ab08a; stroke: #4d6f55; stroke-width: 1.500; }
-.step .step-rose { fill: #ef8296; stroke: #9c2f4b; stroke-width: 1.800; }
-.step .step-rose__in { fill: none; stroke: #b8415c; stroke-width: 1.800; }
-:root[data-scheme="dark"] .step .step-vine__stem { stroke: #3e6146; }
-:root[data-scheme="dark"] .step .step-vine__leaf { fill: #587d5f; stroke: #24382b; }
-:root[data-scheme="dark"] .step .step-rose { fill: #cb6479; stroke: #4c1828; }
-.step .step-knock path { fill: none; stroke: var(--k-ink, #5b4569); stroke-width: 3.600; }
+/* The lamp's flame, and the knocks. */
+.step-lamp__flame { fill: #f08c2e; }
+.step-lamp__flame--in { fill: #fff2b4; }
+.step .step-knock path { fill: none; stroke: #fff6e4; stroke-width: 3.600; stroke-linecap: round; }
 .step-knock { opacity: 0; transform: translateX(-22px); }
 .step[data-knock] .step-knock { animation: step-knock 420ms 320ms linear both; }
 .step[data-knock] .step__leaf { animation: step-shake 420ms 320ms ease-out; }
@@ -345,17 +280,19 @@
 .gift[data-mode="get"] .gift__stage::after { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; }
 .gift[data-mode="give"] .gift__stage::before { --step-wall: #f7e3d9; --step-board: #e6c8bb; top: 0; background: repeating-linear-gradient(180deg, var(--step-board) 0 2px, color-mix(in srgb, var(--step-wall) 82%, #fff) 2px 5px, var(--step-wall) 5px 34px); }
 :root[data-scheme="dark"] .gift[data-mode="give"] .gift__stage::before { --step-wall: #3b2a35; --step-board: #2a1c26; background: repeating-linear-gradient(180deg, var(--step-board) 0 2px, #46333f 2px 5px, var(--step-wall) 5px 34px); }
-.gift[data-mode="give"] .gift__stage::after { --step-path: #d9cfc6; top: calc(var(--mk-edge, 0px) + var(--u) * 428); border-top: 2.500px solid var(--step-line); background: linear-gradient(180deg, #a9c59b 0 12px, #7fa277 12px 14px, #0000 14px), var(--step-path); }
-:root[data-scheme="dark"] .gift[data-mode="give"] .gift__stage::after { --step-path: #4a3b43; background: linear-gradient(180deg, #4a6a50 0 12px, #2f4636 12px 14px, #0000 14px), var(--step-path); }
+.gift[data-mode="give"] .gift__stage::after { --step-path: #d9cfc6; top: calc(var(--mk-edge, 0px) + var(--u) * 428); border-top: 2.500px solid var(--step-line); background: linear-gradient(180deg, #a9c59b 0 10px, #7fa277 10px 13px, rgb(72 60 40 / 0.22) 13px, rgb(72 60 40 / 0) 34px), linear-gradient(rgb(255 250 246 / 0.28), rgb(255 250 246 / 0.56) 90px), var(--mk-path, none) 50% 12px / 156px 104px, var(--step-path); }
+:root[data-scheme="dark"] .gift[data-mode="give"] .gift__stage::after { --step-path: #4a3b43; background: linear-gradient(180deg, #4a6a50 0 10px, #2f4636 10px 13px, rgb(0 0 0 / 0.3) 13px, rgb(0 0 0 / 0) 34px), linear-gradient(rgb(58 44 54 / 0.34), rgb(58 44 54 / 0.6) 90px), var(--mk-path, none) 50% 12px / 156px 104px, var(--step-path); }
 .gift[data-step="table"] .gift__stage::before, .gift[data-step="wrapped"] .gift__stage::before,
 .gift[data-step="table"] .gift__stage::after, .gift[data-step="wrapped"] .gift__stage::after { opacity: 0; }
 .gift[data-mode="give"] .gift__stage::before, .gift[data-mode="give"] .gift__stage::after { transition: opacity 420ms linear; }
 /* (While it's being wrapped it's still at home, on the table.) */
 .gift__desk { position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity 420ms linear; }
 .gift:is([data-step="table"], [data-step="wrapped"]) .gift__desk { opacity: 1; }
-.gift__desk, .gift[data-mode="get"] .gift__stage::after { top: calc(var(--mk-edge, 0px) + var(--u) * 372); border-top: 2.500px solid var(--k-wood-line); background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 5px, var(--k-wood) 5px 100%); }
+/* (The counter of _tables/wood.jsx, `--bo-counter`: 112 deep, then its edge, its shade, and the boards below.) */
+.gift__desk, .gift[data-mode="get"] .gift__stage::after { --mk-front: color-mix(in srgb, var(--k-wood) 50%, #fff); --mk-gap: rgb(122 74 38 / .2); --mk-lit: rgb(255 255 255 / .4); top: calc(var(--mk-edge, 0px) + var(--u) * 436 - 100px); background: var(--bo-counter, linear-gradient(var(--k-wood), var(--k-wood))) 50% 0 / 480px 150px repeat-x, linear-gradient(90deg, var(--mk-gap) 0 1.500px, var(--mk-lit) 1.500px 3px, transparent 3px) 50% 130px / 58px 100% repeat-x, linear-gradient(transparent 130px, var(--mk-front) 130px); }
+.gift[data-mode="get"] .gift__stage::after { top: calc(var(--mk-edge, 0px) + var(--u) * 408 - 100px); }
 :root[data-scheme="dark"] .gift__desk,
-:root[data-scheme="dark"] .gift[data-mode="get"] .gift__stage::after { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 86%, #fff) 0 4px, var(--k-wood) 4px 100%); }
+:root[data-scheme="dark"] .gift[data-mode="get"] .gift__stage::after { --mk-front: color-mix(in srgb, var(--k-wood) 62%, var(--k-card)); --mk-gap: rgb(0 0 0 / .3); --mk-lit: rgb(255 255 255 / .05); }
 .gift[data-mode="get"] .gift__stage::before { content: ""; position: fixed; z-index: -1; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 27px, rgb(255 255 255 / 0.42) 27px 54px); }
 :root[data-scheme="dark"] .gift[data-mode="get"] .gift__stage::before { background: repeating-linear-gradient(90deg, #0000 0 27px, rgb(255 255 255 / 0.035) 27px 54px); }
 /* (A game with a place of its own has its wall and its table there.) */
@@ -524,10 +461,17 @@
 .ftg__slip[data-long] .ftg__write > * { font-size: max(16px, calc(var(--u) * 21)); }
 
 /* ---------- a bouquet in paper ---------- */
+.bqg { opacity: 0; transition: opacity 180ms linear; }
+.bqg[data-there] { opacity: 1; }
+.bqg:not([data-there]) ~ * { opacity: 0; }
+/* A flower whose picture comes late (a slow phone) fades in where it stands. */
+.bqg__wave image { animation: bqg-late 260ms ease-out; }
+@keyframes bqg-late { from { opacity: 0; } }
 .bqg__leaf,
 .bqg__crown,
 .bqg__thread,
 .bqg__wave,
+.bqg__front,
 .bqg__papers {
   transform-box: view-box;
 }
@@ -535,35 +479,31 @@
 .bqg__leaf--over { transition-delay: 320ms; }
 .bqg__crown { transform-origin: 150px 100px; transition: transform 320ms var(--pop) 640ms, opacity 80ms linear 640ms; }
 .bqg__thread { transform-origin: 150px 92px; transition: transform 340ms var(--pop) 820ms, opacity 80ms linear 820ms; }
-.bqg__thread path,
-.bqg__thread circle { fill: var(--thread); stroke: #7d1d33; stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
-.bqg__thread .bqg__knot-end { fill: none; stroke: var(--thread); stroke-width: 3; }
-.bqg__thread .bqg__knot-band { fill: none; stroke: var(--thread); stroke-width: 5; }
-.bqg__wave { transform-origin: 150px 306px; transform: scale(0.8, 0.72); transition: transform 460ms var(--move); }
-.bqg__papers { transform-origin: 150px 306px; transform: scale(0.72, 0.86); transition: transform 460ms var(--move) 60ms; }
+.bqg__wave { transform-origin: 150px 306px; transform: scale(0.4, 0.62); transition: transform 460ms var(--move); }
+.bqg__papers { transform-origin: 150px 306px; transform: scale(calc(var(--bq-shut, 0.7) * 0.72), 0.78); transition: transform 460ms var(--move) 60ms; }
+.bqg__front { transform-origin: 150px 306px; transform: scaleX(var(--bq-shut, 0.7)); transition: transform 460ms var(--move) 60ms; }
 .bqg__card { opacity: 0; transition: opacity 120ms linear; }
 .bqg[data-open] .bqg__thread { opacity: 0; transform: translateY(34px) scale(1.12); transition: transform 380ms var(--leave), opacity 160ms linear 220ms; }
 .bqg[data-open] .bqg__crown { opacity: 0; transform: translateY(-16px) scale(1.24, 0.7); transition: transform 260ms var(--go) 260ms, opacity 160ms linear 300ms; }
 .bqg[data-open] .bqg__leaf--over { transform: rotate(-86deg) scale(0.98, 0.9); transition: transform 860ms var(--go) 380ms; }
 .bqg[data-open] .bqg__leaf--under { transform: rotate(84deg) scale(0.98, 0.9); transition: transform 860ms var(--go) 480ms; }
-.bqg[data-open] .bqg__papers { transform: none; transition: transform 620ms var(--pop) 520ms; }
+.bqg[data-open] .bqg__papers,
+.bqg[data-open] .bqg__front { transform: none; transition: transform 620ms var(--pop) 520ms; }
 .bqg[data-open] .bqg__wave { transform: none; transition: transform 620ms var(--pop) calc(560ms + var(--wave) * 130ms); }
 .bqg[data-open] .bqg__card { opacity: 1; transition: opacity 220ms linear 1200ms; }
 
 /* ---------- a fortune cookie ---------- */
-.ftg-plate { fill: #f3f6fb; stroke: #5b4569; stroke-width: 1.6; }
-.ftg-plate--in { fill: #ffffff; stroke: #8fa9d6; stroke-width: 2.4; }
-.ftg-plate__line { fill: none; stroke: #8fa9d6; stroke-width: 2.4; stroke-linecap: round; }
-.ftg-shell { fill: #f2c27c; }
-.ftg-toast { fill: #dd9d54; }
-.ftg-fold { fill: none; stroke: #b9753a; stroke-width: 2.4; stroke-linecap: round; opacity: 0.75; }
-.ftg-shine { fill: none; stroke: #ffe9c2; stroke-width: 6; stroke-linecap: round; }
-.ftg-edge { fill: none; stroke: #5b4569; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.ftg-crack { fill: none; stroke: #5b4569; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0; transition: opacity 60ms linear 640ms; }
+/* (FortuneGift.jsx: painted pictures, each at its place; the whole one gives way to the two halves, and those come apart.) */
+.ftg__things, .ftg__half { position: absolute; inset: 0; display: block; }
+.ftg__part { position: absolute; display: block; max-width: none; }
 .ftg__half { transition: transform 560ms var(--move) 160ms; }
-.ftg__half--l { transform-origin: 110px 280px; }
-.ftg__half--r { transform-origin: 230px 280px; }
-.ftg__crumb { fill: #dd9d54; stroke: #5b4569; stroke-width: 1.2; stroke-linejoin: round; opacity: 0; transition: opacity 80ms linear; }
+.ftg__half--l { transform-origin: 32.350% 77.500%; }
+.ftg__half--r { transform-origin: 67.650% 77.500%; }
+.ftg__whole { transition: opacity 60ms linear 660ms; }
+.ftg__break { opacity: 0; transition: opacity 120ms linear 500ms; }
+.ftg__shade { transition: transform 560ms var(--move) 160ms; }
+.ftg__left { opacity: 0; transition: opacity 80ms linear; }
+.ftg__crumb { opacity: 0; transition: opacity 80ms linear; }
 .ftg__slip {
   position: absolute;
   left: 4%;
@@ -603,81 +543,75 @@
   font: 600 max(12px, calc(var(--u) * 13)) / 1.2 var(--font-ui);
 }
 .ftg__lucky i { width: 13px; height: 13px; flex: none; border-radius: 50%; border: 1.2px solid #5b4569; box-sizing: border-box; }
-.ftg[data-open] .ftg-crack { opacity: 1; transition: opacity 40ms linear; }
+.ftg[data-open] .ftg__whole { opacity: 0; transition: opacity 40ms linear; }
+.ftg[data-open] .ftg__break { opacity: 1; transition: opacity 90ms linear 250ms; }
 .ftg[data-open] .ftg__half { transition: transform 620ms var(--pop) 260ms; }
-.ftg[data-open] .ftg__half--l { transform: translate(-34px, 18px) rotate(-17deg); }
-.ftg[data-open] .ftg__half--r { transform: translate(34px, 18px) rotate(17deg); }
+.ftg[data-open] .ftg__half--l { transform: translate(-10%, 4.500%) rotate(-17deg); }
+.ftg[data-open] .ftg__half--r { transform: translate(10%, 4.500%) rotate(17deg); }
+.ftg[data-open] .ftg__shade { transition: transform 620ms var(--pop) 260ms; }
+.ftg[data-open] .ftg__shade--l { transform: translate(-22%, 26%); }
+.ftg[data-open] .ftg__shade--r { transform: translate(22%, 26%); }
+.ftg[data-open] .ftg__left { opacity: 1; transition: opacity 160ms linear 760ms; }
 .ftg[data-open] .ftg__crumb { animation: ftg-crumb 780ms 260ms var(--go) both; }
 @keyframes ftg-crumb {
   0% { opacity: 0; transform: none; }
   12% { opacity: 1; }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 34px)) rotate(160deg); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * var(--u)), calc((var(--dy) + 34) * var(--u))) rotate(160deg); }
 }
 .ftg[data-open] .ftg__slip { opacity: 1; transform: none; transition: transform 700ms var(--pop) 560ms, opacity 90ms linear 560ms; }
 
 /* ---------- a look in a wardrobe ---------- */
-.wdg svg { overflow: visible; }
-.wdg-wood { fill: #dba873; stroke: #5b4569; stroke-width: 2; stroke-linejoin: round; }
-.wdg-wood--deep { fill: #b98350; }
-.wdg-wood--light { fill: #e9bd8a; }
-.wdg-heart { fill: #fff3df; stroke: #5b4569; stroke-width: 1.6; }
-.wdg-line { fill: none; stroke: #b98350; stroke-width: 2.4; stroke-linecap: round; }
-.wdg-in { fill: #6d4a58; stroke: #5b4569; stroke-width: 2; }
+.wdg__case { position: absolute; inset: 0; }
 .wdg__in {
   position: absolute;
   left: 12.9%;
-  top: 13.9%;
+  top: 14%;
   width: 74.2%;
-  height: 78.7%;
+  height: 78.700%;
   overflow: hidden;
   border-radius: 2px;
 }
-.wdg__in > svg {
+.wdg__in > :first-child:not(i) {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
-  transform: translateY(3%) scale(0.92);
-  transform-origin: 50% 92%;
-  transition: transform 380ms var(--move), opacity 200ms linear 300ms;
+  transform: translateY(3%) scale(0.93);
+  transform-origin: 50% 94%;
+  transition: transform 380ms var(--move);
 }
-.wdg[data-open] .wdg__in > svg { opacity: 1; transform: scale(1.03); transition: transform 640ms var(--pop) 620ms, opacity 260ms linear 420ms; }
+/* (In there it's dark until the doors open.) */
+.wdg__dark { position: absolute; inset: 0; background: linear-gradient(rgb(78 31 54 / 0.45), rgb(78 31 54 / 0.75)); transition: opacity 260ms linear 200ms; }
+.wdg[data-open] .wdg__dark { opacity: 0; transition: opacity 420ms linear 480ms; }
+.wdg[data-open] .wdg__in > :first-child:not(i) { transform: scale(1.02); transition: transform 640ms var(--pop) 620ms; }
 .wdg__door {
   position: absolute;
-  top: 13.5%;
-  width: 37.65%;
-  height: 79.5%;
+  top: 13.500%;
+  width: 37.650%;
+  height: 79.500%;
   transform: perspective(1100px) rotateY(0deg);
   transition: transform 760ms var(--move);
 }
-.wdg__door--l { left: 12.35%; transform-origin: 0 50%; }
-.wdg__door--r { right: 12.35%; transform-origin: 100% 50%; }
-.wdg__door > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wdg__door--l { left: 12.350%; transform-origin: 0 50%; }
+.wdg__door--r { right: 12.350%; transform-origin: 100% 50%; }
+.wdg__door > * { position: absolute; inset: 0; }
+.wdg__door--r > * { transform: scaleX(-1); }
 .wdg[data-open] .wdg__door { transition: transform 900ms var(--go) 360ms; }
 .wdg[data-open] .wdg__door--l { transform: perspective(1100px) rotateY(-113deg); }
 .wdg[data-open] .wdg__door--r { transform: perspective(1100px) rotateY(113deg); }
-.wdg-paint { fill: #b9c9e6; stroke: #5b4569; stroke-width: 2; }
-.wdg-panel { fill: #cddaf0; stroke: #7f91b8; stroke-width: 2; stroke-linejoin: round; }
-.wdg-stem { fill: none; stroke: #6f9f7a; stroke-width: 2.6; stroke-linecap: round; }
-.wdg-petal { fill: #fff6e6; stroke: #5b4569; stroke-width: 1.3; stroke-linejoin: round; }
-.wdg-petal--b { fill: #f3cd7f; }
-.wdg-knob { fill: #f3cd7f; stroke: #5b4569; stroke-width: 1.8; }
-.wdg-knob__shine { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
-.wdg__tie { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 55%; transition: transform 340ms var(--pop) 740ms, opacity 90ms linear 740ms; }
-.wdg-thread { fill: none; stroke: var(--thread); stroke-width: 3; stroke-linecap: round; }
-.wdg-bow { fill: var(--thread); stroke: #7d1d33; stroke-width: 1.3; stroke-linejoin: round; }
-.wdg[data-open] .wdg__tie { opacity: 0; transform: translateY(12%) scale(1.1); transition: transform 360ms var(--leave), opacity 140ms linear 220ms; }
+.wdg__tie { position: absolute; left: 35.294%; top: 47.500%; transform-origin: 50% 40%; transition: transform 340ms var(--pop) 740ms, opacity 90ms linear 740ms; }
+.wdg[data-open] .wdg__tie { opacity: 0; transform: translateY(42%) rotate(9deg) scale(1.12); transition: transform 380ms var(--leave), opacity 140ms linear 240ms; }
+.wdg__e { position: relative; }
+.wdg__e::after { content: ""; position: absolute; left: 52%; top: 0.060em; width: 0.080em; height: 0.240em; border-radius: 0.050em; background: currentColor; transform: rotate(38deg); }
 .wdg__name {
   position: absolute;
   left: 50%;
   bottom: 1%;
   max-width: 86%;
   padding: calc(var(--u) * 7) calc(var(--u) * 16);
-  border: 1.5px solid #5b4569;
-  border-radius: 6px;
-  background: #fffcf5;
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(#fffdf9, #fff3ea);
+  box-shadow: 0 0 0 1px rgb(138 74 92 / 0.65), inset 0 0 0 3px #fffdf9, inset 0 0 0 3.700px #eebfc0, 0 3px 6px rgb(90 30 50 / 0.25);
   color: #4c283a;
   font: 700 max(17px, calc(var(--u) * 22)) / 1.05 var(--font-hand);
   width: max-content;
@@ -693,14 +627,6 @@
 
 /* ---------- a jar of colour ---------- */
 .mk-jar svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mk-jar-glass { fill: #f4f8fb; stroke: #5b4569; stroke-width: 2.4; stroke-linejoin: round; }
-.mk-jar-rim { fill: #e6eef4; stroke: #5b4569; stroke-width: 2.4; }
-.mk-jar-wave { fill: none; stroke: #fff; stroke-opacity: 0.55; stroke-width: 4; stroke-linecap: round; }
-.mk-jar-shine { fill: none; stroke: #fff; stroke-opacity: 0.7; stroke-width: 9; stroke-linecap: round; }
-.mk-jar-cloth { fill: #cddaf0; stroke: #5b4569; stroke-width: 2.2; stroke-linejoin: round; }
-.mk-jar-dots { fill: none; stroke: #fffaf4; stroke-width: 7; stroke-linecap: round; }
-.mk-jar-thread { fill: none; stroke: var(--thread); stroke-width: 3.4; stroke-linecap: round; }
-.mk-jar-bow { fill: var(--thread); stroke: #7d1d33; stroke-width: 1.4; stroke-linejoin: round; }
 .mk-jar__label {
   position: absolute;
   left: 21%;
@@ -711,40 +637,40 @@
   min-height: 17%;
   padding: calc(var(--u) * 6) calc(var(--u) * 8);
   box-sizing: border-box;
-  border: 1.5px solid #5b4569;
-  border-radius: 6px;
+  border: 1px solid #b59a86;
+  border-radius: 5px;
   background: #fffcf5;
+  box-shadow: inset 0 0 0 calc(var(--u) * 3) #fffcf5, inset 0 0 0 calc(var(--u) * 3 + 1px) #d92f52, 0 1.500px 3px rgb(58 20 32 / 0.3);
   color: #4c283a;
   font: 700 max(15px, calc(var(--u) * 24)) / 1.05 var(--font-hand);
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.mk-jar > svg > .mk-jar__lid { transform-origin: 262px 104px; transition: transform 560ms var(--move) 140ms; }
-.mk-jar__drop { opacity: 0; stroke: #5b4569; stroke-width: 2.2; stroke-linejoin: round; transition: opacity 80ms linear; }
-.mk-jar[data-open] .mk-jar__lid { transform: translate(16px, 2px) rotate(30deg); transition: transform 760ms var(--pop) 180ms; }
+.mk-jar > .mk-jar__lid { transform-origin: 77.060% 26%; transition: transform 560ms var(--move) 140ms; }
+.mk-jar > .mk-jar__drop { opacity: 0; transform-origin: 50% 19%; transition: opacity 80ms linear; }
+.mk-jar[data-open] .mk-jar__lid { transform: translate(4.700%, 0.500%) rotate(30deg); transition: transform 760ms var(--pop) 180ms; }
 .mk-jar[data-open] .mk-jar__drop { animation: mk-jar-drop 900ms 420ms cubic-bezier(0.3, 0, 0.7, 1) both; }
 @keyframes mk-jar-drop {
-  0% { opacity: 0; transform: translateY(96px) scale(0.5); }
+  0% { opacity: 0; transform: translateY(24%) scale(0.5); }
   14% { opacity: 1; }
-  48% { opacity: 1; transform: translate(-52px, -12px) scale(1); }
-  92% { opacity: 1; transform: translate(-60px, 94px) scale(0.8, 1.1); }
-  100% { opacity: 0; transform: translate(-60px, 104px) scale(1.2, 0.3); }
+  48% { opacity: 1; transform: translate(-15.300%, -3%) scale(1); }
+  92% { opacity: 1; transform: translate(-17.600%, 23.500%) scale(0.8, 1.1); }
+  100% { opacity: 0; transform: translate(-17.600%, 26%) scale(1.2, 0.3); }
 }
 
 /* ---------- teacups under a dome ---------- */
-.tea > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tea-tray { fill: #e4b885; stroke: #5b4569; stroke-width: 2.2; }
-.tea-tray--under { fill: #b98350; }
-.tea-tray--in { fill: none; stroke: #c08f5b; stroke-width: 2.4; }
-.tea-dome { fill: #dde5ee; stroke: #5b4569; stroke-width: 2.4; stroke-linejoin: round; }
-.tea-dome--rim { fill: #c4d0de; }
-.tea-dome__shade { fill: #bccad9; }
-.tea-dome__shine { fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; }
-.tea-knob { fill: #f3cd7f; stroke: #5b4569; stroke-width: 2.4; }
-.tea__cup { transform-origin: 170px 330px; }
-.tea__dome { transform-origin: 300px 330px; transition: transform 520ms var(--move) 120ms, opacity 160ms linear 120ms; }
-.tea[data-open] .tea__dome { opacity: 0; transform: translate(10px, -210px) rotate(16deg); transition: transform 760ms var(--move) 220ms, opacity 240ms linear 720ms; }
+/* (Pictures from wraps.jsx, placed in the gift's own 340 by 400.) */
+.tea img, .tea svg, .pcb__layer, .pcb__bow, .qzg__layer, .qzg__wax { display: block; max-width: none; }
+.tea__tray { position: absolute; left: 0.4%; top: 72.5%; width: 99.2%; height: auto; }
+.tea__cup, .tea__dome { position: absolute; inset: 0; }
+.tea__cup { transform-origin: 50% 82.5%; }
+.tea__cup > span { position: absolute; left: calc(10.6% + var(--i) * 25.3%); top: 62.8%; width: 28.2%; }
+.tea__cup:nth-of-type(2) > span { top: 65.8%; }
+.tea__silver { position: absolute; left: 2.95%; top: 17%; width: 94.1%; height: auto; }
+.tea__bow { position: absolute; left: 33.8%; top: 20.6%; width: 32.4%; height: auto; }
+.tea__dome { transform-origin: 88.2% 82.5%; transition: transform 520ms var(--move) 120ms, opacity 160ms linear 120ms; }
+.tea[data-open] .tea__dome { opacity: 0; transform: translate(3%, -52.5%) rotate(16deg); transition: transform 760ms var(--move) 220ms, opacity 240ms linear 720ms; }
 .tea[data-open] .tea__cup { animation: tea-clink 520ms calc(620ms + var(--i) * 70ms) ease-out; }
 @keyframes tea-clink {
   0%, 100% { transform: none; }
@@ -753,34 +679,22 @@
 }
 
 /* ---------- a photo puzzle in its box ---------- */
-.pcb > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pcb-side { fill: #8f9fc6; stroke: #5b4569; stroke-width: 2.4; }
-.pcb-tray { fill: #dfe5f1; stroke: #5b4569; stroke-width: 2.4; }
-.pcb-tray--in { fill: #b9c4de; stroke: none; }
+.pcb__layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.pcb__bow { position: absolute; left: 7.4%; top: 31.4%; width: 37%; height: auto; }
+.pcb__lid, .pcb__thread { position: absolute; inset: 0; }
+.pcb-tray { position: absolute; left: 10.6%; top: 28%; width: 78.8%; height: 67%; }
+.pcb-lid--side { position: absolute; left: 8.24%; top: 28%; width: 83.5%; height: 71.5%; }
 .pcb__in { position: absolute; left: 14.6%; top: 31.8%; width: 70.8%; height: 60.3%; }
 .pcb__in .pcs-board { background: none; }
-.pcb-lid { fill: #7d97cf; stroke: #5b4569; stroke-width: 2.4; }
-.pcb-lid--side { fill: #6079b2; }
-.pcb-lid__edge { fill: none; stroke: #a9bce4; stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; }
-.pcb-heart { fill: #fffaf0; stroke: #5b4569; stroke-width: 2.4; stroke-linejoin: round; }
-.pcb-heart--a { fill: #f3cd7f; }
-.pcb-heart--b { fill: #ee8d86; }
-.pcb-heart--line { fill: none; }
-.pcb-thread { fill: none; stroke: var(--thread); stroke-width: 3.2; stroke-linecap: round; }
-.pcb-knot { fill: var(--thread); }
 .pcb__lid { transform-origin: 80% 96%; transition: transform 520ms var(--move) 80ms, opacity 160ms linear 80ms; }
-.pcb__thread { transform-origin: 88px 172px; transition: transform 300ms var(--pop) 480ms, opacity 160ms linear 480ms; }
-.pcb[data-open] .pcb__thread { opacity: 0; transform: translateY(26px) scale(0.92); transition: transform 320ms var(--leave), opacity 200ms linear 120ms; }
+.pcb__thread { transform-origin: 25.9% 43%; transition: transform 300ms var(--pop) 480ms, opacity 160ms linear 480ms; }
+.pcb[data-open] .pcb__thread { opacity: 0; transform: translateY(6.5%) scale(0.92); transition: transform 320ms var(--leave), opacity 200ms linear 120ms; }
 .pcb[data-open] .pcb__lid { opacity: 0; transform: translate(6%, -44%) rotate(14deg); transition: transform 760ms var(--move) 280ms, opacity 240ms linear 780ms; }
 
 /* ---------- a quiz in an envelope ---------- */
-.qzg > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.qzg-paper { fill: #cdc1ee; stroke: #5b4569; stroke-width: 2.4; stroke-linejoin: round; }
-.qzg-paper--in { fill: #a797d6; }
-.qzg-paper--flap { fill: #ddd4f5; }
-.qzg-fold { fill: none; stroke: #9d8bcf; stroke-width: 2; stroke-linecap: round; }
-.qzg-wax { fill: var(--accent-red, #db2f51); stroke: #5b4569; stroke-width: 2.4; }
-.qzg-wax--heart { fill: #fff3ee; stroke: none; }
+.qzg__layer { position: absolute; left: 4.12%; width: 91.76%; }
+.qzg__back, .qzg__flap, .qzg__seal { position: absolute; inset: 0; }
+.qzg__wax { position: absolute; left: 38.8%; top: 63.6%; width: 22.4%; height: auto; }
 .qzg__card {
   position: absolute;
   left: 13%;
@@ -793,9 +707,10 @@
   gap: calc(var(--u) * 3);
   padding-top: calc(var(--u) * 20);
   box-sizing: border-box;
-  border: 2px solid #5b4569;
-  border-radius: calc(var(--u) * 10);
-  background: #fffcf5;
+  border: 1.5px solid #8f7a8e;
+  border-radius: calc(var(--u) * 7);
+  background: linear-gradient(135deg, #fffefa, #fbf2e4);
+  box-shadow: inset 0 0 0 calc(var(--u) * 5) #fffdf8, inset 0 0 0 calc(var(--u) * 6.2) #d8b064, 0 calc(var(--u) * -2) calc(var(--u) * 9) rgb(53 37 106 / 0.24);
   color: #4c283a;
   font: 500 calc(var(--u) * 15) / 1.1 var(--font-ui);
   transition: transform 460ms var(--move);
@@ -803,9 +718,9 @@
 .qzg__card small { font: inherit; }
 .qzg__card b { font: 700 calc(var(--u) * 36) / 1 var(--font-hand); }
 .qzg__card i { font-style: normal; margin-top: calc(var(--u) * 5); color: #7a5570; }
-.qzg__back { transform-origin: 170px 180px; transform: scaleY(0); transition: transform 170ms ease-out 330ms; }
-.qzg__flap { transform-origin: 170px 180px; transition: transform 190ms ease-in 500ms; }
-.qzg__seal { transform-origin: 170px 292px; transition: transform 320ms var(--pop) 700ms, opacity 120ms linear 700ms; }
+.qzg__back { transform-origin: 50% 45%; transform: scaleY(0); transition: transform 170ms ease-out 330ms; }
+.qzg__flap { transform-origin: 50% 45%; transition: transform 190ms ease-in 500ms; }
+.qzg__seal { transform-origin: 50% 73%; transition: transform 320ms var(--pop) 700ms, opacity 120ms linear 700ms; }
 .qzg[data-open] .qzg__seal { opacity: 0; transform: scale(1.35); transition: transform 240ms ease-out, opacity 200ms linear 60ms; }
 .qzg[data-open] .qzg__flap { transform: scaleY(0); transition: transform 190ms ease-in 220ms; }
 .qzg[data-open] .qzg__back { transform: none; transition: transform 200ms ease-out 410ms; }

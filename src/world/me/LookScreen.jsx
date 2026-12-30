@@ -5,7 +5,10 @@ import { APP_ICONS, appIconState, haptic } from "../../lib/native.js";
 import { chosenScheme, setScheme } from "../../lib/scheme.js";
 import { setTouches, touchesOn } from "../../lib/touches.js";
 import { usePlayful } from "../../shared/play/PlayfulWorld.jsx";
-import { Group, Row, Screen, SwitchRow } from "./parts.jsx";
+import { usePageScheme } from "../../shrine/stage/useScene.js";
+import { Painted } from "../play/games/_solo/paint.jsx";
+import { LOOK, LittlePage } from "./drawn/looks.jsx";
+import { Group, GroupTitle, Row, Screen, SwitchRow } from "./parts.jsx";
 import "./settings.css";
 
 /** As settings' first page says it. */
@@ -25,17 +28,13 @@ function useIconName() {
   return name;
 }
 
-/** A page of the app in small, in its light or its dark colours whichever of them the phone wears now. */
-const Page = ({ dark, className }) => (
-  <svg className={className} viewBox="0 0 76 116" aria-hidden="true" focusable="false" data-dark={dark || undefined}>
-    <rect width="76" height="116" className="set-page__ground" />
-    <rect x="10" y="15" width="30" height="6" rx="3" className="set-page__ink" />
-    <rect x="8" y="30" width="60" height="28" rx="8" className="set-page__card" />
-    <path d="M38 51.5c-5.6-3.6-8.2-6.4-7.7-9.7.4-2.600 3.100-3.600 5.200-2.400 1.100.6 1.900 1.500 2.500 2.500.6-1 1.400-1.900 2.500-2.500 2.100-1.200 4.800-.2 5.200 2.400.5 3.300-2.100 6.100-7.700 9.700Z" className="set-page__heart" />
-    <rect x="8" y="64" width="60" height="26" rx="8" className="set-page__card" />
-    <path d="M16 73h26M16 81h38" className="set-page__line" />
-    <path d="M20 105h.01M38 105h.01M56 105h.01" className="set-page__dots" />
-  </svg>
+/** This page in small, by day or by night (drawn/looks.jsx). */
+const Page = ({ dark = false, className }) => (
+  <span className={className}>
+    <Painted id={`set:look:${dark}`} box={LOOK} width={92}>
+      <LittlePage dark={dark} />
+    </Painted>
+  </span>
 );
 
 function LightOrDark() {
@@ -47,7 +46,7 @@ function LightOrDark() {
   };
   return (
     <section className="me-group" aria-label="light or dark">
-      <h2 className="app-group-title">light or dark</h2>
+      <GroupTitle>light or dark</GroupTitle>
       <div className="app-card set-looks" role="radiogroup" aria-label="light or dark">
         {["light", "dark", "system"].map((key) => (
           <button key={key} type="button" role="radio" aria-checked={choice === key} className="set-look" onClick={() => pick(key)}>
@@ -55,7 +54,10 @@ function LightOrDark() {
               <Page dark={key === "dark"} />
               {key === "system" && <Page dark className="set-look__half" />}
             </span>
-            <span className="set-look__name">{SCHEME_NAMES[key]}</span>
+            <span className="set-look__name">
+              <i />
+              {SCHEME_NAMES[key]}
+            </span>
           </button>
         ))}
       </div>
@@ -68,8 +70,9 @@ export default function LookScreen() {
   const { paused, reduced, toggle } = usePlayful();
   const icon = useIconName();
   const [taps, setTaps] = useState(touchesOn);
+  const lit = usePageScheme() === "dark"; // (the lamp goes on as it gets dark)
   return (
-    <Screen title="how it looks">
+    <Screen title="how it looks" subtitle="on this phone, for your eyes" artData={{ lit }}>
       <LightOrDark />
       <Group note={reduced ? "your iPhone has “reduce motion” on, so everything here rests too." : "off: nothing drifts, sways or blinks by itself. what you tap still answers."}>
         <Row to="/world/me/icon" icon="icon" tone="lilac" label="app icon" detail={icon ?? ""} />

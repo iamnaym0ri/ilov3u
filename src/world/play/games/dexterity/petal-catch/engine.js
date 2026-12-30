@@ -3,8 +3,9 @@ import { createCamera, give, out, part, pop, springy } from "../_kit/moves.js";
 import { createParticles } from "../_kit/particles.js";
 import { makeSounds, pentatonicRate } from "../_kit/sound.js";
 import { packState, unpackState } from "../_kit/round.js";
-import { drawSprite, handFont, paintedCanvas, paintedField, svgSprites } from "../_kit/sprites.js";
-import { BOUGH, SOUNDS, SPRITES, paintBough, paintMeadow } from "./art.js";
+import { drawSprite, handFont, paintedField, svgSprite, svgSprites } from "../_kit/sprites.js";
+import { BOUGH, SOUNDS, paintMeadow } from "./art.js";
+import { SPRITES, branch } from "./sprites.jsx";
 import { LIVES, aimBasket, createPetals, resizePetals, spawn, stepPetals } from "./logic.js";
 
 const HEARTS = ["0", "1", "2", "3"];
@@ -24,7 +25,7 @@ export function createEngine({ ctx, hud, end, scene }) {
   let state = createPetals({ width, height });
   let preview = true;
   let clock = 0;
-  let bough = null;
+  let bough = null, boughDark = null;
   // The basket hangs on the finger by springs of its own: it leans into the way it's drawn and swings past, it gives when something
   // lands in it, and it's put down from above when a round begins. (Where it catches is the rules' business: logic.js.)
   const lean = springy(0, 210, 9);
@@ -194,7 +195,10 @@ export function createEngine({ ctx, hud, end, scene }) {
       font = handFont(25);
       resizePetals(state, w, h);
       meadow = paintedField(w, h, around, paintMeadow);
-      bough = paintedCanvas(BOUGH.w, BOUGH.h, (c) => paintBough(c, around.dark));
+      if (boughDark !== around.dark) {
+        boughDark = around.dark;
+        svgSprite(branch(around.dark), BOUGH.w, BOUGH.h).then((made) => boughDark === around.dark && (bough = made), () => {});
+      }
       lastX = null;
     },
     reset(settings) {
@@ -291,7 +295,7 @@ export function createEngine({ ctx, hud, end, scene }) {
         ctx.translate(flip > 0 ? 0 : width, 26);
         ctx.scale(flip > 0 ? 1 : -0.88, flip > 0 ? 1 : 0.88);
         ctx.rotate(wave * 0.16 + Math.sin(clock * 0.9 + flip) * 0.008);
-        ctx.drawImage(bough, -BOUGH.x, -BOUGH.y - 4, BOUGH.w, BOUGH.h);
+        if (bough) ctx.drawImage(bough, -BOUGH.x, -BOUGH.y - 4, BOUGH.w, BOUGH.h);
         ctx.restore();
       }
       // what got past lies in the grass for a while

@@ -1,21 +1,25 @@
-// The wireless with its half round window: a fan of colours, the spot, the needle and the heart it turns on.
+// One arc of light from one colour to another, the spot in it, the ring with its heart, and a small heart under it.
 export default function Icon() {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M6 56V34a26 26 0 0 1 52 0v22Z" fill="#c98a55" stroke="#6d4022" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M10 36a22 22 0 0 1 44 0Z" fill="#f2cb77" stroke="#8d6420" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M32 36H13A19 19 0 0 1 18.6 22.600Z" fill="#a9d3f5" />
-      <path d="M32 36 18.6 22.600A19 19 0 0 1 32 17Z" fill="#c3cdea" />
-      <path d="M32 36V17a19 19 0 0 1 7.3 1.500Z" fill="#ffd56b" />
-      <path d="M32 36l7.3-17.500a19 19 0 0 1 8 6.300Z" fill="#e0475f" />
-      <path d="M32 36l15.3-11.200A19 19 0 0 1 51 36Z" fill="#f7b3b0" />
-      <path d="M30.6 35.4 41 21.400l2.2 1.600L33.3 37Z" fill="#7b5ac2" stroke="#fffdf8" strokeWidth="1" strokeLinejoin="round" />
-      <circle cx="41.6" cy="22.6" r="2.6" fill="#fffdf8" stroke="#7b5ac2" strokeWidth="1.6" />
-      <circle cx="32" cy="36" r="5" fill="#f2cb77" stroke="#8d6420" strokeWidth="1.4" />
-      <path d="M32 38.400c-1.7-1.1-2.6-2-2.6-3.1 0-.8.6-1.3 1.3-1.3.5 0 1 .3 1.3.7.3-.4.8-.7 1.3-.7.7 0 1.3.5 1.3 1.3 0 1.1-.9 2-2.6 3.100Z" fill="#c8284a" />
-      <rect x="11" y="43.5" width="15" height="8" rx="1.5" fill="#fffbf2" stroke="#6d4022" strokeWidth="1.2" />
-      <rect x="38" y="43.5" width="15" height="8" rx="1.5" fill="#fffbf2" stroke="#6d4022" strokeWidth="1.2" />
-      <path d="M3.5 56h57v4.500h-57Z" fill="#a86b3c" stroke="#6d4022" strokeWidth="1.8" strokeLinejoin="round" />
+    <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" strokeLinecap="round">
+      <defs>
+        <linearGradient id="sb-i-light" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="54" y2="0">
+          <stop offset="0" stopColor="#6fb4f5" />
+          <stop offset=".5" stopColor="#b78df0" />
+          <stop offset="1" stopColor="#ff7fa6" />
+        </linearGradient>
+      </defs>
+      <path d="M9 48V41a23 23 0 0 1 46 0v7" stroke="#8a68b8" strokeWidth="11.200" />
+      <path d="M9 48V41a23 23 0 0 1 46 0v7" stroke="url(#sb-i-light)" strokeWidth="9" />
+      <path d="M41 19.850A23 23 0 0 1 53.700 33.300" stroke="#ffcf62" strokeWidth="9" strokeLinecap="butt" />
+      <path d="M45.900 22.700A23 23 0 0 1 50.500 27.400" stroke="#fff0b0" strokeWidth="9" strokeLinecap="butt" />
+      <path d="M7.600 38.500A24.600 24.600 0 0 1 19 20.200" stroke="#fff" strokeOpacity=".8" strokeWidth="1.800" />
+      <g transform="rotate(-20 32 41)">
+        <rect x="28" y="11.600" width="8" height="13" rx="2.600" stroke="#b98aa6" strokeWidth="4" />
+        <rect x="28" y="11.600" width="8" height="13" rx="2.600" stroke="#fffdfd" strokeWidth="2.600" />
+        <path d="M32 11.400C27.600 8.300 25.400 5.800 25.400 3.200 25.400 1.200 26.900-.200 28.700-.200 30.100-.200 31.300.600 32 1.800 32.700.600 33.900-.200 35.300-.200 37.100-.200 38.600 1.200 38.600 3.200 38.600 5.800 36.400 8.300 32 11.400Z" fill="#dc2f51" stroke="#fffdfd" strokeWidth="1.400" strokeLinejoin="round" />
+      </g>
+      <path d="M32 54C26.600 50.100 23.800 47 23.800 43.700 23.800 41.200 25.700 39.500 27.900 39.500 29.700 39.500 31.200 40.500 32 42 32.800 40.500 34.300 39.500 36.100 39.500 38.300 39.500 40.200 41.200 40.200 43.700 40.200 47 37.400 50.100 32 54Z" fill="#dc2f51" />
     </svg>
   );
 }

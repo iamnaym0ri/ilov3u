@@ -1,33 +1,14 @@
 /* Three in a row: a picnic. Their blanket on a meadow, a wooden board with nine hollows on it, the two of them at its far side. */
 .ttt { padding: 0 16px 12px; }
-.ttt-meadow { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ttt-far { fill: #cdd9f3; }
-.ttt-near { fill: #d9efd3; }
-.ttt-trees { fill: #b4dcb0; }
-.ttt-blades { fill: none; stroke: #9ccb9b; stroke-width: 2.600; stroke-linecap: round; }
-.ttt-clouds { fill: #fff; }
-.ttt-clouds path { animation: ttt-drift 46s ease-in-out infinite alternate; }
-.ttt-clouds path + path { animation-duration: 61s; animation-direction: alternate-reverse; }
-.ttt-daisies path { fill: #fff; stroke: #a9cfa6; stroke-width: 1.200; }
-.ttt-daisies circle { fill: #f3c95a; }
-:root[data-scheme="dark"] .ttt-clouds { fill: #3d4260; }
-:root[data-scheme="dark"] .ttt-daisies path { fill: #a9bfae; stroke: #456653; }
+.ttt-meadow { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.ttt-field { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.ttt-cloud { position: absolute; left: 16px; top: 82px; animation: ttt-drift 46s ease-in-out infinite alternate; }
+.ttt-cloud + .ttt-cloud { left: auto; right: 22px; top: 132px; animation-duration: 61s; animation-direction: alternate-reverse; }
 @keyframes ttt-drift { from { transform: translateX(-12px); } to { transform: translateX(26px); } }
-:root[data-scheme="dark"] .ttt-far { fill: #2f2a45; }
-:root[data-scheme="dark"] .ttt-near { fill: #24372f; }
-:root[data-scheme="dark"] .ttt-trees { fill: #314b3d; }
-:root[data-scheme="dark"] .ttt-blades { stroke: #456653; }
 
 .ttt-place { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; }
 .ttt-set { --side: min(100cqw - 44px, 100cqh - 112px, 356px); position: relative; width: var(--side); padding-bottom: 26px; }
-.ttt-blanket { position: absolute; left: -23px; top: 46px; width: calc(100% + 46px); height: calc(100% - 46px); max-width: none; overflow: visible; rotate: -1.200deg; }
-.ttt-cloth { fill: #fff8f3; }
-.ttt-check rect { fill: #e2637c; opacity: 0.2; }
-.ttt-hem { fill: none; stroke: #b8465f; stroke-width: 2.400; vector-effect: non-scaling-stroke; }
-.ttt-fringe { fill: none; stroke: #d98598; stroke-width: 2.600; stroke-linecap: round; }
-:root[data-scheme="dark"] .ttt-cloth { fill: #4d343c; }
-:root[data-scheme="dark"] .ttt-check rect { fill: #d9607a; opacity: 0.17; }
-:root[data-scheme="dark"] .ttt-hem { stroke: #8c3f53; }
+.ttt-blanket { position: absolute; left: -29px; bottom: -12px; width: calc(100% + 58px); height: auto; max-width: none; rotate: -1.2deg; }
 
 .ttt-two { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; margin: 0 -6px -7px; pointer-events: none; }
 .ttt-two > span { display: flex; align-items: flex-end; gap: 8px; }
@@ -38,24 +19,23 @@
 .ttt-two > small { align-self: flex-end; padding-bottom: 38px; font: 700 17px/1.2 var(--font-hand); color: var(--k-soft); }
 .ttt-two b { min-width: 34px; padding-bottom: 34px; text-align: center; font: 700 36px/1 var(--font-hand); }
 
-.ttt-board { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); aspect-ratio: 1; padding: 9px; box-sizing: border-box; border: 2.500px solid var(--k-wood-line); border-radius: 30px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 4px, var(--k-wood) 4px 100%); box-shadow: 0 9px 0 -2px var(--k-wood-deep), 0 9px 0 0.500px var(--k-wood-line), 0 20px 18px -10px rgb(70 20 35 / 0.32); transform-origin: 50% 60%; }
-.ttt-grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ttt-grain path { fill: none; stroke: var(--k-wood-deep); stroke-width: 1.600; opacity: 0.45; stroke-linecap: round; }
+.ttt-board { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); aspect-ratio: 1; padding: 3.2%; box-sizing: border-box; transform-origin: 50% 60%; }
+.ttt-plank { position: absolute; left: -3.37%; top: -1.69%; width: 106.74%; height: auto; max-width: none; pointer-events: none; }
 .ttt-cell { position: relative; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.ttt-cell::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: color-mix(in srgb, var(--k-wood-deep) 72%, var(--k-wood)); box-shadow: inset 0 6px 0 color-mix(in srgb, var(--k-wood-line) 38%, var(--k-wood-deep)), 0 2px 0 color-mix(in srgb, var(--k-wood) 60%, #fff); transition: scale 260ms var(--pop); }
-.ttt-cell:active:not([aria-disabled])::before { scale: 0.94; transition-duration: 40ms; }
-.ttt-cell:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: -3px; border-radius: 50%; }
-.ttt-token { position: absolute; left: 9%; top: 5%; width: 82%; height: 82%; overflow: visible; transform-origin: 50% 84%; filter: none; }
-.ttt-token__edge { fill: #d1768d; stroke: #8d2545; stroke-width: 4; }
-.ttt-token__face { fill: #ffe6ec; stroke: #8d2545; stroke-width: 4; }
-.ttt-token__light { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
-.ttt-token[data-who="buddy"] .ttt-token__edge { fill: #7fb58a; stroke: #2f6446; }
-.ttt-token[data-who="buddy"] .ttt-token__face { fill: #edf8e6; stroke: #2f6446; }
-.ttt-thread { position: absolute; inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px); overflow: visible; pointer-events: none; }
+/* (The hollow's shine: it gives a little under the finger.) */
+.ttt-cell::before { content: ""; position: absolute; inset: 16%; border-radius: 50%; background: radial-gradient(circle at 60% 66%, rgb(255 240 214 / 0.34), rgb(255 240 214 / 0) 62%); transition: scale 260ms var(--pop); }
+.ttt-cell:active:not([aria-disabled])::before { scale: 0.7; transition-duration: 40ms; }
+.ttt-cell:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: -3px; border-radius: 50%; }
+.ttt-token { position: absolute; left: 8.5%; top: 6.5%; width: 83%; transform-origin: 50% 84%; }
+.ttt-token > * { display: block; width: 100%; height: auto; transform-origin: 50% 48%; }
+.ttt-thread { position: absolute; inset: 3.2%; width: 93.6%; height: 93.6%; overflow: visible; pointer-events: none; }
 .ttt-thread path { fill: none; stroke: #8d1f3a; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1 1; animation: ttt-thread 380ms 420ms var(--go) backwards; }
-.ttt-thread path + path { stroke: var(--accent-red); stroke-width: 5; }
+.ttt-thread path + path { stroke: #e23558; stroke-width: 6; }
+/* (its twist) */
+.ttt-thread path + path + path { stroke: #ff9aae; stroke-width: 3.4; stroke-dasharray: 0.5 0.9; animation: ttt-twist 200ms 780ms ease-out backwards; }
+@keyframes ttt-twist { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ttt-thread { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
 
 .ttt-foot { flex: none; display: grid; align-content: start; gap: 12px; width: min(100%, 420px); min-height: 170px; margin: 0 auto; }
 .ttt-foot .solo-go { animation: solo-up 340ms 900ms var(--go) backwards; }
-@media (max-height: 700px) { .ttt-clouds path:first-child { display: none; } .ttt-meadow { top: -66px; height: calc(100% + 66px); } .ttt-foot { min-height: 142px; gap: 8px; } .ttt-two .cr { width: 72px !important; height: auto !important; } }
+@media (max-height: 700px) { .ttt-cloud { display: none; } .ttt-meadow { top: -66px; height: calc(100% + 66px); } .ttt-foot { min-height: 142px; gap: 8px; } .ttt-two .cr { width: 72px !important; height: auto !important; } }

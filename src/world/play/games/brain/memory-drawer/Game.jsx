@@ -6,6 +6,8 @@ import { burst, hop, nope, spring, stillness } from "../../_solo/motion.js";
 import { Roll, useShow } from "../../_solo/show.jsx";
 import { send } from "../common/air.js";
 import { readStore, shuffle, usePageVisible, writeStore } from "../common/hooks.js";
+import { Painted, usePicture } from "../../_solo/paint.jsx";
+import { KnobArt, LampArt, PictureArt, SprigArt, WreathArt } from "./chest.jsx";
 import "./memory-drawer.css";
 
 // Memory drawer: a chest in the hall, and in every drawer one of a pair. Three sizes (4, 6 and 8 pairs), the fewest tries kept for
@@ -33,23 +35,12 @@ function restore() {
 }
 
 /** On the wall and on top of the chest: a picture of a heart, a lamp. */
-const Picture = () => (
-  <svg className="md-picture" viewBox="0 0 74 62" aria-hidden="true" strokeLinejoin="round">
-    <path d="M37 2 24 13M37 2l13 11" fill="none" stroke="var(--md-line)" strokeWidth="1.800" />
-    <rect x="4" y="12" width="66" height="47" rx="4" fill="#e9b861" stroke="#80521f" strokeWidth="2.400" />
-    <rect x="11" y="19" width="52" height="33" rx="2" fill="#fffaf0" stroke="#80521f" strokeWidth="1.800" />
-    <path d="M37 46c-8-5-11.500-9-11.500-13.500 0-6.500 8.500-8 11.500-2 3-6 11.500-4.500 11.500 2C48.500 37 45 41 37 46Z" fill="#e4647c" stroke="#97203f" strokeWidth="2" />
-  </svg>
-);
-const Lamp = () => (
-  <svg className="md-lamp" viewBox="0 0 70 88" aria-hidden="true" strokeLinejoin="round">
-    <path d="M32 44h6v26h-6z" fill="#e9b861" stroke="#80521f" strokeWidth="2.200" />
-    <path d="M35 60c11 0 13 8 13 14 0 5-3 9-5 11H27c-2-2-5-6-5-11 0-6 2-14 13-14Z" fill="#f6efe2" stroke="#8a6a55" strokeWidth="2.400" />
-    <path d="M26 72c0-4 1.500-7 5-8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-    <path d="M20 5h30l15 38c-14 6-46 6-60 0Z" fill="#f2a493" stroke="#97443b" strokeWidth="2.600" />
-    <path d="M27 8 17 42M43 8l10 34" fill="none" stroke="#d97f70" strokeWidth="2.200" />
-  </svg>
-);
+const FREE = { width: null, height: null }; // (memory-drawer.css says how large)
+const night = () => document.documentElement.dataset.scheme === "dark";
+const Picture = () => <Painted now id="chest:picture" box={[0, 0, 74, 64]} width={92} className="md-picture" style={FREE}><PictureArt /></Painted>;
+const Lamp = () => { const dark = night(); return <Painted now id={`chest:lamp:${dark}`} box={[0, 0, 90, 96]} width={110} className="md-lamp" style={FREE}><LampArt dark={dark} /></Painted>; };
+const Wreath = () => { const dark = night(); return <Painted now id={`chest:wreath:${dark}`} box={[0, 0, 100, 100]} width={112} className="md-wreath" style={FREE}><WreathArt dark={dark} /></Painted>; };
+const Hall = () => { const dark = night(), paper = usePicture(`chest:paper:${dark}`, <SprigArt dark={dark} />, [0, 0, 46, 60], 46); return <div className="md-hall" aria-hidden="true" style={paper ? { "--md-paper": `url(${paper})` } : undefined} />; };
 
 export default function MemoryDrawer({ onFinish }) {
   const [state, setState] = useState(restore);
@@ -222,7 +213,7 @@ export default function MemoryDrawer({ onFinish }) {
       }
     >
       <div ref={stage} className="solo-col md">
-        <div className="md-hall" aria-hidden="true" />
+        <Hall />
         <div className="md-top" aria-hidden="true">
           <Lamp />
           <Picture />
@@ -238,13 +229,12 @@ export default function MemoryDrawer({ onFinish }) {
               return (
                 <button key={i} type="button" className="md-drawer" data-out={isOpen || undefined} data-pair={paired || undefined} onPointerDown={(event) => event.isPrimary && flip(i)} onClick={(event) => event.detail === 0 && flip(i)} aria-label={isOpen ? `drawer ${i + 1}: ${THING_NAMES[kind]}${paired ? ", paired" : ""}` : `drawer ${i + 1}, closed`}>
                   <span className="md-in">{isOpen || !fresh ? <Thing kind={kind} /> : null}</span>
-                  <i className="md-front" />
+                  <i className="md-front">
+                    <Wreath />
+                  </i>
                   <i className="md-lip" />
                   <i className="md-knob">
-                    <svg viewBox="0 0 30 30" aria-hidden="true">
-                      <circle cx="15" cy="15" r="11.500" fill="var(--k-gold)" stroke="#7d4c17" strokeWidth="2.400" />
-                      <path d="M8.500 13.500a7 7 0 0 1 5-5" fill="none" stroke="#fff6dc" strokeWidth="2.800" strokeLinecap="round" />
-                    </svg>
+                    <Painted now id="chest:knob" box={[0, 0, 34, 34]} width={36} style={FREE}><KnobArt /></Painted>
                   </i>
                   {!taught && fresh && i === across && <Hand x="54%" y="56%" />}
                 </button>

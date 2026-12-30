@@ -1,5 +1,7 @@
 // The capsule machine's pictures: the capsules, the machine in its layers, the corner of the shop it stands in. Drawn for this game.
 import { memo } from "react";
+import { Painted, Still } from "../../_solo/paint.jsx";
+import { BackArt, BallArt, BarArt, DialArt, FlapArt, FrontArt, LowHalf, TopHalf } from "./machine.jsx";
 
 export const CAPSULE_COLOURS = {
   lilac: { base: "#c9a8f5", deep: "#a983e0", line: "#59408c", dots: null },
@@ -11,54 +13,21 @@ export const CAPSULE_COLOURS = {
   heart: { base: "#ee4863", deep: "#c8284a", line: "#8d1f3a", dots: "#fff" },
 };
 const colours = (colour) => CAPSULE_COLOURS[colour] ?? CAPSULE_COLOURS.lilac;
-const HEART = "M0 3c-2.500-1.800-4.400-3.400-4.400-5 0-1.300 1-2.200 2.200-2.200.9 0 1.700.5 2.200 1.200.5-.7 1.300-1.200 2.200-1.200 1.200 0 2.200.9 2.200 2.200 0 1.600-1.900 3.200-4.400 5z";
+const FREE = { width: null, height: null }; // (its place says how large it is: capsule.css)
+const night = () => document.documentElement.dataset.scheme === "dark";
 
 /** One capsule in the dome: a clear half and a coloured half. */
 export const Ball = memo(function Ball({ colour }) {
-  const c = colours(colour);
-  return (
-    <svg viewBox="-21.500 -21.500 43 43" aria-hidden="true">
-      <path d="M-19.800 0a19.800 19.800 0 0 1 39.600 0z" fill="#fbf7ff" />
-      <path d="M-19.800 0h39.600a19.800 19.800 0 0 1-39.600 0z" fill={c.base} />
-      {colour === "heart" ? (
-        <path d={HEART} transform="translate(0 9.500) scale(1.300)" fill="#fff" />
-      ) : (
-        c.dots && <path d="M-9 7.500v.1M3 12.500v.1M10 6v.1" stroke={c.dots} strokeWidth="4" strokeLinecap="round" />
-      )}
-      <path d="M-15.500 4.500a16 16 0 0 0 10 10.500" stroke={c.deep} strokeWidth="2.600" fill="none" strokeLinecap="round" />
-      <circle r="19.800" fill="none" stroke={c.line} strokeWidth="2.200" />
-      <path d="M-19.800 0h39.600" stroke={c.line} strokeWidth="2.600" />
-      <path d="M-11-9.500a14 14 0 0 1 9-5" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
-    </svg>
-  );
+  return <Painted now id={`ball:${colour}`} box={[-21.500, -21.500, 43, 43]} width={46} style={FREE}><BallArt c={colours(colour)} heart={colour === "heart"} /></Painted>;
 });
 
 /** The capsule that has rolled out, big, its halves separate so it can be pulled open. */
 export const Capsule = memo(function Capsule({ colour = "lilac" }) {
-  const c = colours(colour);
+  const c = colours(colour), all = { box: [-46, -46, 92, 92], width: 200, style: FREE, now: true };
   return (
     <>
-      <svg className="bo-cap-half bo-cap-half--low" viewBox="-46 -46 92 92" aria-hidden="true">
-        <path d="M-40 0a40 9 0 0 1 80 0" fill={c.deep} stroke={c.line} strokeWidth="3" />
-        <path d="M-40 0c0 7 80 7 80 0a40 40 0 0 1-80 0z" fill={c.base} stroke={c.line} strokeWidth="3" strokeLinejoin="round" />
-        {colour === "heart" ? (
-          <g fill="#fff">
-            {[[-18, 17], [7, 27], [22, 13]].map(([x, y]) => (
-              <path key={x} transform={`translate(${x} ${y}) scale(1.300)`} d={HEART} />
-            ))}
-          </g>
-        ) : (
-          c.dots && <path d="M-18 18v.1M6 28v.1M22 14v.1" stroke={c.dots} strokeWidth="8" strokeLinecap="round" />
-        )}
-        <path d="M-32 12a33 33 0 0 0 19 20" stroke={c.deep} strokeWidth="5" fill="none" strokeLinecap="round" />
-      </svg>
-      <svg className="bo-cap-half bo-cap-half--top" viewBox="-46 -46 92 92" aria-hidden="true">
-        <path d="M-40 0a40 40 0 0 1 80 0c0 7-80 7-80 0z" fill="#fbf7ff" stroke={c.line} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M-40 0c0 7 80 7 80 0" fill="none" stroke={c.line} strokeWidth="5" />
-        <path d={HEART} transform="translate(1 -14) scale(2.300)" fill={c.base} opacity=".5" />
-        <path d="M-26-14a30 30 0 0 1 17-16" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
-        <path d="M31-10a33 33 0 0 0-9-14" stroke="#e6daf7" strokeWidth="4" strokeLinecap="round" fill="none" />
-      </svg>
+      <Painted {...all} id={`half:${colour}:low`} className="bo-cap-half bo-cap-half--low"><LowHalf c={c} heart={colour === "heart"} /></Painted>
+      <Painted {...all} id={`half:${colour}:top`} className="bo-cap-half bo-cap-half--top"><TopHalf c={c} /></Painted>
     </>
   );
 });
@@ -66,82 +35,38 @@ export const Capsule = memo(function Capsule({ colour = "lilac" }) {
 // ---------- the machine ----------
 // Its own space: 300 wide, from -18 (the heart on top) down to 440. Dome centred on (150, 132), crank on (150, 318), the chute's mouth at (150, 387).
 export const MACHINE = { top: -18, width: 300, height: 458, dome: { cx: 150, cy: 132, r: 106 }, crank: { cx: 150, cy: 318, r: 40 }, chute: { x: 150, y: 387 } };
-const BOX = `0 ${MACHINE.top} ${MACHINE.width} ${MACHINE.height}`;
+const BOX = [0, MACHINE.top - 4, MACHINE.width, MACHINE.height + 4];
+const PLACE = { ...FREE, width: "100%", top: `${(-4 / MACHINE.height) * 100}%` };
 
 /** Behind the capsules: the glass and the dark throat they drop into. */
 export const MachineBack = memo(function MachineBack() {
-  return (
-    <svg className="bo-cap-layer" viewBox={BOX} aria-hidden="true">
-      <ellipse className="bo-cm-shade" cx="150" cy="431" rx="126" ry="9" />
-      <circle className="bo-cm-glass" cx="150" cy="132" r="112" />
-      <path className="bo-cm-glass bo-cm-glass--deep" d="M42 152a109 109 0 0 0 216 0c-30 30-70 44-108 44s-78-14-108-44Z" />
-      <ellipse className="bo-cm-throat" cx="150" cy="229" rx="34" ry="9" />
-    </svg>
-  );
+  const dark = night();
+  return <Still id={`machine:back:${dark}`} box={BOX} width={300} className="bo-cap-layer" style={PLACE}><BackArt dark={dark} /></Still>;
 });
 
-/** In front of them: the shine on the glass, the collar, the body. */
+/** In front of them: the shine on the glass, the collar, the body. (What's written on it is real text: a picture has none of our letters.) */
 export const MachineFront = memo(function MachineFront() {
+  const dark = night();
   return (
-    <svg className="bo-cap-layer" viewBox={BOX} aria-hidden="true">
-      <path className="bo-cm-shine" d="M66 102a88 88 0 0 1 56-54" />
-      <path className="bo-cm-shine bo-cm-shine--small" d="M58 134a94 94 0 0 1 2-13" />
-      <path className="bo-cm-shine bo-cm-shine--low" d="M240 166a94 94 0 0 1-20 30" />
-      <circle className="bo-cm-ring" cx="150" cy="132" r="112" />
-      <rect className="bo-cm-trim" x="126" y="12" width="48" height="14" rx="7" />
-      <path className="bo-cm-heart" d="M150 12c-11-7.500-16-12-16-18.500 0-4.500 3.500-7.500 7.500-7.500 3.500 0 6.500 2 8.500 5 2-3 5-5 8.500-5 4 0 7.500 3 7.500 7.500 0 6.500-5 11-16 18.500Z" />
-      <path className="bo-cm-shine bo-cm-shine--dot" d="M140-6v.1" />
-      <path className="bo-cm-foot" d="M62 404h40v20a5 5 0 0 1-5 5H67a5 5 0 0 1-5-5ZM198 404h40v20a5 5 0 0 1-5 5h-30a5 5 0 0 1-5-5Z" />
-      <path className="bo-cm-body" d="M50 252h200c4 0 7 3 7.500 7l8 142c.5 9-6 16-15 16H49.500c-9 0-15.500-7-15-16l8-142c.5-4 3.500-7 7.500-7Z" />
-      <path className="bo-cm-side" d="M226 253h24c4 0 6.500 3 7 7l7.500 141c.5 9-6 15-14.500 15h-24c10-52 10-112 0-163Z" />
-      <path className="bo-cm-light" d="M58 268c-4 40-6 78-8 118" />
-      <path className="bo-cm-seam" d="M36 374h228" />
-      {[[72, 298], [228, 298], [66, 348], [234, 348]].map(([x, y]) => (
-        <circle key={`${x}${y}`} className="bo-cm-rivet" cx={x} cy={y} r="4.500" />
-      ))}
-      <path className="bo-cm-collar" d="M50 224c50 20 150 20 200 0 6 0 9 4 9 9v12c0 6-4 10-10 10H51c-6 0-10-4-10-10v-12c0-5 3-9 9-9Z" />
-      <path className="bo-cm-collar__light" d="M52 233c50 17 146 17 196 0" />
-      <rect className="bo-cm-plate" x="95" y="246" width="110" height="24" rx="12" />
-      <text className="bo-cm-word" x="150" y="263.500" textAnchor="middle">
-        charms
-      </text>
-      <rect className="bo-cm-chute" x="104" y="364" width="92" height="46" rx="16" />
-      <path className="bo-cm-mouth" d="M114 384c0-8 5-12 12-12h48c7 0 12 4 12 12v14c0 3-2 5-5 5h-62c-3 0-5-2-5-5Z" />
-    </svg>
+    <>
+      <Still id={`machine:front:${dark}`} box={BOX} width={300} className="bo-cap-layer" style={PLACE}><FrontArt dark={dark} /></Still>
+      <svg className="bo-cap-layer" viewBox={`0 ${MACHINE.top} ${MACHINE.width} ${MACHINE.height}`} aria-hidden="true">
+        <text className="bo-cm-word" x="150" y="263.500" textAnchor="middle">charms</text>
+      </svg>
+    </>
   );
 });
 export const Flap = memo(function Flap() {
-  return (
-    <svg className="bo-cap-flap" viewBox="0 0 76 34" aria-hidden="true">
-      <path className="bo-cm-flap" d="M2 13C2 6 7 2 14 2h48c7 0 12 4 12 11v14c0 3-2 5-5 5H7c-3 0-5-2-5-5Z" />
-      <path className="bo-cm-flap__light" d="M10 13c0-3 2-4 5-4h22" />
-      <path className="bo-cm-flap__grip" d="M29 24h18" />
-    </svg>
-  );
+  return <Painted now id="machine:flap" box={[0, 0, 76, 34]} width={90} className="bo-cap-flap" style={FREE}><FlapArt /></Painted>;
 });
 
 /** The crank's plate with its twelve notches, and the bar that turns on it. */
 export const CrankPlate = memo(function CrankPlate() {
-  return (
-    <svg viewBox="-52 -52 104 104" aria-hidden="true">
-      <circle className="bo-cm-dial" r="47" />
-      <circle className="bo-cm-dial bo-cm-dial--in" r="33.500" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <path key={i} className="bo-cm-notch" d="M0-43.500v5" transform={`rotate(${i * 30})`} />
-      ))}
-    </svg>
-  );
+  const dark = night();
+  return <Painted now id={`machine:dial:${dark}`} box={[-52, -52, 104, 104]} width={130} className="bo-cap-crank__part" style={FREE}><DialArt dark={dark} /></Painted>;
 });
 export const CrankBar = memo(function CrankBar() {
-  return (
-    <svg viewBox="-52 -52 104 104" aria-hidden="true">
-      <path className="bo-cm-bar bo-cm-bar--under" d="M-33-9c-9 0-12 6-12 13s3 13 12 13c8 0 11-5 20-6h26c9 1 12 6 20 6 9 0 12-6 12-13s-3-13-12-13c-8 0-11 5-20 6h-26c-9-1-12-6-20-6Z" />
-      <path className="bo-cm-bar" d="M-33-13c-9 0-12 6-12 13s3 13 12 13c8 0 11-5 20-6h26c9 1 12 6 20 6 9 0 12-6 12-13s-3-13-12-13c-8 0-11 5-20 6h-26c-9-1-12-6-20-6Z" />
-      <path className="bo-cm-bar__light" d="M-37-5c2-3 6-3 9-2M18-3h8" />
-      <circle className="bo-cm-hub" r="9.500" />
-      <path className="bo-cm-hub__light" d="M-4-3a5.500 5.500 0 0 1 4-2.500" />
-    </svg>
-  );
+  return <Painted now id="machine:bar" box={[-52, -52, 104, 104]} width={130} className="bo-cap-crank__part" style={FREE}><BarArt /></Painted>;
 });
 /** An arrow curling round the crank: this way. */
 export const CrankHint = memo(function CrankHint() {

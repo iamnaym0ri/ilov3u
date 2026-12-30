@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { usePrefs } from "../../lib/prefs.js";
 import { useCard, usePartnerCard, useSpaceLife } from "../../lib/account.js";
@@ -7,9 +7,7 @@ import { chosenScheme } from "../../lib/scheme.js";
 import { useSession } from "../../lib/session.js";
 import { useSurprises } from "../../lib/surprises.js";
 import { haptic } from "../../lib/native.js";
-import { share } from "../../lib/tools.js";
 import { useToday } from "../../lib/world.js";
-import { BRAND } from "../../../shared/brand.js";
 import { todayOf } from "../../../shared/feelings.js";
 import { Credits } from "../../shared/WorldPrimitives.jsx";
 import { StickerBook } from "../play/Stickers.jsx";
@@ -19,6 +17,10 @@ import MeetCard from "./MeetCard.jsx";
 import DrawerCard from "./DrawerCard.jsx";
 import { companionLabel } from "./CharacterScreen.jsx";
 import { COMPANIONS_ON } from "../../../shared/companions.js";
+import { PencilIcon } from "../../shared/edit/EditPencil.jsx";
+import { useResting } from "../../shared/resting.js";
+import { Painted } from "../play/games/_solo/paint.jsx";
+import { RUG, Rug, STAND, Stand } from "./drawn/pieces.jsx";
 import { Group, Row, Screen } from "./parts.jsx";
 import UsHome from "./us/UsHome.jsx";
 import HalfSheet from "./us/HalfSheet.jsx";
@@ -28,7 +30,10 @@ import { CRITTERS, critterOf } from "./us/critters.jsx";
 import { Photo } from "./us/Photo.jsx";
 import { AccountGroup, LegalRow, PageRows, SafeGroup } from "./AccountScreens.jsx";
 import { SCHEME_NAMES } from "./LookScreen.jsx";
+import { useTogether } from "./together.js";
+import FriendSheet from "./FriendSheet.jsx";
 import NewSheet from "./NewSheet.jsx";
+import { useUnseenNews } from "./news/seen.js";
 import SignOutSheet from "./SignOutSheet.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 import { LIMITS_ON, PLUS_ON } from "../../../shared/limits.js";
@@ -51,23 +56,81 @@ const ANCHORS = {
 
 const NOTIFY_DETAIL = { on: "on", off: "off", denied: "off", checking: "", unavailable: "" };
 
-/** At the top, as the iPhone's own settings do it: the two of them. A tap opens this person's half. */
-function UsRow({ me, partner, paired, onOpen }) {
+/** From one stand to the other, a heart where it's tied; from there it hangs over the shelf's edge, to the first label. */
+const TiedThread = () => (
+  <svg className="set-us__thread" viewBox="0 0 302 190" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="set-heart" cx=".33" cy=".26" r=".85">
+        <stop offset="0" stopColor="#ff9dab" />
+        <stop offset=".34" stopColor="#e64863" />
+        <stop offset="1" stopColor="#a01f40" />
+      </radialGradient>
+    </defs>
+    {[["M121 60C126 74 138 82 151 82S176 74 181 60"], ["M151 102C150.500 116 151.500 124 151 134L151.500 141V190"]].map(([d]) => (
+      <g key={d} fill="none" strokeLinecap="round">
+        <path d={d} className="set-us__line" />
+        <path d={d} className="set-us__twist" />
+      </g>
+    ))}
+    <g className="set-us__heart">
+      <path d="M151 84.500c-2.500-4.500-9-5.500-9.500-2.500-.3 2.300 5.500 3.500 9.500 2.500 4 1 9.800-.2 9.500-2.500-.5-3-7-2-9.500 2.500Z" fill="#dc4260" stroke="#7c1532" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M151 109.500C141.500 103 136.500 97.800 136.500 91.800A7.700 7.700 0 0 1 151 88.200a7.700 7.700 0 0 1 14.500 3.600C165.500 97.800 160.500 103 151 109.500Z" fill="url(#set-heart)" stroke="#7c1532" strokeWidth="1.200" strokeLinejoin="round" />
+      <path d="M151 104.800c-6.300-4.500-9.800-8.200-9.800-12.400a4.700 4.700 0 0 1 9.800-1.500 4.700 4.700 0 0 1 9.800 1.500c0 4.200-3.500 7.900-9.800 12.400Z" fill="none" stroke="#ffd3d6" strokeOpacity=".7" strokeWidth=".9" strokeDasharray="1.800 1.500" />
+      <path d="M140.300 90.500c.5-1.900 1.800-3 3.500-3.300" fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth="1.500" strokeLinecap="round" />
+    </g>
+  </svg>
+);
+
+/**
+ * At the top the two of them, each picture in its brass stand on the shelf, the thread tied from one to the other and going on down
+ * through the chest. A tap opens this person's half.
+ */
+function UsStage({ me, partner, paired, onOpen }) {
   const mine = me?.name || "you";
   const theirs = partner?.name || "your person";
+  const box = useRef(null);
+  useResting(box);
+  useTogether(box);
+  const stand = (
+    <span className="set-us__stand">
+      <Painted id="set:stand" box={STAND} width={132}>
+        <Stand />
+      </Painted>
+    </span>
+  );
   return (
-    <button type="button" className="app-card set-us" aria-haspopup="dialog" onClick={onOpen}>
-      <span className="set-us__faces" data-two={paired || undefined}>
-        <Photo picture={me?.picture} name={mine} ring={me?.ring} size={56} life="none" />
-        {paired && <Photo picture={partner?.picture} name={theirs} ring={partner?.ring} size={56} life="none" flip />}
+    <button ref={box} type="button" className="set-us" aria-haspopup="dialog" aria-label={`${paired ? `${mine} & ${theirs}` : mine}, your picture, name and birthday`} onClick={onOpen}>
+      <span className="set-us__one">
+        {stand}
+        <Photo picture={me?.picture} name={mine} ring={me?.ring} size={104} />
+        <span className="set-us__pen">
+          <PencilIcon size={17} />
+        </span>
       </span>
-      <span className="set-us__words">
-        <b>{paired ? `${mine} & ${theirs}` : mine}</b>
-        <small>your picture, name and birthday</small>
-      </span>
+      {paired && (
+        <span className="set-us__one">
+          {stand}
+          <Photo picture={partner?.picture} name={theirs} ring={partner?.ring} size={104} flip />
+        </span>
+      )}
+      {paired && <TiedThread />}
     </button>
   );
 }
+
+/** Their names, on the shelf's edge under each. (Said by the button above them.) */
+const Names = ({ mine, theirs }) => (
+  <div className="set-names" aria-hidden="true">
+    <span>
+      <b>{mine}</b>
+    </span>
+    {theirs && (
+      <span>
+        <b>{theirs}</b>
+      </span>
+    )}
+  </div>
+);
 
 /** What opens over the settings, once something was asked for: this person's half, their little one, the days that count. */
 function OurSheets({ sheet, onClose, me, partner, paired }) {
@@ -95,6 +158,7 @@ function MySettings() {
   const me = useCard();
   const partner = usePartnerCard().data ?? null;
   const pet = usePet();
+  const unseen = useUnseenNews();
   const [sheet, setSheet] = useState(null);
   const [asked, setAsked] = useState(false); // one of OurSheets was opened: from then on they're there, so they can go as they came
   const [credits, setCredits] = useState(false);
@@ -112,9 +176,22 @@ function MySettings() {
   const close = () => setSheet(null);
 
   return (
-    <>
-      {!closed && <UsRow me={me} partner={partner} paired={paired} onOpen={() => ours("mine")} />}
-
+    <Screen
+      title="settings"
+      className="set-first"
+      subtitle={closed ? null : "tap yourself: picture, name and birthday"}
+      stage={closed ? null : <UsStage me={me} partner={partner} paired={paired} onOpen={() => ours("mine")} />}
+      shelf={!closed && <Names mine={me?.name || "you"} theirs={paired ? partner?.name || "your person" : null} />}
+      foot={
+        <footer className="me-foot set-rug">
+          <Painted id="set:rug" box={RUG} width={318} className="set-rug__art">
+            <Rug />
+          </Painted>
+          <span className="me-foot__line">a little world, entirely yours.</span>
+          <span>made with love ♡ · {VERSION}</span>
+        </footer>
+      }
+    >
       <Group title="this phone">
         {PLUS_ON && <Row to="/world/me/plus" icon="sparkle" tone="butter" label="ilov3u plus" />}
         {LIMITS_ON && PLUS_ON && <RoomRow />}
@@ -139,34 +216,26 @@ function MySettings() {
       <AccountGroup onSignOut={() => setSheet("lock")} />
 
       <Group title="ilov3u">
-        <Row onClick={() => setSheet("new")} icon="gift" tone="pink" label="what’s new" more />
+        <Row onClick={() => setSheet("new")} icon="gift" tone="pink" label="what’s new" more>
+          {unseen && <span className="set-dot" role="img" aria-label="something new" />}
+        </Row>
         <LegalRow />
-        <Row onClick={() => share({ text: "ilov3u, a little world for two ♡", url: BRAND.appStoreUrl || BRAND.siteUrl })} icon="plane" tone="sky" label="tell a friend" hint="sends our page, never anything of yours" />
+        <Row onClick={() => setSheet("friend")} icon="plane" tone="sky" label="tell a friend" hint="sends our page, never anything of yours" more />
         <Row onClick={() => setCredits(true)} icon="palette" tone="peach" label="art & credits" more />
       </Group>
 
-      <footer className="me-foot">
-        <span className="me-foot__line">a little world, entirely yours.</span>
-        <span>made with love ♡ · {VERSION}</span>
-      </footer>
-
       {asked && <OurSheets sheet={sheet} onClose={close} me={me} partner={partner} paired={paired} />}
       <NewSheet open={sheet === "new"} onClose={close} />
+      <FriendSheet open={sheet === "friend"} onClose={close} />
       <SignOutSheet open={sheet === "lock"} onClose={() => setSheet(null)} />
       <StickerBook open={sheet === "stickers"} onClose={close} state={play.data} top={closed ? null : <DrawerCard />} />
       {credits && <Credits onClose={() => setCredits(false)} />}
-    </>
+    </Screen>
   );
 }
 
 /** The settings that used to sit under the profile card (us-profile v2 moved them behind one row). */
-export function SettingsHome() {
-  return (
-    <Screen title="settings">
-      <MySettings />
-    </Screen>
-  );
-}
+export const SettingsHome = MySettings;
 
 /** Until we meet (the countdown and distance), behind the Us tab's "next hug" ticket. */
 export function MeetScreen() {

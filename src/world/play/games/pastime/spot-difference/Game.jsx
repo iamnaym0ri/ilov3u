@@ -5,7 +5,8 @@ import { feel } from "../../_solo/feel.js";
 import { burst, fly, hop, land, nope, spring, stillness, swell } from "../../_solo/motion.js";
 import { usePageHidden, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { load, save } from "../_shared/storage.js";
-import { HEIGHT, WIDTH, buildRound, hitTest, sceneSvg, svgUrl } from "./scenes.js";
+import { Still, picture, usePiece } from "../../_solo/paint.jsx";
+import { HEIGHT, WIDTH, buildRound, hitTest, sceneArt } from "./scenes.js";
 import "./Game.css";
 
 // Look twice: an album on the desk, two pictures, five things changed. A finger that stays holds a magnifying glass over the spot,
@@ -43,7 +44,7 @@ function Ring({ diff, fresh, host, scale }) {
     const long = red.getTotalLength();
     const at = (t) => {
       const p = red.getPointAtLength(long * t);
-      return `${((diff.x + p.x) * scale).toFixed(1)}px ${((diff.y + p.y) * scale - 45).toFixed(1)}px`;
+      return `${((diff.x + p.x) * scale).toFixed(1)}px ${(((diff.ring ?? diff.y) + p.y) * scale - 45).toFixed(1)}px`;
     };
     const wobble = (i) => `${(Math.sin(i * 0.9) * 5).toFixed(1)}deg`;
     const [first, last] = [at(0), at(1)];
@@ -51,7 +52,7 @@ function Ring({ diff, fresh, host, scale }) {
     pencil.animate([{ translate: first, rotate: wobble(0), opacity: 1 }, ...steps.slice(1).map((t, i) => ({ translate: at(t), rotate: wobble(i + 1), opacity: 1 })), ...[0.3, 0.7, 1].map((t) => ({ translate: away(last, 26 * t, -34 * t), rotate: `${14 * t}deg`, opacity: 1 - t }))], { duration: 480, fill: "both" }).finished.finally(() => pencil.remove());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <g ref={node} className="spot-ring" transform={`translate(${diff.x} ${diff.y})`}>
+    <g ref={node} className="spot-ring" transform={`translate(${diff.x} ${diff.ring ?? diff.y})`}>
       <path d={d} pathLength="100" />
       <path d={d} pathLength="100" />
     </g>
@@ -60,12 +61,18 @@ function Ring({ diff, fresh, host, scale }) {
 
 const GLASS = 58, NEAR = 1.75; // the glass: half its width, and how much nearer it brings things
 
+// A page of a round is painted once (hundreds of little lines), large enough for the glass to look at too. Until that's done the
+// drawing itself stands there: the same picture, sooner.
+const BOX = [0, 0, WIDTH, HEIGHT], LARGE = 1.35;
+const pageOf = (round, side) => [`spot:${round.n}:${side}`, () => ({ svg: sceneArt(round, side) }), BOX];
+
 /** One leaf of the album with its picture in paper corners. */
 function Page({ round, side, size, found, fresh, misses = [], hintId, glass, turn, onDown, onMove, onUp, onCancel, still, children }) {
-  const url = useMemo(() => svgUrl(sceneSvg(round, side)), [round, side]);
   const hinted = hintId && round.diffs.find((each) => each.id === hintId);
   const host = useRef(null);
   const [w, h] = size;
+  const [key, art] = pageOf(round, side);
+  const url = usePiece(key, art, BOX, w * LARGE, { soon: true })?.url;
   return (
     <div className="spot-page" data-side={side} data-turn={turn || undefined} aria-hidden={still || undefined}>
       <div
@@ -75,7 +82,7 @@ function Page({ round, side, size, found, fresh, misses = [], hintId, glass, tur
         style={{ width: w, height: h }}
         {...(still ? {} : { onPointerDown: (event) => onDown(event, side), onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: onCancel, role: "img", "aria-label": `${side === "top" ? "the first" : "the second"} picture of ${round.title}` })}
       >
-        <img src={url} alt="" draggable="false" />
+        {url ? <img src={url} alt="" draggable="false" /> : <Still id={key} box={BOX} width={w} className="spot-still">{art()}</Still>}
         <i className="spot-corner" />
         <i className="spot-corner" />
         <i className="spot-corner" />
@@ -89,7 +96,7 @@ function Page({ round, side, size, found, fresh, misses = [], hintId, glass, tur
         {glass && (
           <span className="spot-glass" data-side={side} data-off={glass === "off" || undefined} aria-hidden="true">
             <i>
-              <img src={url} alt="" style={{ width: w * NEAR, height: h * NEAR }} />
+              <img src={url ?? undefined} alt="" style={{ width: w * NEAR, height: h * NEAR }} />
             </i>
             <svg viewBox="0 0 172 172" width="172" height="172">
               <path className="spot-glass__stick" d="M103 103 156 156" />
@@ -145,6 +152,12 @@ export default function SpotDifference({ onFinish }) {
   const SPINE = small ? 18 : 26, EDGE = small ? 7 : 13; // between the two leaves, and round each picture
   const picWidth = Math.floor(Math.min(width - 48, ((height - SPINE - EDGE * 2 - 22) / 2) * (WIDTH / HEIGHT), 560)) || 320;
 
+  // The next two pages are painted while these are being looked at, so a leaf turns over at once.
+  useEffect(() => {
+    if (height < 100) return undefined;
+    const id = setTimeout(() => ["top", "bottom"].forEach((side) => picture(...pageOf(buildRound(state.round + 1), side), picWidth * LARGE)), 1500);
+    return () => clearTimeout(id);
+  }, [state.round, picWidth, height]);
   // The album is laid on the desk; from then on only its leaves move.
   useLayoutEffect(() => void spring(book.current, { y: 60, rotate: -2.5, scale: 0.96, opacity: 0 }, {}, { kind: "soft" }), []);
   useEffect(() => save(GAME, state), [state]);

@@ -5,8 +5,9 @@ import { burst, squash, stillness } from "../../../games/_solo/motion.js";
 import { newClientId, useSendMessage } from "../../../../../lib/chat.js";
 import { useSession } from "../../../../../lib/session.js";
 import { failureText } from "../../useDuo.js";
-import Doorstep from "./Doorstep.jsx";
+import Doorstep, { usePath } from "./Doorstep.jsx";
 import Tag from "./Tag.jsx";
+import { useCounter, useSign } from "../_tables/parts.jsx";
 import { useEdge } from "./edge.js";
 import { givenJustNow } from "./send.js";
 import { clockText } from "../../../../../../shared/phoneUnits.js";
@@ -25,6 +26,7 @@ export function Unwrap({ duo, what, draw, tag, openMs = 1500, ready = true, labe
   const [open, setOpen] = useState(start);
   const [shown, setShown] = useState(start);
   const [error, setError] = useState(null);
+  const desk = useCounter();
   const timers = useRef([]);
   const stage = useRef(null);
   useEdge(stage);
@@ -56,7 +58,7 @@ export function Unwrap({ duo, what, draw, tag, openMs = 1500, ready = true, labe
     }
   }
   return (
-    <div className="gift" data-mode="get" data-open={open || undefined} data-shown={shown || undefined}>
+    <div className="gift" style={desk} data-mode="get" data-open={open || undefined} data-shown={shown || undefined}>
       <div className="gift__room">
         <div className="gift__stage" ref={stage}>
           <button type="button" className="gift__thing" onClick={unwrap} disabled={open || !ready} aria-label={open ? what : `open ${what} from ${from}`}>
@@ -93,6 +95,7 @@ export function Unwrap({ duo, what, draw, tag, openMs = 1500, ready = true, labe
  */
 export function OnItsWay({ duo, what, draw, tag, openMs = 1500, opened = false, at = null, line, children }) {
   const them = duo.names?.[duo.them] || "your partner";
+  const [desk, path] = [useCounter(), usePath()];
   const [step, setStep] = useState(() => (!opened && givenJustNow(duo.game) && !stillness() ? "table" : opened ? "open" : "mat"));
   const [peek, setPeek] = useState(false);
   const [knock, setKnock] = useState(false);
@@ -129,7 +132,7 @@ export function OnItsWay({ duo, what, draw, tag, openMs = 1500, opened = false, 
   const open = step === "table" || step === "open" || peek;
   const place = step === "mat" && !peek ? "mat" : step === "open" ? "door" : "hand";
   return (
-    <div className="gift" data-mode="give" data-step={step} data-peek={peek || undefined} data-open={open || undefined}>
+    <div className="gift" style={{ ...desk, ...path }} data-mode="give" data-step={step} data-peek={peek || undefined} data-open={open || undefined}>
       <div className="gift__room">
         <div className="gift__stage" ref={stage}>
           <i className="gift__desk" aria-hidden="true" />
@@ -213,6 +216,7 @@ export function Loved({ words = "i love it ♡", id }) {
 export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onStep, stepLabel, tools, children, className = "" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const sign = useSign(/\bbo-sign\b/.test(className));
   const them = duo.names?.[duo.them] || "them";
   async function send() {
     if (busy || !canSend) return;
@@ -229,7 +233,7 @@ export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onS
   const back = onStep ?? (duo.match && duo.done ? () => duo.make?.(false) : null);
   return (
     <div className={`gift gift--make ${className}`} data-open>
-      {title && <h3 className="gift__title">{title}</h3>}
+      {title && <h3 className="gift__title" style={sign}>{title}</h3>}
       <div className="gift__table">{children}</div>
       <p className="gift__line" data-error={Boolean(error) || undefined} role={error ? "alert" : undefined}>
         {error ?? (canSend ? " " : (why ?? " "))}

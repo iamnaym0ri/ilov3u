@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { performance } from "node:perf_hooks";
 import { existsSync, readFileSync } from "node:fs";
 import * as rules from "../src/world/play/games/brain/red-thread/logic.js";
+import { STICKER_ARTS } from "../src/shared/stickers/names.js";
 import STICKERS from "../src/world/play/games/brain/red-thread/stickers.js";
 import { checkResult, countFinished, gameEntry } from "../shared/games/catalogue.js";
 
@@ -179,7 +180,7 @@ test("Its entry: a report the game sends is taken, the best is the board, and th
   assert.deepEqual(given([...Array(60)].map((_, i) => report(i + 1))), ["st-red-thread", "st-bow"]);
   assert.ok(checkResult("red-thread", report(1000)));
   assert.deepEqual(STICKERS.map((sticker) => sticker.id), ["st-red-thread"]);
-  for (const sticker of STICKERS) assert.ok(sticker.name && sticker.line && sticker.art.startsWith("<path"));
+  for (const sticker of STICKERS) assert.ok(sticker.name && sticker.line && STICKER_ARTS.includes(sticker.art));
 });
 
 test("Its card and its cover are there, and its files make no request and name no price", () => {

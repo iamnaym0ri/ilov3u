@@ -67,6 +67,25 @@ function* comesOver(l, px) {
   l.wag(0);
 }
 
+const bone = (l, more) => (l.toys.ball = { vx: 0, vy: 0, spin: 0, size: 0, want: 1, kind: "bone", ...more });
+function* chews(l, toy, pick) {
+  yield* l.pose("lie");
+  l.rig.lookAt({ x: 0.8, y: -0.9 });
+  l.wag(0.6);
+  yield 460;
+  l.rig.lookAt(null);
+  for (let i = 0, n = pick([[2, 2], [3, 2], [4, 1]]); i < n; i++) {
+    yield* l.move("gnaw");
+    if (i === 0) l.wag(0);
+    // (Is anybody coming for it?)
+    if (Math.random() < 0.4) (l.watchYou(), yield 900, l.rig.lookAt(null));
+  }
+  yield* l.pose("lie");
+  toy.want = 0;
+  yield* l.move("lickMouth");
+  yield 600;
+}
+
 export const dogIdles = ({ rnd, pick, down, here, clearing, bringToy }) => ({
   nose: { dog: true, w: () => 4, needs: (l) => here(l, "neat"), *run(l) { yield* l.move("lickNose"); if (Math.random() < 0.4) yield* l.move("lickNose"); } },
   tilt: { dog: true, w: () => 5, needs: (l) => here(l), *run(l) { l.watchYou(); yield 420; yield* l.move(Math.random() < 0.3 ? "doubt" : "tilt"); l.rig.lookAt(null); } },
@@ -128,6 +147,18 @@ export const dogIdles = ({ rnd, pick, down, here, clearing, bringToy }) => ({
       yield* l.move("sniff");
       yield* l.move("dig", 2);
       yield* l.pose("stand");
+      if (Math.random() < 0.5 && l.fits(["lie", "toy"])) {
+        // There! It has known it all the time.
+        const toy = bone(l, { x: l.x + l.dir * 24 * l.scale, y: l.y - 4, vx: l.dir * 26, vy: -250, size: 0.7 });
+        l.rig.notice?.("call");
+        l.watch(toy.x, toy.y - 20);
+        l.wag(1);
+        yield () => !toy.vx && !toy.vy;
+        yield* l.move("glad");
+        yield* l.walk(toy.x - l.dir * 35 * l.scale, { how: "walk" });
+        yield* chews(l, toy, pick);
+        return;
+      }
       // Nothing there. (It looks into the hole all the same.)
       l.rig.lookAt({ x: 0.7, y: -0.9 });
       yield 700;
@@ -142,21 +173,7 @@ export const dogIdles = ({ rnd, pick, down, here, clearing, bringToy }) => ({
     needs: () => ["lie", "toy"],
     *run(l) {
       yield* l.pose("lie");
-      const toy = (l.toys.ball = { x: l.x + l.dir * 35 * l.scale, y: l.y - 8, vx: 0, vy: 0, spin: 0, size: 0, want: 1, kind: "bone" });
-      l.rig.lookAt({ x: 0.8, y: -0.9 });
-      l.wag(0.5);
-      yield 460;
-      l.rig.lookAt(null);
-      for (let i = 0, n = pick([[2, 2], [3, 2], [4, 1]]); i < n; i++) {
-        yield* l.move("gnaw");
-        if (i === 0) l.wag(0);
-        // (Is anybody coming for it?)
-        if (Math.random() < 0.4) (l.watchYou(), yield 900, l.rig.lookAt(null));
-      }
-      yield* l.pose("lie");
-      toy.want = 0;
-      yield* l.move("lickMouth");
-      yield 600;
+      yield* chews(l, bone(l, { x: l.x + l.dir * 35 * l.scale, y: l.y - 8 }), pick);
     },
   },
   fly: {
@@ -257,6 +274,25 @@ export const dogIdles = ({ rnd, pick, down, here, clearing, bringToy }) => ({
       yield* l.pose("lie");
       l.toys.ball.want = 0;
       yield 500;
+    },
+  },
+  hello: {
+    dog: true,
+    w: (l) => (free(l) && !l.night && (l.how?.mood ?? "fine") === "fine" ? 2 : 0),
+    needs: () => ["sit", "big"],
+    *run(l) {
+      // Oh, it's you! (You've been there all the time.)
+      yield* l.pose("stand");
+      l.watchYou();
+      l.wag(1);
+      yield 700;
+      yield* l.move("glad");
+      yield 1500;
+      if (Math.random() < 0.4) (yield* l.pose("bow"), yield 620, yield* l.pose("stand"), yield 500);
+      yield* l.pose("sit");
+      l.wag(0.5);
+      yield* l.move("atYou");
+      l.wag(0);
     },
   },
   bring: {

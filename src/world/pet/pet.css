@@ -187,6 +187,22 @@
 .pt-menu__one:active {
   background: var(--primary-soft);
 }
+/* A butterfly's wings: with every stroke they close, and when it sits it only breathes with them. */
+.pt-wings { transform-box: view-box; transform-origin: 50% 50%; animation: pt-flap .15s ease-in-out infinite alternate; }
+.pt-thing--fly[data-sits="1"] .pt-wings { animation: pt-sits 1.1s ease-in-out infinite alternate; }
+@keyframes pt-sits {
+  from { transform: scaleX(.66); }
+  to { transform: scaleX(.24); }
+}
+@keyframes pt-flap {
+  from { transform: none; }
+  to { transform: scaleX(.26); }
+}
+.pt-cloud { animation: pt-drift 1.9s ease-in-out infinite alternate; }
+@keyframes pt-drift {
+  from { transform: translateY(.8px); }
+  to { transform: translateY(-1.600px); }
+}
 .pt-pop svg { animation: pt-pop .42s cubic-bezier(.3, 1.500, .5, 1) both; transform-origin: 50% 95%; }
 @keyframes pt-pop {
   0% { transform: scale(1.500, .4); }

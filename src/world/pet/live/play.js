@@ -1,6 +1,7 @@
 // Its toys, and what it does with them: a ball that's thrown and brought back, a red dot, a feather on a string. The toys obey
 // the same ground as the pet; Stage.jsx draws them where they are.
 import { clamp } from "../body/bones.js";
+import { dreams, flutters } from "./butterfly.js";
 import { G as JUMPS } from "./going.js";
 
 export { feather, laser } from "./catPlay.js";
@@ -55,12 +56,14 @@ export function toys(l, dt) {
     f.py += f.vy * dt;
     f.spin = clamp(f.vx * 0.09, -50, 50);
   }
+  flutters(l, dt);
+  dreams(l, dt);
 }
 export const moving = (l) => {
   const t = l.toys;
   if (t.ball && (t.ball.vx || t.ball.held || t.ball.y < l.room.floor - R - 0.5)) return true;
   if (t.yarn && (Math.abs(t.yarn.v) > 1 || t.yarn.home)) return true;
-  if (t.dot?.on || t.feather) return true;
+  if (t.dot?.on || t.feather || t.fly || (t.dream && Math.abs(t.dream.want - t.dream.size) > 0.01)) return true;
   return ["ball", "yarn", "bowl", "basket", "cushion", "bag"].some((k) => t[k] && Math.abs(t[k].want - t[k].size) > 0.01);
 };
 

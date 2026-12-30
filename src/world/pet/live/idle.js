@@ -3,6 +3,7 @@
 // cover a word where it is (`needs`: what it takes up, places.js). And now and then it goes somewhere else: the whole screen is its
 // playground (`roam`). Seven times in ten to where it's in nobody's way, else wherever it likes, and there it's only visiting.
 import { clamp } from "../body/bones.js";
+import { butterfly, dreaming } from "./butterfly.js";
 import { catIdles } from "./catIdles.js";
 import { asleep, circle, dogIdles } from "./dogIdles.js";
 
@@ -37,7 +38,7 @@ function clearing(l) {
 export const IDLES = {
   // ---------- both ----------
   look: { w: () => 5, needs: (l) => here(l), *run(l) { yield* l.move("look"); } },
-  you: { w: () => 6, needs: (l) => here(l, "neat"), *run(l) { yield* l.move("atYou"); if (l.cat ? Math.random() < 0.4 : Math.random() < 0.6) { l.wag(0.5); yield 1100; l.wag(0); } } },
+  you: { w: () => 6, needs: (l) => here(l, "neat"), *run(l) { yield* l.move("atYou"); if (l.cat ? Math.random() < 0.4 : Math.random() < 0.6) { l.wag(0.55); yield 1900; l.wag(0); } } },
   twitch: { w: () => 4, needs: (l) => (["loaf", "curl"].includes(l.rig.end) ? "small" : here(l, "neat")), *run(l) { yield* l.move("twitch"); } },
   yawn: { w: (l) => (l.night ? 6 : 3), needs: (l) => here(l), *run(l) { yield* l.move("yawn"); } },
   scratch: { w: () => 2, needs: () => "sit", *run(l) { yield* l.pose("sit"); yield* l.move("scratch"); yield 500; } },
@@ -45,6 +46,7 @@ export const IDLES = {
   lie: { w: (l) => (down(l) ? 0 : 5), needs: () => "lie", *run(l) { yield* l.pose(l.cat && Math.random() < 0.5 ? "loaf" : "lie"); yield rnd(3000, 9000); } },
   up: { w: (l) => (down(l) ? 3 : 0), needs: () => "neat", *run(l) { yield* l.pose("sit"); } },
   chin: { w: (l) => (down(l) ? 4 : 0), needs: () => "lie", *run(l) { yield* l.pose("chin"); yield rnd(4000, 9000); yield* l.move("sigh"); } },
+  butterfly: { w: (l) => (l.low || l.night || l.aside ? 0 : 2.6), needs: () => "sit", *run(l) { yield* butterfly(l, { rnd, pick }); } },
   sniff: {
     w: (l) => (l.stays ? 0 : 3),
     needs: () => "big",
@@ -102,7 +104,11 @@ export function* sleep(l, ms) {
   const until = l.time + ms / 1000;
   while (l.time < until) {
     yield rnd(4000, 11000);
-    if (Math.random() < 0.5) yield* l.move(!l.cat ? asleep(l) : rig.end === "side" || Math.random() < 0.6 ? "dream" : "twitch");
+    if (Math.random() < 0.5) {
+      const does = !l.cat ? asleep(l) : rig.end === "side" || Math.random() < 0.6 ? "dream" : "twitch";
+      if (does === "dream" || (does === "twitch" && Math.random() < 0.4)) yield* dreaming(l, l.move(does, does === "dream" ? 2 : 1), pick);
+      else yield* l.move(does);
+    }
   }
   rig.sleeps = false;
   yield 900;
@@ -390,7 +396,7 @@ export function* idle(l) {
       continue;
     }
     if (!["sit", "lie", "loaf", "chin"].includes(l.rig.end) || !l.fits(here(l, "neat"))) yield* l.pose(rest(l));
-    yield rnd(2600, 9000);
+    yield rnd(2000, 7200);
     if (l.misplaced) continue;
     if (!l.careful && !l.leafing && l.time > l.rests) {
       yield* roam(l);

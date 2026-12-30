@@ -23,7 +23,7 @@ export function useOpenDrawer() {
       queryClient.setQueryData(todayKey, (old) =>
         old ? { ...old, drawer: { opened: true, reward: data.reward } } : old,
       );
-      queryClient.invalidateQueries({ queryKey: ["me", "stickers"] });
+      queryClient.invalidateQueries({ queryKey: ["me", "games"], exact: true }); // (the sticker book under it: playKey, world/play/together/kept.js)
     },
   });
 }

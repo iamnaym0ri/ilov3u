@@ -218,8 +218,9 @@ test("Every charm and luck sticker the server can hand out has a picture", async
   const charmArt = await readFile(new URL("../src/world/play/games/luck/capsule/charms.jsx", import.meta.url), "utf8");
   for (const charm of content.CHARMS) assert.ok(charmArt.includes(`${JSON.stringify(charm.id)}:`) || charmArt.includes(`  ${charm.id}:`), charm.id);
   const stickerArt = await readFile(new URL("../src/world/play/games/luck/stickers.jsx", import.meta.url), "utf8");
+  const { STICKER_ARTS } = await import("../src/shared/stickers/names.js");
+  for (const sticker of [...content.LUCK_STICKERS, ...drawerStickers]) assert.ok(STICKER_ARTS.includes(sticker.art), sticker.art);
   for (const sticker of content.LUCK_STICKERS) {
-    assert.ok(stickerArt.includes(`  ${sticker.art}: (`), sticker.art);
     assert.ok(stickerArt.includes(`id: "${sticker.id}"`), sticker.id);
   }
   const drawerIds = new Set(drawerStickers.map((s) => s.id));

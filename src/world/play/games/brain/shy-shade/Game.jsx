@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Solo, { EndCard, Hand, Hearts, Little, Quiet, Say } from "../../_solo/Solo.jsx";
 import { feel } from "../../_solo/feel.js";
 import { burst, clear, fly, hop, land, nope, now, spring, stop } from "../../_solo/motion.js";
+import { Painted, Still } from "../../_solo/paint.jsx";
 import { useShow } from "../../_solo/show.jsx";
 import { readStore, usePageVisible, useReducedMotion, writeStore } from "../common/hooks.js";
+import { BODY, FOOT, HEAD, PILLOWS, SHEET, foot, head, mat, pillows, plump, room, sheet } from "./bed.js";
 import { fromHex, oklabToRgb, rgbToOklab, toHex } from "./colour.js";
 import { CUE_LEVELS, HEARTS, newRun, shadeTurn } from "./logic.js";
 import "./shy-shade.css";
@@ -34,52 +36,49 @@ const deep = (hex) => {
   return toHex(oklabToRgb([L * 0.6, a * 0.95, b * 0.95]));
 };
 
-/** A plump cushion. What's under a finger opens its eyes: the shy one blushes, any other only shakes its head. */
-const Cushion = ({ face }) => (
-  <svg className="ss-cushion" viewBox="0 0 100 100" aria-hidden="true">
-    <path className="ss-under" d="M7 15C13 38 13 66 7 91 6 98 9 100 15 98 38 94 62 94 85 98 91 100 94 98 93 91 87 66 87 38 93 15Z" />
-    <path className="ss-body" d="M7 14C5 7 7 5 14 7 37 11 63 11 86 7 93 5 95 7 93 14 89 37 89 63 93 86 95 93 93 95 86 93 63 89 37 89 14 93 7 95 5 93 7 86 11 63 11 37 7 14Z" />
-    <path className="ss-seam" d="M13 13.500 21 22M87 13.500 79 22M13 86.500 21 78M87 86.500 79 78" />
+const night = () => document.documentElement.dataset.scheme === "dark";
+const FREE = { width: undefined, height: undefined };
+const PLUMP = { svg: plump() };
+/**
+ * A plump cushion: its tone, flat, and over it what makes it plump, one picture for all of them (`wide`: px it's painted for). What's
+ * under a finger opens its eyes: the shy one blushes, any other only shakes its head.
+ */
+const Cushion = ({ face, wide }) => (
+  <span className="ss-cushion" aria-hidden="true">
+    <svg viewBox="0 0 100 100">
+      <path className="ss-under" d="M9 20C14 40 14 66 9 92 8 100 11 102 17 100 40 96 64 96 87 100 93 102 96 100 95 92 90 66 90 40 95 20Z" />
+      <path className="ss-under" d="M7 15C13 38 13 66 7 91 6 98 9 100 15 98 38 94 62 94 85 98 91 100 94 98 93 91 87 66 87 38 93 15Z" />
+      <path className="ss-body" d={BODY} />
+    </svg>
+    <Painted now id="ss-plump" box={[0, 0, 100, 100]} width={wide} style={FREE}>
+      {PLUMP}
+    </Painted>
     {face && (
-      <g className="ss-face" data-face={face}>
-        {face === "shy" ? <path d="M28 47q6-7 12 0M60 47q6-7 12 0M45 57q5 5 10 0" /> : <path d="M34 44v5M66 44v5M45 60q5-3.500 10 0" />}
-        {face === "shy" && <path className="ss-blush" d="M22 57h9M69 57h9" />}
-      </g>
+      <svg viewBox="0 0 100 100">
+        <g className="ss-face" data-face={face}>
+          {face === "shy" ? <path d="M28 47q6-7 12 0M60 47q6-7 12 0M45 59q5 5 10 0" /> : <path d="M34 44v5M66 44v5M45 62q5-3.5 10 0" />}
+          {face === "shy" && <path className="ss-blush" d="M22 57h9M69 57h9" />}
+        </g>
+      </svg>
     )}
-  </svg>
+  </span>
 );
 
 /** Where they lie: a big bed in a quiet room, two pillows, a white sheet. No colour of its own, so the eye has only the cushions. */
+const Part = ({ name, box, draw, wide = box[2] }) => (
+  <Still id={`ss-${name}:${night()}`} box={box} width={wide} className={`ss-part ss-${name}`} style={FREE}>
+    {{ svg: draw(night()) }}
+  </Still>
+);
 const Room = () => (
-  <svg className="ss-room" viewBox="0 0 414 896" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <path className="ss-floor" d="M-10 330H424V900H-10Z" />
-    <path className="ss-boards" d="M-10 400H424M-10 478H424M-10 566H424M-10 664H424M-10 772H424M190 400V478M390 478V566M30 478V566M250 566V664M110 664V772M340 664V772" />
-    <path className="ss-skirting" d="M-10 316H424V331H-10Z" />
-  </svg>
+  <div className="ss-room" aria-hidden="true">
+    <Part name="walls" box={[0, 0, 414, 896]} draw={room} />
+  </div>
 );
-const Head = () => (
-  <svg className="ss-head" viewBox="0 0 400 150" aria-hidden="true">
-    <path className="ss-wood" d="M20 146V62C20 45 58 42 92 33 150 17 250 17 308 33 342 42 380 45 380 62V146Z" />
-    <path className="ss-carved" d="M42 146V76C42 66 72 62 104 53 158 39 242 39 296 53 328 62 358 66 358 76V146" />
-    <path className="ss-shine" d="M34 60C48 51 74 48 98 40 140 28 186 25 214 26" />
-    <path className="ss-heart" d="M200 82C189 74 185 69 185 63.500 185 56.500 195 54.500 200 61.500 205 54.500 215 56.500 215 63.500 215 69 211 74 200 82Z" />
-    <path className="ss-wood" d="M7 150V48C7 42 11 39 17 39S27 42 27 48V150ZM373 150V48C373 42 377 39 383 39S393 42 393 48V150Z" />
-    <path className="ss-wood" d="M17 21C24 21 28 26 28 31S24 41 17 41 6 36 6 31 10 21 17 21ZM383 21C390 21 394 26 394 31S390 41 383 41 372 36 372 31 376 21 383 21Z" />
-  </svg>
-);
-const Pillows = () => (
-  <svg className="ss-pillows" viewBox="0 0 400 74" aria-hidden="true">
-    <path d="M30 16C26 8 32 5 42 8 80 13 134 13 172 8 182 5 188 8 184 16 180 34 180 48 186 74H28C34 48 34 34 30 16Z" />
-    <path d="M216 16C212 8 218 5 228 8 266 13 320 13 358 8 368 5 374 8 370 16 366 34 366 48 372 74H214C220 48 220 34 216 16Z" />
-    <path className="ss-crease" d="M42 14c5 6 9 9 15 11M172 14c-5 6-9 9-15 11M228 14c5 6 9 9 15 11M358 14c-5 6-9 9-15 11" />
-  </svg>
-);
-const Foot = () => (
-  <svg className="ss-foot" viewBox="0 0 400 62" aria-hidden="true">
-    <path className="ss-wood" d="M20 48V22C60 13 140 9 200 9S340 13 380 22V48C330 43 260 41 200 41S70 43 20 48Z" />
-    <path className="ss-shine" d="M34 26C80 18 140 15 196 15" />
-    <path className="ss-wood" d="M7 60V16C7 10 11 7 17 7S27 10 27 16V60C27 62 7 62 7 60ZM373 60V16C373 10 377 7 383 7S393 10 393 16V60C393 62 373 62 373 60Z" />
-  </svg>
+const Mat = () => (
+  <Painted id={`ss-mat:${night()}`} box={[0, 0, 380, 64]} width={382} className="ss-mat" style={FREE}>
+    {{ svg: mat(night()) }}
+  </Painted>
 );
 
 export default function ShyShade({ onFinish }) {
@@ -223,12 +222,12 @@ export default function ShyShade({ onFinish }) {
       <div className="solo-col ss" data-phase={phase}>
         <div className="ss-wall">
           <div ref={wall} className="ss-bed" style={{ "--n": n }}>
-            <Head />
-            <Pillows />
+            <Part name="head" box={HEAD} draw={head} />
+            <Part name="pillows" box={PILLOWS} draw={pillows} />
             <i ref={friend} className="ss-friend">
               <Little size={78} mood={found ? "happy" : "awake"} sit={!found} flip />
             </i>
-            <div className="ss-sheet" aria-hidden="true" />
+            <Part name="sheet" box={SHEET} draw={sheet} />
             <div key={bed} className="ss-grid" style={{ "--shade": round.swatch, "--seam": seam }} role="grid" aria-label={`${count} patches, level ${level}`}>
               {Array.from({ length: n }, (_, row) => (
                 <div key={row} ref={(node) => void (rows.current[row] = node)} className="ss-row" role="row">
@@ -255,7 +254,7 @@ export default function ShyShade({ onFinish }) {
                         onClick={(event) => event.detail === 0 && tap(i)}
                       >
                         <i className="ss-lies" style={dimmed ? { transitionDelay: `${(run.dimmed.indexOf(i) * 220) / run.dimmed.length}ms` } : undefined}>
-                          <Cushion face={reveal ? "shy" : missed ? "no" : null} />
+                          <Cushion face={reveal ? "shy" : missed ? "no" : null} wide={n < 4 ? 180 : n < 6 ? 96 : 66} />
                         </i>
                         {!taught && level === 1 && shy && <Hand x="62%" y="62%" />}
                       </button>
@@ -264,10 +263,11 @@ export default function ShyShade({ onFinish }) {
                 </div>
               ))}
             </div>
-            <Foot />
+            <Part name="foot" box={FOOT} draw={foot} />
           </div>
         </div>
         <div className="solo-foot">
+          <Mat />
           <Say at={`${level}-${phase}-${run.missed.length}`}>{words}</Say>
           <Quiet icon="hint" onClick={squint} disabled={phase !== "play" || run.squints < 1 || run.dimmed.length > 0} aria-label={`squint: takes half of them away (${run.squints} left)`}>
             squint{run.squints > 1 ? ` ${run.squints}` : ""}

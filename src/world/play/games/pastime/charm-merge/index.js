@@ -1,4 +1,4 @@
-import { CharmMergeIcon } from "./art.jsx";
+import { CharmMergeIcon } from "../../_solo/shelfIcons.js";
 
 export default {
   id: "charm-merge",

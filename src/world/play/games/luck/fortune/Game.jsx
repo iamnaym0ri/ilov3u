@@ -6,7 +6,7 @@ import { useDrag, useShow } from "../../_solo/show.jsx";
 import { LuckGame, untilTomorrow } from "../_kit/parts.jsx";
 import { useLuck, useLuckAction } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
-import { Awning, Bow, Roll, Tied, TinBack, TinFront } from "./art.jsx";
+import { Awning, Bow, Roll, RoundWindow, Tied, TinBack, TinFront } from "./art.jsx";
 import { SWATCHES } from "./colours.js";
 import "./fortune.css";
 import { useGive } from "../../../together/games/_made/useGive.js";
@@ -339,6 +339,7 @@ export default function FortuneGame({ onSticker }) {
   return (
     <LuckGame game="fortune" ground="mint" bests={false} aria-label="fortune slip" steps={STEPS}>
       <div ref={stage} className="solo-col bo-fo" data-state={state} data-stamped={!drawn || glad || undefined}>
+        <RoundWindow />
         <Awning />
         <button type="button" className="bo-fo-line" onClick={() => (feel("tap"), setKeepOpen(true))} aria-label={`keepsakes, ${count} slips kept`}>
           <svg viewBox="0 0 414 40" preserveAspectRatio="none" aria-hidden="true">

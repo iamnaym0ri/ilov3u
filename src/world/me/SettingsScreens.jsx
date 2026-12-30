@@ -49,7 +49,7 @@ export function IconScreen() {
   }
 
   return (
-    <Screen title="app icon" subtitle="always us, dressed for the day. your iPhone shows a little note when it changes.">
+    <Screen title="app icon" subtitle="always us, dressed for the day. your iPhone shows a little note when it changes." artOver={<img className="set-easel" src={APP_ICONS[at].preview} alt="" width="58" height="58" />}>
       <div className="app-card me-icons" role="radiogroup" aria-label="App icon" style={{ "--col": at % 4, "--row": Math.floor(at / 4) }}>
         <span className="me-icons__ring" aria-hidden="true" />
         {APP_ICONS.map((icon) => {

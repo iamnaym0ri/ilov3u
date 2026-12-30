@@ -2,17 +2,17 @@
 .solo[data-game="memory-drawer"] { --ground: #f9e6d8; --md-wall: #f9e6d8; --md-stripe: #f4dbc9; --md-rail: #fff8ef; --md-floor: #ddb58c; --md-floor-line: #b98a60; --md-line: #37496f; --md-paint: #8ba6d0; --md-light: #b9cdea; --md-deep: #6480b0; --md-in: #f6e6c8; --md-in-deep: #d7bd93; }
 :root[data-scheme="dark"] .solo[data-game="memory-drawer"] { --ground: #30232a; --md-wall: #30232a; --md-stripe: #372930; --md-rail: #4b3a42; --md-floor: #4b3529; --md-floor-line: #2d1e17; --md-line: #141c30; --md-paint: #4c6290; --md-light: #6c84b6; --md-deep: #374a72; --md-in: #6d5842; --md-in-deep: #463528; }
 .md { padding: 0 14px 10px; align-items: center; isolation: isolate; }
-.md-hall { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 104px) 0 0; pointer-events: none; border-top: 7px solid var(--md-rail); background: linear-gradient(90deg, var(--md-stripe) 0 50%, transparent 50%) 50% 0 / 46px 100%, var(--md-wall); }
+.md-hall { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 104px) 0 0; pointer-events: none; border-top: 7px solid var(--md-rail); background: linear-gradient(rgb(80 40 30 / .1), transparent 14px), var(--md-paper, none) 50% 0 / 46px 60px, linear-gradient(90deg, var(--md-stripe) 0 50%, transparent 50%) 50% 0 / 46px 100%, var(--md-wall); }
 /* the skirting board and the floor, where the words are */
-.md-hall::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 112px); border-top: 14px solid var(--md-rail); background: linear-gradient(var(--md-floor-line) 0 2.500px, transparent 2.500px), var(--md-floor); }
+.md-hall::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 112px); border-top: 14px solid var(--md-rail); background: linear-gradient(var(--md-floor-line) 0 2px, rgb(80 40 10 / .16) 2px, transparent 16px), repeating-linear-gradient(var(--md-floor), var(--md-floor) var(--md-board, 41px), color-mix(in srgb, var(--md-floor-line) 45%, var(--md-floor)) var(--md-board, 41px), color-mix(in srgb, var(--md-floor-line) 45%, var(--md-floor)) calc(var(--md-board, 41px) + 1.500px)); }
 .md-top { flex: none; position: relative; display: flex; align-items: flex-end; justify-content: space-between; width: min(100%, 420px); padding: 0 26px; margin-bottom: -4px; height: clamp(56px, 13vh, 118px); }
-.md-lamp { width: auto; height: 84%; margin-bottom: 5px; }
-.md-picture { position: absolute; left: 50%; top: 12px; width: 74px; height: auto; margin-left: -46px; }
+.md-lamp { width: auto; height: 92%; margin: 0 0 3px -10px; }
+.md-picture { position: absolute; left: 50%; top: 6px; width: 88px; height: auto; margin-left: -52px; }
 .md-friend { display: block; transform-origin: 50% 92%; }
 .md-friend .cr { display: block; }
-.md-cabinet { position: relative; flex: 1 1 0; min-height: 0; width: min(100%, 440px); max-height: 590px; margin-bottom: 26px; padding: 24px 12px 14px; border: 2.500px solid var(--md-line); border-radius: 6px 6px 10px 10px; background: linear-gradient(90deg, var(--md-paint) 0 4px, transparent 4px), var(--md-deep); transform-origin: 50% 100%; }
+.md-cabinet { position: relative; flex: 1 1 0; min-height: 0; width: min(100%, 440px); max-height: 590px; margin-bottom: 26px; padding: 24px 12px 14px; border: 2.500px solid var(--md-line); border-radius: 6px 6px 10px 10px; background: linear-gradient(90deg, var(--md-light) 0 2px, var(--md-paint) 3px, transparent 12px calc(100% - 12px), color-mix(in srgb, var(--md-line) 40%, var(--md-deep))), var(--md-deep); transform-origin: 50% 100%; }
 /* the board on top, a little wider than the rest */
-.md-cabinet::before { content: ""; position: absolute; left: -9px; right: -9px; top: -5px; height: 20px; border: 2.500px solid var(--md-line); border-radius: 7px; background: linear-gradient(var(--md-light) 0 5px, var(--md-paint) 5px); }
+.md-cabinet::before { content: ""; position: absolute; left: -9px; right: -9px; top: -5px; height: 20px; border: 2.500px solid var(--md-line); border-radius: 7px; background: linear-gradient(color-mix(in srgb, var(--md-light) 50%, #fff), var(--md-light) 24%, var(--md-paint) 58%, var(--md-deep)); }
 /* its feet, and the shade under it */
 .md-cabinet::after { content: ""; position: absolute; z-index: -1; left: 14px; right: 14px; bottom: -18px; height: 20px; background: linear-gradient(90deg, var(--md-line) 0 26px, transparent 26px calc(100% - 26px), var(--md-line) calc(100% - 26px)), radial-gradient(closest-side, rgb(60 30 20 / 0.3) 70%, transparent) 50% 100% / 100% 12px no-repeat; }
 .md-drawers { height: 100%; display: grid; grid-template-columns: repeat(var(--across), 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px 9px; }
@@ -20,19 +20,22 @@
 .md-drawer:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: 3px; }
 .md-drawer[data-out] { z-index: 1; }
 /* inside: lined with paper, dark where it goes in under the board above */
-.md-in { position: absolute; inset: 0; border: 2.300px solid var(--md-line); border-radius: inherit; display: grid; justify-items: center; align-items: end;  background: linear-gradient(rgb(60 35 20 / 0.42) 0 9%, transparent 9%), linear-gradient(90deg, var(--md-in-deep) 0 6%, transparent 6% 94%, var(--md-in-deep) 94%), var(--md-in); }
+.md-in { position: absolute; inset: 0; border: 2.300px solid var(--md-line); border-radius: inherit; display: grid; justify-items: center; align-items: end;  background: linear-gradient(rgb(60 35 20 / 0.5), rgb(60 35 20 / 0.12) 16%, transparent 30%), linear-gradient(90deg, var(--md-in-deep), transparent 10% 90%, var(--md-in-deep)), radial-gradient(circle, color-mix(in srgb, var(--md-in-deep) 55%, transparent) 1.300px, transparent 1.800px) 0 0 / 11px 11px, var(--md-in); }
 .md-in .thing { position: absolute; left: 50%; bottom: 20cqh; width: 94cqh; max-width: 100cqw; height: 94cqh; margin-left: max(-47cqh, -50cqw); opacity: 0; transform: translateY(46%) scale(0.86); transform-origin: 50% 90%; transition: transform 170ms var(--leave), opacity 60ms 130ms linear; }
 .md-drawer[data-out] .md-in .thing { opacity: 1; transform: none; transition: transform 400ms 90ms var(--pop), opacity 60ms 60ms linear; }
-.md-drawer[data-pair] .md-in { background: linear-gradient(rgb(60 35 20 / 0.36) 0 9%, transparent 9%), linear-gradient(90deg, #e2ab46 0 6%, transparent 6% 94%, #e2ab46 94%), #fbdc92; }
-:root[data-scheme="dark"] .md-drawer[data-pair] .md-in { background: linear-gradient(rgb(20 10 0 / 0.5) 0 9%, transparent 9%), linear-gradient(90deg, #6e4d1e 0 6%, transparent 6% 94%, #6e4d1e 94%), #94702f; }
+.md-drawer[data-pair] .md-in { background: linear-gradient(rgb(60 35 20 / 0.42), rgb(60 35 20 / 0.1) 16%, transparent 30%), linear-gradient(90deg, #e2ab46, transparent 10% 90%, #e2ab46), radial-gradient(circle, rgb(255 255 255 / .55) 1.300px, transparent 1.800px) 0 0 / 11px 11px, #fbdc92; }
+:root[data-scheme="dark"] .md-drawer[data-pair] .md-in { background: linear-gradient(rgb(20 10 0 / 0.55), rgb(20 10 0 / 0.14) 16%, transparent 30%), linear-gradient(90deg, #6e4d1e, transparent 10% 90%, #6e4d1e), #94702f; }
 /* The front of a drawer is three things that move together: the board (lower and nearer, so it looks shorter), its upper edge, the knob. */
 .md-front, .md-lip, .md-knob { position: absolute; transition: transform 190ms var(--leave); }
-.md-front { inset: 0; border: 2.300px solid var(--md-line); border-radius: 7px; background: linear-gradient(var(--md-paint), var(--md-paint)) 50% 50% / calc(100% - 16px) calc(100% - 16px) no-repeat, var(--md-light); transform-origin: 50% 100%; }
-.md-front::after { content: ""; position: absolute; inset: 7px; border: 2px solid var(--md-deep); border-radius: 4px; }
-.md-lip { left: 0; right: 0; top: 0; height: 9px; border: 2.300px solid var(--md-line); border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--md-light) 60%, #fff); }
+.md-front { inset: 0; border: 2.300px solid var(--md-line); border-radius: 7px; background: linear-gradient(160deg, color-mix(in srgb, var(--md-light) 45%, #fff), var(--md-light) 26%, color-mix(in srgb, var(--md-paint) 70%, var(--md-light))); transform-origin: 50% 100%; }
+/* the panel let into it: dark where the edge throws its shade, a light line where the lower edge catches it */
+.md-front::after { content: ""; position: absolute; z-index: -1; inset: 6px; border-radius: 4px; border: 1.500px solid var(--md-deep); border-right-color: color-mix(in srgb, var(--md-light) 60%, #fff); border-bottom-color: color-mix(in srgb, var(--md-light) 60%, #fff); background: linear-gradient(color-mix(in srgb, var(--md-deep) 45%, var(--md-paint)), var(--md-paint) 22%, color-mix(in srgb, var(--md-light) 38%, var(--md-paint))); }
+.md-front { isolation: isolate; }
+.md-wreath { position: absolute; left: 50%; top: 50%; width: min(88cqh, 90cqw); height: auto; transform: translate(-50%, -50%); }
+.md-lip { left: 0; right: 0; top: 0; height: 9px; border: 2.300px solid var(--md-line); border-radius: 6px 6px 2px 2px; background: linear-gradient(#fff, color-mix(in srgb, var(--md-light) 70%, #fff)); }
 :root[data-scheme="dark"] .md-lip { background: var(--md-light); }
 .md-knob { inset: 0; display: grid; place-items: center; }
-.md-knob svg { width: min(30px, 38%); height: auto; }
+.md-knob > * { width: min(36px, 42%); height: auto; }
 .md-drawer:active:not([data-out]) :is(.md-front, .md-lip, .md-knob) { transform: translateY(2px); transition-duration: 40ms; }
 .md-drawer[data-out] :is(.md-front, .md-lip, .md-knob) { transition: transform 330ms cubic-bezier(0.25, 1.35, 0.45, 1); }
 .md-drawer[data-out] .md-front { transform: translateY(6%) scale(1.05, 0.36); }
@@ -46,8 +49,8 @@
 .md-foot > .solo-say { padding: 0 72px; }
 @media (max-height: 700px) {
   .md-hall { inset: calc(env(safe-area-inset-top, 0px) + 96px) 0 0; }
-  .md-hall::after { height: 88px; border-top-width: 10px; }
-  .md-picture { top: 6px; width: 60px; }
+  .md-hall::after { --md-board: 29px; height: 88px; border-top-width: 10px; }
+  .md-picture { top: 4px; width: 68px; margin-left: -42px; }
   .md-cabinet { margin-bottom: 20px; }
   .md-friend .cr { width: 62px; height: auto; }
 }

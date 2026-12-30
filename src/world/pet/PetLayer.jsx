@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
+import { APP_TABS, tabOf } from "../../lib/appLinks.js";
 import { haptic } from "../../lib/native.js";
 import { still } from "../../shared/edit/motion.js";
 import { watchCover } from "../companions/engine/cover.js";
@@ -26,6 +27,9 @@ import "./pet.css";
 /** The five main pages; on every other one (a letter, the settings, a game, the drawing page) it isn't in the way. */
 const PLACES = /^\/world(\/(chat|mail|notes|letters|play|me))?\/?$/;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const placeOf = (path) => APP_TABS.findIndex((one) => one.key === tabOf(path));
+/** The page under it has changed, not the ground it stands on: so long (ms) it goes on with what it's doing before it minds. */
+const MINDS = 1900;
 /** A finger that has rested on it so long (ms) means it, whichever way it moves then; before that, up or down is a scroll. */
 const RESTS = 170;
 const mine = (t, x, y) => performance.now() - t.since > RESTS || Math.abs(x - t.at.x) > Math.abs(y - t.at.y) * 0.9;
@@ -85,7 +89,7 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
         view.last = {};
         life.settle();
       } else if (life.job === "idle" && ((life.misplaced && (life.careful || life.visit == null)) || life.peeksBadly || (life.aside && !life.bed && life.find()))) {
-        const rest = why === "content" && one.looked - one.came > 2500 ? one.moved + 3000 - one.looked : 0;
+        const rest = Math.max(why === "content" && one.looked - one.came > 2500 ? one.moved + 3000 - one.looked : 0, (one.minds ?? 0) - one.looked);
         if (rest > 0) later(rest);
         else {
           one.moved = one.looked;
@@ -134,7 +138,35 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       measure("now");
       settling = [120, 600, 1400].map((ms) => setTimeout(measure, ms));
     };
-    Object.assign(kept.current, { arrive, moved: 0 });
+    /**
+     * Another section came in over the same bar. On the bar it stays as it is, in the middle of whatever it does; in the chat the
+     * writing row lifts it up, softly (life.js). A card has gone with its page, and it with the card: it comes back along the bar,
+     * from the side they went to. `way`: 1 when the new page came from the right.
+     */
+    const cross = (way) => {
+      const one = kept.current;
+      if (life.calmly && one.ledge) {
+        life.unmount();
+        return arrive();
+      }
+      settling.forEach(clearTimeout);
+      clearTimeout(timer);
+      clearTimeout(content);
+      content = null;
+      moved = false;
+      from = [scrollY, 0];
+      one.came = performance.now();
+      one.minds = one.came + MINDS;
+      const room = measureRoom();
+      if (one.ledge) {
+        life.unmount(room);
+        if (!room.shut) life.comeIn(way);
+      } else life.room = room;
+      if (room.shut) life.leave();
+      settling = [350, 1000, MINDS + 100].map((ms) => setTimeout(measure, ms));
+      return undefined;
+    };
+    Object.assign(kept.current, { arrive, cross, moved: 0 });
     arrive();
     view.paint();
     view.ticker.block("starting", false);
@@ -177,15 +209,17 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     let from = [scrollY, 0];
     const scrolled = (event) => {
       if (refs.layer.current?.contains(event.target)) return;
+      const one = kept.current;
       if (event.target === document) {
         // (The page goes past it, or it rides along on a card: its ears and its tail notice.)
         const speed = clamp(((scrollY - from[0]) / Math.max(8, event.timeStamp - from[1])) * 1000, -2400, 2400);
-        if (Math.abs(speed) > 300 && event.timeStamp - from[1] < 200 && !life.calmly) life.rig.notice?.("scroll", { x: 0, y: speed / 2400, hard: Math.abs(speed) / 2400, rides: kept.current.page });
+        if (performance.now() < one.came + 700) return; // (a page that goes to where it was left: nobody scrolls)
+        if (Math.abs(speed) > 300 && event.timeStamp - from[1] < 200 && !life.calmly) life.rig.notice?.("scroll", { x: 0, y: speed / 2400, hard: Math.abs(speed) / 2400, rides: one.page });
         from = [scrollY, event.timeStamp];
       }
       if (latest.current.menu) setMenu(null);
       // A list of its own that somebody moves (the chat, a row of photos): the ground goes from under it.
-      const { ledge } = kept.current;
+      const { ledge } = one;
       if (ledge && event.target !== document && event.target.contains(ledge.el)) {
         const r = ledge.el.getBoundingClientRect();
         if (Math.abs(r.top + ledge.off + scrollY - ledge.top) + Math.abs(r.left - ledge.left) > 12) {
@@ -274,12 +308,12 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
   const first = useRef(pathname);
   useLayoutEffect(() => {
     if (first.current === pathname) return;
+    const way = Math.sign(placeOf(pathname) - placeOf(first.current));
     first.current = pathname;
     const one = kept.current;
     // (On to a page it doesn't live on, a game: its layer has just gone, and the effect above tidies up after it.)
     if (!one || !refs.layer.current) return;
-    if (one.ledge) one.life.unmount();
-    one.arrive();
+    one.cross(way || 1);
   }, [pathname]);
 
   useEffect(() => {

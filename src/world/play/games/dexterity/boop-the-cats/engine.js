@@ -5,7 +5,7 @@ import { createParticles } from "../_kit/particles.js";
 import { makeSounds, pentatonicRate } from "../_kit/sound.js";
 import { packState, unpackState } from "../_kit/round.js";
 import { drawSprite, handFont, paintedCanvas, paintedField, svgSprites } from "../_kit/sprites.js";
-import { PLANK, POST, SOUNDS, SPRITES, boxLook, paintPlank, paintWall } from "./art.js";
+import { FACE, PLANK, POST, SOUNDS, SPRITES, boxLook, byNight, paintPlank, paintWall } from "./art.js";
 import { CELLS, boop, createBoop, stepBoop } from "./logic.js";
 
 const COLS = 3;
@@ -48,9 +48,11 @@ export function createEngine({ ctx, hud, end }) {
   const camera = createCamera();
   let finale = 9;
 
+  let night = null; // the boxes by lamplight
   let looks = null; // kind → { open, happy, wow, grumpy, paws }, so drawing never builds names
   const ready = svgSprites(SPRITES).then((loaded) => {
     sprites = loaded;
+    night = Object.fromEntries([...new Set([...FRONTS, ...BACKS])].map((name) => [name, byNight(loaded[name])]));
     looks = {};
     for (const kind of ["calico", "grey", "black", "chonk", "sleepy"]) {
       looks[kind] = {
@@ -227,7 +229,7 @@ export function createEngine({ ctx, hud, end }) {
       small = handFont(20);
       layout();
       wall = paintedField(w, h, around, paintWall([boxes[0].foot, boxes[3].foot, boxes[6].foot], boxes));
-      plank = paintedCanvas(w, PLANK, (c, ww, hh) => paintPlank(c, ww, hh, around.dark));
+      plank = paintedCanvas(w, PLANK, (c, ww, hh) => paintPlank(c, ww, hh, around.dark, boxes.slice(0, COLS)));
     },
     reset(settings) {
       // The ones already looking out when the first touch comes stay: that touch can be a boop.
@@ -329,8 +331,9 @@ export function createEngine({ ctx, hud, end }) {
     const flat = Math.max(-0.9, Math.min(1.2, box.flat.x * 1.6));
     const rim = box.rim + flat * 9 * s;
     const wide = s * (1 + flat * 0.03);
-    const back = sprites[BACKS[i]];
-    const front = sprites[FRONTS[i]];
+    const cardboard = field.dark ? night : sprites;
+    const back = cardboard[BACKS[i]];
+    const front = cardboard[FRONTS[i]];
     ctx.drawImage(back, box.x - (back.w * wide) / 2, rim + 2 * s - back.h * s, back.w * wide, back.h * s);
     const lift = box.out.x;
     const look = looks[box.kind];
@@ -349,7 +352,7 @@ export function createEngine({ ctx, hud, end }) {
       ctx.rotate(box.lean.x);
       ctx.scale(s * 1.06 * (1 + hit * 0.14 - long * 0.5 - breathe), s * 1.06 * (1 - hit * 0.24 + long + breathe));
       const face = faceFor(box, state.cells[i], look);
-      ctx.drawImage(face, -face.w / 2, -81, face.w, face.h);
+      ctx.drawImage(face, -face.w / 2, -FACE.chin, face.w, face.h);
       ctx.restore();
     }
     // the front ends where the shelf's edge begins
@@ -368,7 +371,7 @@ export function createEngine({ ctx, hud, end }) {
         for (const late of [0, 0.5]) {
           const drift = (clock * 0.6 + late) % 1;
           ctx.globalAlpha = Math.min(1, (1 - drift) * 2, drift * 5);
-          ctx.fillText("z", box.x + 40 * s + drift * 12, rim - 80 * s - drift * 24);
+          ctx.fillText("z", box.x - 46 * s - drift * 10, rim - 74 * s - drift * 24);
         }
         ctx.globalAlpha = 1;
       }

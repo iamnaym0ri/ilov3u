@@ -11,13 +11,16 @@
 .bo-fo-line > span { position: absolute; left: calc(var(--x) * 1%); top: calc((4 + 42 * var(--x) / 100 * (1 - var(--x) / 100) * 2) * 1px - 3px); width: 25px; margin-left: -12px; rotate: var(--turn); transform-origin: 50% 8%; animation: bo-fo-sway 5.5s calc(var(--x) * -83ms) ease-in-out infinite; }
 @keyframes bo-fo-sway { 0%, 100% { transform: rotate(-2.200deg); } 50% { transform: rotate(2.200deg); } }
 
+/* (A round window in the back wall: calm, behind everything.) */
+.bo-fo-window { position: absolute; z-index: 0; left: 50%; top: 152px; width: min(232px, 28cqh); height: auto; translate: -50% 0; pointer-events: none; }
+
 /* ---------- the slip on the line ---------- */
 .bo-fo-hang { position: absolute; z-index: 6; left: 50%; top: 84px; width: var(--slip-w); margin-left: calc(var(--slip-w) / -2); pointer-events: none; }
 .bo-fo-slip { position: relative; transform-origin: 50% -30px; --slip-h: min(100cqh - 330px, 392px); }
 .bo-fo-strings { position: absolute; left: 12%; right: 12%; top: -24px; height: 28px; border-inline: 2.400px solid #c8284a; }
 .bo-fo-clip { position: relative; height: var(--slip-h); overflow: hidden; border-radius: 3px 3px 0 0; }
 .bo-fo-inner { height: 100%; }
-.bo-fo-paper { height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 4px; margin: 0 5px; padding: 15px 22px 24px; background: var(--fo-paper); border: 2.200px solid var(--fo-paper-line); border-bottom: 0; color: var(--slip-ink); }
+.bo-fo-paper { height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 4px; margin: 0 5px; padding: 19px 24px 26px; background: radial-gradient(120% 60% at 20% 0, #fffefb, transparent), repeating-linear-gradient(94deg, rgb(160 131 85 / .045) 0 1px, transparent 1px 5px), var(--fo-paper); border: 1.400px solid var(--fo-paper-line); border-bottom: 0; box-shadow: inset 0 0 0 6px var(--fo-paper), inset 0 0 0 7.200px rgb(200 40 74 / .6), inset 0 0 0 9.200px var(--fo-paper), inset 0 0 0 9.900px rgb(200 40 74 / .32); color: var(--slip-ink); }
 .bo-fo-paper > p { margin: 0; }
 .bo-fo-paper__meta { display: flex; justify-content: space-between; font: 500 12.500px/1.2 var(--font-ui); color: #7c5866; }
 .bo-fo-paper__level { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 0 2px; }
@@ -34,10 +37,6 @@
 .bo-fo-slip:has(.bo-fo-clip[aria-hidden]) .bo-fo-roll { translate: 0 calc(var(--slip-h) * -1); scale: 1; }
 .bo-fo-slip:has(.bo-fo-clip[aria-hidden]) .bo-fo-clip { visibility: hidden; }
 .bo-fo-roll__art { display: block; width: 100%; height: 100%; overflow: visible; }
-.bo-fo-roll__art * { vector-effect: non-scaling-stroke; }
-.bo-fo-roll__paper { fill: #fff6e2; stroke: var(--fo-paper-line, #a08355); stroke-width: 2.200; }
-.bo-fo-roll__light { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; } .bo-fo-roll__edge { fill: none; stroke: #ecd9b4; stroke-width: 6; stroke-linecap: round; }
-.bo-fo-roll__end { fill: #f7e6c4; stroke: var(--fo-paper-line, #a08355); stroke-width: 2.200; } .bo-fo-roll__curl { fill: none; stroke: var(--fo-paper-line, #a08355); stroke-width: 1.500; }
 /* (Stronger than the kit's `.solo button`, so a pull that starts on it stays with it.) */
 button.bo-fo-ribbon.bo-fo-ribbon { touch-action: none; }
 .bo-fo-ribbon { position: absolute; left: 50%; top: -34px; width: 116px; height: 88px; margin-left: -58px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }
@@ -45,8 +44,6 @@ button.bo-fo-ribbon.bo-fo-ribbon { touch-action: none; }
 .bo-fo-bow { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 40%; }
 .bo-fo[data-state="hung"] .bo-fo-bow { animation: bo-fo-bow 2.8s 700ms ease-in-out infinite; }
 @keyframes bo-fo-bow { 0%, 46%, 100% { transform: none; } 12% { transform: scale(1.09) rotate(-3deg); } 24% { transform: scale(.98) rotate(2deg); } 34% { transform: scale(1.03) rotate(-1deg); } }
-.bo-fo-bow__loop { fill: #ee4863; stroke: #8d1f3a; stroke-width: 2.800; stroke-linejoin: round; } .bo-fo-bow__tail { fill: #c8284a; stroke: #8d1f3a; stroke-width: 2.600; stroke-linejoin: round; }
-.bo-fo-bow__knot { fill: #f5748a; stroke: #8d1f3a; stroke-width: 2.800; } .bo-fo-bow__fold { fill: none; stroke: #8d1f3a; stroke-width: 1.800; stroke-linecap: round; opacity: .6; }
 .bo-fo-ribbon--off { pointer-events: none; opacity: 0; animation: bo-fo-bow-off 460ms ease-in; }
 @keyframes bo-fo-bow-off { 0% { transform: none; opacity: 1; } 24% { transform: scale(1.1, .8); opacity: 1; } 100% { transform: translate(64px, 150px) rotate(75deg) scale(.8); opacity: 0; } }
 
@@ -59,15 +56,9 @@ button.bo-fo-ribbon.bo-fo-ribbon { touch-action: none; }
 .bo-fo-stand { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 19px); width: 172px; margin-left: -86px; transition: transform 420ms var(--leave), opacity 200ms 260ms linear; }
 .bo-fo[data-state="open"] .bo-fo-stand { transform: translateY(60px) scale(.94); opacity: 0; pointer-events: none; }
 .bo-fo-tin { position: relative; aspect-ratio: 180 / 216; transform-origin: 50% 96%; touch-action: none; cursor: grab; }
-.bo-fo-tin > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bo-fo-tin__back, .bo-fo-tin__front { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .bo-fo-tin__hole { position: absolute; left: 24%; right: 24%; bottom: 81%; height: 110px; overflow: hidden; pointer-events: none; }
 .bo-fo-tin__peek { position: absolute; left: 50%; top: 106px; width: 100px; height: 20px; margin: 40px 0 0 -50px; transform: rotate(-90deg); }
-.bo-fo-tin__peek .bo-fo-roll__art * { vector-effect: none; } .bo-fo-tin__peek .bo-fo-roll__art { --fo-paper-line: #a08355; }
-.bo-fo-tin__peek .bo-fo-roll__art :is(rect, ellipse) { stroke-width: 5; }
-.bo-ft-lid { fill: #7fb58a; stroke: #2f6446; stroke-width: 3; } .bo-ft-lid__in { fill: #93c69c; stroke: #5f9a6c; stroke-width: 2; } .bo-ft-hole { fill: #234534; stroke: #2f6446; stroke-width: 2.600; }
-.bo-ft-body { fill: #a8d5b1; stroke: #2f6446; stroke-width: 3; stroke-linejoin: round; } .bo-ft-dark { fill: #8cc198; } .bo-ft-light { fill: none; stroke: #e2f4e3; stroke-width: 7; stroke-linecap: round; }
-.bo-ft-band { fill: none; stroke: #5f9a6c; stroke-width: 3; } .bo-ft-label { fill: #fffbf2; stroke: #2f6446; stroke-width: 2.600; stroke-linejoin: round; } .bo-ft-stitch { fill: none; stroke: #e6cf9f; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
-.bo-ft-heart { fill: #ee4863; stroke: #8d1f3a; stroke-width: 2.600; stroke-linejoin: round; } .bo-ft-lip { fill: none; stroke: #2f6446; stroke-width: 3; }
 .bo-fo-foot { display: grid; justify-items: center; gap: 6px; width: min(100%, 440px); margin: 0 auto; padding: 8px 16px 8px; box-sizing: border-box; min-height: 172px; grid-template-rows: 40px 58px 44px; align-items: center; }
 .bo-fo-foot .solo-say { font-size: 23px; }
 
@@ -86,11 +77,11 @@ button.bo-fo-ribbon.bo-fo-ribbon { touch-action: none; }
 .fortune-keep__more span { display: inline-flex; align-items: center; gap: 5px; }
 
 @media (max-height: 700px) {
-  .bo-fo-line { height: 70px; }
+  .bo-fo-line { height: 70px; } .bo-fo-window { top: 112px; }
   .bo-fo-hang { top: 66px; }
   .bo-fo-slip { --slip-h: min(100cqh - 284px, 392px); }
   .bo-fo-stand { width: 138px; margin-left: -69px; }
-  .bo-fo-paper { padding: 10px 18px 20px; gap: 2px; }
+  .bo-fo-paper { padding: 14px 20px 22px; gap: 2px; }
   .bo-fo-paper__level { padding: 2px 0; } .bo-fo-paper .fortune-seal { width: 48px; height: 48px; font-size: 20px; }
   .bo-fo-paper__lucky > div { min-height: 27px; }
   .bo-fo-foot { min-height: 0; grid-template-rows: 32px 56px 40px; gap: 3px; padding-top: 4px; }

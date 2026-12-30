@@ -5,9 +5,11 @@ import { openKey, openPart, sealPart, tagsOf } from "../../../../../lib/gameSeal
 import Solo, { Go, Hand, Icon, Little, Say, useUs } from "../../_solo/Solo.jsx";
 import { feel } from "../../_solo/feel.js";
 import { burst, fly, hop, nope, places, settle, spring, stillness, swing } from "../../_solo/motion.js";
+import { Painted, Still } from "../../_solo/paint.jsx";
 import { useShow } from "../../_solo/show.jsx";
 import { send } from "../common/air.js";
 import { readStore, writeStore } from "../common/hooks.js";
+import { BED, FLOWERS, POT, SOIL, STAKE, bed, bee, bench, fence, flower, stems, hedge, lawn, pot, seed, soil, stake } from "./garden.js";
 import { EXTRA_WORDS, isWordShape, pinnedLetters, triesFor, wordStatus } from "./words.js";
 import { guessMessages } from "../../../../../../shared/games/secretWord.js";
 import "./secret-word.css";
@@ -105,78 +107,42 @@ function useGuessLetters(puzzle, play) {
   return [guesses, remember];
 }
 
-/** The bee: striped, two wings, on her way. */
-function Bee({ size = 18 }) {
-  return (
-    <svg viewBox="0 0 40 34" width={size} height={size * 0.85} className="sw-bee" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M17 13C8 12 6 3 12 2.500 18 2 20.500 8 20 13ZM21 13C18.500 5 24 .5 28.500 3.500 33 6.500 28 12 21 13Z" fill="#e6f1ff" stroke="#46152a" strokeWidth="2.400" />
-      <path d="M5.500 22C5.500 15.500 11.500 12 20 12 29.500 12 35.500 15.500 35.500 21.500 35.500 28 29 31.500 20.500 31.500 11.500 31.500 5.500 28 5.500 22Z" fill="#fbc94f" />
-      <path d="M14 12.600h5.500v18.800H14ZM24 12.300l5.200 1.200v16.300L24 31.300Z" fill="#46152a" />
-      <path d="M5.500 22C5.500 15.500 11.500 12 20 12 29.500 12 35.500 15.500 35.500 21.500 35.500 28 29 31.500 20.500 31.500 11.500 31.500 5.500 28 5.500 22Z" fill="none" stroke="#46152a" strokeWidth="2.400" />
-      <path d="M32.500 19.500v1.600" stroke="#46152a" strokeWidth="2.600" />
-    </svg>
-  );
-}
-
-// Where a plant's flowers sit, for one to seven of them, and their colours.
-const FLOWERS = [
-  [],
-  [[30, 16]],
-  [[20, 23], [40, 15]],
-  [[30, 12], [15, 27], [45, 27]],
-  [[21, 13], [40, 14], [11, 31], [49, 32]],
-  [[30, 10], [14, 19], [46, 19], [9, 36], [51, 36]],
-  [[22, 10], [39, 10], [9, 22], [52, 22], [21, 28], [41, 30]],
-  [[30, 9], [15, 14], [46, 14], [7, 30], [53, 30], [23, 28], [39, 29]],
-];
-const PETALS = "M20 19.400C13.800 15.400 12.900 6 18 5.400 19.300 5.300 20 6.800 20 7.500 20 6.800 20.700 5.300 22 5.400 27.100 6 26.200 15.400 20 19.400ZM20.700 19.600C22.600 12.500 31.200 9 33.200 13.700 33.700 15 32.500 16.100 31.800 16.400 32.500 16.100 34.200 16.300 34.500 17.700 35.600 22.700 26.600 25.300 20.700 19.600ZM20.400 20.500C27.700 19.600 33.700 26.700 29.900 30 28.800 30.900 27.300 30.100 26.800 29.500 27.300 30.100 27.600 31.900 26.300 32.600 21.900 35 17 27.200 20.400 20.500ZM19.600 20.500C23 27.200 18.100 35 13.700 32.600 12.400 31.900 12.700 30.100 13.200 29.500 12.700 30.100 11.200 30.900 10.100 30 6.300 26.700 12.300 19.600 19.600 20.500ZM19.300 19.600C13.400 25.300 4.400 22.700 5.500 17.700 5.800 16.300 7.500 16.100 8.200 16.400 7.500 16.100 6.300 15 6.800 13.700 8.800 9 17.400 12.500 19.300 19.600Z";
-const DYES = [
-  ["#f58aa8", "#a3234a"],
-  ["#b48ae6", "#57328f"],
-  ["#fba55f", "#9a4a16"],
-  ["#7fa4ec", "#33498f"],
-];
-const Flower = ({ dye = 0 }) => (
-  <>
-    <path d={PETALS} fill={DYES[dye % 4][0]} stroke={DYES[dye % 4][1]} strokeWidth="3" strokeLinejoin="round" />
-    <circle cx="20" cy="20" r="4.400" fill="#fde08f" stroke={DYES[dye % 4][1]} strokeWidth="2.400" />
-  </>
+const night = () => document.documentElement.dataset.scheme === "dark";
+const FREE = { width: undefined, height: undefined };
+/** One thing of the garden (garden.js), painted once and shown wherever it's needed. */
+const Thing = ({ id, box, draw, wide = box[2], className = "", style = FREE, now }) => (
+  <Painted now={now} id={`sw-${id}`} box={box} width={wide} className={className} style={style}>
+    {{ svg: draw() }}
+  </Painted>
 );
+const Part = ({ name, box, draw }) => (
+  <Still id={`sw-${name}:${night()}`} box={box} width={box[2]} className={`sw-${name}`} style={FREE}>
+    {{ svg: draw(night()) }}
+  </Still>
+);
+
+/** The bee: striped, two wings, on her way. */
+const Bee = ({ size = 18 }) => <Thing now id="bee" box={[0, 0, 40, 34]} draw={bee} wide={40} className="sw-bee" style={{ width: size, height: size * 0.85 }} />;
+const Flower = ({ dye = 0, className, style }) => <Thing now id={`flower-${dye % 4}`} box={[0, 0, 40, 40]} draw={() => flower(dye % 4)} wide={34} className={className} style={style} />;
 
 /** A guess's plant: a flower for every letter in its place. With none it is a sprout. */
 function Plant({ blooms }) {
+  const kind = FLOWERS[blooms] ? blooms : 7;
   return (
-    <svg viewBox="0 0 60 72" className="sw-plant" aria-hidden="true">
-      <g className="sw-plant__green" fill="none" stroke="#2f6446" strokeWidth="2.800" strokeLinecap="round" strokeLinejoin="round">
-        {(FLOWERS[blooms] ?? FLOWERS[7]).map(([x, y], i) => (
-          <path key={i} d={`M30 70Q30 ${Math.round((y + 70) / 2) + 4} ${x} ${y}`} />
-        ))}
-        {!blooms && <path d="M30 70Q31 60 29 53" />}
-        <path d={blooms ? "M30 66C21 67 14 62 12 54 21 53 28 58 30 66ZM30 62C38 63 45 58 47 50 39 49 32 54 30 62Z" : "M29 54C22 55 16 51 14 44 22 43 28 47 29 54ZM29 54C29 46 34 40 42 39 43 47 37 53 29 54Z"} fill="#8bca8f" />
-      </g>
-      {(FLOWERS[blooms] ?? FLOWERS[7]).map(([x, y], i) => (
-        <g key={i} transform={`translate(${x - 9.500} ${y - 9.500}) scale(.475)`}>
-          <g className="sw-plant__flower">
-            <Flower dye={i} />
-          </g>
-        </g>
+    <span className="sw-plant" aria-hidden="true">
+      <span className="sw-plant__green">
+        <Thing now id={`stems-${kind}`} box={[0, 0, 60, 72]} draw={() => stems(kind)} />
+      </span>
+      {FLOWERS[kind].map(([x, y], i) => (
+        <Flower key={i} dye={i} className="sw-plant__flower" style={{ width: 20, height: 20, left: x - 10, top: y - 10 }} />
       ))}
-    </svg>
+    </span>
   );
 }
 
 /** The two marks of a clue, each with its count beside it: a flower (right place), a seed (elsewhere). */
-const Bloom = ({ size = 24 }) => (
-  <svg viewBox="3 3 34 34" width={size} height={size} className="sw-mark" aria-hidden="true">
-    <Flower />
-  </svg>
-);
-const Seed = ({ size = 19 }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} className="sw-mark" aria-hidden="true">
-    <path d="M12 2.500C18 7 20.500 11.500 19.500 16 18.700 19.700 15.800 21.500 12 21.500S5.300 19.700 4.500 16C3.500 11.500 6 7 12 2.500Z" fill="#c88a55" stroke="#6d4127" strokeWidth="2.200" strokeLinejoin="round" />
-    <path d="M9 11.500c-1 1.600-1.300 3-1 4.500" fill="none" stroke="#fbe3c4" strokeWidth="1.900" strokeLinecap="round" />
-  </svg>
-);
+const Bloom = ({ size = 24 }) => <Flower className="sw-mark" style={{ width: size, height: size }} />;
+const Seed = ({ size = 19 }) => <Thing now id="seed" box={[0, 0, 24, 24]} draw={seed} className="sw-mark" style={{ width: size, height: size }} />;
 
 const countLine = (row) => `${row.blooms} in bloom, ${row.seeds} ${row.seeds === 1 ? "seed" : "seeds"}${Number.isInteger(row.bee) ? `, the bee on letter ${row.bee + 1}` : ""}`;
 
@@ -186,12 +152,8 @@ function Pots({ length, pinned }) {
     <div className="sw-pots" role="img" aria-label={`the word: ${length} letters${Object.keys(pinned).length ? `, the bee has shown ${Object.entries(pinned).map(([at, letter]) => `${letter} at ${Number(at) + 1}`).join(", ")}` : ""}`}>
       {Array.from({ length }, (_, i) => (
         <span key={i} className="sw-pot">
+          <Thing now id={`pot-${i % 2}`} box={POT} draw={() => pot(i % 2)} className="sw-pot__clay" />
           {pinned[i] && <b>{pinned[i]}</b>}
-          <svg viewBox="0 0 46 34" aria-hidden="true" strokeLinejoin="round">
-            <path d="M8 11h30l-4 18c-.5 2.500-2 3.500-4 3.500H16c-2 0-3.500-1-4-3.500Z" fill="#df8a5c" stroke="#7a3517" strokeWidth="2.200" />
-            <path d="M12.500 14l3 14" stroke="#f7b78f" strokeWidth="2.600" strokeLinecap="round" />
-            <path d="M5 2.500h36v9H5Z" fill="#ec9c6d" stroke="#7a3517" strokeWidth="2.200" />
-          </svg>
           {pinned[i] && <Bee size={24} />}
         </span>
       ))}
@@ -212,8 +174,10 @@ function Garden({ guesses, rows, end }) {
           const word = guesses[n] ?? null;
           return (
             <li key={n} className="sw-bed" aria-label={`guess ${n + 1}${word ? `, ${word}` : ""}: ${countLine(row)}`}>
+              <Thing id={`soil-${n % 3}:${night()}`} box={SOIL} draw={() => soil(n % 3, night())} className="sw-soil" />
               <Plant blooms={row.blooms} />
               <span className="sw-sign">
+                <Thing now id={`stake:${night()}`} box={STAKE} draw={() => stake(night())} className="sw-stake" />
                 {word
                   ? [...word].map((letter, i) => (
                       <span key={i} data-bee={row.bee === i || undefined}>
@@ -238,26 +202,18 @@ function Garden({ guesses, rows, end }) {
   );
 }
 
-/** Behind it all: a morning, a hedge, a white fence, and the lawn the beds lie in. */
-const Yard = () => (
-  <div className="sw-yard" aria-hidden="true">
-    <svg viewBox="0 0 414 120" preserveAspectRatio="xMidYMax slice">
-      <path className="sw-cloud" d="M52 38c-9 0-12-11-3-14 0-12 18-14 22-4 9-5 18 3 14 10 6 2 4 8-2 8ZM306 27c-7 0-10-8-3-11 0-10 15-12 18-3 7-4 15 2 11 8 6 1 4 6-1 6Z" />
-      <path className="sw-hedge" d="M-10 120V70c10-12 26-12 34-3 6-13 28-14 36-2 8-10 26-10 32 1 8-14 32-14 38 0 8-12 28-12 36 1 6-12 28-13 34-1 8-12 30-12 38 1 8-12 28-12 34 0 8-13 30-12 38 1 8-11 26-11 34 1 8-10 28-10 40 3v48Z" />
-      <path className="sw-fence" d={`M-6 80H420v7H-6ZM-6 101H420v7H-6Z${Array.from({ length: 15 }, (_, i) => `M${i * 30 - 9} 122V73l8-9 8 9v49Z`).join("")}`} />
-    </svg>
-    <i className="sw-lawn">
-      <svg viewBox="0 0 414 420" preserveAspectRatio="xMidYMin slice">
-        <path className="sw-tuft" d="M58 64l-5-11M61 63v-14M64 64l6-10M332 118l-5-11M335 117v-14M338 118l6-10M112 214l-5-11M115 213v-14M118 214l6-10M388 286l-5-11M391 285v-14M394 286l6-10M44 338l-5-11M47 337v-14M50 338l6-10" />
-        {[[352, 46], [150, 104], [40, 168], [236, 190], [376, 226], [176, 306], [352, 366]].map(([x, y]) => (
-          <g key={x + y} transform={`translate(${x} ${y})`}>
-            <path className="sw-daisy" d="M0-8a3.400 3.400 0 0 1 3 4.500A3.400 3.400 0 0 1 8 0a3.400 3.400 0 0 1-5 3.500A3.400 3.400 0 0 1 0 8a3.400 3.400 0 0 1-3-4.500A3.400 3.400 0 0 1-8 0a3.400 3.400 0 0 1 5-3.500A3.400 3.400 0 0 1 0-8Z" />
-            <circle r="2.600" fill="#f3c95a" />
-          </g>
-        ))}
-      </svg>
-    </i>
-  </div>
+/** Behind it all: a morning, a hedge, a white fence (whoever looks over it, `children`, stands behind it), and the lawn the beds lie in. */
+const Yard = ({ children, empty }) => (
+  <>
+    <div className="sw-yard" data-empty={empty} aria-hidden="true">
+      <Part name="hedge" box={[0, 0, 414, 118]} draw={hedge} />
+      <Part name="lawn" box={[0, 0, 414, 800]} draw={lawn} />
+    </div>
+    {children}
+    <div className="sw-yard sw-yard--near" data-empty={empty} aria-hidden="true">
+      <Part name="fence" box={[0, 0, 414, 134]} draw={fence} />
+    </div>
+  </>
 );
 
 /** How many tries the found words took, once there are a few of them. */
@@ -376,7 +332,7 @@ function Play({ today, onSticker, them, onPick }) {
   }, [growRow]); // eslint-disable-line react-hooks/exhaustive-deps
   // A breath of wind through the plants now and then.
   useEffect(() => {
-    const timer = setInterval(() => !document.hidden && stage.current?.querySelectorAll(".sw-plant").forEach((plant, i) => i < 8 && swing(plant, { far: 3, beat: 1.500, beats: 2, delay: i * 130 })), 7000);
+    const timer = setInterval(() => !document.hidden && stage.current?.querySelectorAll(".sw-plant").forEach((plant, i) => i < 8 && swing(plant, { far: 3, beat: 1.5, beats: 2, delay: i * 130 })), 7000);
     return () => clearInterval(timer);
   }, []);
 
@@ -459,14 +415,15 @@ function Play({ today, onSticker, them, onPick }) {
 
   return (
     <div ref={stage} className="solo-col sw-play" data-done={showDone || undefined}>
-      <Yard />
-      {rows.length > 0 && (
-        <span className="sw-looker" aria-hidden="true">
-          <i ref={looker}>
-            <Little size={70} who="them" mood={last.blooms || done ? "happy" : "awake"} sit flip />
-          </i>
-        </span>
-      )}
+      <Yard>
+        {rows.length > 0 && (
+          <span className="sw-looker" aria-hidden="true">
+            <i ref={looker}>
+              <Little size={70} who="them" mood={last.blooms || done ? "happy" : "awake"} sit flip />
+            </i>
+          </span>
+        )}
+      </Yard>
       {rows.length ? (
         <Garden guesses={guesses} rows={rows} end={showDone} />
       ) : (
@@ -511,6 +468,7 @@ function Play({ today, onSticker, them, onPick }) {
         </div>
       ) : (
         <div className="solo-table sw-table">
+          <Part name="bench" box={[0, 0, 414, 330]} draw={bench} />
           <Pots length={length} pinned={pinned} />
           <Say at={message?.key ?? `${rows.length}-${missing}`}>{words}</Say>
           <form
@@ -570,11 +528,7 @@ const Bed = ({ little = false }) => (
         <Little who="them" size={92} sit flip />
       </span>
     )}
-    <svg viewBox="0 0 300 58" className="sw-empty__bed" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M14 40C10 22 40 14 76 13 120 8 180 8 226 13 262 15 290 22 286 40 282 52 240 54 150 54S18 52 14 40Z" fill="#9a6643" stroke="#5a3522" strokeWidth="2.800" />
-      <path d="M34 30c30-8 60-11 92-12M176 18c26 1 54 4 78 10" fill="none" stroke="#bd8760" strokeWidth="3.400" />
-      <path d="M58 38c6-4 13-4 18 0M136 34c6-5 18-5 24 0M214 39c5-4 13-4 18 0" fill="none" stroke="#5a3522" strokeWidth="2.400" opacity=".55" />
-    </svg>
+    <Part name="empty__bed" box={BED} draw={bed} />
   </div>
 );
 
@@ -582,7 +536,7 @@ const Bed = ({ little = false }) => (
 function NoWord({ offline, waiting, them, onPick, onRetry }) {
   return (
     <div className="solo-col sw-none">
-      <Yard />
+      <Yard empty="" />
       <Bed little />
       <h2 className="solo-card__title">{offline ? "no connection" : "nothing planted today"}</h2>
       <p className="solo-end__line">{offline ? "the secret word needs one, for a moment" : waiting > 0 ? (waiting === 1 ? "one word is waiting for a day ahead" : `${waiting} words are waiting for the days ahead`) : `${them} picks your words, and you pick ${them}’s`}</p>

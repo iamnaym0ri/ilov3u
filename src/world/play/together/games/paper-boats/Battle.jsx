@@ -24,7 +24,7 @@ function FleetLine({ fleet, sunk, label, owner }) {
     <span className="pb-fleet" data-owner={owner} aria-label={`${label}: ${left} of ${fleet.length} boats afloat`}>
       {fleet.map((len, i) => (
         <span key={i} className="pb-fleet__boat" data-down={down.has(i) || undefined} style={{ "--len": len }}>
-          <PaperBoat len={len} face={null} />
+          <PaperBoat len={len} face={null} owner={owner} mark={false} small />
         </span>
       ))}
     </span>
@@ -422,7 +422,7 @@ export default function Battle({ duo, view }) {
       <div className="pb__throw">
         <button ref={throwButton} type="button" className="duo-button duo-button--big" disabled={aim == null || aimSpent || flying != null || duo.pending} onClick={() => throwAt(aim)}>
           <span className="pb__stone" data-gone={flying != null || undefined}>
-            <Stone />
+            <Stone dry />
           </span>
           throw
         </button>
@@ -464,6 +464,7 @@ export default function Battle({ duo, view }) {
         boats={theirShown}
         shots={theirMarks}
         hide={flying != null ? new Set([flying]) : null}
+        theirs
         className="pb-pond--theirs"
         cross={aim != null && focus === "theirs" && !aimSpent ? aim : null}
         data-slot={slot("theirs")}
@@ -543,10 +544,7 @@ export default function Battle({ duo, view }) {
       )}
       <span ref={shadow} className="pb-pebble pb-pebble--shadow" aria-hidden="true" />
       <span ref={pebble} className="pb-pebble" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path className="pb-stone__a" d="M2 13C2 6 6.500 2 13 2s9 4.500 9 10-4 10-10.500 10S2 19 2 13Z" />
-          <path className="pb-stone__b" d="M7 9.500c1.200-2.500 3-3.800 5.500-4" />
-        </svg>
+        <Stone dry />
       </span>
       <p className="sr-only" aria-live="polite">
         {said}

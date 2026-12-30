@@ -1,79 +1,50 @@
 // The little flower shop the bouquet is made in: the shelf on the tiled wall with the ones tied before, the tub the paper stands in,
-// the zinc buckets on the counter.
+// the zinc buckets on the counter with a bunch in each. The things themselves are drawn in props.jsx.
 import { memo, useRef } from "react";
 import { useDrag } from "../../_solo/show.jsx";
-import Bouquet from "./Bouquet.jsx";
+import { usePiece } from "../../_solo/paint.jsx";
+import { Bloom, Greens, Standing, StemLines } from "./Bouquet.jsx";
+import { GROW, footOf } from "./flowers.jsx";
+import { BUCKET_BOX, BucketBack, BucketFront, Glass, SHELF_BOX, ShelfArt, TUB_BOX, TubArt, VASE_BOX, WOOD } from "./props.jsx";
 
-const LINE = "#5b4569";
+/** One of the shop's own things: small, and painted before all the flowers (`Painted` waits its turn). */
+function Thing({ id, box, width, className, style, children }) {
+  const url = usePiece(id, children, box, width, FIRST)?.url, size = { width, height: (width * box[3]) / box[2], ...style };
+  return url ? <img className={className} style={size} src={url} alt="" draggable="false" /> : <span className={className} style={{ display: "block", ...size }} />;
+}
+const FIRST = { soon: true };
+const scheme = () => (typeof document !== "undefined" && document.documentElement.dataset.scheme === "dark" ? "dark" : "light");
 
-/** The shelf on the wall: `entries` stand on it (the last three), the whole shelf opens. */
-export const WallShelf = memo(function WallShelf({ entries, count, onOpen, shelfRef }) {
+/** The shelf on the wall, `width` wide: `entries` stand on it (the last three), the whole shelf opens. */
+export const WallShelf = memo(function WallShelf({ entries, count, onOpen, shelfRef, width }) {
+  const k = width / 380, tone = scheme(), empty = entries.length === 0, [x, y, w] = SHELF_BOX;
   return (
-    <button ref={shelfRef} type="button" className="bq-wall solo-touch" aria-label={`your vase shelf, ${count} bouquets`} onClick={onOpen}>
-      <svg className="bq-wall__board" viewBox="0 0 380 118" aria-hidden="true">
-        <path className="bq-wood-deep" d="M52 100v12c0 3-2 5-5 5M328 100v12c0 3 2 5 5 5" />
-        {/* a spool of the red thread, a watering can: they live here */}
-        <g>
-          <path d="M22 60h30v5H22ZM22 86h30v5H22Z" className="bq-wood" />
-          <path d="M25 65h24v21H25Z" fill="#e03a5c" stroke="#8d1b38" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M25 70h24M25 75.500h24M25 81h24" stroke="#8d1b38" strokeWidth="1.300" opacity=".55" />
-          <path className="bq-thread" d="M49 82C58 84 58 96 57 108S63 126 58 136" />
-        </g>
-        <g strokeLinejoin="round" strokeLinecap="round">
-          <path d="M328 62h27l4 26a3 3 0 0 1-3 3h-29a3 3 0 0 1-3-3Z" fill="#f2b8c6" stroke="#9c4a62" strokeWidth="2.200" />
-          <path d="M328 72 312 60M309 56l7 9" fill="none" stroke="#9c4a62" strokeWidth="4.600" />
-          <path d="M328 72 312 60" fill="none" stroke="#f2b8c6" strokeWidth="1.600" />
-          <path d="M354 68c14-2 15 14 3 15M331 62c0-9 21-9 21 0" fill="none" stroke="#9c4a62" strokeWidth="2.400" />
-          <path d="M333 68v14" stroke="#ffe0e6" strokeWidth="2.400" />
-        </g>
-        {entries.length === 0 && (
-          <g strokeLinejoin="round" strokeLinecap="round">
-            <path d="M166 52h20c0 6 8 9 8 22 0 11-6 17-18 17s-18-6-18-17c0-13 8-16 8-22Z" className="bq-glass" />
-            <path d="M160 72h32c1 11-5 17-16 17s-17-6-16-17Z" fill="#bfe0ee" opacity=".8" />
-            <path d="M166 52h20c0 6 8 9 8 22 0 11-6 17-18 17s-18-6-18-17c0-13 8-16 8-22Z" className="bq-glass-line" />
-            <path d="M165 76c0-5 2-9 4-12" fill="none" stroke="#fff" strokeWidth="2.200" />
-          </g>
-        )}
-        <path className="bq-wood" d="M8 91h364a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3Z" />
-        <path className="bq-wood-light" d="M12 94.500h350" />
-      </svg>
+    <button ref={shelfRef} type="button" className="bq-wall solo-touch" style={{ width, height: 118 * k, marginLeft: -width / 2 }} aria-label={`your vase shelf, ${count} bouquets`} onClick={onOpen}>
+      <Thing id={`bqw:${tone}:${empty}`} box={SHELF_BOX} width={w * k} className="bq-wall__board" style={{ left: x * k, top: y * k }}><ShelfArt empty={empty} wood={WOOD[tone]} /></Thing>
       {entries.map((entry) => (
         <span key={entry.id} className="bq-wall__one" data-entry={entry.id}>
-          <Bouquet bouquet={entry} label={entry.name} />
-          <Vase />
+          <Standing bouquet={entry} label={entry.name} width={82 * k} />
+          <Thing id="bqv" box={VASE_BOX} width={34 * k} className="bq-wall__vase"><Glass x={0} y={0} /></Thing>
         </span>
       ))}
     </button>
   );
 });
-const Vase = () => (
-  <svg className="bq-vase__glass" viewBox="0 0 60 44" aria-hidden="true">
-    <path d="M17 3h26c1 8 5 11 5 21 0 11-7 17-18 17S12 35 12 24C12 14 16 11 17 3Z" fill="#e6f4fa" opacity=".62" />
-    <path d="M13 20h34c1 13-6 20-17 20S12 33 13 20Z" fill="#a9d4e6" opacity=".6" />
-    <path d="M17 3h26c1 8 5 11 5 21 0 11-7 17-18 17S12 35 12 24C12 14 16 11 17 3ZM15 3h30" fill="none" stroke="#5f7f95" strokeWidth="2.600" strokeLinejoin="round" strokeLinecap="round" />
-    <path d="M18 24c0-5 1.500-8 3-11" fill="none" stroke="#fff" strokeWidth="2.600" strokeLinecap="round" />
-  </svg>
-);
 
-/** The tub the paper stands in (over its lower end, in bouquet units). */
-export const Tub = memo(() => (
-  <svg className="bq-tub" viewBox="-20 0 340 400" aria-hidden="true">
-    <path className="bq-wood" d="M103 367h94l-7 33h-80Z" />
-    <path className="bq-wood-line" d="M127 369l3 30M150 369v30M173 369l-3 30" />
-    <path className="bq-wood-hoop" d="M106 383h88" />
-    <path className="bq-wood" d="M99 361h102a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H99a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3Z" />
-    <path className="bq-wood-light" d="M102 364.500h60" />
-  </svg>
-));
+/** The tub the paper stands in, over the paper's foot; `width`: of the whole table. */
+export const Tub = memo(function Tub({ width }) {
+  const k = width / 340, tone = scheme(), [x, y, w] = TUB_BOX;
+  return <Thing id={`bqt:${tone}`} box={TUB_BOX} width={w * k} className="bq-tub" style={{ left: (x + 20) * k, top: y * k }}><TubArt wood={WOOD[tone]} /></Thing>;
+});
 
+/** How the flowers of a kind stand in their bucket: [k, y] how large (px for one unit) and where the middle of a head is. */
+const STANDS = { bloom: [0.66, 34], daisy: [0.78, 36], forget: [0.84, 40], butterfly: [0.74, 34], "heart-pick": [0.8, 40], "star-pick": [0.8, 38], "sweet-pea": [0.72, 42] };
+const HALF = 60;
 /**
- * A bucket on the counter. A tap, or the flower pulled up out of it (sideways the row slides). `onPull` answers what carries it:
- * { to(dx, dy), end({ x, y, cancelled }) }.
+ * A bucket on the counter with a bunch in it; the one in front (`look`) is the very flower that comes next. A tap, or the flower pulled
+ * up out of it (sideways the row slides). `onPull` answers what carries it: { to(dx, dy), end({ x, y, cancelled }) }.
  */
-export const Bucket = memo(function Bucket({ flower, c, onAdd, onPull }) {
-  const [x, y, w, h] = flower.box;
-  const side = Math.max(w, h);
-  const colour = flower.colors[c] ?? flower.colors[0];
+export const Bucket = memo(function Bucket({ flower, c, look, onAdd, onPull }) {
   const front = useRef(null), carried = useRef(null);
   const drag = useDrag({
     slack: 7,
@@ -86,27 +57,28 @@ export const Bucket = memo(function Bucket({ flower, c, onAdd, onPull }) {
     end: (at) => (carried.current?.end(at), (carried.current = null)),
     tap: () => onAdd(flower, front.current),
   });
-  const [bx, by] = flower.base ?? [0, 16];
-  const stem = `M${bx} ${by}Q${bx * 0.6} ${y + h + 22} 0 ${y + h + 62}`;
-  const box = `${x + w / 2 - side / 2} ${y + h / 2 - side / 2} ${side} ${side}`;
+  const [k, y] = STANDS[flower.id] ?? (flower.role === "bloom" ? STANDS.bloom : [0.62, 66 - flower.base[1] * GROW * 0.62]);
+  const slim = flower.box[3] > flower.box[2] * 1.15, [bx, by] = footOf(flower, look), others = flower.looks > 2 ? [1, 2] : [1, 0];
+  const side = (at, lean, which, size) => (
+    <g key={at} transform={`translate(${at} ${y + (slim ? 6 : 9)}) rotate(${lean}) scale(${k * size})`}>
+      <g opacity="0.96"><Greens kind={flower.id} look={which % 3} /></g>
+      <Bloom flower={flower} c={c} look={which} />
+    </g>
+  );
   return (
     <button type="button" className="bq-bucket" onClick={(event) => event.detail === 0 && onAdd(flower, front.current)} aria-label={`add ${flower.name}`} {...drag}>
       <span className="bq-bucket__all" aria-hidden="true">
-        <svg className="bq-bucket__back" viewBox="0 0 96 50"><path d="M12 9c0-5 16-8 36-8s36 3 36 8-16 8-36 8-36-3-36-8Z" fill="#7d8aa0" stroke={LINE} strokeWidth="2.200" /></svg>
-        <svg className="bq-bucket__side" viewBox={box}><flower.Draw c={colour} /></svg>
-        <svg className="bq-bucket__side bq-bucket__side--b" viewBox={box}><flower.Draw c={colour} /></svg>
-        <svg ref={front} className="bq-bucket__front" viewBox={box} data-side={side}>
-          <g className="bq-bucket__stem">
-            <path d={stem} stroke="#4d5a3f" strokeWidth="4.400" />
-            <path d={stem} stroke="#6f9f62" strokeWidth="2.600" />
-          </g>
-          <flower.Draw c={colour} />
+        <Thing id="bqbb" box={BUCKET_BOX} width={88} className="bq-bucket__back"><BucketBack /></Thing>
+        <svg className="bq-bucket__bunch" viewBox="0 0 92 124" width="92" height="124">
+          {side(slim ? 31 : 25, slim ? -17 : -20, others[0], 0.92)}
+          {side(slim ? 62 : 68, slim ? 16 : 18, others[1], 0.94)}
+          <g transform={`translate(46 ${y + 4}) scale(${k})`}><Greens kind={flower.id} look={0} /></g>
         </svg>
-        <svg className="bq-bucket__zinc" viewBox="0 0 96 54">
-          <path d="M12 8c3 5 17 7.500 36 7.500S81 13 84 8L77 48c-1 3.500-13 5-29 5s-28-1.500-29-5Z" fill="#d3dce8" stroke={LINE} strokeWidth="2.400" strokeLinejoin="round" />
-          <path d="M71 14.500 66 51c6-.7 10.300-1.700 11-3.500L83 12c-2 1-6 1.900-12 2.500Z" fill="#a9b7ca" opacity=".7" />
-          <path d="M22 17l4.500 28" stroke="#f6f9fc" strokeWidth="3.400" strokeLinecap="round" />
+        <svg ref={front} className="bq-bucket__front" viewBox={`${-HALF} ${-HALF} ${HALF * 2} ${HALF * 2}`} style={{ left: 46 - HALF * k, top: y - HALF * k, width: HALF * 2 * k, height: HALF * 2 * k }} data-side={HALF * 2}>
+          <g className="bq-bucket__stem"><StemLines d={`M${bx} ${by}Q${bx * 0.6} ${by + 34} 0 ${by + 66}`} kind={flower.id} /></g>
+          <Bloom flower={flower} c={c} look={look} first />
         </svg>
+        <Thing id="bqbf" box={BUCKET_BOX} width={88} className="bq-bucket__zinc"><BucketFront /></Thing>
       </span>
       <span className="bq-bucket__name" data-long={flower.name.length > 10 || undefined}>{flower.name}</span>
     </button>

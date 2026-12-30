@@ -1,14 +1,3 @@
-/* The sitting room wall (Place.jsx). `--bo-under`: where the two of them's shelf ends, from the top of the screen. */
-.bo-room { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --wall: #f9dcbf; --wall-line: #ecbf96; position: absolute; inset: 0; }
-:root[data-scheme="dark"] .bo-room { --wall: #4a3230; --wall-line: #6a4a45; }
-.bo-room { background: linear-gradient(var(--wall) 0 0) 0 calc(var(--bo-under) - 6px) / 100% 100% no-repeat; overflow: hidden; }
-.bo-room__paper { position: absolute; left: 0; top: calc(var(--bo-under) - 6px); width: 100%; height: 100%; }
-.bo-room::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--bo-under) - 6px); height: 14px; background: rgb(90 50 20 / .14); }
-.bo-room__paper + i { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(transparent, var(--wall) 34%); }
-.bo-room-stem { fill: none; stroke: var(--wall-line); stroke-width: 2.4; stroke-linecap: round; } .bo-room-bud { fill: var(--wall-line); }
-.bo-room__frame { position: absolute; top: calc(var(--bo-under) + 96px); width: 50px; transform-origin: 50% 0; } .bo-room__frame > svg { display: block; width: 100%; overflow: visible; }
-.bo-room__frame--a { left: 3px; rotate: -3deg; } .bo-room__frame--b { right: 4px; rotate: 2deg; }
-.bo-room-cord { fill: none; stroke: #a07a55; stroke-width: 2; } .bo-room-wood { fill: #d9a25f; stroke: #8b5a2b; stroke-width: 2.4; } .bo-room-mat { fill: #fffbf2; stroke: #8b5a2b; stroke-width: 1.6; }
-.bo-room-sky { fill: #b9c9f0; } .bo-room-moon { fill: #fff0b8; } .bo-room-hill { fill: #93c39c; } .bo-room-leaf { fill: #93c39c; stroke: #4f8560; stroke-width: 2; stroke-linejoin: round; } .bo-room-bloom { fill: #f3a0a0; stroke: #b04a56; stroke-width: 2; }
-:root[data-scheme="dark"] .bo-room__frame { opacity: .74; }
-@media (max-height: 700px) { .bo-room { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-room__frame { width: 42px; top: calc(var(--bo-under) + 62px); } }
+/* The wall behind the lamp (Place.jsx): plain, painted in one light, a little lighter where the lamp stands. */
+.sb-wall { position: absolute; inset: 0; background: radial-gradient(90% 46% at 50% 42%, #fffaf8, transparent), linear-gradient(180deg, #f6e6ee, #fbeeee 46%, #f7e9ee); }
+:root[data-scheme="dark"] .sb-wall { background: radial-gradient(90% 46% at 50% 42%, #4a303f, transparent), linear-gradient(180deg, #301e2a, #3a2531 46%, #2e1c27); }

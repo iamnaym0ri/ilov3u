@@ -204,7 +204,7 @@ export function End({ kind, side, glad = false }) {
   const pair = PAIRS[kind];
   if (kind === 0) return <Little who={side ? "them" : "me"} size="100%" mood={glad ? "happy" : "awake"} sit={!glad} flip={side === 1} />;
   return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" strokeWidth="2.500" strokeLinejoin="round" strokeLinecap="round">
+    <svg viewBox="0 0 40 40" aria-hidden="true" strokeWidth="1.900" strokeLinejoin="round" strokeLinecap="round">
       {DRAWN[ART[pair.id][side]]}
     </svg>
   );

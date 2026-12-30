@@ -1,76 +1,10 @@
-import { useId } from "react";
-import { deep, light, mix } from "./colour.js";
-import { INK } from "./flowers.jsx";
+import { inkOf, light, mix, shade } from "./colour.js";
+import { PIVOT, SHEETS, closer, fanPoint, sheet } from "./paper.js";
+import { curve, say, seeded, xy } from "./petals.jsx";
 
-// Wrapping papers and ribbons, drawn in bouquet space (300 × 400, the stems gather at the tie,
-// 150 × 300). A wrap has a back sheet (behind every flower) and a front sheet (over the stems); a
-// ribbon is tied over the front at the tie. Patterns get ids unique to each drawing, because the
-// shelf shows many bouquets at once.
-const ink = { stroke: INK, strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" };
-const useUid = () => `w${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-
-// ---------------------------------------------------------------- shapes
-const BACK = "M150 324L20 116C34 92 52 88 66 98C76 70 104 62 120 80C132 54 168 54 180 80C196 62 224 70 234 98C248 88 266 92 280 116Z";
-const BACK_FRILL = "M150 324L16 120C20 104 32 98 42 104C40 88 54 80 66 88C66 72 82 64 94 74C98 58 116 54 126 68C134 52 156 50 164 66C172 52 192 54 198 70C210 62 226 68 228 84C242 78 256 88 254 104C266 102 280 110 284 120Z";
-const FRONT = "M44 212C86 244 118 236 150 248C182 236 214 244 256 212L170 304L180 396H120L130 304Z";
-const FRONT_LEFT = "M44 212C86 244 118 236 150 248L150 304H130Z";
-const LIP = "M44 212C86 244 118 236 150 248C182 236 214 244 256 212";
-
-/** The lip's scallops for lace (small half-circles along the top edge). */
-function laceEdge() {
-  const points = [];
-  for (let i = 0; i <= 22; i++) {
-    const t = i / 22;
-    // Follow the lip roughly: two gentle curves meeting low in the middle.
-    const x = 44 + 212 * t;
-    const y = t < 0.5 ? 212 + (248 - 212) * Math.sin(t * Math.PI) * 0.92 : 212 + (248 - 212) * Math.sin(t * Math.PI) * 0.92;
-    points.push([x, y]);
-  }
-  return points;
-}
-const LACE = laceEdge();
-
-function Pattern({ kind, id, c, a }) {
-  if (kind === "polka")
-    return (
-      <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
-        <rect width="16" height="16" fill={c} />
-        <circle cx="4" cy="4" r="2.6" fill={a} />
-        <circle cx="12" cy="12" r="2.6" fill={a} />
-      </pattern>
-    );
-  if (kind === "gingham")
-    return (
-      <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
-        <rect width="16" height="16" fill={light(a, 0.82)} />
-        <rect width="8" height="16" fill={a} opacity="0.32" />
-        <rect width="16" height="8" fill={a} opacity="0.32" />
-      </pattern>
-    );
-  if (kind === "news")
-    return (
-      <pattern id={id} width="44" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)">
-        <rect width="44" height="36" fill={c} />
-        {[4, 9, 14, 19, 24].map((y, i) => <rect key={y} x={i === 0 ? 2 : 2} y={y} width={i === 0 ? 24 : 38 - (i % 2) * 8} height={i === 0 ? 3 : 1.6} rx="0.8" fill={i === 0 ? "#6b5a72" : "#9f93a6"} opacity={i === 0 ? 0.55 : 0.5} />)}
-        <path d="M33 31c-3-2-4.5-4-3.5-5.5.8-1 2.3-.8 3.5.6 1.2-1.4 2.7-1.6 3.5-.6 1 1.5-.5 3.5-3.5 5.5Z" fill={a} />
-      </pattern>
-    );
-  if (kind === "hearts")
-    return (
-      <pattern id={id} width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
-        <rect width="22" height="22" fill={c} />
-        <path d="M6 9C2 6.5 1 4.5 2.2 3c1-1.2 2.7-.9 3.8.5 1.1-1.4 2.8-1.7 3.8-.5C11 4.5 10 6.5 6 9Z" fill={a} />
-        <path d="M17 20c-4-2.5-5-4.5-3.8-6 1-1.2 2.7-.9 3.8.5 1.1-1.4 2.8-1.7 3.8-.5 1.2 1.5.2 3.5-3.8 6Z" fill={a} opacity="0.6" />
-      </pattern>
-    );
-  return null;
-}
-
-/** How each paper fills its sheets: a flat colour, or its pattern. */
-function papers(kind, id, c, a) {
-  const patterned = ["polka", "gingham", "news", "hearts"].includes(kind);
-  return { front: patterned ? `url(#${id})` : c, back: patterned ? `url(#${id})` : c };
-}
+// Wrapping papers, drawn in bouquet space (300 × 400, the stems gather at the tie, 150 × 300). A wrap has a back (two sheets crossed
+// behind the flowers and a thin one lining them) and a front (two flaps folded over each other, their lips turned down, and the paper's
+// foot under the tie). Painted once (_solo/paint.jsx): no hooks in here.
 
 export const WRAPS = [
   { id: "kraft", name: "kraft paper", colors: [["#d8b48c", "#b88a5e"], ["#e6cdb0", "#c49e78"], ["#c9a07a", "#9c7350"]] },
@@ -84,233 +18,214 @@ export const WRAPS = [
 ];
 export const wrapById = (id) => WRAPS.find((wrap) => wrap.id === id) ?? WRAPS[0];
 
-export function WrapBack({ wrap }) {
-  const uid = useUid();
-  const kind = wrapById(wrap?.id).id;
-  const [c, a] = wrapById(kind).colors[wrap?.c ?? 0] ?? wrapById(kind).colors[0];
-  const fill = papers(kind, uid, c, a);
-  if (kind === "cellophane")
-    return (
-      <g>
-        <path d={BACK} transform="rotate(-9 150 320) scale(1.04) translate(-6 -4)" fill={a} fillOpacity="0.28" stroke={deep(a, 0.4)} strokeOpacity="0.55" strokeWidth="1.2" />
-        <path d={BACK} transform="rotate(8 150 320)" fill={c} fillOpacity="0.3" stroke={deep(a, 0.4)} strokeOpacity="0.55" strokeWidth="1.2" />
-        <path d="M48 128L120 250M232 120L184 230M70 112L98 160" stroke="#fff" strokeOpacity="0.8" strokeWidth="3" strokeLinecap="round" />
-      </g>
-    );
-  if (kind === "tissue")
-    return (
-      <g>
-        <path d={BACK_FRILL} transform="rotate(-10 150 320)" fill={a} {...ink} strokeWidth="1.2" />
-        <path d={BACK_FRILL} transform="rotate(9 150 320)" fill={mix(c, a, 0.4)} {...ink} strokeWidth="1.2" />
-        <path d={BACK_FRILL} fill={c} {...ink} />
-        <path d="M60 104L120 230M150 64V220M238 100L180 228" stroke={deep(c, 0.25)} strokeOpacity="0.25" strokeWidth="1.2" />
-      </g>
-    );
-  return (
-    <g>
-      <defs>
-        <Pattern kind={kind} id={uid} c={c} a={a} />
-      </defs>
-      <path d={BACK} transform="rotate(-8 150 320)" fill={kind === "kraft" ? a : deep(c, 0.08)} {...ink} />
-      <path d={BACK} fill={fill.back} {...ink} />
-      <path d={BACK} fill={deep(c, 0.4)} opacity="0.12" />
-      {kind === "kraft" && <path d="M56 104L104 196M150 60L146 170M242 102L196 190M96 76L118 132" stroke={deep(c, 0.3)} strokeOpacity="0.4" strokeWidth="1.2" strokeLinecap="round" />}
-      {kind === "lace" && <path d={BACK} fill="none" stroke={a} strokeWidth="5" strokeDasharray="1 7" strokeLinecap="round" />}
-    </g>
-  );
+/** A paper's tones: `c` itself, `a` its second colour, `turned` its other side (seen where it's folded back), `thin` the sheet lining it. */
+export function paperOf(wrap) {
+  const kind = wrapById(wrap?.id).id, [c, a] = wrapById(kind).colors[wrap?.c ?? 0] ?? wrapById(kind).colors[0];
+  const night = kind === "polka" && c === "#5d3f78";
+  const turned = kind === "kraft" ? light(c, 0.5) : kind === "tissue" ? mix(c, a, 0.45) : kind === "polka" ? (night ? "#8a68a8" : a === "#ffffff" ? shade(c, 0.14) : light(a, 0.45)) : kind === "lace" ? "#fffdfb" : kind === "gingham" ? light(a, 0.35) : kind === "hearts" ? light(a, 0.4) : kind === "news" ? light(a, 0.62) : a;
+  const thin = kind === "kraft" ? "#fff6ea" : kind === "tissue" ? light(c, 0.35) : kind === "lace" ? mix(c, "#f3d6e2", 0.35) : kind === "gingham" ? "#fffaf5" : kind === "news" ? "#fffaf2" : night ? "#e8d3f7" : light(mix(c, a, 0.2), 0.55);
+  return { kind, c, a, turned, thin, night };
 }
 
-export function WrapFront({ wrap }) {
-  const uid = useUid();
-  const kind = wrapById(wrap?.id).id;
-  const [c, a] = wrapById(kind).colors[wrap?.c ?? 0] ?? wrapById(kind).colors[0];
-  const fill = papers(kind, uid, c, a);
-  if (kind === "cellophane")
-    return (
-      <g>
-        <path d={FRONT} fill={c} fillOpacity="0.32" stroke={deep(a, 0.4)} strokeOpacity="0.6" strokeWidth="1.2" />
-        <path d="M70 226L138 300M210 228L166 288M140 330L136 384" stroke="#fff" strokeOpacity="0.85" strokeWidth="3" strokeLinecap="round" />
-        <path d={LIP} fill="none" stroke="#fff" strokeOpacity="0.9" strokeWidth="2" />
-      </g>
-    );
-  return (
-    <g>
-      <defs>
-        <Pattern kind={kind} id={uid} c={c} a={a} />
-      </defs>
-      <path d={FRONT} fill={kind === "tissue" ? mix(c, a, 0.25) : fill.front} {...ink} />
-      <path d={FRONT_LEFT} fill={deep(c, 0.45)} opacity="0.13" />
-      <path d="M150 248L150 304M130 304L122 396M170 304L178 396" stroke={deep(c, 0.4)} strokeOpacity="0.3" strokeWidth="1.2" />
-      <path d="M60 222C92 240 120 236 150 246" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="2.4" strokeLinecap="round" />
-      {kind === "tissue" && <path d="M44 212C60 226 66 214 80 228C92 220 100 236 112 232C124 238 134 236 150 248C166 236 176 238 188 232C200 236 208 220 220 228C234 214 240 226 256 212" fill="none" stroke={a} strokeWidth="2.2" />}
-      {kind === "kraft" && <path d="M80 232L134 296M220 232L166 292M150 320V380" stroke={deep(c, 0.3)} strokeOpacity="0.35" strokeWidth="1.2" />}
-      {kind === "lace" && (
-        <g>
-          {LACE.map(([x, y], i) => (
-            <g key={i}>
-              <circle cx={x} cy={y - 1} r="5.6" fill={c} stroke={INK} strokeWidth="1" />
-              <circle cx={x} cy={y - 2.4} r="1.5" fill={deep(c, 0.18)} />
-            </g>
-          ))}
-          <path d={LIP} fill="none" stroke={deep(c, 0.25)} strokeWidth="1" strokeDasharray="2 3" transform="translate(0 9)" />
-        </g>
-      )}
-    </g>
-  );
-}
-
-// ---------------------------------------------------------------- ribbons
-export const RIBBONS = [
-  { id: "satin", name: "satin bow", colors: ["#f59ab9", "#b38ad9", "#fffaf5", "#e8577f", "#8fb3e8", "#5d3f78"] },
-  { id: "tails", name: "long tails", colors: ["#c9a8f0", "#f6a9c7", "#fff0c9", "#a9dcc8"] },
-  { id: "velvet", name: "velvet", colors: ["#7b2d5b", "#4a2f63", "#b7334f", "#2f4a6b"] },
-  { id: "lace-bow", name: "lace bow", colors: ["#fffaf5", "#ffe3ef", "#efe2ff"] },
-  { id: "twine", name: "twine", colors: ["#c9a46a", "#e8d6b0", "#d98aa6"] },
-  { id: "pearls", name: "pearl string", colors: ["#fffaf2", "#ffe3ef", "#efe2ff"] },
-];
-export const ribbonById = (id) => RIBBONS.find((ribbon) => ribbon.id === id) ?? RIBBONS[0];
-
-const LOOP_L = "M150 302C134 286 108 280 104 292C100 304 126 312 150 304Z";
-const LOOP_R = "M150 302C166 286 192 280 196 292C200 304 174 312 150 304Z";
-const TAIL_L = "M146 306C140 322 132 336 124 352L134 350L138 360C142 344 148 324 152 308Z";
-const TAIL_R = "M154 306C160 322 168 336 176 352L166 350L162 360C158 344 152 324 148 308Z";
-
-/** One part of a bow, so tying it can put them on one after the other (bouquet.css). */
-const part = (name) => ({ className: `bq-rib bq-rib--${name}` });
-/** How wide the ribbon is when it isn't tied yet. */
-const loose = (kind) => (kind === "twine" ? 2.4 : kind === "pearls" ? 4 : 7);
-
-/** `open`: only laid round the stems, its ends hanging down: it's still to be tied. */
-export function Ribbon({ ribbon, open = false }) {
-  const kind = ribbonById(ribbon?.id).id;
-  const c = ribbonById(kind).colors[ribbon?.c ?? 0] ?? ribbonById(kind).colors[0];
-  const d = deep(c, 0.3), l = light(c, 0.55);
-  if (open) {
-    const w = loose(kind);
-    const ways = ["M129 301C142 307 158 307 171 301", "M160 304C166 318 184 320 186 338 187 350 178 354 180 366", "M141 304C134 316 118 318 115 334 113 346 122 350 119 361"];
-    return (
-      <g {...part("open")}>
-        {ways.map((way) => <path key={way} d={way} fill="none" stroke={INK} strokeWidth={w + 2.6} strokeLinecap={kind === "twine" ? "round" : "butt"} />)}
-        {ways.map((way, i) => <path key={`c${way}`} d={way} fill="none" stroke={i === 2 && kind !== "pearls" ? mix(c, d, 0.25) : c} strokeWidth={w} strokeLinecap={kind === "twine" ? "round" : "butt"} strokeDasharray={kind === "pearls" ? "0.1 5.4" : undefined} {...(kind === "pearls" ? { strokeLinecap: "round" } : null)} />)}
-      </g>
-    );
+// ---------------------------------------------------------------- what's printed on it
+function Print({ kind, id, c, a, turn }) {
+  const box = (w, h, inside) => <pattern id={id} width={w} height={h} patternUnits="userSpaceOnUse" patternTransform={`rotate(${turn})`}><rect width={w} height={h} fill={c} />{inside}</pattern>;
+  if (kind === "polka") return box(17, 17, [[4.5, 4.5], [13, 13]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="2.9" fill={a} /><circle cx={x + 0.3} cy={y + 0.5} r="2.9" fill="none" stroke={shade(c, 0.4)} strokeOpacity="0.18" strokeWidth="0.5" /></g>));
+  if (kind === "gingham") return box(15, 15, <><rect width="7.500" height="15" fill={a} opacity="0.36" /><rect width="15" height="7.500" fill={a} opacity="0.36" /><path d="M0 1.500h15M0 3.500h15M0 5.500h15M1.500 0v15M3.500 0v15M5.500 0v15" stroke="#fff" strokeWidth="0.4" opacity="0.35" /></>);
+  if (kind === "hearts") return box(26, 24, <>
+    <path d="M7 10.500C2.800 7.600 1.700 5.300 3 3.600c1.100-1.400 3-1 4 .6 1-1.600 2.900-2 4-.6 1.300 1.700.2 4-4 6.900Z" fill={a} />
+    <path d="M4.200 4.900c.1-.7.600-1 1.200-.9" fill="none" stroke="#fff" strokeWidth="0.8" strokeLinecap="round" opacity="0.8" />
+    <path d="M14 14.500h9.500v6.500H14Zm0 0 4.700 3.900 4.800-3.900" fill="#fffdf8" stroke={a} strokeWidth="0.9" strokeLinejoin="round" />
+    <path d="M1.500 15.500c1.400-1.500 2.800 1.500 4.200 0s2.800 1.500 4.200 0M1.500 18.500c1.400-1.500 2.800 1.500 4.200 0" fill="none" stroke={a} strokeWidth="0.7" strokeLinecap="round" opacity="0.7" />
+  </>);
+  if (kind === "news") {
+    const next = seeded(9), ink = "#8a7f86";
+    const column = (x, y, w, n) => Array.from({ length: n }, (_, i) => <path key={`${x}${y}${i}`} d={`M${x} ${say(y + i * 2.1)}h${say(i === n - 1 ? w * 0.6 : w - next() * 1.2)}`} stroke={ink} strokeWidth="0.62" strokeDasharray="2.300 0.500 1.500 0.500 3 0.600" opacity="0.75" />);
+    return box(52, 50, <>
+      <path d="M3 5.500h24" stroke="#5f5560" strokeWidth="2.600" strokeDasharray="5 1 7.500 1.200 3 1" /><path d="M3 9.200h31" stroke="#7d727b" strokeWidth="1.200" strokeDasharray="3 0.700 4 0.700" />
+      {column(3, 13.5, 14, 8)}{column(20, 13.5, 14, 8)}{column(37, 5, 12, 6)}{column(3, 36, 22, 6)}{column(37, 36, 12, 6)}
+      <path d="M36 18.500h14v14H36Z" fill={light(a, 0.72)} stroke={ink} strokeWidth="0.4" /><path d="M43 30C38 26.700 37 24.300 38.400 22.600c1.200-1.400 3.200-1 4.600.8 1.400-1.800 3.400-2.200 4.600-.8 1.400 1.700.4 4.100-4.600 7.400Z" fill={a} />
+      <path d="M28 34v14" stroke={ink} strokeWidth="0.3" opacity="0.6" />
+    </>);
   }
-  // A band around the bundle first, then the bow.
-  const band = <path {...part("band")} d="M130 296C142 302 158 302 170 296L171 306C158 312 142 312 129 306Z" fill={c} {...ink} />;
-  if (kind === "twine")
-    return (
-      <g>
-        <g {...part("band")}>
-          {[296, 300, 304, 308].map((y, i) => <path key={y} d={`M${129 - i * 0.2} ${y}C142 ${y + 5} 158 ${y + 5} ${171 + i * 0.2} ${y}`} fill="none" stroke={INK} strokeWidth="3.6" strokeLinecap="round" />)}
-          {[296, 300, 304, 308].map((y, i) => <path key={`t${y}`} d={`M${129 - i * 0.2} ${y}C142 ${y + 5} 158 ${y + 5} ${171 + i * 0.2} ${y}`} fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" />)}
-        </g>
-        <g {...part("left")}>
-          <path d="M150 306C142 296 130 296 132 304C134 310 144 308 150 306Z" fill="none" stroke={INK} strokeWidth="3.4" />
-          <path d="M150 306C142 296 130 296 132 304C134 310 144 308 150 306Z" fill="none" stroke={c} strokeWidth="1.8" />
-        </g>
-        <g {...part("right")}>
-          <path d="M150 306C158 296 170 296 168 304C166 310 156 308 150 306Z" fill="none" stroke={INK} strokeWidth="3.4" />
-          <path d="M150 306C158 296 170 296 168 304C166 310 156 308 150 306Z" fill="none" stroke={c} strokeWidth="1.8" />
-        </g>
-        <g {...part("tails")}>
-          <path d="M150 306C146 318 140 328 136 338M150 306C154 318 160 330 164 336" fill="none" stroke={INK} strokeWidth="3.4" strokeLinecap="round" />
-          <path d="M150 306C146 318 140 328 136 338M150 306C154 318 160 330 164 336" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" />
-        </g>
-      </g>
-    );
-  if (kind === "pearls")
-    return (
-      <g>
-        {band}
-        <g {...part("left")}>
-          {Array.from({ length: 9 }, (_, i) => {
-            const t = i / 8;
-            const x = 131 + 38 * t, y = 300 + Math.sin(t * Math.PI) * 5;
-            return <circle key={i} cx={x} cy={y} r="3.4" fill={l} stroke={INK} strokeWidth="0.9" />;
-          })}
-        </g>
-        <g {...part("tails")}>
-          {Array.from({ length: 7 }, (_, i) => (
-            <g key={`d${i}`}>
-              <circle cx={150 - i * 1.6} cy={310 + i * 6} r="3" fill={c} stroke={INK} strokeWidth="0.9" />
-              <circle cx={150 + i * 2.2} cy={310 + i * 5.4} r="3" fill={c} stroke={INK} strokeWidth="0.9" />
-            </g>
-          ))}
-        </g>
-        <g {...part("knot")}>
-          <circle cx="150" cy="303" r="5.6" fill={c} stroke={INK} strokeWidth="1.2" />
-          <circle cx="148.4" cy="301.4" r="1.6" fill="#fff" />
-        </g>
-      </g>
-    );
-  const big = kind === "velvet" ? 1.15 : 1;
-  const tails =
-    kind === "tails" ? (
-      <g {...part("tails")}>
-        <path d="M146 306C136 330 150 346 138 368C130 382 140 392 134 398L142 396C150 386 140 378 148 366C160 346 146 330 154 308Z" fill={c} {...ink} />
-        <path d="M154 306C166 328 152 344 164 362C172 376 162 388 170 396L162 396C154 386 164 376 156 364C144 346 158 330 148 308Z" fill={mix(c, d, 0.25)} {...ink} />
-      </g>
-    ) : (
-      <g {...part("tails")}>
-        <path d={TAIL_L} fill={c} {...ink} />
-        <path d={TAIL_R} fill={mix(c, d, 0.25)} {...ink} />
-      </g>
-    );
+  return null;
+}
+const printed = (kind) => ["polka", "gingham", "news", "hearts"].includes(kind);
+
+// ---------------------------------------------------------------- lace: scallops with eyelets, holes one sees through
+function Lace({ along, c, size = 7, up = -1 }) {
+  // `along`: points of the edge; a scallop stands on each stretch between two.
+  const ink = shade(c, 0.62), holes = [], bows = [];
+  for (let i = 0; i < along.length - 1; i++) {
+    const [a, b] = [along[i], along[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = (dy / l) * up * -1, ny = (-dx / l) * up * -1;
+        bows.push(`M${xy(a)}C${xy([a[0] + nx * size * 1.25, a[1] + ny * size * 1.25])} ${xy([b[0] + nx * size * 1.25, b[1] + ny * size * 1.25])} ${xy(b)}`);
+    for (const [f, r, o] of [[0.5, 0.17, 0.62], [0.24, 0.11, 0.42], [0.76, 0.11, 0.42], [0.36, 0.08, 0.86], [0.64, 0.08, 0.86]]) { const x = a[0] + dx * f + nx * size * o, y = a[1] + dy * f + ny * size * o, q = size * r; holes.push(`M${say(x - q)} ${say(y)}a${say(q)} ${say(q)} 0 1 0 ${say(q * 2)} 0a${say(q)} ${say(q)} 0 1 0 ${say(-q * 2)} 0Z`); }
+  }
+  const inner = along.map((p, i) => { const q = along[Math.min(along.length - 1, i + 1)], o = along[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1; return [p[0] + (dy / l) * up * size * 0.55, p[1] - (dx / l) * up * size * 0.55]; });
+  const band = `${curve(along)}${curve([...inner].reverse(), true)}Z`;
+  return (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d={bows.join("")} transform="translate(0.8 1.8)" fill={ink} opacity="0.16" />
+      <path d={bows.map((d) => `${d}Z`).join("") + holes.join("")} fillRule="evenodd" fill={light(c, 0.55)} stroke={ink} strokeWidth="0.45" />
+      <path d={bows.join("")} fill="none" stroke={ink} strokeWidth="0.55" />
+      <path d={band} fill={light(c, 0.5)} stroke={ink} strokeWidth="0.4" />
+      <path d={curve(along)} fill="none" stroke={ink} strokeOpacity="0.8" strokeWidth="1.300" strokeDasharray="0.1 2.500" />
+      <path d={curve(inner)} fill="none" stroke={ink} strokeOpacity="0.7" strokeWidth="0.500" strokeDasharray="1.200 1.200" />
+    </g>
+  );
+}
+/** `n` even steps along a line of points. */
+function even(points, n) {
+  const far = [0];
+  for (let i = 1; i < points.length; i++) far.push(far[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  return Array.from({ length: n + 1 }, (_, k) => { const at = (far.at(-1) * k) / n; let i = far.findIndex((d) => d >= at); if (i < 1) i = 1; const f = (at - far[i - 1]) / (far[i] - far[i - 1] || 1); return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * f, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * f]; });
+}
+
+// ---------------------------------------------------------------- the back
+/** One sheet out of the tie, with its creases: every facet between two of them has its own light. */
+function Sheet({ name, open, c, fill = c, clear = 0, soft = false, line = 1, dark = 0.42 }) {
+  const plan = SHEETS[name], { rim, creases, heights } = sheet(plan, open), next = seeded(plan.seed + 40), ink = inkOf(c), per = (rim.length - 1) / (creases.length - 1);
+  const foot = (a, r = 26) => fanPoint(a, r);
+  const edge = soft ? curve(rim) : `M${rim.map(xy).join("L")}`;
+  const whole = `${edge}L${xy(foot(creases.at(-1)))}L${xy(foot(creases[0]))}Z`;
+  const facet = (i) => `M${xy(foot(creases[i]))}L${rim.slice(i * per, (i + 1) * per + 1).map(xy).join("L")}L${xy(foot(creases[i + 1]))}Z`;
+  const id = `sh${name}`;
+  const small = Array.from({ length: soft ? 22 : 9 }, () => { const i = Math.floor(next() * (rim.length - 1)), p = rim[i], down = 0.14 + next() * (soft ? 0.42 : 0.3), q = [p[0] + (PIVOT[0] - p[0]) * down + (next() - 0.5) * 12, p[1] + (PIVOT[1] - p[1]) * down]; return [p, [(p[0] + q[0]) / 2 + (next() - 0.5) * 5, (p[1] + q[1]) / 2], q]; });
+  return (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <defs>
+        <radialGradient id={`${id}g`} gradientUnits="userSpaceOnUse" cx={PIVOT[0]} cy={PIVOT[1]} r="260">
+          <stop offset="0.1" stopColor={shade(c, 0.9)} stopOpacity={dark * 1.25} />
+          <stop offset="0.45" stopColor={shade(c, 0.8)} stopOpacity={dark * 0.62} />
+          <stop offset="0.8" stopColor={shade(c, 0.7)} stopOpacity={dark * 0.12} />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.12" />
+        </radialGradient>
+      </defs>
+      <path d={whole} transform="translate(1 2.500)" fill={shade(c, 0.9)} opacity={clear ? 0.05 : 0.18} />
+      <path d={whole} fill={fill} fillOpacity={clear ? 0.26 : soft ? 0.9 : 1} />
+      {creases.slice(0, -1).map((a, i) => { const up = i % 2 === 0; return <path key={i} d={facet(i)} fill={up ? "#fff" : shade(c, 0.75)} opacity={say((up ? 0.2 : 0.17) * (0.6 + next() * 0.7) * (clear ? 1.4 : 1))} />; })}
+      {!clear && <path d={whole} fill={`url(#${id}g)`} />}
+      {creases.slice(1, -1).map((a, i) => { const tip = rim[(i + 1) * per]; return <g key={i} fill="none"><path d={`M${xy(tip)}L${xy(foot(a, 60))}`} stroke={clear ? "#fff" : ink} strokeOpacity={clear ? 0.9 : heights[i + 1] > 0 ? 0.3 : 0.42} strokeWidth={clear ? 1.1 : soft ? 0.45 : 0.6} /><path d={`M${xy([tip[0] - 0.9, tip[1] + 1])}L${xy(foot(a - 0.4, 90))}`} stroke="#fff" strokeOpacity={soft ? 0.65 : 0.45} strokeWidth={soft ? 0.8 : 0.9} /></g>; })}
+      <path d={small.map((way) => curve(way)).join("")} fill="none" stroke={clear ? "#fff" : ink} strokeOpacity={clear ? 0.75 : 0.2} strokeWidth={soft ? 0.5 : 0.55} />
+      <path d={small.map((way) => curve(way.map(([x, y]) => [x - 0.8, y + 0.3]))).join("")} fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="0.6" />
+      {soft && <path d={edge} transform="translate(0 3.200)" fill="none" stroke={c} strokeOpacity="0.9" strokeWidth="3.400" />}
+      <path d={edge} transform="translate(0.2 1.100)" fill="none" stroke="#fff" strokeOpacity={soft ? 0.85 : 0.6} strokeWidth="1.300" />
+      <path d={whole} fill="none" stroke={ink} strokeOpacity={clear ? 0.35 : 0.9} strokeWidth={say(0.75 * line)} />
+    </g>
+  );
+}
+/** Little fibres in the kraft paper. */
+function Fibres({ c, d, seed = 4, n = 70 }) {
+  const next = seeded(seed);
+  const [x0, y0, w, h] = d;
+  return <path d={Array.from({ length: n }, () => { const x = x0 + next() * w, y = y0 + next() * h, a = next() * 6.3, l = 1 + next() * 2.2; return `M${say(x)} ${say(y)}q${say(Math.cos(a) * l + 0.6)} ${say(Math.sin(a) * l)} ${say(Math.cos(a) * l * 1.8)} ${say(Math.sin(a) * l * 1.8)}`; }).join("")} fill="none" stroke={shade(c, 0.55)} strokeOpacity="0.4" strokeWidth="0.4" strokeLinecap="round" />;
+}
+
+export function WrapBack({ wrap, open = 1 }) {
+  const { kind, c, a, thin } = paperOf(wrap);
+  if (kind === "cellophane") return <g><Sheet open={open} name="left" c={a} clear={1} /><Sheet open={open} name="right" c={mix(c, a, 0.5)} clear={1} /><Sheet open={open} name="thin" c={a} clear={1} soft /></g>;
+  const fill = (id) => (printed(kind) ? `url(#${id})` : c);
+  const [l, r] = [sheet(SHEETS.left, open).rim, sheet(SHEETS.right, open).rim];
   return (
     <g>
-      {band}
-      {tails}
-      <g transform={`translate(150 302) scale(${big}) translate(-150 -302)`}>
-        <g {...part("left")}>
-          <path d={LOOP_L} fill={c} {...ink} />
-          <path d="M150 303C138 298 120 292 112 294C120 298 136 302 150 304Z" fill={d} opacity="0.35" />
-          {kind !== "velvet" && <path d="M112 290C118 286 128 286 136 290" fill="none" stroke={l} strokeWidth="2" strokeLinecap="round" />}
-          {kind === "lace-bow" && <path d="M107 292C112 284 128 286 140 294" fill="none" stroke={deep(c, 0.2)} strokeWidth="1" strokeDasharray="1.4 2.6" />}
-        </g>
-        <g {...part("right")}>
-          <path d={LOOP_R} fill={c} {...ink} />
-          <path d="M150 303C162 298 180 292 188 294C180 298 164 302 150 304Z" fill={d} opacity="0.35" />
-          {kind !== "velvet" && <path d="M164 290C172 286 182 286 188 290" fill="none" stroke={l} strokeWidth="2" strokeLinecap="round" />}
-          {kind === "lace-bow" && <path d="M193 292C188 284 172 286 160 294" fill="none" stroke={deep(c, 0.2)} strokeWidth="1" strokeDasharray="1.4 2.6" />}
-        </g>
-        <g {...part("knot")}>
-          <ellipse cx="150" cy="303" rx="7" ry="6.4" fill={kind === "velvet" ? c : mix(c, d, 0.15)} {...ink} />
-          <path d="M147 300C149 299 151 299 153 300" stroke={l} strokeWidth="1.4" strokeLinecap="round" fill="none" />
-        </g>
-      </g>
+      <defs><Print kind={kind} id="wbl" c={c} a={a} turn={-24} /><Print kind={kind} id="wbr" c={c} a={a} turn={22} /></defs>
+      {kind === "lace" && <Lace along={even(l, 30)} c={c} up={1} size={8} />}
+      <Sheet open={open} name="left" c={kind === "tissue" ? mix(c, a, 0.55) : kind === "kraft" ? mix(c, a, 0.3) : c} fill={kind === "tissue" ? mix(c, a, 0.55) : kind === "kraft" ? mix(c, a, 0.3) : fill("wbl")} soft={kind === "tissue"} />
+      {kind === "lace" && <Lace along={even(r, 30)} c={c} up={1} size={8} />}
+      <Sheet open={open} name="right" c={kind === "tissue" ? mix(c, a, 0.25) : c} fill={kind === "tissue" ? mix(c, a, 0.25) : fill("wbr")} soft={kind === "tissue"} />
+      {kind === "kraft" && <Fibres c={c} d={[150 - 80 * open, 110, 160 * open, 90]} n={Math.round(60 * open)} />}
+      <Sheet open={open} name="thin" c={thin} soft dark={0.5} />
     </g>
   );
 }
 
-/** The ribbon as it's drawn round the stems, twice, the moment it's tied (only then). */
-export function RibbonFlies({ ribbon }) {
-  const kind = ribbonById(ribbon?.id).id;
-  const c = ribbonById(kind).colors[ribbon?.c ?? 0] ?? ribbonById(kind).colors[0];
-  const w = Math.max(3, loose(kind) + 1);
-  const way = "M352 356C300 392 262 330 206 316 190 311 180 304 171 300 158 307 142 307 129 300 120 292 96 300 92 316 90 330 124 318 131 308 144 312 158 312 170 306 182 298 204 290 210 276";
+// ---------------------------------------------------------------- the front
+const [LX, LY, RX, RY] = [10, 184, 290, 184];
+/** A flap from its corner over the stems to the other side of the tie; its lip, the band turned down along it, its creases. */
+const FLAPS = {
+  right: { lip: [[RX, RY], [262, 203], [232, 214], [204, 228], [172, 242], [134, 262]], side: [[129, 300], [171, 300], [214, 262], [256, 222], [RX, RY]], band: [[RX, RY], [279, 200], [262, 214], [236, 229], [208, 242], [176, 254], [138, 268]], folds: [[[262, 205], [166, 298]], [[232, 216], [160, 298]], [[204, 230], [153, 299]], [[246, 230], [170, 296]]] },
+  left: { lip: [[LX, LY], [36, 204], [64, 214], [96, 229], [132, 243], [182, 268]], side: [[171, 300], [129, 300], [86, 262], [44, 222], [LX, LY]], band: [[LX, LY], [20, 201], [37, 216], [64, 230], [92, 244], [128, 257], [176, 273]], folds: [[[38, 205], [134, 298]], [[66, 216], [140, 298]], [[98, 231], [147, 299]], [[132, 245], [156, 299]], [[54, 232], [131, 296]]] },
+};
+function Flap({ side, open, c, fill, turned, clear, soft, kind }) {
+  const near = (p) => closer(p, open), { lip, side: way, band, folds } = { lip: FLAPS[side].lip.map(near), side: FLAPS[side].side.map(near), band: FLAPS[side].band.map(near), folds: FLAPS[side].folds.map((fold) => fold.map(near)) }, ink = inkOf(c), id = `fl${side}`, next = seeded(side === "left" ? 21 : 22);
+  const whole = `${curve(lip)}L${xy(way[0])}L${xy(way[1])}${curve(way.slice(1), true)}Z`;
+  // The band is the paper's other side: turned out and down, a little uneven, its shadow on the flap.
+  const low = band.map(([x, y], i) => [x + (next() - 0.5) * 1.6, y + (i && i < band.length - 1 ? (next() - 0.5) * (soft ? 5 : 2.4) : 0)]);
+  const roll = `${curve(lip)}${curve([...low].reverse(), true)}Z`;
+  const dark = side === "right" ? 0.24 : 0.12;
   return (
-    <g className="bq-flies" fill="none">
-      <path d={way} pathLength="100" stroke={INK} strokeWidth={w + 2.6} />
-      <path d={way} pathLength="100" stroke={c} strokeWidth={w} />
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <defs>
+        <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1={side === "left" ? 40 : 262} y1="196" x2="150" y2="306">
+          <stop offset="0" stopColor="#fff" stopOpacity={side === "left" ? 0.3 : 0.06} />
+          <stop offset="0.45" stopColor={shade(c, 0.8)} stopOpacity={dark * 0.3} />
+          <stop offset="1" stopColor={shade(c, 0.9)} stopOpacity={dark * 2.1} />
+        </linearGradient>
+        <linearGradient id={`${id}b`} gradientUnits="userSpaceOnUse" x1="150" y1="184" x2="150" y2="272">
+          <stop offset="0" stopColor={light(turned, 0.4)} />
+          <stop offset="1" stopColor={shade(turned, 0.16)} />
+        </linearGradient>
+      </defs>
+      <path d={whole} transform="translate(0.6 -2.200)" fill={shade(c, 0.9)} opacity={clear ? 0.06 : 0.2} />
+      <path d={whole} fill={fill} fillOpacity={clear ? 0.34 : 1} />
+      <path d={whole} fill={`url(#${id}g)`} />
+      {kind === "kraft" && <Fibres c={c} d={side === "left" ? [150 - 62 * open, 236, 54 * open, 42] : [160, 236, 54 * open, 42]} seed={side === "left" ? 6 : 7} n={26} />}
+      {folds.map(([p, q], i) => { const m = [(p[0] + q[0]) / 2 + (next() - 0.5) * 6, (p[1] + q[1]) / 2 + (next() - 0.5) * 6]; const wide = 7 + next() * 5, dir = side === "left" ? 1 : -1; return (
+        <g key={i}>
+          <path d={`M${xy(p)}Q${xy(m)} ${xy(q)}Q${xy([m[0] + wide * 0.5 * dir, m[1] - wide * 0.4])} ${xy([p[0] + wide * dir, p[1] + 3])}Z`} fill={i % 2 ? "#fff" : shade(c, 0.8)} opacity={i % 2 ? 0.24 : 0.16} />
+          <path d={`M${xy(p)}Q${xy(m)} ${xy(q)}`} fill="none" stroke={clear ? "#fff" : ink} strokeOpacity={clear ? 0.95 : 0.4} strokeWidth={clear ? 1.6 : 0.55} />
+          <path d={`M${xy([p[0] - 1.1, p[1] + 1])}Q${xy([m[0] - 1.1, m[1]])} ${xy(q)}`} fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="0.8" />
+        </g>
+      ); })}
+      <path d={whole} fill="none" stroke={ink} strokeOpacity={clear ? 0.4 : 0.92} strokeWidth="0.75" />
+      <path d={roll} transform="translate(0.6 2.600)" fill={shade(c, 0.95)} opacity={clear ? 0.08 : 0.24} />
+      <path d={roll} fill={`url(#${id}b)`} fillOpacity={clear ? 0.5 : 1} />
+      <path d={curve(lip.map(([x, y]) => [x + (side === "left" ? 0.5 : -0.5), y + 1.5]))} fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="1.300" />
+      {folds.map(([p], i) => <path key={`r${i}`} d={`M${xy([p[0], p[1] + 1])}l${side === "left" ? 2 : -2} 9`} stroke={ink} strokeOpacity="0.28" strokeWidth="0.5" />)}
+      <path d={roll} fill="none" stroke={ink} strokeOpacity={clear ? 0.45 : 0.92} strokeWidth="0.7" />
+      {kind === "lace" && <Lace along={even(low, 16)} c={c} up={1} size={7} />}
+    </g>
+  );
+}
+/** Under the tie the paper opens again: a short pleated skirt. */
+function Foot({ c, fill, thin, clear }) {
+  const next = seeded(33), n = 9, ink = inkOf(c);
+  const top = Array.from({ length: n + 1 }, (_, i) => [130 + (40 * i) / n, 301]);
+  const low = Array.from({ length: n + 1 }, (_, i) => [103 + (94 * i) / n + (i && i < n ? (next() - 0.5) * 3 : 0), 390 + (i % 2 ? 3.5 : -1.5) + (next() - 0.5) * 2 - Math.abs(i - n / 2) * 0.9]);
+  const bow = (i) => [(top[i][0] * 0.62 + low[i][0] * 0.38), 338];
+  const side = (i) => `Q${xy(bow(i))} ${xy(low[i])}`;
+  const whole = `M${xy(top[0])}${side(0)}L${low.slice(1).map(xy).join("L")}Q${xy(bow(n))} ${xy(top[n])}Z`;
+  return (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <defs><linearGradient id="ftg" gradientUnits="userSpaceOnUse" x1="150" y1="300" x2="150" y2="392"><stop offset="0" stopColor={shade(c, 0.9)} stopOpacity="0.42" /><stop offset="0.4" stopColor={shade(c, 0.8)} stopOpacity="0.06" /><stop offset="1" stopColor="#fff" stopOpacity="0.14" /></linearGradient></defs>
+      <path d={whole} transform="translate(150 301) scale(1.04 1.035) translate(-150 -301)" fill={thin} stroke={inkOf(thin)} strokeOpacity="0.7" strokeWidth="0.6" fillOpacity={clear ? 0.4 : 1} />
+      <path d={whole} fill={fill} fillOpacity={clear ? 0.34 : 1} />
+      {low.slice(0, -1).map((p, i) => <path key={i} d={`M${xy(top[i])}Q${xy(bow(i))} ${xy(p)}L${xy(low[i + 1])}Q${xy(bow(i + 1))} ${xy(top[i + 1])}Z`} fill={i % 2 ? shade(c, 0.8) : "#fff"} opacity={i % 2 ? 0.12 + (i / n) * 0.16 : 0.24 - (i / n) * 0.16} />)}
+      <path d={whole} fill="url(#ftg)" />
+      <path d={low.slice(1, -1).map((p, i) => `M${xy(top[i + 1])}Q${xy(bow(i + 1))} ${xy(p)}`).join("")} fill="none" stroke={clear ? "#fff" : ink} strokeOpacity={clear ? 0.9 : 0.42} strokeWidth={clear ? 1.1 : 0.55} />
+      <path d={whole} fill="none" stroke={ink} strokeOpacity={clear ? 0.4 : 0.92} strokeWidth="0.75" />
     </g>
   );
 }
 
-/** The little card tag hanging from the ribbon (its words are drawn by the game). */
-export const CARD_BOX = { x: 166, y: 318, w: 74, h: 34, turn: 8 };
-export function CardTag({ text, colour = "#fffdf8" }) {
-  const { x, y, w, h, turn } = CARD_BOX;
+export function WrapFront({ wrap, open = 1 }) {
+  const { kind, c, a, turned, thin } = paperOf(wrap);
+  const clear = kind === "cellophane", own = kind === "tissue" ? mix(c, a, 0.18) : clear ? mix(c, a, 0.4) : c;
+  const fill = (id) => (printed(kind) ? `url(#${id})` : own);
+  const lip = (side) => FLAPS[side].lip.map((p) => closer(p, open)), lips = `${curve(lip("left"))}L150 300${curve([...lip("right")].reverse(), true)}L${closer([292, 150], open).map(say).join(" ")}H${say(closer([8, 150], open)[0])}Z`;
   return (
-    <g transform={`rotate(${turn} ${x} ${y})`}>
-      <path d={`M154 306C158 312 ${x + 4} ${y - 2} ${x + 10} ${y + 6}`} fill="none" stroke="#b49a7a" strokeWidth="1" />
-      <rect x={x} y={y} width={w} height={h} rx="5" fill={colour} {...ink} strokeWidth="1.2" />
-      <circle cx={x + 10} cy={y + 7} r="2.2" fill="#fff" stroke={INK} strokeWidth="0.9" />
-      <path d={`M${x + 6} ${y + h - 5}H${x + w - 6}`} stroke="#ead9e6" strokeWidth="1" />
-      {text && (
-        <text x={x + w / 2 + 4} y={y + h / 2 + 5} textAnchor="middle" fill="#5d3f78" fontSize={text.length > 12 ? 11 : 13} data-card-text style={{ fontFamily: "var(--font-hand)", fontWeight: 700 }}>
-          {text}
-        </text>
-      )}
+    <g>
+      <defs>
+        <Print kind={kind} id="wfl" c={c} a={a} turn={-38} /><Print kind={kind} id="wfr" c={c} a={a} turn={38} /><Print kind={kind} id="wff" c={c} a={a} turn={4} />
+        <linearGradient id="deep" gradientUnits="userSpaceOnUse" x1="150" y1="198" x2="150" y2="262"><stop offset="0" stopColor="#3b1f3d" stopOpacity="0" /><stop offset="1" stopColor="#3b1f3d" stopOpacity={clear ? 0.1 : 0.4} /></linearGradient>
+      </defs>
+      {/* (the shadow inside, where the stems go down into the paper) */}
+      <path d={lips} fill="url(#deep)" />
+      <Foot c={own} fill={fill("wff")} thin={clear ? a : thin} clear={clear} />
+      <Flap open={open} side="right" c={own} fill={fill("wfr")} turned={turned} clear={clear} soft={kind === "tissue"} kind={kind} />
+      <Flap open={open} side="left" c={own} fill={fill("wfl")} turned={turned} clear={clear} soft={kind === "tissue"} kind={kind} />
     </g>
   );
 }
+
+

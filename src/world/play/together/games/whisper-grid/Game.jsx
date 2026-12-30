@@ -9,7 +9,10 @@ import { Roll } from "../../../games/_solo/show.jsx";
 import { Face, Mark, useFaces } from "../../Players.jsx";
 import { useDuoSignal } from "../../useDuo.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
+import { Painted, PaintedIn } from "../../../games/_solo/paint.jsx";
+import { useFibre } from "../_tables/paper.jsx";
 import { Bloom, Growth } from "../_words/Bloom.jsx";
+import { BladeArt, DewArt, MoundletArt, WeedArt, night, useCards } from "./field-art.jsx";
 import { useSeen } from "../_tables/seen.js";
 import "./whisper.css";
 
@@ -22,6 +25,7 @@ import "./whisper.css";
 
 // Four to a row, so a word is as big as the rest of the app's (the cards' order is the server's).
 const COLUMNS = 4;
+const FREE = { width: null, height: null }; // (whisper.css says how large)
 const other = (role) => (role === "a" ? "b" : "a");
 const PAIR_SHAPES = { 1: "♥", 2: "◆", 3: "★" };
 const PAIR_NAMES = { 1: "heart", 2: "diamond", 3: "star" };
@@ -86,19 +90,19 @@ function Tally({ view }) {
       <span className="wg-tally__pairs">
         {Array.from({ length: TOTAL_PAIRS }, (_, i) => (
           <span key={i} data-grown={grown[i]}>
+            <Painted now id={`whisper:mound:${night()}`} box={[0, 0, 26, 12]} width={26} className="wg-tally__mound" style={FREE}><MoundletArt dark={night()} /></Painted>
             {grown[i] ? <Bloom tone={grown[i] === "a" ? 0 : 1} /> : <Growth level={1} />}
           </span>
         ))}
       </span>
       <svg className="wg-tally__dew" viewBox="0 0 196 36">
-        <path className="wg-blade" d="M2 27.500C46-2 118-4 194 15.500 120 2 50 6 2 27.500Z" />
+        <PaintedIn id={`whisper:blade:${night()}`} box={[0, 0, 196, 36]}><BladeArt dark={night()} /></PaintedIn>
         {Array.from({ length: DEW }, (_, i) => {
           const t = (i + 0.7) / (DEW + 0.6);
           return (
             <g key={i} transform={`translate(${along(t, 2, 50, 120, 194)} ${along(t, 27, 5.500, 1.500, 15)})`}>
               <g className="wg-drop" data-dry={i >= dew || undefined} style={{ "--late": `${(i % 5) * -0.7}s` }}>
-                <path d="M0 0C-1.500 4-5.200 6.800-5.200 11a5.200 5.200 0 0 0 10.400 0C5.200 6.800 1.500 4 0 0Z" />
-                <path className="wg-drop__light" d="M-2.500 11.500c0 1.500.8 2.500 2 2.800" />
+                <PaintedIn id="whisper:dew" box={[0, 0, 16, 20]} x={-8} y={-1} scale={1.2}><DewArt /></PaintedIn>
               </g>
             </g>
           );
@@ -112,15 +116,11 @@ function Tally({ view }) {
 }
 
 function Weed({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 21V11M12 14c-3-1-6-4-6-8 3 1 6 4 6 8zM12 12c3-1 6-4 6-8-3 1-6 4-6 8z" fill="#7d8f5a" stroke="#3f4d28" strokeWidth="1.7" strokeLinejoin="round" />
-      <path d="M9 21h6" stroke="#3f4d28" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <Painted now id="whisper:weed" box={[0, 0, 24, 24]} width={30} className={className} style={FREE}><WeedArt /></Painted>;
 }
 
 export default function Game({ duo: sealed }) {
+  const paper = useFibre();
   const duo = useOpened(sealed);
   const { view, me, names, pending } = duo;
   const them = other(me);
@@ -237,7 +237,7 @@ export default function Game({ duo: sealed }) {
   };
 
   return (
-    <div className="wg" data-me={me} data-phase={phase} data-done={done || undefined}>
+    <div className="wg" style={paper} data-me={me} data-phase={phase} data-done={done || undefined}>
       <p className="wg-sr" aria-live="polite">
         {said}
       </p>
@@ -329,14 +329,17 @@ function Ribbon({ garden, at }) {
     <svg className="wg-ribbon" aria-hidden="true">
       <path className="wg-ribbon__under" pathLength="1" d={line.d} />
       <path className="wg-ribbon__top" pathLength="1" d={line.d} />
+      <path className="wg-ribbon__shine" pathLength="1" d={line.d} />
       <g transform={`translate(${line.x} ${line.y})`}>
         <path className="wg-ribbon__heart" d="M0 13C-9 6-14 1-14-5a7.500 7.500 0 0 1 14-3.700A7.500 7.500 0 0 1 14-5C14 1 9 6 0 13Z" />
+        <path className="wg-ribbon__glint" d="M-10.500-4.500C-10.500-7.500-8.500-9.200-6-9" />
       </g>
     </svg>
   );
 }
 
 function Grid({ duo, garden, lifted, fresh, canTap, onTap }) {
+  const art = useCards();
   const { view, me, names } = duo;
   const them = other(me);
   const done = duo.done;
@@ -344,7 +347,7 @@ function Grid({ duo, garden, lifted, fresh, canTap, onTap }) {
   // Planting for their key, mine only says which cards it can't be: it steps back.
   const quiet = view.phase === "plant" && view.giver === them && !done;
   return (
-    <div ref={garden} className="wg-grid" role="group" aria-label="the garden" data-quiet={quiet || undefined} style={{ "--columns": COLUMNS }}>
+    <div ref={garden} className="wg-grid" role="group" aria-label="the garden" data-quiet={quiet || undefined} data-drawn={art ? "" : undefined} style={{ ...art, "--columns": COLUMNS }}>
       {view.cards.map((word, at) => {
         const mine = view.mine[at];
         const bloomedBy = view.bloomed[at];

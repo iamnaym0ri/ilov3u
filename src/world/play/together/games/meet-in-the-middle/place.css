@@ -1,20 +1,13 @@
 /* The greenhouse (Place.jsx). `--bo-under`: where the two of them's shelf ends, from the top of the screen. */
-.bo-glass { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --pane: #dcefe4; --pane-lit: #ebf7ef; --bar: #fffdf6; --bar-line: #a9c9b4; --leaf: #a4d0a6; --leaf-pale: #c0e0bd; --leaf-line: #6fa67c; position: absolute; inset: 0; overflow: hidden; }
-:root[data-scheme="dark"] .bo-glass { --pane: #22403a; --pane-lit: #294a43; --bar: #45675c; --bar-line: #16302a; --leaf: #35604b; --leaf-pale: #41705a; --leaf-line: #1d3c30; }
-.bo-glass { background: linear-gradient(var(--pane) 0 0) 0 calc(var(--bo-under) - 6px) / 100% 100% no-repeat; }
-/* Three panes, the sun across them once, white bars between; further down the glass is plain, for what's written there. */
-.bo-glass__panes { position: absolute; left: 0; right: 0; top: calc(var(--bo-under) - 6px); height: 58vh; display: grid; grid-template-columns: 1fr 1.3fr 1fr; background: linear-gradient(112deg, transparent 0 22%, var(--pane-lit) 22% 38%, transparent 38% 43%, var(--pane-lit) 43% 48%, transparent 48% 74%, var(--pane-lit) 74% 88%, transparent 88%); }
-.bo-glass__panes > i + i { position: relative; }
-.bo-glass__panes > i + i::before { content: ""; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; box-sizing: border-box; border-inline: 1.8px solid var(--bar-line); background: var(--bar); }
-.bo-glass__panes::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 13px; background: rgb(20 60 40 / .12); }
-.bo-glass__basket + i { position: absolute; left: 0; right: 0; bottom: 0; height: 58%; background: linear-gradient(transparent, var(--pane) 42%); }
-.bo-glass__climber { position: absolute; top: calc(var(--bo-under) - 6px); height: 58vh; width: auto; max-width: none; overflow: visible; }
-.bo-glass__climber--left { left: -22px; } .bo-glass__climber--right { right: -22px; scale: -1 1; }
-.bo-glass-stem { fill: none; stroke: var(--leaf-line); stroke-width: 3; } .bo-glass-leaf { fill: var(--leaf); stroke: var(--leaf-line); stroke-width: 2; stroke-linejoin: round; } .bo-glass-leaf[data-pale] { fill: var(--leaf-pale); }
-.bo-glass__basket { position: absolute; left: 50%; top: calc(var(--bo-under) - 4px); width: 104px; margin-left: -52px; transform-origin: 50% 0; transition: opacity 420ms linear; animation: bo-glass-sway 7s ease-in-out infinite alternate; }
+.bo-glass { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#d8f0ef, #e2f2e8 60%); }
+:root[data-scheme="dark"] .bo-glass { background: linear-gradient(#142a31, #22403a 60%); }
+/* The house is painted with its beam 193 below its top edge, 414 wide: it lies so that this is under their shelf on every phone. */
+.bo-glass__house { position: absolute; left: 0; top: calc(var(--bo-under) - 46.600vw); width: 100%; height: calc(100% + 64px); max-width: none; object-fit: cover; object-position: 50% 0; }
+.bo-glass__climber { position: absolute; top: calc(var(--bo-under) - 10px); width: auto; height: 60vh; max-width: none; overflow: visible; }
+.bo-glass__climber--left { left: -30px; } .bo-glass__climber--right { right: -30px; scale: -1 1; }
+.bo-glass__basket { position: absolute; left: 50%; top: calc(var(--bo-under) - 4px); width: 116px; margin-left: -58px; transform-origin: 50% 0; transition: opacity 420ms linear; animation: bo-glass-sway 7s ease-in-out infinite alternate; }
+.bo-glass__basket > :is(svg, img) { display: block; width: 100%; height: auto; }
 .bo-glass__basket[data-gone] { opacity: 0; }
 @keyframes bo-glass-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
-.bo-glass-cord { fill: none; stroke: #a07a55; stroke-width: 2; } .bo-glass-bowl { fill: #e0b277; stroke: #8b5a2b; stroke-width: 2.6; stroke-linejoin: round; } .bo-glass-weave { fill: none; stroke: #b98442; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 9 6; }
-:root[data-scheme="dark"] .bo-glass__basket { opacity: .8; } :root[data-scheme="dark"] .bo-glass__basket[data-gone] { opacity: 0; }
-@media (max-height: 700px) { .bo-glass { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-glass__basket { width: 66px; margin-left: -33px; } .bo-glass__climber--left { left: -30px; } .bo-glass__climber--right { right: -30px; } }
+@media (max-height: 700px) { .bo-glass { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-glass__basket { width: 74px; margin-left: -37px; } .bo-glass__climber--left { left: -34px; } .bo-glass__climber--right { right: -34px; } }
 @media (prefers-reduced-motion: reduce) { .bo-glass__basket { animation: none; } }

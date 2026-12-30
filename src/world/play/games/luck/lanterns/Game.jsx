@@ -6,7 +6,7 @@ import { useShow } from "../../_solo/show.jsx";
 import { LuckGame } from "../_kit/parts.jsx";
 import { useLuck, useLuckAction, usePageVisible, useReducedMotion, useStageSize } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
-import { Coin, Evening, Lantern, Meadow, Posts, Tufts } from "./art.jsx";
+import { Coin, Evening, Lantern, Meadow, Posts } from "./art.jsx";
 import { GOLDEN_CHANCE, PICKS_PER_SKY, lanternAt, newSky } from "./logic.js";
 import "./lanterns.css";
 
@@ -285,7 +285,6 @@ export default function LanternsGame({ onSticker }) {
         </div>
         <div className="bo-wl-front">
           <Meadow />
-          <Tufts />
           <i ref={me} className="bo-wl-little bo-wl-little--me" aria-hidden="true">
             <Little who="me" size={74} mood={card || done ? "happy" : "awake"} sit />
           </i>

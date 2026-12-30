@@ -1,5 +1,6 @@
 import { INKS, INK_NAMES } from "../../../../../../shared/duo/drawing.js";
 import { Tool } from "../../../games/_solo/Solo.jsx";
+import { useShelf } from "../_tables/parts.jsx";
 import { Pen, inkTones } from "./Pens.jsx";
 import "./draw.css";
 
@@ -8,8 +9,9 @@ import "./draw.css";
 // button is at least 44 pt. (How much ink is left shows on the paper itself: InkLevel.)
 
 export default function Kit({ kind = "felt", ink, size, eraser, onInk, onSize, onEraser, onUndo, canUndo, action = null, disabled = false }) {
+  const wood = useShelf();
   return (
-    <div className="ink-kit" data-disabled={disabled || undefined}>
+    <div className="ink-kit" style={wood} data-disabled={disabled || undefined}>
       <div className="ink-tray" role="radiogroup" aria-label="ink">
         {INKS.map((value, index) => (
           <button key={value} type="button" role="radio" aria-checked={!eraser && ink === index} aria-label={INK_NAMES[index]} className="ink-pen" style={inkTones(index)} disabled={disabled} onClick={() => onInk(index)}>

@@ -35,7 +35,7 @@ function Table({ counts }) {
       <thead>
         <tr>
           <th scope="col"><span className="sr-only">what</span></th>
-          <th scope="col">you</th>
+          <th scope="col"><span className="set-who" data-one="you">you</span></th>
           <th scope="col"><span className="set-who">{partner}</span></th>
         </tr>
       </thead>

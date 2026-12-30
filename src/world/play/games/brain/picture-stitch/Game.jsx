@@ -2,15 +2,17 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Solo, { Card, Choice, Go, Hand, Icon, Little, Quiet, Say } from "../../_solo/Solo.jsx";
 import { feel } from "../../_solo/feel.js";
 import { burst, clear, hold, hop, land, letGo, nope, spring, stop, swell } from "../../_solo/motion.js";
+import { Painted, Still, usePiece } from "../../_solo/paint.jsx";
 import { useShow } from "../../_solo/show.jsx";
 import { clock, readStore, useBoxSize, usePageVisible, writeStore } from "../common/hooks.js";
 import { solveByLines } from "./lineSolver.js";
 import { PUZZLES, hintsFor } from "./puzzles.js";
+import { ARM, WORK, WORK_NIGHT, armOf, basting, begun, bow, coloured, cross, hoop as hoopArt, hoopBox, linen, little, needle as needleArt, pieceBox, sewn, things } from "./stitchArt.js";
 import "./picture-stitch.css";
 
 // Picture stitch: linen in a hoop on a sewing table. The numbers say how many cross stitches sit together in a row or a
 // column; the needle follows the finger, and every stitch is pulled through, one arm after the other. Every line right: the
-// thread takes its real colours, and the picture lifts off the linen as a patch.
+// thread takes its real colours, a dark strand is sewn round it all, and the linen is set anew, the picture in the middle of its hoop.
 
 const GAME = "picture-stitch";
 const SAVE = "ilov3u:brain:picture-stitch";
@@ -42,50 +44,33 @@ const isDone = (marks, p) =>
   p.rows.every((hints, r) => sameHints(hintsFor(lineOf(marks, p, "row", r)), hints)) &&
   p.cols.every((hints, c) => sameHints(hintsFor(lineOf(marks, p, "col", c)), hints));
 
+const isDark = () => document.documentElement.dataset.scheme === "dark";
+const css = (piece) => (piece?.url ? `url("${piece.url}")` : "none");
+const lit = (night) => (night ? "n" : "d"); // (a picture's name says which light it is drawn for)
+/** The colour there is most of: the bow's. */
+const chief = (p) => { const n = {}; p.colours.forEach((c) => c && (n[c] = (n[c] ?? 0) + 1)); return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; };
+
+/** A picture in a small hoop, as far as it is. */
 function Mini({ puzzle, marks, solved }) {
+  const night = isDark(), box = pieceBox(puzzle);
+  const art = () => (solved ? [{ svg: coloured(puzzle) }, { svg: sewn(puzzle, night) }] : { svg: begun(puzzle, marks, night ? WORK_NIGHT : WORK) });
   return (
-    <span className="ps-mini" data-solved={solved || undefined} style={{ "--w": puzzle.w }} aria-hidden="true">
-      {puzzle.solution.map((v, i) => (
-        <i key={i} style={solved ? { background: puzzle.colours[i] ?? "transparent" } : marks?.[i] === 1 ? { background: "var(--ps-thread)" } : undefined} />
-      ))}
+    <span className="ps-mini" aria-hidden="true">
+      <Hooplet />
+      {marks && <Painted id={`ps-mini:${puzzle.id}:${solved ? "all" : marks.map((m) => (m === 1 ? 1 : 0)).join("")}:${lit(night)}`} box={box} width={48}>{art}</Painted>}
     </span>
   );
 }
+const Hooplet = () => <Painted id={`ps-hooplet:${lit(isDark())}`} box={[0, 0, 100, 100]} width={76} className="ps-hooplet">{() => ({ svg: little(isDark()) })}</Painted>;
 
 /** What lies about on the table: three reels, a pair of scissors, a strawberry full of pins. */
-const Things = () => (
-  <svg className="ps-things" viewBox="0 0 380 86" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
-    {[["#d8476a", "#86203c", 0, 14], ["#a98be0", "#553a8c", 47, 24], ["#f2c14e", "#95641a", 91, 18]].map(([thread, line, x, y]) => (
-      <g key={thread} transform={`translate(${18 + x} ${y})`}>
-        <path d="M2 14h34v44H2z" fill={thread} stroke={line} strokeWidth="2.400" />
-        <path d="M2 22c11 5 23 5 34 0M2 31c11 5 23 5 34 0M2 40c11 5 23 5 34 0M2 49c11 5 23 5 34 0" fill="none" stroke={line} strokeWidth="1.700" opacity=".5" />
-        <path d="M6 18v34" stroke="#fff" strokeWidth="2.600" opacity=".4" />
-        <path d="M-2 10C-2 4 40 4 40 10v4c0 5-42 5-42 0ZM-2 58c0-5 42-5 42 0v4c0 6-42 6-42 0Z" className="ps-reel" strokeWidth="2.400" />
-      </g>
-    ))}
-    <g transform="translate(196 6) rotate(9 40 40)">
-      <path d="M57 4 41 45M23 4l17 41" stroke="#5d6a80" strokeWidth="9" />
-      <path d="M57 4 41 45M23 4l17 41" stroke="#d5deea" strokeWidth="5" />
-      <path d="M41 45c8 3 16 8 15 17-1 8-13 8-15-1-1-6-1-11 0-16ZM39 45c-8 3-16 8-15 17 1 8 13 8 15-1 1-6 1-11 0-16Z" fill="none" stroke="#5d6a80" strokeWidth="8" />
-      <path d="M41 45c8 3 16 8 15 17-1 8-13 8-15-1-1-6-1-11 0-16ZM39 45c-8 3-16 8-15 17 1 8 13 8 15-1 1-6 1-11 0-16Z" fill="none" stroke="#e8a33f" strokeWidth="4" />
-      <circle cx="40" cy="42" r="3.600" fill="#8493aa" stroke="#5d6a80" strokeWidth="1.600" />
-    </g>
-    <g transform="translate(290 12)">
-      <path d="M36 72C14 66 2 46 5 29 7 16 22 11 36 15 50 11 65 16 67 29 70 46 58 66 36 72Z" fill="#dc3f58" stroke="#7d1730" strokeWidth="2.600" />
-      <path d="M12 38c0-9 4-14 11-16" fill="none" stroke="#f79aa8" strokeWidth="3.600" />
-      <path d="M22 40v3M34 34v3M47 40v3M28 52v3M42 53v3M57 33v3" stroke="#ffd9a0" strokeWidth="2.800" />
-      <path d="M36 17C30 25 22 24 17 18 23 16 25 13 26 8 31 7 34 8 36 11 38 8 41 7 46 8 47 13 49 16 55 18 50 24 42 25 36 17Z" fill="#7dbb7a" stroke="#2f6446" strokeWidth="2.400" />
-    </g>
-  </svg>
-);
-/** The needle: it lies in the linen, and comes to the finger. Its point is at (0, 0). */
-const Needle = () => (
-  <svg viewBox="-6 -62 72 68" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
-    <path className="ps-tail" d="M49-47C62-60 66-40 58-30 52-22 60-14 54-6" />
-    <path d="M0 0C14-11 32-30 47-51c4-4 9 0 5 5C33-28 14-12 0 0Z" fill="#dfe6f1" stroke="#4e5b74" strokeWidth="2" />
-    <path d="M45-46l3-3.500" stroke="#4e5b74" strokeWidth="2.400" />
-    <path d="M10-9.500C20-18 30-28 39-39" stroke="#fff" strokeWidth="1.600" />
-  </svg>
+const Things = () => <Still id="ps-things" box={[0, -8, 380, 94]} width={380} className="ps-things">{() => ({ svg: things() })}</Still>;
+
+/** The finished picture comes corner to corner: a slanting window slides over it while the picture inside stands still. */
+const Wipe = ({ url, name, fresh }) => (
+  <span className="ps-wipe" data-name={name} data-fresh={fresh || undefined} aria-hidden="true">
+    <span>{url && <img src={url} alt="" draggable="false" />}</span>
+  </span>
 );
 
 const Gallery = ({ progress, current, onPick }) => (
@@ -100,10 +85,10 @@ const Gallery = ({ progress, current, onPick }) => (
           <div className="ps-gallery__grid">
             {group.map((p) => {
               const entry = progress[p.id];
-              const begun = entry?.marks?.some((m) => m === 1);
+              const started = entry?.marks?.some((m) => m === 1);
               return (
-                <button key={p.id} type="button" data-solved={entry?.solved || undefined} aria-pressed={p.id === current} onClick={() => onPick(p.id)} aria-label={entry?.solved ? p.name : `a ${p.w} by ${p.h} picture${begun ? ", still open" : ""}`}>
-                  {entry?.solved || begun ? <Mini puzzle={p} marks={entry.marks} solved={entry.solved} /> : <span className="ps-gallery__new">?</span>}
+                <button key={p.id} type="button" data-solved={entry?.solved || undefined} aria-pressed={p.id === current} onClick={() => onPick(p.id)} aria-label={entry?.solved ? p.name : `a ${p.w} by ${p.h} picture${started ? ", still open" : ""}`}>
+                  {entry?.solved || started ? <Mini puzzle={p} marks={entry.marks} solved={entry.solved} /> : <span className="ps-mini ps-gallery__new"><Hooplet /><b>?</b></span>}
                 </button>
               );
             })}
@@ -136,6 +121,7 @@ export default function PictureStitch({ onFinish }) {
   // The patch is lifted off first; what comes next is offered after it.
   const [finished, setFinished] = useState(solved);
   const lifted = solved && finished;
+  const [fresh, setFresh] = useState(false); // (finished just now, not one that is opened again)
 
   useEffect(() => writeStore(SAVE, state), [state]);
 
@@ -175,6 +161,17 @@ export default function PictureStitch({ onFinish }) {
   const bare = size.height - cell * puzzle.h - clueH(colClueChars) < 122;
   const step = puzzle.w > 5 ? 40 : 62; // (ms from corner to corner of a picture that's done, for every square)
 
+  // The needlework, painted once. (What it looks like when it's done is ready before the last stitch.)
+  const night = isDark(), light = lit(night), thread = night ? WORK_NIGHT : WORK, nearly = solved || (size.width && started && marks.filter((v) => v === 1).length > puzzle.solution.filter(Boolean).length * 0.5), frame = pieceBox(puzzle), wide = (cell * frame[2]) / 20;
+  const up = usePiece(`ps-arm:u:${light}`, () => ({ svg: armOf(thread, true) }), ARM, cell * 1.5, { soon: true });
+  const down = usePiece(`ps-arm:d:${light}`, () => ({ svg: armOf(thread, false) }), ARM, cell * 1.5, { soon: true });
+  const weave = usePiece(`ps-linen:${light}`, () => ({ svg: linen(night) }), [0, 0, 60, 60], cell * 3, { soon: true });
+  const run = usePiece("ps-run", () => ({ svg: basting() }), [0, 0, 20, 6], cell);
+  const pair = usePiece(`ps-cross:${light}`, () => ({ svg: cross(thread) }), [-12, -12, 24, 24], 26);
+  const inColour = usePiece(nearly ? `ps-colour:${puzzle.id}` : "", () => ({ svg: coloured(puzzle) }), frame, wide);
+  const inLines = usePiece(nearly ? `ps-sewn:${puzzle.id}:${light}` : "", () => ({ svg: sewn(puzzle, night) }), frame, wide);
+  const [across, tall] = [clueW(rowClueChars) + cell * puzzle.w, clueH(colClueChars) + cell * puzzle.h];
+
   const rowDone = puzzle.rows.map((hints, r) => sameHints(hintsFor(lineOf(marks, puzzle, "row", r)), hints));
   const colDone = puzzle.cols.map((hints, c) => sameHints(hintsFor(lineOf(marks, puzzle, "col", c)), hints));
 
@@ -203,7 +200,8 @@ export default function PictureStitch({ onFinish }) {
     save({ marks: next, solved: true });
     // The server counts the different pictures stitched (every one of them earns a sticker).
     onFinish?.({ picture: puzzle.id });
-    // Its own colours run through it, corner to corner; then it comes off the linen as a patch.
+    // Its own colours run through it, corner to corner, and a dark strand after them; then the linen is set anew, the picture in the middle.
+    setFresh(true);
     show(async (rest) => {
       away();
       await rest(140);
@@ -214,7 +212,7 @@ export default function PictureStitch({ onFinish }) {
         if (k % 2 === 0) feel("step", k / 2);
         await rest(step);
       }
-      await rest(120);
+      await rest(480);
       feel("win");
       burst(hoop.current, hoop.current.offsetWidth / 2, hoop.current.offsetHeight / 2, { count: 10, kinds: ["heart", "spark", "petal"], far: puzzle.w * cell * 0.62, size: 17, delay: 120 });
       await rest(680);
@@ -370,6 +368,7 @@ export default function PictureStitch({ onFinish }) {
     show(async () => {
       await clear([hoop.current], { to: { x: -150, y: 20, rotate: -9, scale: 0.94, opacity: 0 }, ms: 200 });
       setFinished(Boolean(state.progress[id]?.solved));
+      setFresh(false);
       setState((s) => ({ ...s, current: id }));
     });
   };
@@ -435,16 +434,15 @@ export default function PictureStitch({ onFinish }) {
       }
     >
       <div className="ps-table" aria-hidden="true" />
-      <div className="solo-col ps" data-solved={solved || undefined} data-lifted={lifted || undefined}>
+      <div className="solo-col ps" data-solved={solved || undefined} data-fresh={fresh || undefined} data-lifted={lifted || undefined} style={{ "--pair": css(pair), "--weave": css(weave) }}>
         <div className="ps-area" ref={area}>
           <div className="ps-set" data-bare={bare || undefined}>
             {!bare && <Things />}
-            <div key={puzzle.id} ref={hoop} className="ps-board" style={{ "--cell": `${cell}px`, "--lift": `${200 + (puzzle.w + puzzle.h) * step}ms`, "--cw": `${clueW(rowClueChars) / 2}px`, "--ch": `${clueH(colClueChars) / 2}px`, gridTemplateColumns: `${clueW(rowClueChars)}px ${cell * puzzle.w}px`, gridTemplateRows: `${clueH(colClueChars)}px ${cell * puzzle.h}px` }}>
+            <div key={puzzle.id} ref={hoop} className="ps-board" style={{ "--cell": `${cell}px`, "--lift": `${560 + (puzzle.w + puzzle.h) * step}ms`, "--wipe": `${Math.round(2.12 * puzzle.w * step)}ms`, "--n": puzzle.w, "--grow": puzzle.w > 5 ? 1.04 : 0.93, "--up": css(up), "--down": css(down), "--weave": css(weave), "--run": css(run), "--cw": `${clueW(rowClueChars) / 2}px`, "--ch": `${clueH(colClueChars) / 2}px`, gridTemplateColumns: `${clueW(rowClueChars)}px ${cell * puzzle.w}px`, gridTemplateRows: `${clueH(colClueChars)}px ${cell * puzzle.h}px` }}>
               <span className="ps-cloth" aria-hidden="true" />
-              <span className="ps-hoop" aria-hidden="true">
-                <i />
+              <span className="ps-well" aria-hidden="true">
+                <i className="ps-linen" />
               </span>
-              <span className="ps-linen" aria-hidden="true" />
               <div className="ps-cols" style={{ gridTemplateColumns: `repeat(${puzzle.w}, ${cell}px)` }} aria-hidden="true">
                 {puzzle.cols.map((hints, c) => (
                   <span key={c} data-done={colDone[c] || undefined}>
@@ -463,10 +461,10 @@ export default function PictureStitch({ onFinish }) {
                   </span>
                 ))}
               </div>
-              <span className="ps-shade" aria-hidden="true" />
               <div
                 ref={cellsRef}
                 className="ps-cells"
+                data-ready={(solved && inColour?.url) || undefined}
                 role="grid"
                 tabIndex={0}
                 aria-label={`${puzzle.w} by ${puzzle.h} picture. ${mode} mode. arrow keys move, space marks.`}
@@ -488,8 +486,7 @@ export default function PictureStitch({ onFinish }) {
                       data-mark={v === 1 ? "stitch" : v === -1 ? "cross" : undefined}
                       data-cursor={cursor === i || undefined}
                       data-flash={flash?.cell === i ? flash.kind : undefined}
-                      data-thread={(solved && puzzle.colours[i] !== null) || undefined}
-                      style={solved && puzzle.colours[i] ? { "--thread": puzzle.colours[i], "--d": `${140 + (r + c) * step}ms` } : undefined}
+                      style={solved && fresh ? { "--d": `${500 + (r + c) * step}ms` } : undefined}
                       aria-label={`row ${r + 1}, column ${c + 1}: ${v === 1 ? "stitched" : v === -1 ? "crossed out" : "empty"}`}
                     >
                       <i className="ps-x" />
@@ -502,10 +499,18 @@ export default function PictureStitch({ onFinish }) {
                     <i />
                   </span>
                 ))}
+                {solved && (
+                  <>
+                    <Wipe url={inColour?.url} name="colour" fresh={fresh} />
+                    <Wipe url={inLines?.url} name="lines" fresh={fresh} />
+                  </>
+                )}
                 {teachRow >= 0 && <Hand move="right" x={cell * 0.5} y={(teachRow + 0.5) * cell} />}
               </div>
+              <Still id={`ps-hoop:${across}:${tall}:${light}`} box={hoopBox(across, tall)} width={across + 104} className="ps-hoop">{() => ({ svg: hoopArt(across, tall, { night }) })}</Still>
+              {lifted && <Painted id={`ps-bow:${chief(puzzle)}`} box={[-40, -16, 80, 64]} width={70} className="ps-bow">{() => ({ svg: bow(chief(puzzle)) })}</Painted>}
               <span ref={needle} className="ps-needle" aria-hidden="true">
-                <Needle />
+                <Painted id={`ps-needle:${light}`} box={[-6, -62, 72, 68]} width={72}>{() => ({ svg: needleArt(thread) })}</Painted>
               </span>
               <b ref={count} className="ps-count" data-on="no" aria-hidden="true" />
             </div>
