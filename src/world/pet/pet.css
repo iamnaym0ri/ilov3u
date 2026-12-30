@@ -53,7 +53,7 @@
   border-radius: 30px;
   background: none;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 }

@@ -9,13 +9,16 @@
 // And some of it lives by itself: its ears turn after something you don't hear, its tail thinks for a while and rests again.
 // Units are the drawing's own (one sheet with the little ones of the Us page: the ground at 86, looking right). No page in here.
 import { RAD, bend, clamp, ease, mix, reach } from "../bones.js";
-import { GAITS, carried, gaitFor, swing } from "./gaits.js";
+import { answered, feels, inAir, notice, petted, push, touchDown, under } from "./feel.js";
+import { LEGS, OWN, carry, going, stepFeet } from "./feet.js";
+import { GAITS } from "./gaits.js";
 import { POSES, homeOf, poseOf, wayTo } from "./poses.js";
 import { MOVES, moveAt } from "./moves.js";
+import { Bow, FROM_ABOVE, MIDDLE, Turn, asSpring } from "../turn.js";
+import { aheadNow, fromGround, landed, plan, plant, toGround } from "../ground.js";
 
 export const GROUND = 86;
-export const LEGS = ["bf", "ff", "bn", "fn"];
-const ORDER = ["bn", "ff", "bf", "fn"];
+export { LEGS };
 export const TAIL = 6; // parts of a tail
 /** There it's after something: wide eyes, whiskers ahead. */
 const HUNTS = new Set(["stalk", "crouch", "pin", "leap", "snatch", "reach", "bow"]);
@@ -24,6 +27,9 @@ const CREEPS = new Set(["stalk", "crouch", "pin"]);
 const RESTS = new Set(["loaf", "chin", "curl", "side", "back"]);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+const NOTHING = {};
+/** How much of its body's up and down its head doesn't go along with. */
+const HOLDS = { walk: 0.85, creep: 0.95, trot: 0.6, run: 0.45 };
 const FASTEST = { head: 540, neck: 440, low: 340, up: 380, roll: 9 };
 
 class Spring {
@@ -44,31 +50,65 @@ class Spring {
     return Math.abs(this.to - this.at) < 0.04 && Math.abs(this.v) < 0.2;
   }
 }
+/** One that carries weight: it doesn't set off with a jerk, where it's pulled to moves over there first (`soft`: how quickly, a second). */
+class Heavy extends Spring {
+  constructor(at, beats, still, soft) {
+    super(at, beats, still);
+    this.goal = at;
+    this.soft = soft;
+  }
+  step(dt) {
+    this.goal += (this.to - this.goal) * Math.min(1, dt * this.soft);
+    const off = this.goal - this.at, { v } = this;
+    if (off < 1e-4 && off > -1e-4 && v < 1e-3 && v > -1e-3 && Math.abs(this.to - this.goal) < 1e-4) return void ((this.at = this.goal = this.to), (this.v = 0));
+    this.v = v + (off * this.k - v * this.c) * dt;
+    this.at += this.v * dt;
+  }
+}
 
 /** `breed`: breeds.js. */
 export class Rig {
   constructor(breed, pose = "sit") {
     this.b = breed;
     this.cat = true;
+    this.own = OWN;
     const s = (beats, still = 0.84, at = 0) => new Spring(at, beats, still);
+    const w = (beats, still = 0.84, soft = 42) => new Heavy(0, beats, still, soft);
     this.s = {
-      hx: s(2.3), hy: s(2.4, 0.8), low: s(2.2), up: s(2),
-      neck: s(1.9), long: s(1.9), head: s(2, 0.66), yaw: s(2.1, 0.9, 1), pitch: s(2.4, 0.85),
+      hx: w(2.3), hy: w(2.4, 0.8), low: w(2.2), up: w(2),
+      neck: w(1.9), long: s(1.9), head: s(2, 0.66), yaw: s(2.1, 0.9, 1), pitch: s(2.4, 0.85),
       roll: s(1.4, 0.9), plump: s(1.6, 0.9, 1), short: s(1.8, 0.9, 1), heel: s(3, 1), arms: s(3, 1), tuck: s(2.2, 1),
       ear: s(3.6, 0.42), ear2: s(3.2, 0.4), sw: s(2.6, 0.9), sw2: s(2.6, 0.9), whisk: s(2.8, 0.5), sway: s(1.5, 0.3),
       lids: s(4.6, 1), smile: s(4.2, 1), pupil: s(1.5, 1, 0.55), jaw: s(5, 0.8), gx: s(6, 0.95), gy: s(6, 0.95),
-      tag: s(1.8, 0.15), wag: s(1.5, 1), tl: s(0.7, 1), lean: s(1.8, 0.66), turn: s(1.4, 0.96, 1), turnHead: s(2.3, 0.92, 1), press: s(3.2, 0.42, 1), sad: s(1, 1), leanR: s(2.2, 0.78), arch: s(1.6, 0.8), bump: s(1.8, 0.75), puff: s(1.8, 0.6),
+      tag: s(1.8, 0.15), wag: s(1.5, 1), tl: s(0.7, 1), lean: s(1.8, 0.66), press: s(3.2, 0.42, 1), sad: s(1, 1), leanR: s(2.2, 0.78), arch: s(1.6, 0.8), bump: s(1.8, 0.75), puff: s(1.8, 0.6),
+      // What it feels (feel.js): a hand on it, a hand against the fur, a finger that came down; how hard it brakes, how near it is to leaping.
+      hand: s(4.4, 0.85), rough: s(3, 0.95), dent: s(4, 0.5), skid: s(3.2, 0.72), load: s(4, 0.9),
     };
     for (let i = 0; i < 4; i++) (this.s[`f${i}`] = s(1.9, 0.92, 1)), (this.s[`g${i}`] = s(1.9, 0.92, 1)); // how full it is there: belly and back
     // The tail: where the pose wants it (p), and what swings on top of that (t). Each part is slower than the one before.
-    for (let i = 0; i < TAIL; i++) (this.s[`p${i}`] = s(1.75 - i * 0.16, 0.74 - i * 0.03)), (this.s[`t${i}`] = s(1.9 - i * 0.12, 0.42 - i * 0.02));
+    for (let i = 0; i < TAIL; i++) (this.s[`p${i}`] = w(1.8 - i * 0.16, 0.76 - i * 0.03, 16)), (this.s[`t${i}`] = s(1.9 - i * 0.12, 0.42 - i * 0.02));
     this.all = Object.values(this.s);
+    this.posing = ["hx", "hy", "low", "up", "neck", "long", "short", "plump", "heel", "arms", "tuck", "f0", "f1", "f2", "f3", "g0", "g1", "g2", "g3"].map((key) => this.s[key]);
+    // Turning round is no spring (turn.js), but the engine reads and sets it like one.
+    this.turner = new Turn();
+    this.bow = new Bow();
+    this.bent = false;
+    this.sides = { b: 1, f: 1 };
+    this.turnK = 1;
+    this.s.turn = asSpring(this.turner, false);
+    this.s.turnHead = asSpring(this.turner, true);
+    this.dt = 1 / 60;
+    this.answers = []; // short moves on top of everything (feel.js)
+    this.glance = null; // a finger that's somewhere: that's looked at first
+    this.ending = false; // the last steps before it stands
+    this.brisk = 0; // so many seconds more it's in a hurry: somebody wants something
     const row = (key, n) => Array.from({ length: n }, (_, i) => this.s[key + i]);
     this.rows = { f: row("f", 4), g: row("g", 4), p: row("p", TAIL), t: row("t", TAIL) };
     this.feet = {};
     for (const k of LEGS) this.feet[k] = { x: 0, y: 0, paw: 0, up: 0, ux: s(3, 0.86), uy: s(3, 0.82), turn: s(3.2, 0.8), size: s(2.4, 1, 1), step: null, swing: null };
     this.t = Math.random() * 9;
     this.round = Math.random();
+    this.late = 0; // how far its body is behind its feet in the round of steps (after a turn)
     this.gait = "walk";
     this.pace = { beat: { ...GAITS.walk.beat }, stands: GAITS.walk.stands, far: 1, from: "walk", mix: 1 };
     this.going = 0; // 0: it stands, 1: it walks
@@ -82,6 +122,9 @@ export class Rig {
     this.blinkAt = this.t + 1 + Math.random() * 3;
     this.tailAt = this.t + rnd(0.4, 3);
     this.earAt = this.t + rnd(1, 5);
+    // What it hears: how far each ear turns there, and until when. `at`: when one twitches by itself (the dogs have it here too).
+    const rig = this;
+    this.hears = { near: 0, far: 0, until: 0, get at() { return rig.earAt; }, set at(v) { rig.earAt = v; } };
     this.front = 0;
     this.mouth = null; // "yarn", "mouse", …: what it holds (draw.js)
     this.sleeps = false;
@@ -130,12 +173,12 @@ export class Rig {
       f.turn.to = p.paws?.[k] ?? 0;
       if (up) {
         // Off the ground: from where it stood, on a spring.
-        if (!f.up) (f.up = 1), (f.since = 0), (f.ux.at = f.x - s.hx.at), (f.uy.at = f.y - s.hy.at * 0.4), (f.ux.v = f.uy.v = 0), (f.turn.at += f.paw), (f.paw = 0), (f.step = f.swing = null);
+        if (!f.up) (f.up = 1), (f.since = 0), (f.ux.at = aheadNow(this, k) - s.hx.at), (f.uy.at = f.y - s.hy.at * 0.4), (f.ux.v = f.uy.v = 0), (f.turn.at += f.paw), (f.paw = 0), (f.step = f.swing = null);
         f.ux.to = up[0];
         f.uy.to = up[1];
       } else {
         const want = (mine.feet?.[k] ?? p.feet?.[k] ?? 0) * (this.b.step ?? 1);
-        if (f.up) (f.up = 0), (f.x = f.ux.at + s.hx.at + (f.short?.[0] ?? 0)), (f.y = Math.min(0, f.uy.at + s.hy.at * 0.4 + (f.short?.[1] ?? 0))), (f.short = null), (f.step = { from: f.x, high: name === "land" && k[0] === "f" && f.y > -3 ? 0 : f.y, t: 0, ms: name === "land" ? 0.14 : 0.24, land: true, flat: name === "land" });
+        if (f.up) (f.up = 0), plant(this, k, f.ux.at + s.hx.at + (f.short?.[0] ?? 0)), (f.y = Math.min(0, f.uy.at + s.hy.at * 0.4 + (f.short?.[1] ?? 0))), (f.short = null), (f.step = { from: f.x, high: name === "land" && k[0] === "f" && f.y > -3 ? 0 : f.y, t: 0, ms: name === "land" ? 0.14 : 0.24, land: true, flat: name === "land" });
         f.want = want;
       }
     }
@@ -145,8 +188,12 @@ export class Rig {
   go(name, { quick = false } = {}) {
     const last = this.way.length ? this.way.at(-1)[0] : this.pose;
     if (last === name) return;
-    this.way = quick ? [[name, 0]] : wayTo(this.pose, name);
+    this.way = quick ? [[name, 0]] : wayTo(this.pose, name, this.hurries, Math.random() < 0.45);
     this.next();
+  }
+  /** Somebody wants something, or there's something to catch: it gets up in a third of a second. Else it takes its time. */
+  get hurries() {
+    return (this.brisk > 0 || this.hunt) && !this.slow && !this.low;
   }
   next() {
     const one = this.way.shift();
@@ -173,7 +220,7 @@ export class Rig {
 
   /** Straight there: for pictures, and for the first moment. */
   rest() {
-    for (const s of Object.values(this.s)) (s.at = s.to), (s.v = 0);
+    for (const s of Object.values(this.s)) (s.at = s.to), (s.v = 0), s.goal != null && (s.goal = s.to);
     const { s } = this;
     s.yaw.at = s.yaw.to = clamp(this.face?.[0] ?? 1, -1, 1);
     s.pitch.at = s.pitch.to = this.face?.[1] ?? 0;
@@ -185,67 +232,82 @@ export class Rig {
       for (const key of ["ux", "uy", "turn", "size"]) (f[key].at = f[key].to), (f[key].v = 0);
       f.step = f.swing = null;
       f.y = f.paw = 0;
+      f.hop = f.due = null;
+      f.z = 0;
       if (!f.up) f.x = f.want ?? 0;
     }
+    if (this.bent) this.bowNow(), toGround(this), this.standOnBow();
     this.way.length = 0;
     this.wait = 0;
     return this;
   }
 
   // ---------- going ----------
-  /** The body has moved `by` (units, ahead) at `speed` units a second: the planted feet stay behind, the others hurry. */
+  /** The body has moved `by` (units, ahead) at `speed` units a second: the planted feet stay behind, the others hurry (feet.js). */
   carry(by, speed) {
-    const { pace: w } = this;
-    if (!this.walking) {
-      this.walking = true;
-      // It begins with the foot that has the furthest to go.
-      this.gait = "walk";
-      for (const k of LEGS) (this.feet[k].step = null), (this.feet[k].swing = null), (w.beat[k] = GAITS.walk.beat[k]);
-      Object.assign(w, { stands: GAITS.walk.stands, far: GAITS.walk.far, from: "walk", mix: 1 });
-      this.round = 0.62;
-    }
-    this.speed = speed;
-    // (One change after the other: in the middle of the first there's no second.)
-    const next = w.mix < 1 ? this.gait : gaitFor(speed / this.b.stride, this.gait);
-    if (next !== this.gait) (w.from = this.gait), (w.mix = 0), (this.gait = next);
-    const g = GAITS[next];
-    const on = by / (this.b.stride * w.far);
-    this.round = (this.round + on) % 1;
-    // From one way of going into the next while it goes: each foot's beat moves over, never faster than the round itself.
-    for (const k of LEGS) {
-      const off = ((g.beat[k] - w.beat[k] + 1.5) % 1) - 0.5;
-      w.beat[k] = (w.beat[k] + clamp(off, -on * 0.6, on * 0.6) + 1) % 1;
-    }
-    w.stands += clamp(g.stands - w.stands, -on * 0.5, on * 0.5);
-    w.far += clamp(g.far - w.far, -on * 1.2, on * 1.2);
-    w.mix = Math.min(1, w.mix + on * 1.6);
-    for (const k of LEGS) if (!this.feet[k].up) this.feet[k].x -= by;
+    carry(this, by, speed);
+  }
+  get creeping() {
+    return CREEPS.has(this.pose) || CREEPS.has(this.end);
   }
   halt() {
+    this.ending = false;
     if (this.walking) (this.s.sway.v += Math.min(10, (this.speed ?? 0) * 0.08)), (this.s.t3.v -= Math.min(120, (this.speed ?? 0) * 0.9)), (this.s.t5.v -= Math.min(200, (this.speed ?? 0) * 1.4));
     this.walking = false;
     this.speed = 0;
   }
-  /** It turns round to face `dir` (1 or -1): its head first, then the body over four small steps. */
-  turnTo(dir, { now = false } = {}) {
-    const s = this.s;
-    if (s.turn.to === dir && !now) return;
-    s.turn.to = s.turnHead.to = dir;
-    if (now) (s.turn.at = s.turnHead.at = dir), (s.turn.v = s.turnHead.v = 0);
-    else {
-      s.turn.v *= 0.3;
-      s.ear.v += 30;
-      s.tag.v += 160;
-      s.whisk.v -= 4;
-      s.sway.v += 6;
-      s.t4.v -= 90;
-      s.t5.v -= 160;
-      this.patter = [...ORDER];
+  /** It turns round to face `dir` (1 or -1): its nose first, then its chest, its hips, its tail (turn.js). `quick`: in how much of its time. */
+  turnTo(dir, { now = false, quick = 1 } = {}) {
+    const { s, turner } = this;
+    if (now) {
+      turner.now(dir);
+      this.turnK = dir;
+      if (this.bent) {
+        this.bent = false;
+        for (const k of LEGS) (this.feet[k].x = this.feet[k].want ?? 0), (this.feet[k].hop = this.feet[k].due = null), (this.feet[k].y = this.feet[k].z = 0);
+      }
+      if (turner.bent) (this.bent = true), this.bowNow(), this.standOnBow(); // (half round, and it stays like that)
+      return;
     }
+    if (turner.k === dir) return;
+    turner.aim(dir, quick);
+    turner.aimHead(dir, quick);
+    this.quick = quick;
+    s.ear.v += 30;
+    s.tag.v += 160;
+    s.whisk.v -= 4;
+    s.sway.v += 6;
   }
   /** How far on in turning round: 0 at rest, 1 halfway. */
   get turning() {
-    return Math.min(1, Math.abs(this.s.turn.to - this.s.turn.at));
+    return Math.min(1, Math.abs(this.turner.k - this.s.turn.at));
+  }
+  /** Its turning, and its feet's: from the first moment on until everything stands again. */
+  round_(dt, h, n) {
+    const { turner } = this;
+    if (turner.k !== this.turnK) {
+      if (!this.bent && turner.done) (this.bent = true), this.bowNow(), this.standOnBow(); // (it's simply shown that way)
+      else {
+        if (!this.bent) toGround(this), (this.bent = true), (this.sides.b = this.sides.f = Math.cos(turner.hips.at) < 0 ? -1 : 1);
+        if (Math.abs(turner.k - this.turnK) > 0.4) plan(this, this.quick ?? 1);
+      }
+      this.turnK = turner.k;
+      this.quick = 1;
+    }
+    turner.step(dt);
+    this.pet = petted(this);
+    if (this.bent) this.bowNow();
+    stepFeet(this, dt, h, n);
+    if (this.bent && !turner.bent && landed(this)) fromGround(this), (this.bent = false);
+  }
+  bowNow() {
+    const { hip, chest } = this.trunk(going(this));
+    this.bow.set(hip[0] - MIDDLE, chest[0] - MIDDLE, this.turner.hips.at, this.turner.chest.at);
+  }
+  /** (Half turned for good, as in the film: its feet stand where such a body has them.) */
+  standOnBow() {
+    this.sides.b = this.sides.f = Math.cos(this.turner.hips.at) < 0 ? -1 : 1;
+    for (const k of LEGS) if (!this.feet[k].up) plant(this, k, this.feet[k].want ?? 0);
   }
 
   doMove(name, { again = 1 } = {}) {
@@ -270,6 +332,29 @@ export class Rig {
     if (this.now) this.cut = { now: this.now, left: 1 };
   }
 
+  // ---------- what it feels (feel.js) ----------
+  notice(kind, at) {
+    notice(this, kind, at);
+  }
+  under(zone, along, speed) {
+    under(this, zone, along, speed);
+  }
+  push(ax, ay) {
+    push(this, ax, ay);
+  }
+  skid(k) {
+    this.s.skid.to = k;
+  }
+  setOff(k) {
+    this.s.load.to = k;
+  }
+  inAir(at) {
+    inAir(this, at);
+  }
+  touchDown(hard, speed) {
+    touchDown(this, hard, speed);
+  }
+
   /** `x` ahead (1) or behind (-1), `y` up (1) or down (-1); null: at nothing. `near`: it turns its head too. */
   lookAt(at) {
     this.look = at;
@@ -290,7 +375,7 @@ export class Rig {
   }
   /** How wide its pupils want to be: 0 a slit, 1 a full moon. */
   wide() {
-    if (this.hunt || HUNTS.has(this.pose)) return 1;
+    if (this.hunt || HUNTS.has(this.pose) || this.keen > 0) return 1;
     if (this.happy || this.sleeps || this.purrs) return 0.18;
     return RESTS.has(this.pose) ? 0.42 : (this.dark ? 0.86 : 0.62) + 0.2 * this.s.sad.at;
   }
@@ -302,9 +387,9 @@ export class Rig {
 
     // --- what it looks at: eyes, then head, then neck
     const m = this.move;
-    const now = (this.now = this.fading(m ? moveAt(m.one, m.t / m.ms) : null, dt));
+    const now = (this.now = answered(this, this.fading(m ? moveAt(m.one, m.t / m.ms) : null, dt), dt));
     const asleep = (this.shut || this.sleeps) && !now?.awake;
-    const look = asleep ? null : this.look;
+    const look = asleep ? null : (this.glance ?? this.look);
     s.gx.to = clamp((look ? look.x * 2 : 0) + (now?.eyes?.[0] ?? 0), -2.1, 2.1);
     s.gy.to = clamp((look ? -look.y * 1.7 : 0) + (now?.eyes?.[1] ?? 0), -1.7, 1.6);
     const late = (this.lookT = look ? Math.min(1, (this.lookT ?? 0) + dt * 5) : 0);
@@ -313,7 +398,7 @@ export class Rig {
     s.pitch.to = this.face[1] + (look ? -look.y * 0.8 * ease(late) : 0);
     if (now?.yaw != null) (s.yaw.to = now.yaw), (s.pitch.to = now.pitch);
     s.pupil.to = clamp(this.wide() + (now?.pupil ?? 0), 0, 1);
-    s.smile.to = (this.happy || now?.happy) && !asleep ? 1 : 0;
+    s.smile.to = ((this.happy && !(this.cross > 0)) || now?.happy) && !asleep ? 1 : 0;
     s.whisk.to = this.hunt || HUNTS.has(this.pose) ? 1 : this.pose === "eat" || this.pose === "sip" ? -0.6 : asleep ? -0.35 : -0.9 * s.sad.at;
 
     // (It begins once it sits or lies the way it needs to.)
@@ -326,14 +411,20 @@ export class Rig {
       }
     }
 
+    this.dt = dt;
+    feels(this, dt);
     const n = dt > 0.02 ? 3 : 2;
     const h = dt / n;
     const was = s.hy.v + s.up.v * 0.1;
-    const { all } = this;
+    const { all, posing } = this;
+    // (In a hurry its body goes where it has to as fast as it can; and one breed is always a little quicker than another.)
+    const hurry = this.hurries && !this.airborne ? 0.55 : 0, faster = h * ((hurry + (this.b.quick ?? 1)) * (this.slow ? 0.8 : 1) - 1);
+    const most = h / (h + Math.max(0, faster));
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < all.length; j++) all[j].step(h);
+      if (faster > 1e-5) for (let j = 0; j < posing.length; j++) posing[j].step(faster);
       // (However far it has to go, a head and a back only turn so fast.)
-      for (const key in FASTEST) s[key].v = clamp(s[key].v, -FASTEST[key], FASTEST[key]);
+      for (const key in FASTEST) s[key].v = clamp(s[key].v, -FASTEST[key] * most, FASTEST[key] * most);
     }
     const jolt = clamp((s.hy.v + s.up.v * 0.1 - was) / Math.max(0.001, dt), -900, 900);
     s.ear.v += jolt * 0.5 * dt;
@@ -350,7 +441,7 @@ export class Rig {
     this.flies = (this.flies ?? 0) + ((this.walking && this.gait === "run" ? 1 : 0) - (this.flies ?? 0)) * Math.min(1, dt * 7);
     // (Creeping it carries it low, and from creeping to crouching it stays there.)
     this.creeps = clamp((this.creeps ?? 0) + (CREEPS.has(this.pose) ? dt * 7 : -dt * 2.6), 0, 1);
-    this.stepFeet(dt, h, n);
+    this.round_(dt, h, n);
     this.ownLife(dt, asleep);
   }
 
@@ -393,83 +484,9 @@ export class Rig {
     }
   }
 
-  stepFeet(dt, h, n) {
-    const { feet, walking } = this;
-    const gait = GAITS[this.gait];
-    const { beat, stands, far } = this.pace;
-    const goes = this.b.stride * far * stands;
-    let lifted = 0;
-    for (const k of LEGS) if (feet[k].step || feet[k].swing) lifted++;
-    const free = poseOf(this.pose).up;
-    if (walking || free) this.patter = null;
-    for (const k of ORDER) {
-      const f = feet[k];
-      for (let i = 0; i < n; i++) f.turn.step(h), f.size.step(h);
-      if (f.up) {
-        f.since = Math.min(1, (f.since ?? 1) + dt * 7);
-        for (let i = 0; i < n; i++) f.ux.step(h), f.uy.step(h);
-        f.paw *= 0.7;
-        continue;
-      }
-      if (walking) {
-        f.step = null;
-        const p = (this.round + 1 - beat[k]) % 1;
-        const at = (p - stands) / (1 - stands);
-        // (A foot that would be nearly down already as it sets off just stays where it is.)
-        if (at > 0.78 && !f.swing) f.waits = true;
-        if (at < 0) f.waits = false;
-        const home = this.b.places?.[k] ?? 0;
-        if (at < 0 || f.waits) {
-          f.swing = null;
-          // (Standing: carry() has taken it back with the ground. Its heel comes up last.)
-          const u = p / stands;
-          const to = u > 0.8 && u < 1 ? (u - 0.8) * 90 : 0;
-          f.paw += (to - f.paw) * Math.min(1, dt * 26);
-          f.y *= 0.5;
-        } else {
-          f.swing ??= { from: f.x, high: f.y, at, paw: f.paw };
-          const on = clamp((at - f.swing.at) / (1 - f.swing.at), 0, 1);
-          const [x, y, paw] = swing(on);
-          f.x = mix(f.swing.from, goes / 2 + home, x);
-          f.y = y * gait.up * (this.b.lift ?? 1) * (k[0] === "f" ? 1 : 0.86) + f.swing.high * (1 - on);
-          f.paw = mix(f.swing.paw, paw, Math.min(1, on * 5));
-        }
-        continue;
-      }
-      if (f.swing) (f.step = { from: f.x, high: f.y, t: 0, ms: 0.15, land: true, paw: f.paw }), (f.swing = null);
-      const want = f.want ?? 0;
-      if (!f.step) f.y *= 0.6;
-      // Turning round it goes on small steps, one paw after the other, two at most in the air.
-      if (!f.step && lifted < 2 && this.patter?.[0] === k) {
-        this.patter.shift();
-        f.step = { from: f.x, t: 0, ms: 0.15, lift: 3.1 };
-        lifted++;
-      }
-      if (f.step) {
-        const one = f.step;
-        // (Somewhere else now? On from where it is; nearly there it's put down first.)
-        one.to ??= want;
-        const e = ease(clamp(one.t, 0, 1));
-        if (one.to !== want && e < 0.75) (one.from = (f.x - want * e) / (1 - e)), (one.to = want);
-        one.t += dt / one.ms;
-        const u = clamp(one.t, 0, 1);
-        f.x = mix(one.from, one.to, ease(u));
-        f.y = one.land ? one.high * (1 - u) * (1 - u * u) - (one.flat ? 0 : Math.sin(Math.PI * u) * 0.8) : -Math.sin(Math.PI * u) * one.lift;
-        const paw = (one.land ? 14 : 24) * Math.sin(Math.PI * Math.min(1, u * 1.12)) * (u < 0.89 ? 1 : 0);
-        f.paw = mix(one.paw ?? 0, paw, Math.min(1, u * 4));
-        if (u >= 1) (f.x = one.to), (f.step = null), (f.y = f.paw = 0);
-      } else if (Math.abs(want - f.x) > 0.9 && (lifted < 2 || (lifted < 3 && Math.abs(want - f.x) > 9)) && !free) {
-        const far2 = Math.abs(want - f.x);
-        f.step = { from: f.x, t: 0, ms: 0.14 + Math.min(0.14, far2 * 0.011), lift: Math.min(3.6, 1.1 + far2 * 0.2) };
-        lifted++;
-      } else if (Math.abs(want - f.x) <= 0.9) f.x += (want - f.x) * Math.min(1, dt * 14);
-      else f.paw *= 0.7;
-    }
-  }
-
   /** Nothing moves but its breath: the loop may go slowly (engine/ticker.js). */
   get calm() {
-    if (this.move || this.cut || this.purrs || this.walking || this.going > 0 || this.wait > 0 || this.t > this.blinkAt - 0.1 || this.t > this.tailAt - 0.1 || this.t > this.earAt - 0.1) return false;
+    if (this.move || this.cut || this.answers.length || this.palm || this.glance || this.hears.until || this.lands || this.purrs || this.walking || !this.turner.done || (this.bent && !landed(this)) || this.going > 0 || this.wait > 0 || this.t > this.blinkAt - 0.1 || this.t > this.tailAt - 0.1 || this.t > this.earAt - 0.1) return false;
     const { s, feet } = this;
     if (s.wag.to > 0.04 || s.wag.at > 0.04 || s.tl.to > 0 || s.tl.at > 0.02) return false;
     for (const one of this.all) if (!one.calm) return false;
@@ -478,35 +495,52 @@ export class Rig {
   }
 
   // ---------- where its bones are ----------
+  /** Hips, back, chest and head of this moment, `w`: what going adds to them. */
+  trunk(w, g = ease(this.going)) {
+    const { b, s } = this;
+    const m = this.now ?? NOTHING;
+    const go = (key) => (w ? w[key] * g : 0);
+    const lively = b.lively ?? 1, sad = s.sad.at, lean = s.lean.at;
+    const arch = s.arch.at + (m.arch ?? 0);
+    // (Turning quickly it goes down a little on its legs.)
+    const dip = Math.min(1.7, (Math.abs(this.turner.chest.v) + Math.abs(this.turner.hips.v)) * 0.06);
+    // (Braking it sits back on its hind legs; before a leap it's a spring pressed together, and its bottom can't wait.)
+    const skid = s.skid.at, load = s.load.at, eager = load > 0.3 ? Math.sin(this.t * 40) * (load - 0.3) * 0.7 : 0;
+    const p = this.pet, dent = s.dent.at;
+    const hip = [b.hip[0] + s.hx.at + go("x") + (m.hip?.[0] ?? 0) + lean * 1.2 - skid * 3 - load * 1.6 + eager, b.hip[1] + s.hy.at + go("y") * lively + (m.hip?.[1] ?? 0) - arch * 1.4 + dip + skid * 3 + load * 1.4 - (p ? p.hips * 2 + p.root * 1.2 : 0) + dent * 0.7];
+    const lowDeg = b.back[0] + s.low.at + go("low") * lively + (m.back?.[0] ?? 0) + lean * -2 + arch * 13 + skid * 8 - load * 2 + (p ? p.mid * 9 - p.hips * 5 + p.chest * 2 - p.rough * 5 : 0) - dent * 3;
+    const upDeg = b.back[1] + s.up.at + go("up") * lively + (m.back?.[1] ?? 0) - sad * 4 + lean * -2 - arch * 12 + skid * 7 - load * 5 + (p ? p.chest * 6 - p.mid * 9 + p.rough * 3 : 0) + dent * 2;
+    const short = s.short.at;
+    const mid = reach(hip, b.long[0] * short, lowDeg);
+    const chest = reach(mid, b.long[1] * short, upDeg);
+    const bump = s.bump.at;
+    let neckDeg = b.neck.at + s.neck.at + go("neck") + (m.neck?.[0] ?? 0) - sad * 26 + lean * -4 + bump * 12 + skid * 9 - load * 6 + (p ? p.head * (5 + p.rub * 5) + p.chest * 4 - p.rough * 8 : 0);
+    let neckLen = Math.max(2, b.neck.long + s.long.at + (m.neck?.[1] ?? 0) + bump * 2.6 + (p ? p.head * 0.8 : 0) - load * 0.8);
+    // (Swinging round it takes its head up and in: far out in front it would fly.)
+    const round = Math.sin(this.turner.chest.at) ** 2;
+    if (round > 1e-6) neckDeg = mix(neckDeg, Math.max(neckDeg, 4), round * 0.6), (neckLen = mix(neckLen, Math.min(neckLen, b.neck.long), round * 0.7));
+    const top = reach([chest[0] + b.neck.from[0], chest[1] + b.neck.from[1]], neckLen, neckDeg);
+    return { hip, mid, chest, lowDeg, upDeg, top, arch };
+  }
   /** Everything draw.js needs of this moment. */
   bones() {
-    const { b, s, feet, rows } = this;
-    const m = this.now ?? {};
+    const { b, s, feet, rows, turner } = this;
+    const m = this.now ?? NOTHING;
     const g = ease(this.going);
-    let w = g ? carried(this.gait, this.round) : null;
-    if (w && this.pace.mix < 1) {
-      const was = carried(this.pace.from, this.round);
-      for (const key in w) w[key] = mix(was[key], w[key], ease(this.pace.mix));
-    }
+    const w = going(this);
     const go = (key) => (w ? w[key] * g : 0);
+    const hand = (this.pet = petted(this));
     const asleep = Boolean(this.sleeps);
     const breath = 0.5 - Math.cos((this.t * 6.28319) / (this.slow ? 6.4 : asleep ? 4.8 : 3.4)) / 2;
     const deep = (asleep ? 1.7 : 1) * (1 - 0.6 * g) * (this.pant ? 0.4 : 1);
     const pant = this.pant ? Math.sin(this.t * 21) * 0.5 : 0;
-    const lively = b.lively ?? 1;
-    const sad = s.sad.at;
-    const arch = s.arch.at + (m.arch ?? 0);
+    const sad = s.sad.at, bump = s.bump.at;
     const puff = Math.max(0, s.puff.at + (m.puff ?? 0));
 
     // --- hips, back, chest
-    const hip = [b.hip[0] + s.hx.at + go("x") + (m.hip?.[0] ?? 0) + s.lean.at * 1.2, b.hip[1] + s.hy.at + go("y") * lively + (m.hip?.[1] ?? 0) - arch * 1.4];
-    const lowDeg = b.back[0] + s.low.at + go("low") * lively + (m.back?.[0] ?? 0) + s.lean.at * -2 + arch * 13;
-    const upDeg = b.back[1] + s.up.at + go("up") * lively + (m.back?.[1] ?? 0) - sad * 4 + s.lean.at * -2 - arch * 12;
+    const { hip, mid, chest, lowDeg, upDeg, top, arch } = this.trunk(w, g);
     const plump = s.plump.at * (1 + 0.05 * puff);
     const press = clamp(s.press.at, 0.8, 1.2) + (this.purrs ? 0.008 * Math.sin(this.t * 140) : 0); // (purring: you feel it more than you see it)
-    const short = s.short.at;
-    const mid = reach(hip, b.long[0] * short, lowDeg);
-    const chest = reach(mid, b.long[1] * short, upDeg);
     // On its side you see its belly, on its back that's on top: what's below and what's above change places.
     const over = clamp(s.roll.at, 0, 2) / 2;
     const fat = (i) => {
@@ -525,14 +559,19 @@ export class Rig {
     line[1][1] = floor(mid, line[1][2]) - 0.4 * breath * deep;
     line[2][1] = floor(chest, line[2][2]) - 0.3 * breath * deep;
     // --- neck and head
-    const bump = s.bump.at;
-    const neckDeg = b.neck.at + s.neck.at + go("neck") + (m.neck?.[0] ?? 0) - sad * 26 + s.lean.at * -4 + bump * 12;
-    const neckLen = Math.max(2, b.neck.long + s.long.at + (m.neck?.[1] ?? 0) + bump * 2.6);
-    const from = [line[2][0] + b.neck.from[0], line[2][1] + b.neck.from[1]];
-    const top = reach(from, neckLen, neckDeg);
-    top[1] += 0.7 * breath * deep;
-    const tilt = s.head.at + go("head") + (m.head ?? 0) + sad * 9 + s.leanR.at + clamp(s.pitch.at * (s.pitch.at < 0 ? 15 : 6), -15, 9) + (this.look?.tilt ?? 0);
+    top[1] += line[2][1] - chest[1] + 0.7 * breath * deep;
+    if (w) {
+      // Whatever its body does as it goes, a cat's head stays where it is: level, as if it were carried.
+      const still = this.trunk(null, 0).top, hold = HOLDS[this.gait] * g;
+      top[0] = mix(top[0], still[0], hold * 0.7);
+      top[1] = mix(top[1], still[1] + 0.7 * breath * deep + (this.gait === "run" ? -1.6 * g : 0), hold);
+    }
+    const tilt = s.head.at + go("head") + (m.head ?? 0) + sad * 9 + s.leanR.at + clamp(s.pitch.at * (s.pitch.at < 0 ? 15 : 6), -15, 9) + (this.look?.tilt ?? 0) - s.skid.at * 7 + s.load.at * 3 + (hand ? hand.head * hand.rub * 7 : 0);
     line.push([top[0] - 1, top[1] + 1, f3, g3]);
+
+    // --- which way each part of it looks: seen from above its back is a bow
+    const bent = this.bent || turner.bent;
+    const bow = bent ? this.bow.set(line[0][0] - MIDDLE, line[2][0] - MIDDLE, turner.hips.at, turner.chest.at) : null;
 
     // --- legs: a hip or a shoulder, a joint, a foot
     const roll = s.roll.at;
@@ -549,10 +588,12 @@ export class Rig {
       const c = Math.cos(deg * RAD), sn = Math.sin(deg * RAD);
       const from2 = [at[0] + ox * c + oy * sn, at[1] - ox * sn + oy * c];
       if (!hind && go("blade")) from2[1] -= go(k === "fn" ? "near" : "far") * 0.9;
-      const foot = f.up ? [l.x + f.ux.at + s.hx.at, GROUND + f.uy.at + (roll > 0.02 ? 0 : s.hy.at * 0.4)] : [l.x + f.x, GROUND + f.y];
+      // (Turning, its foot is somewhere on the ground: here as if that lay straight ahead or behind.)
+      const ahead = f.up ? 0 : bent ? clamp(aheadNow(this, k), -17, 17) : f.x;
+      const foot = f.up ? [l.x + f.ux.at + s.hx.at, GROUND + f.uy.at + (roll > 0.02 ? 0 : s.hy.at * 0.4)] : [l.x + ahead, GROUND + f.y + (bent ? 0 : (f.z ?? 0) * FROM_ABOVE)];
       const extra = m[k];
       if (extra) (foot[0] += extra[0]), (foot[1] += extra[1]);
-      if (!f.up && foot[1] > GROUND) foot[1] = GROUND;
+      if (!f.up && !bent && foot[1] > GROUND) foot[1] = GROUND;
       const paw = f.paw + f.turn.at + (extra?.[2] ?? 0);
       const size = b.paw ?? 1;
       // The wrist is over the paw; a paw that hangs hangs from it. A hind leg stands on its toes, its heel behind them.
@@ -585,7 +626,22 @@ export class Rig {
         if (far > most) (joint[0] = f.knee[0] + (dx * most) / far), (joint[1] = f.knee[1] + (dy * most) / far);
       }
       if (since > 0 || since < -1) (f.seen = this.t), (f.knee = joint);
-      legs[k] = { from: from2, joint, wrist, foot, paw, size: clamp(f.size.at, 0, 1.1), long: bones.long, heel: hind ? s.heel.at : 0, up: f.up };
+      const leg = (legs[k] = { from: from2, joint, wrist, foot, paw, size: clamp(f.size.at, 0, 1.1), long: bones.long, heel: hind ? s.heel.at : 0, up: f.up });
+      if (bent) {
+        // On the page: turned with its hips or its chest, and the foot of one that stands where it stands.
+        const way = hind ? turner.hips.at : turner.chest.at, cos = Math.cos(way), sin = Math.sin(way);
+        const s2 = (k[1] === "n") === cos >= 0 ? 1 : -1, w2 = -(b.apart ?? 6.4) * s2 * sin;
+        const x0 = MIDDLE + bow.x(at[0] - MIDDLE) + w2, z0 = bow.z(at[0] - MIDDLE);
+        const put = ([x, y]) => [x0 + (x - at[0]) * cos, y + (z0 + (x - at[0]) * sin) * FROM_ABOVE];
+        const on = [put(from2), put(joint), put(wrist), put(foot)];
+        if (!f.up) {
+          const [ex, ey] = [MIDDLE + f.gx + (extra?.[0] ?? 0) * cos - on[3][0], foot[1] + f.gz * FROM_ABOVE - on[3][1]];
+          for (const [i, part] of [0.06, 0.5, 1, 1].entries()) (on[i][0] += ex * part), (on[i][1] += ey * part);
+          foot[0] = MIDDLE + f.gx * (cos < 0 ? -1 : 1);
+        }
+        leg.on = on;
+        leg.k = cos;
+      }
     }
 
     // --- the tail: six parts, each a little later than the one before
@@ -603,27 +659,41 @@ export class Rig {
     const thinks = s.tl.at * (1 - 0.6 * sad) + wag * 1.4;
     const walks = g * (1 - sad) * (1 - ease(this.creeps ?? 0));
     const flies = this.flies ?? 0;
+    // (Going it writes one slow S into the air for every two rounds of steps.)
+    const slow = (this.steps ?? 0) * 3.14159;
     let deg = 0;
     let round = 0; // how far in front of it: then it's drawn over its legs
     for (let i = 0; i < TAIL; i++) {
       deg = rows.p[i].at;
       if (walks) deg = mix(deg, mix(T.walk[i], T.run[i], flies), walks);
       if (i && i < 4) round += deg;
-      const life = (1.4 + 4.6 * i) * Math.sin(swingAt - i * 0.72) * thinks + g * (1.2 + i * 1.3) * Math.sin(6.28319 * this.round - i * 0.7);
-      deg += rows.t[i].at + life + (m.tail?.[i] ?? 0) + go("tail") * (0.4 + i * 0.3) + along * (1 - i * 0.12) + arch * (i < 3 ? 14 : 6) - sad * (deg > -20 && deg < 120 ? 34 : 0) * (i < 3 ? 1 : 0.6);
+      const life = (1.4 + 4.6 * i) * Math.sin(swingAt - i * 0.72) * thinks + g * (1.6 + i * 2.3) * (1 - 0.5 * flies) * Math.sin(slow - i * 0.62);
+      deg += rows.t[i].at + life + (m.tail?.[i] ?? 0) + go("tail") * (0.4 + i * 0.3) + (hand ? (hand.root * 20 + hand.hips * 8) * (i < 2 ? 1 : 0.4) + hand.rough * (i - 2.5) * 5 : 0) + s.skid.at * (i < 3 ? 16 : 6) + along * (1 - i * 0.12) + arch * (i < 3 ? 14 : 6) - sad * (deg > -20 && deg < 120 ? 34 : 0) * (i < 3 ? 1 : 0.6);
       const last = tail[i];
       const p = [last[0] - Math.cos(deg * RAD) * T.long[i], last[1] - Math.sin(deg * RAD) * T.long[i]];
       const r = T.round[i + 1];
       if (!this.airborne && p[1] > GROUND + 0.2 - r) p[1] = GROUND + 0.2 - r;
       tail.push(p);
     }
+    const wrap = clamp((-round / 3 - 84) / 20, 0, 1);
+    let turned = null;
+    if (bent) {
+      // It comes round last of all, its tip after its root. (Lying round it, it's a part of its body.)
+      const on = [bow.put(tail[0])];
+      for (let i = 0; i < TAIL; i++) {
+        const way = mix(mix(turner.tail.at, turner.tip.at, i / 5), turner.hips.at, wrap);
+        const [dx, dy] = [tail[i + 1][0] - tail[i][0], tail[i + 1][1] - tail[i][1]];
+        on.push([on[i][0] + dx * Math.cos(way), on[i][1] + dy + dx * Math.sin(way) * FROM_ABOVE]);
+      }
+      turned = { bow, tail: on, hips: Math.cos(turner.hips.at), chest: Math.cos(turner.chest.at) };
+    }
 
     // --- the face
     const lidMove = m.lids ?? 0;
     const lids = clamp(Math.max(this.lid, s.lids.at + Math.min(0, lidMove), lidMove, sad * 0.2), 0, 1);
-    const ears = go("ears") + sad * 40 + bump * 10;
+    const ears = go("ears") + sad * 40 + bump * 10 + s.skid.at * 12 - s.load.at * 6 + (hand ? hand.rough * 26 + hand.head * 4 : 0);
     return {
-      line, legs, tail, wrap: clamp((-round / 3 - 84) / 20, 0, 1), front: this.front || m.front, lowDeg, upDeg, roll, press, under,
+      line, legs, tail, wrap, turned, front: this.front || m.front, lowDeg, upDeg, roll, press, under,
       tuck: s.tuck.at,
       head: {
         at: top, tilt, yaw: s.yaw.at, pitch: clamp(s.pitch.at, -1.4, 1.4), gx: s.gx.at, gy: s.gy.at, lids, wink: m.wink ?? 0, smile: clamp(s.smile.at, 0, 1), pupil: clamp(s.pupil.at, 0, 1.05),

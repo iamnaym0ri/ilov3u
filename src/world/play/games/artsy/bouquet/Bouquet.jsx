@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { flowerById } from "./flowers.jsx";
-import { CardTag, Ribbon, WrapBack, WrapFront } from "./wraps.jsx";
+import { CardTag, Ribbon, RibbonFlies, WrapBack, WrapFront } from "./wraps.jsx";
 import { VIEW, headTransform, stemPath } from "./logic.js";
 
 // A whole bouquet as one SVG (bouquet space 300 × 400, shown with a margin each side: logic.js VIEW): the back of the wrap, every stem, every
@@ -38,11 +38,14 @@ export const Head = memo(function Head({ item, register }) {
   );
 });
 
-export default function Bouquet({ bouquet, svgRef, className, label = "a bouquet", register, children, width, height }) {
+/** `ribbon`: "tied" as always, "open" while it's still being made, "tying" for the moment between. */
+export default function Bouquet({ bouquet, svgRef, className, label = "a bouquet", register, children, width, height, ribbon = "tied" }) {
   const items = (bouquet.items ?? []).filter((item) => flowerById(item.kind));
   return (
     <svg ref={svgRef} className={className} viewBox={VIEW} width={width} height={height} role="img" aria-label={label}>
-      <WrapBack wrap={bouquet.wrap} />
+      <g key={register ? `b${bouquet.wrap?.id}${bouquet.wrap?.c}` : "b"} className={register ? "bq-paper" : undefined}>
+        <WrapBack wrap={bouquet.wrap} />
+      </g>
       <g>
         {items.map((item) => (
           <Stem key={item.id} item={item} register={register} />
@@ -54,9 +57,18 @@ export default function Bouquet({ bouquet, svgRef, className, label = "a bouquet
         ))}
       </g>
       <g pointerEvents="none">
-        <WrapFront wrap={bouquet.wrap} />
-        <Ribbon ribbon={bouquet.ribbon} />
-        {bouquet.card ? <CardTag text={bouquet.card} /> : null}
+        <g key={register ? `f${bouquet.wrap?.id}${bouquet.wrap?.c}` : "f"} className={register ? "bq-paper" : undefined}>
+          <WrapFront wrap={bouquet.wrap} />
+        </g>
+        <g key={`${ribbon === "open"}${register ? `${bouquet.ribbon?.id}${bouquet.ribbon?.c}` : ""}`} className={register ? "bq-bow" : undefined}>
+          <Ribbon ribbon={bouquet.ribbon} open={ribbon === "open"} />
+        </g>
+        {ribbon === "tying" && <RibbonFlies ribbon={bouquet.ribbon} />}
+        {bouquet.card ? (
+          <g key={register ? bouquet.card : "card"} className={register ? "bq-tag" : undefined}>
+            <CardTag text={bouquet.card} />
+          </g>
+        ) : null}
       </g>
       {children}
     </svg>

@@ -57,9 +57,10 @@
   aspect-ratio: 1;
   border-radius: 21px;
   background-color: var(--tint);
-  transition: transform var(--t-tap) var(--go);
+  /* (Down at once, and back up with a little spring.) */
+  transition: transform 380ms cubic-bezier(.3, 1.9, .45, 1);
 }
-.game-tile:active .game-tile__art { transform: scale(0.9); }
+.game-tile:active .game-tile__art { transform: scale(0.9); transition: transform 90ms ease-out; }
 .game-tile:focus-visible { outline: none; }
 .game-tile:focus-visible .game-tile__art { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .game-tile__art > svg { width: 74%; height: 74%; }
@@ -109,7 +110,10 @@
   border-radius: 11px;
   background: var(--shelf-tint);
   color: var(--shelf-ink);
-  font: 18px/1 var(--font-hand);
+}
+.play-shelf__mark > svg {
+  width: 22px;
+  height: 22px;
 }
 .play-shelf__head h3 {
   grid-area: title;
@@ -164,11 +168,15 @@
   font: inherit;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 140ms ease;
+  transition: transform 380ms cubic-bezier(.3, 1.8, .45, 1);
 }
 .play-tile:active {
   transform: scale(0.965);
+  transition: transform 90ms ease-out;
 }
+/* Pressed, its picture comes a little nearer while the card goes down. */
+.play-tile .gc-cover { transition: transform 420ms cubic-bezier(.3, 1.6, .45, 1); }
+.play-tile:active .gc-cover { transform: scale(1.05); transition: transform 120ms ease-out; }
 .play-tile__art {
   position: relative;
   display: grid;
@@ -226,7 +234,9 @@
   font: 400 12.5px/1.3 var(--font-ui);
 }
 @media (prefers-reduced-motion: reduce) {
-  .play-tile {
+  .play-tile,
+  .play-tile .gc-cover,
+  .game-tile__art {
     transition: none;
   }
 }

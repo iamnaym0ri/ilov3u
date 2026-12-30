@@ -7,5 +7,5 @@ export default {
   blurb: "turn the crank, collect the charms",
   Icon,
   load: () => import("./Game.jsx"),
-  credit: "capsule machine drawn and built for this app; sounds made with ZzFX by Frank Force (MIT); confetti by canvas-confetti (ISC)",
+  credit: "capsule machine drawn and built for this app; sounds made with ZzFX by Frank Force (MIT)",
 };

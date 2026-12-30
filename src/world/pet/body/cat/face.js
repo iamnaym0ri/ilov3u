@@ -145,19 +145,21 @@ function mouth(ctx, F, x, y, sx, b, c) {
 export function headOf(ctx, breed, b, c, top) {
   const H = breed.head, E = breed.ears, F = breed.face;
   const h = b.head;
-  const dir = b.turnHead < 0 ? -1 : 1;
+  const dir = b.turnHead < 0 ? -1 : 1, round = clamp(b.turnHead, -1, 1);
   // Which way its face lies on the ball: with the head's own turning, and with where it looks.
   const yaw = clamp(h.yaw, -1.3, 1.3) * b.turnHead;
   const angle = yaw * (H.turn ?? 20) * RAD;
   const R = H.r ?? 23;
+  // (Its nose down or up is a tilt from the side; the more it looks at you the more it's its whole face that goes down or up.)
+  const pitch = h.pitch - clamp(h.tilt / 26, -0.7, 0.9) * (1 - Math.abs(round));
   const spot = (x, y = 0) => {
     const a = Math.asin(clamp(x / R, -0.98, 0.98)) + angle;
-    return [R * Math.sin(a), y - h.pitch * 2.2, Math.max(0.3, Math.cos(a))];
+    return [R * Math.sin(a), y - pitch * 2.2, Math.max(0.3, Math.cos(a))];
   };
   const q = { spot, yaw, dir, c, b, head: null, on: (pts) => closed(pts.map(([x, y]) => spot(x, y))) };
   ctx.save();
   ctx.translate(top[0], top[1]);
-  ctx.rotate(h.tilt * RAD * dir);
+  ctx.rotate(h.tilt * RAD * (Math.abs(h.tilt) > 60 ? dir : round));
   ctx.translate(H.at[0] * b.turnHead, H.at[1]);
 
   // --- ears: which one is nearer, how far back it lies (flat it's lower and points outwards), what it listens to
@@ -166,10 +168,11 @@ export function headOf(ctx, breed, b, c, top) {
     const near = side === -dir; // (looking right, the left one is nearer to you)
     // (They stand behind its face: they go only a part of the way with it.)
     const a = Math.asin(E.x / R) * side + angle * 0.36, x = R * Math.sin(a), cos = Math.cos(a);
-    const back = clamp(near ? h.ear : h.ear2, -30, 60), turn = clamp(near ? h.sw : h.sw2, -1, 1);
+    const mine = (1 - side * round) / 2; // (halfway round the near ear becomes the far one)
+    const back = clamp(mix(h.ear2, h.ear, mine), -30, 60), turn = clamp(mix(h.sw2, h.sw, mine), -1, 1);
     const lay = Math.max(0, back) / 60, size = mix(1, E.far, clamp((side * dir * Math.abs(yaw) + 0.2) * 1.2, 0, 1)); // (turned away it's a little shorter)
     return {
-      side, near, turn, x: x + side * lay * 1.2, y: E.y + h.pitch * 0.8 + (1 - cos) * 2 + lay * 2.6,
+      side, near, turn, x: x + side * lay * 1.2, y: E.y + pitch * 0.8 + (1 - cos) * 2 + lay * 2.6,
       sx: side * mix(cos, 1, 0.35) * (1 - 0.2 * Math.abs(turn)) * E.size * size, sy: (1 - 0.24 * lay) * (1 - 0.03 * Math.abs(turn)) * E.size * size,
       deg: side * ((E.lean ?? 0) + back * 0.72) + turn * -5 * side,
     };
@@ -250,7 +253,7 @@ export function headOf(ctx, breed, b, c, top) {
   }
   ctx.stroke();
   // (Its head on one side its shut eyes hang nearly level all the same: aslant they'd look cross.)
-  const level = clamp(h.tilt * dir, -40, 40) * -0.55 * RAD * clamp((95 - Math.abs(h.tilt)) / 45, 0, 1);
+  const level = clamp(h.tilt * round, -40, 40) * -0.55 * RAD * clamp((95 - Math.abs(h.tilt)) / 45, 0, 1);
   for (const side of [-1, 1]) {
     const [ex, ey, es] = spot(F.eyes[0] * side, F.eyes[1]);
     // (One eye open: the one nearer to you.)

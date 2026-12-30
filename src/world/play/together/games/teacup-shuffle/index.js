@@ -4,6 +4,8 @@ import Icon from "./Icon.jsx";
 export default madeCard({
   id: "teacup-shuffle",
   order: 15,
+  ground: "butter",
+  place: () => import("./Place.jsx"),
   title: "teacup shuffle",
   blurb: "hide a star, mix up the cups ♡",
   how: ["hide the star under a teacup", "mix the cups up, swap by swap", "they watch it once and pick a cup ♡"],

@@ -1,105 +1,63 @@
-import { useEffect, useRef, useState } from "react";
-import { ConfettiCanvas, LuckStage, Panel, Sparkle, StatusBar, untilTomorrow } from "../_kit/parts.jsx";
-import { haptic, useLuck, useLuckAction, useReducedMotion, useStageSize } from "../_kit/hooks.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Card, Go, Little, Quiet, Say } from "../../_solo/Solo.jsx";
+import { feel } from "../../_solo/feel.js";
+import { burst, hold, hop, land, letGo, spring, squash, stillness, stop, way } from "../../_solo/motion.js";
+import { useDrag, useShow } from "../../_solo/show.jsx";
+import { LuckGame, untilTomorrow } from "../_kit/parts.jsx";
+import { useLuck, useLuckAction } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
-import { celebrate } from "../_kit/celebrate.js";
+import { Awning, Bow, Roll, Tied, TinBack, TinFront } from "./art.jsx";
 import { SWATCHES } from "./colours.js";
 import "./fortune.css";
 import { useGive } from "../../../together/games/_made/useGive.js";
 import { useNames } from "../../../../../lib/account.js";
 
-const HELP = {
-  game: "fortune",
-  steps: [
-    ["tin", "shake the tin for today's little slip (one a day)"],
-    ["bow", "untie the ribbon to unfold it"],
-    ["flower", "every slip is kept in your keepsakes"],
-  ],
-};
+// Fortune slips, at a little stall. The tin stands on the counter: shaken with the finger it rattles, and with every shake one rolled
+// slip climbs a little further out, until it jumps out, up to the line, and hangs there tied with a ribbon. Untied it rolls down.
+// The slips of the days before are tied to the same line.
+
+const STEPS = ["shake the tin with your finger until a slip jumps out. one a day.", "untie the ribbon, and it rolls down.", "every slip is kept: they’re tied to the line."];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const stamp = (day) => {
   const [y, m, d] = day.split("-").map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** This many shakes get it out. */
+const SHAKES = 7;
 
-function Tin({ shaking, onShake, disabled }) {
+const Swatch = ({ colour }) => <span className="fortune-swatch" style={{ background: SWATCHES[colour] ?? "#c9a8f5" }} aria-hidden="true" />;
+const Seal = ({ level, className = "" }) => (
+  <span className={`fortune-seal ${className}`.trim()} lang="ja">
+    {level.kanji}
+  </span>
+);
+
+/** What's written on a slip. */
+function Paper({ fortune, number }) {
   return (
-    <button type="button" className="fortune-tin" data-shaking={shaking} onClick={onShake} disabled={disabled} aria-label="shake the fortune tin for today's slip">
-      <svg viewBox="0 0 160 200" aria-hidden="true">
-        <ellipse cx="80" cy="190" rx="58" ry="7" fill="#5b3d6b" opacity=".12" />
-        <path d="M30 40h100l10 140c0 6-4 10-10 10H30c-6 0-10-4-10-10z" fill="#9fc0ab" stroke="#4a2f57" strokeWidth="3.2" strokeLinejoin="round" />
-        <path d="M55 40h50l6 150H49z" fill="#c3dacb" />
-        <path d="M30 40h100l10 140c0 6-4 10-10 10H30c-6 0-10-4-10-10z" fill="none" stroke="#4a2f57" strokeWidth="3.2" strokeLinejoin="round" />
-        <path d="M55 40l-6 150M105 40l6 150" stroke="#7ba38a" strokeWidth="2" />
-        <ellipse cx="80" cy="40" rx="50" ry="12" fill="#86ab94" stroke="#4a2f57" strokeWidth="3" />
-        <ellipse cx="80" cy="38" rx="7" ry="3.4" fill="#2b3f34" />
-        <rect x="50" y="88" width="60" height="64" rx="8" fill="#fff9fd" stroke="#4a2f57" strokeWidth="2.6" />
-        <text x="80" y="110" textAnchor="middle" fontSize="19" fontWeight="700" fill="#4c283a" fontFamily="Gaegu, cursive">little</text>
-        <text x="80" y="127" textAnchor="middle" fontSize="19" fontWeight="700" fill="#4c283a" fontFamily="Gaegu, cursive">luck</text>
-        <path d="M80 147c-3-4-9-3-8 1 0 3 8 6 8 6s8-3 8-6c1-4-5-5-8-1z" transform="translate(0 -6)" fill="#e0465f" stroke="#4a2f57" strokeWidth="1.6" />
-        <g transform="rotate(12 80 38)">
-          <rect x="76" y="6" width="10" height="34" rx="2" fill="#fffaf3" stroke="#4a2f57" strokeWidth="2.2" />
-          <path d="M78.5 12h5M78.5 17h5" stroke="#c9a8f5" strokeWidth="1.8" strokeLinecap="round" />
-        </g>
-        <ellipse cx="80" cy="40" rx="50" ry="12" fill="none" stroke="#4a2f57" strokeWidth="3" />
-        <path d="M34 60c2-6 6-10 12-12" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" opacity=".85" />
-        {[[38, 160], [124, 70], [128, 160]].map(([x, y]) => (
-          <path key={x + y} transform={`translate(${x} ${y})`} d="M0-5c.6 3 1.8 4.4 5 5-3.2.6-4.4 2-5 5-.6-3-1.8-4.4-5-5 3.2-.6 4.4-2 5-5z" fill="#fff" />
-        ))}
-      </svg>
-    </button>
-  );
-}
-
-function Swatch({ colour }) {
-  return <span className="fortune-swatch" style={{ background: SWATCHES[colour] ?? "#c9a8f5" }} aria-hidden="true" />;
-}
-
-/** The slip itself: three panels that fold over each other, tied with a ribbon until partner A opens it. */
-function Slip({ fortune, number, state, onOpen }) {
-  const folded = state === "folded" || state === "landing";
-  return (
-    <div className="fortune-slip" data-state={state}>
-      <div className="fortune-slip__panel fortune-slip__panel--top">
-        <div className="fortune-slip__face">
-          <div className="fortune-slip__meta">
-            <span className="luck-pixel">fortune no. {number}</span>
-            <span className="luck-pixel">{stamp(fortune.day)}</span>
-          </div>
-          <div className="fortune-slip__level">
-            <span className="fortune-seal" lang="ja">{fortune.level.kanji}</span>
-            <span className="fortune-slip__label">{fortune.level.label}</span>
-          </div>
+    <div className="bo-fo-paper">
+      <p className="bo-fo-paper__meta">
+        <span>fortune no. {number}</span>
+        <span>{stamp(fortune.day)}</span>
+      </p>
+      <p className="bo-fo-paper__level">
+        <Seal level={fortune.level} />
+        <b>{fortune.level.label}</b>
+      </p>
+      <p className="bo-fo-paper__text">{fortune.text}</p>
+      <dl className="bo-fo-paper__lucky">
+        <div>
+          <dt>lucky colour</dt>
+          <dd>
+            <Swatch colour={fortune.colour} />
+            {fortune.colour}
+          </dd>
         </div>
-        <div className="fortune-slip__back" aria-hidden="true">
-          <span className="fortune-slip__back-note">for you ♡<small>{stamp(fortune.day)}</small></span>
+        <div>
+          <dt>lucky little thing</dt>
+          <dd>{fortune.thing}</dd>
         </div>
-      </div>
-      <div className="fortune-slip__panel fortune-slip__panel--middle">
-        <div className="fortune-slip__face">
-          <p className="fortune-slip__text">{fortune.text}</p>
-        </div>
-      </div>
-      <div className="fortune-slip__panel fortune-slip__panel--bottom">
-        <div className="fortune-slip__face">
-          <dl className="fortune-slip__lucky">
-            <div><dt>lucky colour</dt><dd><Swatch colour={fortune.colour} />{fortune.colour}</dd></div>
-            <div><dt>lucky little thing</dt><dd>{fortune.thing}</dd></div>
-          </dl>
-          <span className="fortune-slip__wax" aria-hidden="true">♡</span>
-        </div>
-        <div className="fortune-slip__back" aria-hidden="true" />
-      </div>
-      {(folded || state === "unfolding") && (
-        <button type="button" className="fortune-slip__ribbon" onClick={onOpen} disabled={!folded} aria-label="untie the ribbon and unfold your slip">
-          <svg viewBox="0 0 120 60" aria-hidden="true">
-            <path d="M60 30C48 12 24 10 26 26c2 12 24 8 34 4zM60 30c12-18 36-20 34-4-2 12-24 8-34 4z" fill="#e0465f" stroke="#4a2f57" strokeWidth="2.6" strokeLinejoin="round" />
-            <path d="M56 33l-12 22 8-3 4 7 6-24M64 33l12 22-8-3-4 7-6-24" fill="#c22340" stroke="#4a2f57" strokeWidth="2.4" strokeLinejoin="round" />
-            <rect x="52" y="22" width="16" height="16" rx="6" fill="#ee7383" stroke="#4a2f57" strokeWidth="2.4" />
-          </svg>
-        </button>
-      )}
+      </dl>
     </div>
   );
 }
@@ -107,23 +65,27 @@ function Slip({ fortune, number, state, onOpen }) {
 function Keepsakes({ open, onClose, history }) {
   const [expanded, setExpanded] = useState(null);
   return (
-    <Panel open={open} onClose={onClose} title={`${history.length} ${history.length === 1 ? "keepsake" : "keepsakes"}`}>
-      {history.length === 0 && <p className="fortune-keep__empty">your slips will be kept here, one for every day ♡</p>}
+    <Card open={open} onClose={onClose} title={history.length ? `${history.length} ${history.length === 1 ? "slip" : "slips"} kept` : "your slips"} className="bo-fo-kept">
+      {history.length === 0 && <p className="solo-end__line">one for every day you shake the tin. they’re kept here.</p>}
       <ul className="fortune-keep">
         {history.map((entry, index) => {
           const isOpen = expanded === entry.day;
           return (
             <li key={entry.day} data-open={isOpen}>
-              <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : entry.day)}>
-                <span className="fortune-keep__seal" lang="ja">{entry.level.kanji}</span>
+              <button type="button" aria-expanded={isOpen} onClick={() => (feel("tap"), setExpanded(isOpen ? null : entry.day))}>
+                <Seal level={entry.level} className="fortune-seal--small" />
                 <span className="fortune-keep__head">
-                  <span className="luck-pixel">{stamp(entry.day)}, no. {history.length - index}</span>
+                  <small>
+                    {stamp(entry.day)}, no. {history.length - index}
+                  </small>
                   <span className="fortune-keep__text">{entry.text}</span>
                 </span>
               </button>
               {isOpen && (
                 <div className="fortune-keep__more">
-                  <span><Swatch colour={entry.colour} /> {entry.colour}</span>
+                  <span>
+                    <Swatch colour={entry.colour} /> {entry.colour}
+                  </span>
                   <span>{entry.thing}</span>
                 </div>
               )}
@@ -131,7 +93,8 @@ function Keepsakes({ open, onClose, history }) {
           );
         })}
       </ul>
-    </Panel>
+      <Go onClick={onClose}>close</Go>
+    </Card>
   );
 }
 
@@ -141,133 +104,314 @@ export default function FortuneGame({ onSticker }) {
   const partner = useNames().partner || "them";
   const gift = useGive("fortune-send", "fortune", { partner });
   const draw = useLuckAction("fortune");
-  const reduced = useReducedMotion();
-  const stageRef = useRef(null);
-  const areaRef = useRef(null);
-  const confettiRef = useRef(null);
-  const area = useStageSize(areaRef);
-  const [state, setState] = useState("tin"); // tin | shaking | landing | folded | unfolding | open
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  const [state, setState] = useState("tin"); // tin | falling | hung | open
+  const at = useRef(state);
+  const go = (next) => {
+    at.current = next;
+    setState(next);
+  };
   const [drawn, setDrawn] = useState(null);
   const [message, setMessage] = useState("");
   const [keepOpen, setKeepOpen] = useState(false);
+  const [glad, setGlad] = useState(false);
   const won = useRef([]);
+  const stage = useRef(null);
+  const tin = useRef(null);
+  const peek = useRef(null);
+  const slip = useRef(null);
+  const tube = useRef(null);
+  const clip = useRef(null);
+  const inner = useRef(null);
+  const me = useRef(null);
+  const them = useRef(null);
+  const show = useShow();
 
   const today = luck.data?.fortune?.today ?? null;
   const history = luck.data?.fortune?.history ?? [];
-  const count = luck.data?.fortune?.count ?? 0;
+  // (While today’s is still rolled up it isn’t counted, so nothing gives it away.)
+  const count = Math.max(0, (luck.data?.fortune?.count ?? 0) - (drawn && state !== "open" ? 1 : 0));
   const fortune = drawn ?? today;
+  const before = fortune ? history.filter((entry) => entry.day !== fortune.day) : history;
 
-  // Already drawn today (on this phone or another): the slip lies open, ready to reread.
+  // Already drawn today (on this phone or another): the slip hangs there open, ready to reread.
   useEffect(() => {
-    if (today && state === "tin") setState("open");
-  }, [today, state]);
+    if (today && at.current === "tin" && !shaken.current.request) go("open");
+  }, [today, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const slipH = Math.max(300, Math.min(450, area.height - 24));
-  const slipW = Math.max(250, Math.min(330, area.width - 44));
-
-  const shake = async () => {
-    if (state !== "tin") return;
-    setMessage("");
-    setState("shaking");
-    haptic("light");
-    play("paper");
-    const request = draw.mutateAsync({});
-    if (!reduced) {
-      for (let i = 0; i < 3; i++) {
-        await wait(220);
-        haptic("light");
-        play("tick");
-      }
+  // ---------- the tin ----------
+  const shaken = useRef({ n: 0, dir: 0, far: 0, last: 0, request: null, data: null });
+  /** One shake: it rattles, and the slip climbs a little. */
+  const rattle = () => {
+    const now = shaken.current;
+    if (at.current !== "tin" || now.failed) return;
+    now.n += 1;
+    now.last = performance.now();
+    play("clack");
+    feel("slide", 0, { quiet: true });
+    const up = Math.min(1, now.n / SHAKES);
+    spring(peek.current, null, { y: -78 * up ** 1.3, rotate: now.n % 2 ? 5 : -5 }, { kind: "lively", hold: true });
+    if (now.n === 1) setMessage("");
+    // (Asked for with the third shake, so it's here by the time it jumps.)
+    if (now.n === 3 && !now.request) {
+      now.request = draw.mutateAsync({}).then(
+        (data) => {
+          now.data = data;
+          if (now.n >= SHAKES) jump();
+        },
+        () => {
+          now.request = null;
+          now.failed = true;
+          now.n = 0;
+          spring(peek.current, null, {}, { kind: "soft" });
+          setMessage("the tin is stuck. try again in a moment?");
+          feel("nope");
+          setTimeout(() => (now.failed = false), 700);
+        },
+      );
     }
-    try {
-      const data = await request;
-      setDrawn(data.fortune);
-      // The first slip's and the seventh's stickers come from the server with the draw; shown as it opens.
-      won.current = data.rewards ?? [];
-      play("whoosh");
-      setState("landing");
-      await wait(reduced ? 0 : 650);
-      // Partner A may already have tapped the ribbon while the slip was landing: then it's unfolding.
-      setState((now) => (now === "landing" ? "folded" : now));
-    } catch {
-      setState("tin");
-      setMessage("the tin is stuck. try again in a moment?");
-      haptic("warning");
-    }
+    if (now.n >= SHAKES && now.data) jump();
   };
 
-  const unfold = async () => {
-    // A tap as the slip lands counts too (the ribbon is already there to tap).
-    if (stateRef.current !== "folded" && stateRef.current !== "landing") return;
-    stateRef.current = "unfolding";
+  /** Out it jumps, over and over, up to the line. */
+  const jump = () => {
+    if (at.current !== "tin") return;
+    const { data } = shaken.current;
+    const from = peek.current.getBoundingClientRect();
+    // The first slip's and the seventh's stickers come from the server with the draw; shown as it opens.
+    won.current = data.rewards ?? [];
+    setDrawn(data.fortune);
+    shaken.current.from = from;
+    go("falling");
+    play("whoosh");
+    feel("lift");
+  };
+  useLayoutEffect(() => {
+    if (state !== "falling") return;
+    show(async (rest) => {
+      stop(peek.current);
+      squash(tin.current, { hard: 0.9 });
+      hop(me.current, { high: 12, delay: 60 });
+      hop(them.current, { high: 12, delay: 130 });
+      const node = slip.current;
+      const [a, b] = [shaken.current.from, tube.current.getBoundingClientRect()];
+      const [dx, dy] = [a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2];
+      if (!stillness()) {
+        const n = 42;
+        const frames = [];
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          const up = Math.sin(Math.min(1, t * 1.16) * 1.5708);
+          const over = t > 0.62 ? Math.sin(((t - 0.62) / 0.38) * Math.PI) : 0; // (a little past the line, and down onto it)
+          frames.push({ translate: `${(dx * (1 - t) + 34 * Math.sin(t * Math.PI)).toFixed(1)}px ${(dy * (1 - up) - 12 * over).toFixed(1)}px`, rotate: `${(-90 - 270 * (1 - (1 - t) ** 2.9) + 360).toFixed(1)}deg`, scale: (0.3 + 0.7 * t ** 1.4).toFixed(3) });
+        }
+        await node.animate(frames, { duration: 700 }).finished.catch(() => {});
+        // The line gives under it.
+        node.parentElement.animate(way("lively").map((t) => ({ translate: `0 ${(9 * (1 - t) * (t < 0 ? 0 : 1)).toFixed(2)}px` })), { duration: way("lively").length * 16.67 });
+        node.animate(way("lively").map((t) => ({ rotate: `${(4 * (1 - t)).toFixed(2)}deg` })), { duration: way("lively").length * 16.67 });
+      }
+      feel("set");
+      go("hung");
+      await rest(200);
+    });
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // With the finger: the tin hangs on it, tips into its own way, and every turn of the hand is a shake.
+  const drag = useDrag({
+    slack: 4,
+    start: () => {
+      if (at.current !== "tin" || luck.isPending) return false;
+      Object.assign(shaken.current, { dir: 0, far: 0, px: 0, py: 0 });
+      feel("lift");
+      return true;
+    },
+    move: ({ dx, dy }) => {
+      const now = shaken.current;
+      if (at.current !== "tin") return;
+      const [x, y] = [Math.max(-70, Math.min(70, dx * 0.8)), Math.max(-90, Math.min(6, dy * 0.8))];
+      const [vx, vy] = [dx - now.px, dy - now.py];
+      [now.px, now.py] = [dx, dy];
+      now.tilt = (now.tilt ?? 0) * 0.72 + Math.max(-16, Math.min(16, vx * 1.1)) * 0.28;
+      hold(tin.current, { x, y, rotate: now.tilt });
+      // (Along whichever way the hand goes more.)
+      const v = Math.abs(vx) > Math.abs(vy) ? vx : vy;
+      if (Math.abs(v) < 1.5) return;
+      if (Math.sign(v) === now.dir) now.far += Math.abs(v);
+      else [now.dir, now.far, now.told] = [Math.sign(v), Math.abs(v), false];
+      if (!now.told && now.far > 18 && performance.now() - now.last > 70) {
+        now.told = true;
+        rattle();
+      }
+    },
+    end: () => letGo(tin.current, { kind: "lively" }).then(() => at.current === "tin" && !stillness() && squash(tin.current, { hard: 0.2 })),
+    tap: () => shakeForMe(),
+  });
+
+  /** The button (and a tap): the tin shakes by itself. */
+  const busy = useRef(false);
+  const shakeForMe = () => {
+    if (at.current !== "tin" || busy.current || luck.isPending) return;
+    busy.current = true;
+    show(async (rest) => {
+      setTimeout(() => (busy.current = false), 2600);
+      const node = tin.current;
+      const beats = SHAKES + 1;
+      if (!stillness()) {
+        const frames = [];
+        for (let i = 0; i <= beats * 8; i++) {
+          const t = i / (beats * 8);
+          const much = Math.sin(Math.PI * Math.min(1, t * 1.05)) ** 0.6 || 0;
+          const s = Math.sin((i / 8) * Math.PI);
+          frames.push({ translate: `${(13 * s * much).toFixed(2)}px ${(-26 * much - 8 * Math.abs(s) * much).toFixed(2)}px`, rotate: `${(11 * s * much).toFixed(2)}deg` });
+        }
+        node.animate(frames, { duration: beats * 133 });
+      }
+      for (let i = 0; i < beats && at.current === "tin"; i++) {
+        await rest(133);
+        rattle();
+      }
+      busy.current = false;
+      // (A slow line: it goes on rattling gently until the slip is here.)
+      while (at.current === "tin" && shaken.current.request) {
+        await rest(420);
+        if (at.current !== "tin" || !shaken.current.request) break;
+        spring(node, { rotate: 5 }, {}, { kind: "lively" });
+        rattle();
+      }
+    });
+  };
+
+  // ---------- the slip ----------
+  const unfold = () => {
+    if (at.current !== "hung") return;
+    go("open");
     setMessage("");
     play("pop");
-    haptic("light");
-    setState("unfolding");
-    if (!reduced) {
-      await wait(380);
-      play("paper");
-      await wait(520);
-      play("paper");
-      await wait(560);
-    }
-    setState("open");
-    play("chime");
-    haptic("success");
-    const cards = won.current;
-    won.current = [];
-    if (cards.length) celebrate(confettiRef.current, { y: 0.4, big: cards.some((card) => card.id === "st-clover") });
-    for (const card of cards) onSticker?.(card);
+    feel("tap", 0, { quiet: true });
+    show(async (rest) => {
+      const high = clip.current.offsetHeight;
+      if (!stillness()) {
+        // It falls open: the roll runs down, gets thinner, and tugs at the end. (Only moved: the paper lies in a window that comes down with it.)
+        const n = 46;
+        const down = [];
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          down.push(t ** 1.9);
+        }
+        for (const t of way("lively").slice(2)) down.push(1 + (t - 1) * 0.045);
+        const ms = (down.length * 1000) / 60;
+        const stay = { duration: ms, delay: 220, fill: "backwards" };
+        clip.current.animate(down.map((t) => ({ translate: `0 ${(-high * (1 - t)).toFixed(1)}px` })), stay);
+        inner.current.animate(down.map((t) => ({ translate: `0 ${(high * (1 - t)).toFixed(1)}px` })), stay);
+        tube.current.animate(down.map((t) => ({ translate: `0 ${(-high * (1 - t)).toFixed(1)}px`, scale: `1 ${(1 - 0.42 * Math.min(1, t)).toFixed(3)}` })), stay);
+        await rest(240);
+        play("paper");
+        await rest(560);
+        play("paper");
+        feel("set", 0, { quiet: true });
+        slip.current.animate(way("lively").map((t) => ({ rotate: `${(-1.8 * (1 - t)).toFixed(2)}deg` })), { duration: way("lively").length * 16.67 });
+        await rest(160);
+        setGlad(true);
+        land(slip.current.querySelector(".fortune-seal"), { high: 46, lean: -14, hard: 1.2 });
+        await rest(150);
+      }
+      feel("right", 2);
+      setGlad(true);
+      hop(me.current, { high: 16 });
+      hop(them.current, { high: 16, delay: 90 });
+      const cards = won.current;
+      won.current = [];
+      if (cards.length) {
+        const [a, b] = [slip.current.getBoundingClientRect(), stage.current.getBoundingClientRect()];
+        burst(stage.current, a.left - b.left + a.width / 2, a.top - b.top + 90, { count: cards.some((card) => card.id === "st-clover") ? 12 : 8, kinds: ["heart", "star"], far: 110, size: 19 });
+      }
+      for (const card of cards) onSticker?.(card);
+    });
   };
+  const pull = useDrag({ slack: 8, start: () => (unfold(), false) }); // (or pulled down)
 
   const index = fortune ? history.findIndex((entry) => entry.day === fortune.day) : -1;
   const number = index === -1 ? Math.max(1, count) : count - index;
-  const showSlip = fortune && state !== "tin" && state !== "shaking";
+  const hangs = fortune && state !== "tin";
+  useLayoutEffect(() => {
+    if (state === "open") stop(tin.current);
+  }, [state]);
 
   return (
-    <LuckStage ref={stageRef} className="fortune-game" aria-label="fortune slip">
-      <StatusBar help={HELP}>
-        <button type="button" className="luck-chip" onClick={() => setKeepOpen(true)} aria-label={`keepsakes, ${count} slips kept`}>
-          keepsakes {count}
+    <LuckGame game="fortune" ground="mint" bests={false} aria-label="fortune slip" steps={STEPS}>
+      <div ref={stage} className="solo-col bo-fo" data-state={state} data-stamped={!drawn || glad || undefined}>
+        <Awning />
+        <button type="button" className="bo-fo-line" onClick={() => (feel("tap"), setKeepOpen(true))} aria-label={`keepsakes, ${count} slips kept`}>
+          <svg viewBox="0 0 414 40" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-6 4Q207 46 420 4" />
+          </svg>
+          {before.slice(0, 6).map((entry, i) => (
+            <span key={entry.day} style={{ "--x": [16, 84, 7, 93, 25.500, 74.500][i], "--turn": `${((i * 47) % 13) - 6}deg` }}>
+              <Tied tone={i % 3} />
+            </span>
+          ))}
         </button>
-      </StatusBar>
 
-      <div className="fortune-area" ref={areaRef} style={{ "--slip-h": `${slipH}px`, "--slip-w": `${slipW}px` }}>
-        {!showSlip && (
-          <div className="fortune-tin-wrap">
-            <Tin shaking={state === "shaking"} onShake={shake} disabled={state !== "tin" || luck.isPending} />
+        {hangs && (
+          <div className="bo-fo-hang">
+            <div ref={slip} className="bo-fo-slip">
+              <i className="bo-fo-strings" aria-hidden="true" />
+              <div ref={clip} className="bo-fo-clip" aria-hidden={state !== "open" || undefined}>
+                <div ref={inner} className="bo-fo-inner">
+                  <Paper fortune={fortune} number={number} />
+                </div>
+              </div>
+              <span ref={tube} className="bo-fo-roll">
+                <Roll />
+              </span>
+              {state !== "open" ? (
+                <button type="button" className="bo-fo-ribbon" {...pull} onClick={unfold} disabled={state !== "hung"} aria-label="untie the ribbon and unfold your slip">
+                  <Bow />
+                </button>
+              ) : (
+                <span className="bo-fo-ribbon bo-fo-ribbon--off" aria-hidden="true">
+                  <Bow />
+                </span>
+              )}
+            </div>
           </div>
         )}
-        {showSlip && <Slip fortune={fortune} number={number} state={state} onOpen={unfold} />}
-      </div>
 
-      <div className="fortune-foot" role="status" aria-live="polite">
-        {state === "tin" && !luck.isPending && (
-          <>
-            <p className="luck-hand fortune-foot__line">{message || "one little slip a day, just for you"}</p>
-            <button type="button" className="luck-btn" onClick={shake}>shake the tin <Sparkle size={13} /></button>
-          </>
-        )}
-        {state === "shaking" && <p className="luck-hand fortune-foot__line">shake, shake…</p>}
-        {(state === "folded" || state === "landing") && <p className="luck-hand fortune-foot__line">{state === "folded" ? "tap the ribbon to unfold it" : " "}</p>}
-        {state === "open" && (
-          <p className="luck-hand fortune-foot__line">
-            a new slip {untilTomorrow()} ♡
-            <small>{count > 1 ? `you've kept ${count} slips so far` : "your first keepsake"}</small>
-          </p>
-        )}
-        {state === "open" && fortune && (
-          <button type="button" className="luck-btn fortune-foot__give" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give({ text: String(fortune.text ?? "").slice(0, 200), colour: fortune.colour, thing: fortune.thing })}>
-            {gift.state === "giving" ? "folding it up…" : gift.state === "given" ? `sent to ${partner} ♡` : `send this one to ${partner} ♡`}
-          </button>
-        )}
-        {gift.error && <p className="luck-hand fortune-foot__line">{gift.error}</p>}
+        <div className="bo-fo-counter">
+          <i ref={me} className="bo-fo-me" aria-hidden="true">
+            <Little who="me" size={78} mood={glad || state === "open" ? "happy" : "awake"} sit />
+          </i>
+          <i ref={them} className="bo-fo-them" aria-hidden="true">
+            <Little who="them" size={78} mood={glad || state === "open" ? "happy" : "awake"} sit flip />
+          </i>
+          <div className="bo-fo-stand">
+            <div ref={tin} className="bo-fo-tin" {...(state === "tin" ? drag : null)} aria-hidden="true">
+              <TinBack />
+              <span className="bo-fo-tin__hole">
+                <span ref={peek} className="bo-fo-tin__peek">
+                  <Roll />
+                </span>
+              </span>
+              <TinFront />
+            </div>
+          </div>
+          <div className="bo-fo-foot">
+            <Say at={`${state}${message}`}>{message || (state === "tin" ? "shake it with your finger" : state === "falling" ? "" : state === "hung" ? "untie the ribbon" : gift.error || `a new one ${untilTomorrow()}`)}</Say>
+            {state === "tin" ? (
+              <Go onClick={shakeForMe} disabled={luck.isPending}>
+                shake the tin
+              </Go>
+            ) : state === "open" && fortune ? (
+              <Go disabled={gift.state === "giving" || gift.state === "given"} onClick={() => (feel("right"), gift.give({ text: String(fortune.text ?? "").slice(0, 200), colour: fortune.colour, thing: fortune.thing }))}>
+                {gift.state === "giving" ? "folding it up…" : gift.state === "given" ? `sent to ${partner}` : `send this one to ${partner}`}
+              </Go>
+            ) : (
+              <span />
+            )}
+            <Quiet onClick={() => setKeepOpen(true)}>{count ? `your ${count === 1 ? "first slip" : `${count} slips`}` : "your slips"}</Quiet>
+          </div>
+        </div>
       </div>
-
-      <ConfettiCanvas ref={confettiRef} />
       <Keepsakes open={keepOpen} onClose={() => setKeepOpen(false)} history={history} />
-    </LuckStage>
+    </LuckGame>
   );
 }

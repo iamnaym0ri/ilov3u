@@ -7,7 +7,7 @@
 .dex-number b { display: inline-block; font-size: 26px; transform-origin: 50% 70%; }
 .dex-number:has(b:empty) { display: none; }
 .dex-number small { color: var(--k-soft); }
-.dex-combo b { padding: 3px 10px 4px; border-radius: 99px; background: var(--mat-gold); color: var(--mat-gold-ink); font-size: 18px; }
+.dex-combo b { color: var(--k-accent); font-size: 25px; }
 .dex-hearts svg path { fill: var(--accent-red); stroke: none; transform: none; }
 .dex-hearts[data-value="0"] svg path,
 .dex-hearts[data-value="1"] svg:nth-child(n + 2) path,
@@ -16,6 +16,8 @@
 /* What to do, said on the scene until the first touch. */
 .dex__first { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .dex__first p { position: absolute; left: 20px; right: 20px; margin: 0; text-align: center; transform: translateY(-50%); }
-.dex__first p span { display: inline-block; padding: 9px 20px 11px; border-radius: 20px; background: var(--k-tile); box-shadow: 0 3px 0 var(--k-lip); font: 700 23px/1.12 var(--font-hand); text-wrap: balance; animation: solo-pop 320ms 200ms var(--pop) backwards; }
+.dex__first p span { display: inline-block; font: 700 25px/1.12 var(--font-hand); -webkit-text-stroke: 7px var(--k-tile); paint-order: stroke fill; stroke-linejoin: round; text-wrap: balance; animation: solo-pop 320ms 200ms var(--pop) backwards; }
 .dex__menu { position: absolute; inset: 0; z-index: 3; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
 .dex-watchers { position: absolute; inset: auto 0 2px; display: flex; justify-content: space-between; padding-inline: 12px; pointer-events: none; }
+/* (A held or tapped place on the scene is never taken away by a scroll.) */
+.solo .dex, .solo .dex__canvas { touch-action: none; }

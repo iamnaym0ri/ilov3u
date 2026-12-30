@@ -1,0 +1,12 @@
+/* The stall's awning and a slip tied to its line (art.jsx): in this game and in the one for two. */
+.bo-fo-awning { position: relative; z-index: 2; flex: none; display: block; width: 100%; height: 58px; overflow: visible; }
+.bo-fo-awning path { fill: #fffaf1; stroke: #3f7350; stroke-width: 2.200; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bo-fo-awning path[data-odd] { fill: #a8d5b1; }
+.bo-fo-awning .bo-fo-awning__shade { fill: #3f7350; opacity: .1; stroke: none; }
+.bo-fo-awning__rail { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.200; vector-effect: non-scaling-stroke; }
+:root[data-scheme="dark"] .bo-fo-awning path { fill: #57433f; stroke: #14241b; } :root[data-scheme="dark"] .bo-fo-awning path[data-odd] { fill: #41624c; }
+.bo-fo-tied { display: block; width: 100%; overflow: visible; }
+.bo-fo-tied__paper, .bo-fo-tied__knot { fill: #fffbf2; stroke: #a08355; stroke-width: 1.800; stroke-linejoin: round; }
+.bo-fo-tied__line { fill: none; stroke: #a08355; stroke-width: 1.500; stroke-linecap: round; }
+.bo-fo-tied[data-tone="1"] :is(.bo-fo-tied__paper, .bo-fo-tied__knot) { fill: #fbdde2; stroke: #a84a62; } .bo-fo-tied[data-tone="2"] :is(.bo-fo-tied__paper, .bo-fo-tied__knot) { fill: #e6dbfa; stroke: #6c569c; }
+  .bo-fo-awning { height: 44px; }

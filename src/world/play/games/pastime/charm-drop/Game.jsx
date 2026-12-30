@@ -1,22 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
 import Solo, { EndCard, Hand, Little } from "../../_solo/Solo.jsx";
-import { prefersLessMotion, usePause, useSize, useTimers } from "../_shared/PastimeShell.jsx";
-import { play } from "../_shared/sound.js";
+import { feel } from "../../_solo/feel.js";
+import { burst, clear, fly, hop, land, spring, stillness, word } from "../../_solo/motion.js";
+import { Roll, useShow } from "../../_solo/show.jsx";
+import { usePause, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { load, save } from "../_shared/storage.js";
-import { COLS, ROWS, cellsOf, drop, ghostOf, hardDrop, hold, isGame, move, newGame, resting, rotate, stepFor } from "./engine.js";
-import { CHARM_LOOKS, CharmCell, drawCell, makeSprites } from "./art.jsx";
+import { COLS, ROWS, drop, ghostOf, hardDrop, hold, isGame, move, newGame, resting, rotate, stepFor } from "./engine.js";
+import { CharmCell, makeSprites } from "./art.jsx";
+import { ROLL_MS, SETTLE_MS, drawRoll, freshLoop, glide, paint, settle } from "./paint.js";
 import "./Game.css";
 
-// Charm drop: charms fall into a jar. Slide to move, tap to turn, flick down to drop, on the jar itself
-// or with the four keys under it. A fresh jar waits for the first touch; one you left waits paused.
-// A charm glides from square to square, lands with a squash, and a full row is strung on a red thread
-// before the ones above come down.
+// Charm drop: charms fall into a big glass jar on the kitchen counter. Slide to move, tap to turn, flick down to drop, on the jar
+// itself or with the four keys on the counter. A fresh jar waits for the first touch; one you left waits paused. A full row rolls
+// up like a sweet, hops out over the lip and is caught (paint.js draws what's inside).
 
 const GAME = "charm-drop";
 const LOCK_DELAY = 0.5;
-const STRING_MS = 230, SETTLE_MS = 150, LAND_MS = 170;
 const CHEERS = { 2: "two rows", 3: "three rows!", 4: "four rows!" };
 
 function restore() {
@@ -28,7 +29,7 @@ const RULES = (
   <ul>
     <li>slide to move a charm, tap to turn it.</li>
     <li>flick down to drop it, or drag down to hurry it along.</li>
-    <li>flick up to keep one for later. a full row is strung up and gone.</li>
+    <li>flick up to keep one for later. a full row rolls up and is gone.</li>
   </ul>
 );
 
@@ -52,7 +53,6 @@ export default function CharmDrop({ onFinish }) {
   const [hud, setHud] = useState(() => ({ ...game.current }));
   const [best, setBest] = useState(initial.best);
   const [record, setRecord] = useState(false);
-  const [pops, setPops] = useState([]);
   const [glad, setGlad] = useState(0);
   const [waiting, setWaiting] = useState(!initial.game); // a fresh jar: nothing falls until the first touch
   const [ended, setEnded] = useState(false);
@@ -65,58 +65,110 @@ export default function CharmDrop({ onFinish }) {
   const jar = useRef(null);
   const sprites = useRef(null);
   const timers = useTimers();
-  const loop = useRef({ dt: 0, lock: 0, resets: 0, hold: 0, strung: null, land: null, x: null, y: null, who: "" });
+  const loop = useRef(freshLoop());
+  const [cork, friend] = [useRef(null), useRef(null)];
+  const [corked, setCorked] = useState(false);
+  const show = useShow();
   const { width, height } = useSize(stage);
-  const calm = prefersLessMotion();
-  const cell = Math.max(14, Math.floor(Math.min((width - 110) / COLS, (height - 30) / ROWS)) || 24);
+  const calm = stillness();
+  const cell = Math.max(14, Math.floor(Math.min((width - 112) / COLS, (height - 46) / ROWS)) || 24);
   const over = hud.over;
 
   const sync = () => setHud({ ...game.current });
 
+  // A row that has rolled up hops out over the lip, into the arms of the one who waits there.
+  function throwOut(rows, grid) {
+    const [a, b] = [canvas.current.getBoundingClientRect(), stage.current.getBoundingClientRect()];
+    const to = friend.current.getBoundingClientRect();
+    rows.forEach((row, i) => {
+      const r = Math.round(cell * 0.78), dpr = Math.min(3, window.devicePixelRatio || 1);
+      const roll = document.createElement("canvas");
+      roll.width = roll.height = r * 2 * dpr;
+      const ctx = roll.getContext("2d");
+      ctx.scale(dpr, dpr);
+      drawRoll(ctx, r, r, r - 1, 0, grid[row]);
+      const at = { x: a.right - cell * 0.4, y: a.top + (row + 0.5) * cell };
+      roll.style.cssText = `position:absolute;z-index:6;left:${at.x - b.left - r}px;top:${at.y - b.top - r}px;width:${r * 2}px;height:${r * 2}px;pointer-events:none`;
+      stage.current.append(roll);
+      fly(roll, at, { x: to.left + to.width / 2, y: to.top + to.height * 0.45 }, {
+        arc: Math.max(90, at.y - a.top + 60),
+        ms: 520,
+        delay: i * 80,
+        spin: 420,
+        scale: [1, 0.5],
+        hit: () => {
+          roll.remove();
+          feel("step", 3 + i);
+          hop(friend.current, { high: 9 + i * 3 });
+          const box = friend.current.getBoundingClientRect();
+          burst(stage.current, box.left - b.left + box.width / 2, box.top - b.top + 12, { count: 4, kinds: ["heart", "spark"], far: 28, size: 12 });
+        },
+      });
+    });
+  }
+
   function afterLock({ state, cleared, landed }, before, hard) {
     const L = loop.current, now = performance.now();
+    const far = hard ? ghostOf(before).y - before.current.y : 0;
+    const ms = calm || far < 1 ? 0 : 46 + Math.min(64, far * 5);
     game.current = state;
-    L.lock = 0;
-    L.resets = 0;
-    L.dt = 0;
-    if (!calm) L.land = { cells: new Set(landed.map(([x, y]) => `${x},${y}`)), at: now };
-    if (hard && !calm) jar.current?.animate?.([{ transform: "none" }, { transform: "translateY(5px)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
+    Object.assign(L, { lock: 0, resets: 0, dt: 0, pull: 0 });
+    if (ms) L.fall = { type: before.current.type, cells: landed, far, at: now, ms };
+    if (!calm) L.land = { cells: new Set(landed.map(([x, y]) => `${x},${y}`)), at: now + ms, hard: hard ? 1.25 : 0.8 };
+    const thud = () => {
+      feel("set");
+      spring(jar.current, { y: hard ? 5 : 1.6 }, {}, { kind: "lively" });
+    };
     if (cleared.length) {
       const grid = before.grid.map((row) => [...row]);
       for (const [x, y] of landed) if (y >= 0) grid[y][x] = before.current.type;
-      L.strung = { rows: cleared, grid, at: now };
+      // (What lies above the rows that go: it comes down, and gives way once it has.)
+      const above = [];
+      state.grid.forEach((row, y) => y <= Math.max(...cleared) && row.forEach((type, x) => type && above.push(`${x},${y}`)));
+      L.strung = { rows: cleared, grid, at: now + ms, cells: above };
       L.land = null;
-      L.hold = (calm ? 120 : STRING_MS + SETTLE_MS) / 1000;
-      play("chime", 2 + cleared.length * 2);
-      haptic(cleared.length >= 3 ? "medium" : "light");
-      const pop = { key: now, row: cleared[Math.floor(cleared.length / 2)], worth: state.score - before.score, text: CHEERS[cleared.length] };
-      setPops((old) => [...old.slice(-2), pop]);
+      L.hold = (ms + (calm ? 120 : ROLL_MS + SETTLE_MS)) / 1000;
+      if (ms) thud();
+      const worth = state.score - before.score;
+      timers.later(() => {
+        feel("right", cleared.length * 2 - 2);
+        if (calm) return;
+        const [a, b] = [canvas.current.getBoundingClientRect(), stage.current.getBoundingClientRect()];
+        const [x, y] = [a.left - b.left + a.width / 2, a.top - b.top + (Math.max(2.4, cleared[0]) - 0.2) * cell];
+        word(stage.current, x, y, `+${worth}`, { size: 34 });
+        if (CHEERS[cleared.length]) word(stage.current, x, y - 34, CHEERS[cleared.length], { size: 26, delay: 110 });
+      }, ms + 60);
+      if (!calm) timers.later(() => throwOut(cleared, grid), ms + ROLL_MS - 10);
       setGlad(now);
-      timers.later(() => setPops((old) => old.filter((each) => each !== pop)), 1300);
-      timers.later(() => setGlad((old) => (old === now ? 0 : old)), 1500);
+      timers.later(() => setGlad((old) => (old === now ? 0 : old)), 1700);
       if (cleared.length === 4) {
         const rect = canvas.current?.getBoundingClientRect();
-        if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height * 0.7) / window.innerHeight }, 0.6);
+        if (rect) timers.later(() => celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height * 0.7) / window.innerHeight }, 0.6), ms + ROLL_MS);
         // Counted with the jar (it's saved and resumed with it), for the report at the end.
         state.fours = (state.fours ?? 0) + 1;
       }
-    } else {
-      play("drop");
-      haptic("light");
-    }
+    } else if (ms) timers.later(thud, ms);
+    else thud();
     if (state.over) {
-      play("win", 0);
-      haptic("warning");
       const nextBest = Math.max(best, state.score);
       setRecord(state.score > best);
       setBest(nextBest);
       save(GAME, { game: null, best: nextBest });
       // A finished jar: the server keeps the best and gives its stickers (a string of four, twenty rows).
       onFinish?.({ score: Math.round(state.score), lines: state.lines, fours: state.fours ?? 0 });
-      timers.later(() => setEnded(true), calm ? 200 : 900);
+      // Full: the cork goes on, and only then the card comes.
+      show(async (rest) => {
+        await rest(520);
+        setCorked(true);
+        await rest(calm ? 0 : 900);
+        setEnded(true);
+      });
     } else save(GAME, { game: state, best });
     sync();
   }
+  useLayoutEffect(() => {
+    if (corked) land(cork.current, { high: 150, lean: -14, hard: 0.7, hit: () => (feel("set"), spring(jar.current, { y: 6 }, {}, { kind: "lively" }), hop(friend.current, { high: 6 })) });
+  }, [corked]);
 
   // What the player does. A move or turn on the floor gives the charm a moment longer before it settles.
   function act(kind) {
@@ -138,17 +190,22 @@ export default function CharmDrop({ onFinish }) {
     } else if (kind === "hard") return afterLock(hardDrop(before), before, true);
     else if (kind === "hold") {
       after = hold(before);
-      if (after !== before) {
-        play("swap");
-        haptic("light");
-      }
+      if (after !== before) feel("lift");
     }
-    if (after === before) return;
+    if (after === before) {
+      // (Against a wall, or no room to turn: it knocks there and comes back.)
+      if (kind === "left" || kind === "right") loop.current.bump = kind === "left" ? -0.2 : 0.2;
+      else if (kind === "rotate") loop.current.spin += 9;
+      return;
+    }
     if ((kind === "left" || kind === "right" || kind === "rotate") && resting(after) && loop.current.resets < 15) {
       loop.current.lock = 0;
       loop.current.resets++;
     }
-    if (kind === "rotate") play("tap");
+    if (kind === "rotate") {
+      feel("tap");
+      if (!calm) loop.current.turn -= Math.PI / 2;
+    }
     if (kind === "left" || kind === "right") haptic("selection");
     game.current = after;
     save(GAME, { game: after, best });
@@ -176,19 +233,21 @@ export default function CharmDrop({ onFinish }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const L = loop.current;
     if (!running && !over) {
-      L.strung = L.land = L.x = null;
-      paint(ctx, game.current, cell, sprites.current, L, 0);
-      return undefined;
+      if (!L.empty) {
+        L.strung = L.land = L.fall = L.x = null;
+        paint(ctx, game.current, cell, sprites.current, L, 0);
+        return undefined;
+      }
     }
     let frame = 0;
     let last = performance.now();
     let painted = null;
-    const until = over ? last + 900 : Infinity; // the last charm still lands when the jar is full
+    const until = last + 900; // the last charm still lands when the jar is full, and one that's tipped out is seen empty
     const draw = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const g = game.current;
-      if (!g.over) {
+      if (!g.over && runningRef.current) {
         if (L.hold > 0) L.hold -= dt; // a row is being strung: nothing falls meanwhile
         else if (resting(g)) {
           L.lock += dt;
@@ -202,18 +261,11 @@ export default function CharmDrop({ onFinish }) {
           }
         }
       }
-      if (L.strung && now - L.strung.at > (calm ? 120 : STRING_MS + SETTLE_MS)) {
-        L.strung = null;
-        painted = null;
-      }
-      if (L.land && now - L.land.at > LAND_MS) {
-        L.land = null;
-        painted = null;
-      }
+      const showing = settle(L, now, calm);
       const gliding = glide(L, game.current, dt, calm);
-      if (painted !== game.current || gliding || L.strung || L.land) {
+      if (painted !== game.current || gliding || showing || L.pull) {
         paint(ctx, game.current, cell, sprites.current, L, now);
-        painted = gliding ? null : game.current;
+        painted = gliding || showing ? null : game.current;
       }
       if (runningRef.current || now < until) frame = requestAnimationFrame(draw);
     };
@@ -245,6 +297,7 @@ export default function CharmDrop({ onFinish }) {
   function onPointerDown(event) {
     if (touch.current || event.target.closest("button")) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
+    loop.current.pull = 0;
     touch.current = { id: event.pointerId, x0: event.clientX, y0: event.clientY, x: event.clientX, y: event.clientY, t0: performance.now(), moved: false, side: false };
   }
   function onPointerMove(event) {
@@ -260,6 +313,9 @@ export default function CharmDrop({ onFinish }) {
       t.y = event.clientY;
       t.moved = t.side = true;
     }
+    // (Between two squares the charm already leans the way the finger goes.)
+    const rest = event.clientX - t.x;
+    loop.current.pull = !calm && (t.side || Math.abs(rest) > Math.abs(event.clientY - t.y0)) ? Math.max(-1, Math.min(1, rest / step)) : 0;
     // Down counts once the finger has been down a moment, so a quick flick is only a flick.
     if (dy >= step && Math.abs(event.clientX - t.x0) < cell * 1.5 && performance.now() - t.t0 > 170) {
       const n = Math.trunc(dy / step);
@@ -272,6 +328,7 @@ export default function CharmDrop({ onFinish }) {
     const t = touch.current;
     if (!t || t.id !== event.pointerId) return;
     touch.current = null;
+    loop.current.pull = 0;
     if (event.type === "pointercancel") return;
     const ms = performance.now() - t.t0;
     const dy = event.clientY - t.y0;
@@ -303,16 +360,23 @@ export default function CharmDrop({ onFinish }) {
   });
   useEffect(() => release, []);
 
-  function again() {
-    game.current = newGame();
-    loop.current = { dt: 0, lock: 0, resets: 0, hold: 0, strung: null, land: null, x: null, y: null, who: "" };
+  // The cork comes off, the jar is tipped out, and a fresh one stands there.
+  async function again() {
+    const had = game.current;
+    const full = had.grid.some((row) => row.some(Boolean));
     setUserPaused(false);
     setEnded(false);
     setRecord(false);
-    setWaiting(true);
     resume();
+    feel("gone");
+    if (corked && !calm) await clear([cork.current], { to: { x: 40, y: -190, rotate: 40, opacity: 0 }, ms: 230 });
+    setCorked(false);
+    game.current = newGame();
+    loop.current = { ...freshLoop(), empty: full && !calm ? { grid: had.grid, at: performance.now() } : null };
+    setWaiting(true);
     sync();
     save(GAME, { game: null, best });
+    timers.later(sync, 460); // (empty now: the hand shows how again)
   }
 
   const g = hud;
@@ -322,7 +386,7 @@ export default function CharmDrop({ onFinish }) {
       ground="sky"
       status={
         <>
-          <b>{g.score}</b>
+          <Roll value={g.score} />
           <small>
             {g.lines} {g.lines === 1 ? "row" : "rows"}
           </small>
@@ -340,150 +404,85 @@ export default function CharmDrop({ onFinish }) {
       }}
       onRestart={again}
     >
+      <Kitchen />
       <div className="solo-col drop">
         <div className="drop-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <div className="drop-jar" ref={jar} style={{ "--cell": `${cell}px` }}>
             <canvas ref={canvas} style={{ width: cell * COLS, height: cell * ROWS }} role="img" aria-label={`the jar. ${g.lines} rows strung, ${g.score} points.`} />
-            {pops.map((pop) => (
-              <span key={pop.key} className="drop-pop" style={{ top: Math.max(1.5, pop.row - 2.4) * cell }}>
-                <b>+{pop.worth}</b>
-                {pop.text && <i>{pop.text}</i>}
-              </span>
-            ))}
-            {waiting && (
+            <span className="drop-glass" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="drop-lip" aria-hidden="true" />
+            {corked && (
+              <svg ref={cork} className="drop-cork" viewBox="0 0 200 58" preserveAspectRatio="none" aria-hidden="true">
+                <path className="drop-cork__side" d="M12 24H188L181 52C181 55 178 57 175 57H25C22 57 19 55 19 52Z" vectorEffect="non-scaling-stroke" />
+                <path className="drop-cork__top" d="M8 15C8 8 14 3 22 3H178C186 3 192 8 192 15V20C192 25 188 28 183 28H17C12 28 8 25 8 20Z" vectorEffect="non-scaling-stroke" />
+                <path className="drop-cork__spots" d="M34 13h9M70 18h5M104 11h11M150 17h7M172 11h5M52 40h6M96 44h9M140 39h6" vectorEffect="non-scaling-stroke" />
+              </svg>
+            )}
+            {waiting && !loop.current.empty && (
               <span className="drop-first">
                 <Hand move="right" x={cell * 4} y={cell * 3.2} />
                 <b>slide it, tap to turn</b>
               </span>
             )}
           </div>
-          <div className="drop-side" style={{ height: cell * ROWS }}>
-            <div className="drop-next" aria-label={`next: ${g.queue.slice(0, 2).join(", ")}`}>
+          <div className="drop-side" style={{ height: cell * ROWS + 12 }}>
+            <div className="drop-shelf drop-next" aria-label={`next: ${g.queue.slice(0, 2).join(", ")}`}>
               <small>next</small>
-              {g.queue.slice(0, 2).map((type, i) => (
-                <span key={`${g.pieces}-${i}`} data-at={i}>
-                  <CharmCell type={type} size={i ? 10 : 13.5} />
-                </span>
-              ))}
+              <Waiting key={`${g.pieces}-0`} type={g.queue[0]} size={13} from={0.78} />
             </div>
-            <button type="button" className="drop-keep" onClick={() => act("hold")} disabled={!g.canHold || over} aria-label={g.hold ? `swap for the ${g.hold} you kept` : "keep this one for later"}>
+            <div className="drop-shelf drop-then" aria-hidden="true">
+              <Waiting key={`${g.pieces}-1`} type={g.queue[1]} size={10} from={0} />
+            </div>
+            <button type="button" className="drop-keep solo-touch" onClick={() => act("hold")} disabled={!g.canHold || over} aria-label={g.hold ? `swap for the ${g.hold} you kept` : "keep this one for later"}>
               <small>keep</small>
-              {g.hold ? <CharmCell type={g.hold} size={12.500} /> : <em aria-hidden="true" />}
+              <span>{g.hold && <Waiting key={g.hold} type={g.hold} size={11} from={0.4} />}</span>
             </button>
-            <span className="drop-them">
-              <Little size={64} mood={glad ? "happy" : over ? "asleep" : "awake"} sit={!glad} />
-            </span>
+            <i ref={friend} className="drop-them">
+              <Little size={66} mood={glad ? "happy" : corked ? "asleep" : "awake"} sit={!glad} />
+            </i>
           </div>
         </div>
-        <div className="drop-keys">
+        <div className="solo-table drop-keys">
           <Key name="left" label="move left" {...press("left")} />
           <Key name="right" label="move right" {...press("right")} />
           <Key name="drop" label="drop it" {...press("hard")} />
           <Key name="turn" label="turn it" {...press("rotate")} />
         </div>
       </div>
-      <EndCard open={over && ended} game={GAME} count={g.score} unit="points" line={`the jar is full. ${g.lines} ${g.lines === 1 ? "row" : "rows"} strung`} best={record} local={best} again="a fresh jar" onAgain={again} />
+      <EndCard open={over && ended} game={GAME} count={g.score} unit="points" line={`the jar is full. ${g.lines} ${g.lines === 1 ? "row" : "rows"} rolled up`} best={record} local={best} again="a fresh jar" onAgain={again} />
     </Solo>
   );
 }
 
-/** Eases the falling charm from the square it was on to the one it's on. True while it's still moving. */
-function glide(L, g, dt, calm) {
-  const { x, y, type } = g.current;
-  const who = `${g.pieces}:${type}`;
-  if (calm || L.x == null || L.who !== who) {
-    L.x = x;
-    L.y = y;
-    L.who = who;
-    return false;
-  }
-  const pull = 1 - Math.exp(-dt * 30);
-  L.x += (x - L.x) * pull;
-  L.y += (y - L.y) * pull;
-  if (Math.abs(x - L.x) < 0.02) L.x = x;
-  if (Math.abs(y - L.y) < 0.02) L.y = y;
-  return L.x !== x || L.y !== y;
+/** One that waits its turn: it comes up from where the one behind it stood. */
+function Waiting({ type, size, from }) {
+  const node = useRef(null);
+  useLayoutEffect(() => void spring(node.current, from ? { y: 34, scale: from } : { x: 26, scale: 0.6, opacity: 0 }, {}, { kind: "set" }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <span ref={node} className="drop-waits">
+      <CharmCell type={type} size={size} />
+    </span>
+  );
 }
 
-const ease = (t) => t * t * (3 - 2 * t);
-
-function paint(ctx, g, cell, sprites, L, now) {
-  const w = COLS * cell, h = ROWS * cell;
-  const dark = document.documentElement.dataset.scheme === "dark";
-  ctx.clearRect(0, 0, w, h);
-  // The inside of the jar: every other column a breath darker, so a charm can be aimed by eye.
-  ctx.fillStyle = dark ? "rgba(190, 210, 255, 0.045)" : "rgba(77, 99, 168, 0.07)";
-  for (let x = 0; x < COLS; x += 2) ctx.fillRect(x * cell, 0, cell, h);
-
-  const cells = (grid, skip) => {
-    for (let y = 0; y < ROWS; y++) {
-      if (skip?.includes(y)) continue;
-      for (let x = 0; x < COLS; x++) if (grid[y][x]) drawCell(ctx, sprites, grid[y][x], x * cell, y * cell, cell);
-    }
-  };
-  if (L.strung) {
-    const { rows, grid, at } = L.strung;
-    const t = (now - at) / STRING_MS;
-    if (t < 1) {
-      cells(grid, rows);
-      // The thread runs through from the left; each charm hops off it as it passes.
-      for (const y of rows) {
-        for (let x = 0; x < COLS; x++) {
-          const p = Math.max(0, Math.min(1, (t * 1.5 - (x / COLS) * 0.75) / 0.6));
-          const s = p < 0.35 ? 1 + p * 0.5 : Math.max(0, 1.17 * (1 - (p - 0.35) / 0.65));
-          if (s > 0.02) ctx.drawImage(sprites[grid[y][x]], (x + 0.5 - s / 2) * cell, (y + 0.5 - s / 2) * cell - Math.sin(p * Math.PI) * cell * 0.25, cell * s, cell * s);
-        }
-        ctx.strokeStyle = dark ? "#ff8296" : "#d9304f";
-        ctx.lineWidth = Math.max(2, cell * 0.1);
-        ctx.lineCap = "round";
-        ctx.globalAlpha = t > 0.75 ? (1 - t) * 4 : 1;
-        ctx.beginPath();
-        ctx.moveTo(0, (y + 0.5) * cell);
-        ctx.lineTo(w * Math.min(1, t * 1.7), (y + 0.5) * cell);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    } else {
-      // Then the ones above come down.
-      const p = Math.min(1, (t - 1) * (STRING_MS / SETTLE_MS)) ** 2;
-      for (let y = ROWS - 1; y >= 0; y--) {
-        if (rows.includes(y)) continue;
-        const down = rows.filter((row) => row > y).length;
-        for (let x = 0; x < COLS; x++) if (grid[y][x]) drawCell(ctx, sprites, grid[y][x], x * cell, (y + down * p) * cell, cell);
-      }
-    }
-  } else if (L.land) {
-    // What just landed squashes a little and comes back.
-    const t = Math.min(1, (now - L.land.at) / LAND_MS);
-    const s = 1 - Math.sin(t * Math.PI) * 0.17 * (1 - t * 0.4);
-    for (let y = 0; y < ROWS; y++)
-      for (let x = 0; x < COLS; x++) {
-        if (!g.grid[y][x]) continue;
-        if (L.land.cells.has(`${x},${y}`)) ctx.drawImage(sprites[g.grid[y][x]], (x - (1 - s) * 0.25) * cell, (y + 1 - s) * cell, cell * (1 + (1 - s) * 0.5), cell * s);
-        else drawCell(ctx, sprites, g.grid[y][x], x * cell, y * cell, cell);
-      }
-  } else cells(g.grid);
-
-  if (g.over || !g.current) return;
-  const look = CHARM_LOOKS[g.current.type];
-  // Where it will land: an outline, never mistaken for a charm that's there.
-  if (!L.strung) {
-    ctx.strokeStyle = dark ? look.top : look.edge;
-    ctx.fillStyle = look.fill;
-    ctx.lineWidth = Math.max(1.4, cell * 0.06);
-    for (const [x, y] of cellsOf(ghostOf(g))) {
-      if (y < 0) continue;
-      ctx.beginPath();
-      ctx.roundRect?.(x * cell + 2.5, y * cell + 2.5, cell - 5, cell - 5, cell * 0.22);
-      ctx.globalAlpha = 0.14;
-      ctx.fill();
-      ctx.globalAlpha = 0.55;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-  const ox = (L.x ?? g.current.x) - g.current.x, oy = (L.y ?? g.current.y) - g.current.y;
-  if (L.strung) ctx.globalAlpha = ease(Math.min(1, (now - L.strung.at) / STRING_MS));
-  for (const [x, y] of cellsOf(g.current)) if (y + oy > -1) drawCell(ctx, sprites, g.current.type, (x + ox) * cell, (y + oy) * cell, cell);
-  ctx.globalAlpha = 1;
-}
+/** The kitchen: pale tiles, one in a while with a flower on it. */
+const Kitchen = () => (
+  <svg className="drop-place" aria-hidden="true">
+    <defs>
+      <pattern id="drop-tiles" width="156" height="156" patternUnits="userSpaceOnUse">
+        <path className="drop-place__line" d="M0 0H156M0 52H156M0 104H156M0 0V156M52 0V156M104 0V156" />
+        <g className="drop-place__flower" transform="translate(130 78)">
+          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" />
+          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" transform="rotate(90)" />
+          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" transform="rotate(180)" />
+          <path d="M0-3C-6-6-7-13-3-15-1-16 0-14 0-14S1-16 3-15C7-13 6-6 0-3Z" transform="rotate(270)" />
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#drop-tiles)" />
+  </svg>
+);

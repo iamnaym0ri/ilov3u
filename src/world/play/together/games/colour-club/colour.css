@@ -1,122 +1,73 @@
-/* Colour club for two: the heart, the pots in one row, the tries, the two recipes. */
-.cc-heart {
-  flex: 1 1 auto;
-  align-self: center;
-  width: min(calc(100% - 40px), 360px);
-  min-height: 120px;
-  max-height: 330px;
+/* Colour club for two: the paint table (games/artsy/palette-party has the glass heart and the pots), the label with the colour's
+   name, the tries on the thread, the two recipes. */
+.cc { position: relative; }
+.cc-scene { flex: 1 1 0; align-self: stretch; min-height: 96px; display: grid; place-items: end center; container-type: size; }
+.cc-heart { width: min(100cqw - 24px, 344px, calc((100cqh + 8px) * 300 / 366)); margin-bottom: -20px; }
+/* (As high whatever lies on it, so the heart never changes its size.) */
+.cc-low { flex: none; position: relative; align-self: stretch; height: 186px; box-sizing: border-box; padding: 30px 8px 0; }
+.cc-low--write { height: 220px; }
+/* The wall is striped as it was behind the jar. */
+.cc-low::after { content: ""; position: fixed; z-index: -2; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 27px, rgb(255 255 255 / 0.42) 27px 54px); }
+:root[data-scheme="dark"] .cc-low::after { background: repeating-linear-gradient(90deg, #0000 0 27px, rgb(255 255 255 / 0.035) 27px 54px); }
+/* The table, through to the screen's foot (useEdge). */
+.cc-low::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; top: var(--mk-edge, 60%); border-top: 2.500px solid var(--k-wood-line); background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 5px, var(--k-wood) 5px 100%); }
+:root[data-scheme="dark"] .cc-low::before { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 86%, #fff) 0 4px, var(--k-wood) 4px 100%); }
+.cc-shelf { position: relative; width: min(100%, 440px); margin: 0 auto; }
+.cc-pots .mk-pot__all { margin-top: 50px; }
+.cc-pots .mk-pot__name { font-size: 15.500px; letter-spacing: -0.02em; padding: 0; overflow: visible; }
+
+/* Its label: paper on a string round the heart's foot, written on by hand. */
+.cc-label { position: relative; z-index: 2; display: block; width: fit-content; max-width: min(86%, 320px); margin: 0 auto; padding: 9px 20px 10px 32px; box-sizing: border-box; border: 1.800px solid #7d5439; border-radius: 13px 7px 7px 13px; background: radial-gradient(circle at 15px 50%, #7d5439 0 3.200px, #0000 3.800px), #fff8ea; color: #4c283a; font: 700 24px/1.08 var(--font-hand); text-align: center; text-wrap: balance; overflow-wrap: anywhere; rotate: -1.200deg; }
+.cc-label::before { content: ""; position: absolute; left: 14px; top: -20px; width: 2.500px; height: 36px; border-radius: 2px; background: var(--accent-red); rotate: 24deg; transform-origin: 50% 100%; }
+.cc-label--write { width: min(86%, 300px); padding-block: 0; }
+.cc-label--write input { width: 100%; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; text-align: center; user-select: text; -webkit-user-select: text; }
+.cc-label--write input::placeholder { color: #94707c; opacity: 1; }
+.cc-label--write:focus-within { border-color: var(--accent-red); }
+.cc-label--write + .cc-shelf .mk-pot__all { margin-top: 44px; }
+
+/* ---------- the tries ---------- */
+.cc-tries { position: relative; flex: none; display: flex; justify-content: center; gap: 34px; width: min(100%, 380px); height: 60px; margin: 0 auto; padding: 0; list-style: none; color: var(--k-ink); }
+.cc-tries > svg { position: absolute; left: 0; top: 3px; width: 100%; height: 26px; overflow: visible; }
+.cc-tries > svg path { fill: none; stroke: var(--accent-red); stroke-width: 2.200; vector-effect: non-scaling-stroke; }
+.cc-tries li { position: relative; display: grid; justify-items: center; width: 48px; margin-top: 15px; transform-origin: 50% 2px; rotate: calc((1 - var(--i)) * 2.500deg); }
+.cc-tries li:nth-child(3) { margin-top: 18px; }
+.cc-tries li > svg { width: 44px; height: 40px; overflow: visible; }
+.cc-tries li > svg path { stroke: #7d5439; stroke-width: 2.200; stroke-linejoin: round; transition: fill 300ms linear; }
+.cc-tries li:not([data-used]) > svg path { stroke-dasharray: 3.500 4; }
+.cc-tries li[data-new] { animation: cc-swing 760ms var(--go); }
+@keyframes cc-swing { 0% { transform: rotate(0); } 24% { transform: rotate(15deg) scale(1.12); } 50% { transform: rotate(-9deg); } 76% { transform: rotate(4deg); } }
+.cc-tries b { position: absolute; left: 0; right: 0; top: 9px; text-align: center; color: #3a1c2b; font: 700 19px/1 var(--font-hand); font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #fffaf2; paint-order: stroke fill; }
+.cc-peg { position: absolute; z-index: 1; top: -6px; left: 50%; width: 8px; height: 17px; margin-left: -4px; box-sizing: border-box; border: 1.500px solid #7d5439; border-radius: 3px; background: linear-gradient(180deg, #edc79c 0 7px, #7d5439 7px 8.500px, #dcb48c 8.500px); }
+:root[data-scheme="dark"] .cc-tries li:not([data-used]) > svg path { fill: #57414a; stroke: #b99a86; }
+.cc .gift__foot { align-self: stretch; width: min(100%, 440px); height: 56px; min-height: 0; margin: 6px auto 0; }
+.cc-tools .solo-tool, .cc .gift__tools .solo-tool { flex: none; width: 50px; height: 50px; border-radius: 17px; }
+.cc-news { margin: 0 16px; color: var(--k-ink, var(--text)); font: 700 20px/1.1 var(--font-hand); text-align: center; }
+
+/* ---------- how it came out ---------- */
+.cc-end { display: grid; justify-items: center; gap: 11px; align-content: start; }
+.cc-end .cc-label { animation: cc-up 420ms 300ms var(--go) backwards; }
+@keyframes cc-up { from { opacity: 0; transform: translateY(16px); } }
+.cc-recipes { display: grid; gap: 8px; width: min(100%, 340px); margin: 0; }
+.cc-recipes div { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px 5px; box-sizing: border-box; border: 1.800px solid var(--k-wood-line); border-radius: 9px; background: #fffaf2; color: #4c283a; animation: cc-up 420ms 420ms var(--go) backwards; }
+.cc-recipes div + div { animation-delay: 520ms; }
+.cc-recipes dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 19px/1.15 var(--font-hand); }
+.cc-recipes dd { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; }
+.cc-recipes svg { width: 16px; height: 20.500px; overflow: visible; animation: cc-drip 300ms calc(620ms + var(--n) * 38ms) var(--pop) backwards; }
+.cc-recipes path { stroke: #6a4a5c; stroke-width: 1.700; stroke-linejoin: round; }
+@keyframes cc-drip { from { opacity: 0; transform: translateY(-11px) scale(0.7); } }
+
+@media (max-height: 700px) {
+  .cc-low { height: 142px; padding-top: 19px; }
+  .cc-low--write { height: 172px; }
+  .cc-pots .mk-pot__all, .cc-label--write + .cc-shelf .mk-pot__all { width: 52px; margin-top: 36px; }
+  .cc-label { font-size: 21px; padding-block: 6px 7px; }
+  .cc-label--write { padding-block: 0; }
+  .cc-label--write input { height: 37px; }
+  .cc-tries { height: 47px; }
+  .cc-tries li { margin-top: 12px; }
+  .cc-tries li > svg { width: 35px; height: 32px; }
+  .cc-tries b { top: 7px; font-size: 16px; }
+  .cc-end { gap: 7px; }
+  .cc-recipes { gap: 5px; }
+  .cc-recipes div { min-height: 32px; padding-block: 2px 3px; }
 }
-.cc-heart--big { width: min(calc(100% - 24px), 360px); max-height: 326px; }
-.cc-pots {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 2px;
-  width: min(100%, 420px);
-  margin-top: 8px;
-  padding: 0 8px;
-  box-sizing: border-box;
-}
-.cc-tools {
-  flex: none;
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
-}
-.cc-tools .gift__idea:disabled { opacity: 0.45; }
-.cc-name {
-  flex: none;
-  width: min(calc(100% - 56px), 300px);
-  min-height: 46px;
-  margin-top: 8px;
-  padding: 0 12px;
-  box-sizing: border-box;
-  border: 0;
-  border-bottom: 2px dashed var(--border-strong);
-  border-radius: 0;
-  background: none;
-  color: var(--text);
-  font: 700 22px/1.2 var(--font-hand);
-  text-align: center;
-  outline: none;
-  -webkit-user-select: text;
-  user-select: text;
-}
-.cc-name::placeholder { color: var(--text-faint); opacity: 1; }
-.cc-name:focus { border-bottom-color: var(--primary); }
-.cc-tries {
-  flex: none;
-  display: flex;
-  gap: 18px;
-  min-height: 26px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text);
-  font: 600 14px/1 var(--font-ui);
-}
-.cc-tries li { display: inline-flex; align-items: center; gap: 6px; }
-.cc-tries svg {
-  width: 24px;
-  height: 22px;
-  fill: none;
-  stroke: var(--text-muted);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
-.cc-tries li:not([data-used]) svg { stroke-dasharray: 2 3; }
-.cc-news {
-  margin: 0 16px;
-  color: var(--text);
-  font: 600 15px/1.3 var(--font-ui);
-  text-align: center;
-}
-.cc-result { justify-content: center; gap: 14px; }
-.cc-label {
-  flex: none;
-  max-width: calc(100% - 48px);
-  margin: 0;
-  padding: 9px 20px;
-  box-sizing: border-box;
-  border: 1.5px solid #5b4569;
-  border-radius: 6px;
-  background: #fffcf5;
-  color: #4c283a;
-  font: 700 25px/1.08 var(--font-hand);
-  text-align: center;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  transform: rotate(-1.5deg);
-  animation: gift-foot 460ms 480ms var(--pop) both;
-}
-.cc-recipes {
-  flex: none;
-  display: grid;
-  gap: 10px;
-  margin: 4px 0 0;
-  padding: 0 20px;
-}
-.cc-recipes div {
-  display: grid;
-  grid-template-columns: minmax(48px, auto) minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-.cc-recipes dt {
-  max-width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
-  font: 600 14px/1.25 var(--font-ui);
-  text-align: right;
-}
-.cc-recipes dd { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
-.cc-recipes i {
-  width: 16px;
-  height: 20px;
-  border: 1.4px solid #5b4569;
-  border-radius: 50% 50% 50% 50% / 66% 66% 38% 38%;
-  box-sizing: border-box;
-}
-:root[data-scheme="dark"] .cc-recipes i { border-color: #c4b1bf; }

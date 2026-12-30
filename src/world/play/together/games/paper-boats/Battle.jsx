@@ -1,34 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { boatCells } from "../../../../../../shared/duo/paper-boats.js";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { hold, spring, squash, stillness, sway } from "../../../games/_solo/motion.js";
 import { useDuoSignal } from "../../useDuo.js";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
-import { useBox } from "../_tables/useBox.js";
-import { PaperBoat, Pond, Splash, cellBox } from "./Pond.jsx";
+import { justSet, useGround } from "./ground.js";
+import { PaperBoat, Pond, Splash, Stone, cellBox } from "./Pond.jsx";
+import { bounceOff, throwPebble } from "./water.js";
 
 // Throwing pebbles. Their pond is big on your turn: tap a square to aim (slide to move the ring),
 // tap it again or press "throw". The pebble arcs over, then splash, bonk, or a boat goes down with
-// bubbles. Then the ponds swap places, so you watch their pebble land on yours. Tap the little pond
+// bubbles. Then the ponds change places, so you watch their pebble land on yours. Tap the little pond
 // in the corner to look at it any time. While you're both here, the ring they're moving shows on
 // your pond (a quick live signal; nothing depends on it).
 
 const ARC_MS = 520;
-const HEAD = 34;
-const GAP = 18;
-const DOCK_MIN = 92;
-const MINI_MAX = 116;
-
-function layout(width, height) {
-  const big = Math.max(120, Math.min(width - 28, height - HEAD - GAP * 2 - DOCK_MIN - 8));
-  const x = (width - big) / 2;
-  const mini = Math.max(64, Math.min(MINI_MAX, height - HEAD - 4 - big - GAP - 2 - 30));
-  // Centre the whole thing (title, pond, dock and the little pond's label under it) in the height left.
-  const used = HEAD + 4 + big + GAP + 2 + mini + 26;
-  const lift = Math.max(0, Math.floor((height - used) / 2));
-  const top = lift + HEAD + 4;
-  const dockTop = top + big + GAP + 2;
-  return { big, mini, x, top, dockTop, head: lift };
-}
+const BONK_MS = 330;
 
 function FleetLine({ fleet, sunk, label, owner }) {
   const down = new Set(sunk.map((boat) => boat.i));
@@ -53,17 +40,19 @@ export default function Battle({ duo, view }) {
   const theirShots = shots[them];
   const done = duo.done;
   const myTurn = duo.active && duo.myTurn;
-  const reduced = reducedMotion();
+  const reduced = reducedMotion() || stillness();
 
   // The finish is called after an animation: always speak to the newest board, not the one from before the throw.
   const duoRef = useRef(duo);
   duoRef.current = duo;
   const root = useRef(null);
-  const box = useBox(root);
-  const geometry = layout(box.width, box.height);
+  const { ground, vars, there } = useGround(root, size);
   const theirPond = useRef(null);
+  const myPond = useRef(null);
+  const ring = useRef(null);
   const throwButton = useRef(null);
   const pebble = useRef(null);
+  const shadow = useRef(null);
   const flight = useRef(null);
   const alive = useRef(true);
   useEffect(() => {
@@ -75,7 +64,9 @@ export default function Battle({ duo, view }) {
 
   const seenTheirs = useSeen("paper-boats", matchId, "theirs", Math.max(0, theirShots.length - 1));
   const unseen = theirShots.length > seenTheirs.value;
-  const [focus, setFocusState] = useState(() => (done ? "theirs" : unseen ? "mine" : myTurn ? "theirs" : "mine"));
+  // The boats were set just now: a look at one's own pond first, then theirs comes.
+  const [first, setFirst] = useState(() => !done && !unseen && !myShots.length && !theirShots.length && justSet(matchId) && !reduced);
+  const [focus, setFocusState] = useState(() => (first ? "mine" : done ? "theirs" : unseen ? "mine" : myTurn ? "theirs" : "mine"));
   // Over before it opened and nothing to replay here (their last pebble was already seen): the
   // result needn't wait for anything.
   const unseenAtOpen = useRef(unseen);
@@ -104,23 +95,27 @@ export default function Battle({ duo, view }) {
   const [theirAim, setTheirAim] = useState(null);
   const [said, setSaid] = useState("");
   // Their pebble is on its way, or has just landed: that comes first, my own throw waits for it.
-  const [watching, setWatching] = useState(unseen);
+  const [watching, setWatching] = useState(unseen || first);
   const gesture = useRef(null);
   const finished = useRef(false);
   finished.current = done && duo.result?.winner === them && !duo.result?.ended;
 
-  const addFx = useCallback((pond, at, kind) => {
-    const id = `${pond}-${at}-${Date.now()}`;
-    setFx((now) => [...now, { id, pond, at, kind }]);
+  const addFx = useCallback((pond, at, kind, more) => {
+    const id = `${pond}-${at}-${kind}-${Date.now()}`;
+    setFx((now) => [...now, { id, pond, at, kind, ...more }]);
     setTimeout(() => alive.current && setFx((now) => now.filter((item) => item.id !== id)), kind === "miss" ? 1100 : 1500);
   }, []);
   const toastTimer = useRef(0);
   /** A little word bubble that pops up by the square where the pebble landed (on the big pond). */
-  const say = useCallback((text, at) => {
+  const say = useCallback((text, at, boat = null) => {
     clearTimeout(toastTimer.current);
-    setToast({ text, at, id: Date.now() });
+    // (Over a whole boat, so one sees it go down; under it where there's no room above.)
+    let [row, col, tall] = [Math.floor(at / size), at % size, 1];
+    if (boat) [row, col, tall] = [Math.floor(boat.at / size), (boat.at % size) + (boat.dir === "v" ? 0 : (boat.len - 1) / 2), boat.dir === "v" ? boat.len : 1];
+    const below = row < 1;
+    setToast({ text, row: below ? row + tall - 1 : row, col, below, id: Date.now() });
     toastTimer.current = setTimeout(() => alive.current && setToast(null), 1900);
-  }, []);
+  }, [size]);
   const markFresh = useCallback((key) => {
     setFresh((now) => new Set(now).add(key));
     setTimeout(() => {
@@ -136,6 +131,15 @@ export default function Battle({ duo, view }) {
   // Their pebble arriving (live, or from while this was closed): watch it land on your pond.
   const lastTheirs = theirShots.length;
   useEffect(() => {
+    if (!first) return undefined;
+    const timer = setTimeout(() => {
+      setFirst(false);
+      setWatching(false);
+      if (duoRef.current.myTurn && focusRef.current === "mine" && !duoRef.current.view.shots[them].length) setFocus("theirs");
+    }, 760);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
     if (lastTheirs <= seenTheirs.value) return;
     const shot = theirShots[lastTheirs - 1];
     seenTheirs.mark(lastTheirs);
@@ -148,18 +152,16 @@ export default function Battle({ duo, view }) {
       setHeld(shot.at);
       if (focusRef.current !== "mine") {
         setFocus("mine");
-        await wait(reduced ? 0 : 460);
+        await wait(reduced ? 0 : 520);
       } else await wait(reduced ? 0 : 260);
       if (!alive.current) return;
       const kind = shot.sunk != null ? "sunk" : shot.hit ? "hit" : "miss";
-      await fall(shot.at);
+      await fall(shot.at, kind);
       if (!alive.current) return;
       setHeld(null);
       if (!finished.current) duoRef.current.say?.(kind === "sunk" ? "oh no, one went under" : kind === "hit" ? "bonk! that was a boat" : "phew, only water ♡");
-      addFx("mine", shot.at, kind);
-      if (kind === "sunk") markFresh(`mine-${shot.sunk}`);
-      haptic(kind === "miss" ? "light" : "medium");
-      if (finished.current) say(`${themName} found your last boat ♡`, shot.at);
+      struck("mine", shot, kind);
+      if (finished.current) say(`${themName} found your last boat`, shot.at);
       if (finished.current) {
         // Their pebble sank my last boat: the result, once it's under; then their pond, with every boat.
         await wait(reduced ? 200 : 1300);
@@ -191,9 +193,9 @@ export default function Battle({ duo, view }) {
   };
 
   const spent = (at) => myShots.some((shot) => shot.at === at);
-  /** The middle of square `at` on whichever pond is big, on screen (where the finish bursts from). */
-  const centreOf = (at) => {
-    const pond = root.current?.querySelector('.pb-pond[data-slot="big"]')?.getBoundingClientRect();
+  /** The middle of square `at` on `which` pond, or whichever is big, on screen (where the finish bursts from). */
+  const centreOf = (at, which = focusRef.current) => {
+    const pond = (which === "mine" ? myPond : theirPond).current?.getBoundingClientRect();
     if (!pond) return null;
     const cell = pond.width / size;
     return { x: pond.left + ((at % size) + 0.5) * cell, y: pond.top + (Math.floor(at / size) + 0.5) * cell };
@@ -210,76 +212,92 @@ export default function Battle({ duo, view }) {
     if (!myTurn || flying || duo.pending || at == null) return;
     if (spent(at)) {
       duo.showError("a pebble already landed there");
-      haptic("warning");
+      feel("nope");
       return;
     }
     setAim(null);
     signalAim(null);
     thrownHere.current = true;
     setFlying(at);
-    haptic("light");
+    feel("lift");
     fly(at);
     const [next] = await Promise.all([duo.move({ type: "shoot", at }), wait(reduced ? 0 : ARC_MS)]);
     if (!alive.current) return;
     thrownHere.current = false;
     setFlying(null);
-    flight.current?.cancel();
-    flight.current = null;
-    if (!next) return;
+    if (!next) return void land();
     const shot = next.view.shots[me].at(-1);
-    if (shot?.at !== at) return;
+    if (shot?.at !== at) return void land();
     const kind = shot.sunk != null ? "sunk" : shot.hit ? "hit" : "miss";
-    addFx("theirs", at, kind);
-    if (kind === "sunk") markFresh(`theirs-${shot.sunk}`);
+    land(kind, at, "theirs");
+    struck("theirs", shot, kind);
     const over = next.status === "done";
-    haptic(kind === "sunk" ? "medium" : "light");
-    if (kind === "sunk" && !over) say("you sank a boat! ✨", at);
-    else if (kind === "hit") say("bonk! a boat ♡", at);
-    else if (kind === "miss") say("splash!", at);
+    if (kind === "sunk" && !over) say("you sank a boat!", at, next.view.sunk?.[them]?.at(-1));
+    else if (kind === "hit") say("bonk! a boat", at);
+    else if (kind === "miss") say("splash", at);
     if (over) {
       // The last boat goes under, then the frame celebrates from that square.
+      duoRef.current.say?.("that was the last one!");
       await wait(reduced ? 200 : 1300);
-      if (alive.current) duoRef.current.reveal?.(centreOf(at));
+      if (!alive.current) return;
+      duoRef.current.say?.(null);
+      duoRef.current.reveal?.(centreOf(at));
       return;
     }
     await wait(reduced ? 900 : 1700);
     if (alive.current && focusRef.current === "theirs") setFocus("mine");
   };
 
-  /** Their pebble, coming down on my pond from above the top edge. */
-  function fall(at) {
-    if (reduced) return null;
-    fly(at, "mine");
-    return wait(ARC_MS).then(() => {
-      flight.current?.cancel();
-      flight.current = null;
-    });
+  /** What it does where it lands: the water, the boat, the pond itself. */
+  function struck(pond, shot, kind) {
+    addFx(pond, shot.at, kind);
+    if (kind === "sunk") markFresh(`${pond}-${shot.sunk}`);
+    feel(kind === "miss" ? "set" : pond === "mine" ? "gone" : kind === "sunk" ? "right" : "step", 2);
+    const node = pond === "mine" ? myPond.current : theirPond.current;
+    if (focusRef.current !== pond || stillness()) return;
+    squash(node?.querySelector(".pb-pond__water"), { hard: kind === "miss" ? 0.1 : 0.22 });
+    node?.querySelectorAll(".pb-boat:not([data-sunk]) .pb-boat__art").forEach((boat, i) => sway(boat, i % 2 ? 3 : -3, { beat: 640, beats: 2, delay: 40 + i * 30 }));
+    if (kind === "hit" && pond === "mine") {
+      const i = (view.mine?.boats ?? []).findIndex((boat, n) => boatCells(boat, fleet[n], size)?.includes(shot.at));
+      sway(node?.querySelector(`.pb-boat[data-i="${i}"] .pb-boat__art`), 9, { beat: 420, beats: 3 });
+    }
   }
 
-  /** The pebble's little arc: from the throw button to the square, or from their corner to mine. */
+  /** Their pebble, coming down on my pond from their corner. */
+  function fall(at, kind) {
+    if (reduced) return null;
+    fly(at, "mine");
+    return wait(ARC_MS).then(() => alive.current && land(kind, at, "mine"));
+  }
+
+  /** The pebble's way: from the throw button to the square, or from their corner to mine. It waits there until the splash arrives. */
   function fly(at, to = "theirs") {
-    const element = pebble.current;
     const corner = root.current?.closest(".duo")?.querySelector('.duo-seat[data-side="them"] .duo-seat__face');
     const start = (to === "mine" ? corner : throwButton.current)?.getBoundingClientRect();
-    const pond = (to === "mine" ? root.current?.querySelector(".pb-pond--mine") : theirPond.current)?.getBoundingClientRect();
-    const frame = root.current?.getBoundingClientRect();
-    if (reduced || !element || !start || !pond || !frame || !element.animate) return;
-    const cell = pond.width / size;
-    const x0 = start.left + start.width / 2 - frame.left;
-    const y0 = start.top + start.height / 2 - frame.top;
-    const x1 = pond.left + ((at % size) + 0.5) * cell - frame.left;
-    const y1 = pond.top + (Math.floor(at / size) + 0.5) * cell - frame.top;
-    const lift = to === "mine" ? 34 : Math.min(160, Math.abs(y1 - y0) * 0.45 + 60);
-    const frames = Array.from({ length: 9 }, (_, k) => {
-      const t = k / 8;
-      const x = x0 + (x1 - x0) * t;
-      const y = y0 + (y1 - y0) * t - lift * 4 * t * (1 - t);
-      const scale = 1 + 0.5 * 4 * t * (1 - t) - 0.25 * t;
-      return { transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`, opacity: k === 8 ? 0.9 : 1 };
-    });
-    // It waits on the square (fill: forwards) until the splash arrives, however slow the answer.
-    flight.current?.cancel();
-    flight.current = element.animate(frames, { duration: ARC_MS, easing: "cubic-bezier(0.3, 0.1, 0.5, 1)", fill: "forwards" });
+    const [frame, b] = [root.current?.getBoundingClientRect(), centreOf(at, to)];
+    flight.current?.stop();
+    flight.current = null;
+    if (reduced || !pebble.current?.animate || !start || !frame || !b) return;
+    const a = { x: start.left + (to === "mine" ? start.width / 2 : 34) - frame.left, y: start.top + start.height / 2 - frame.top };
+    const end = { x: b.x - frame.left, y: b.y - frame.top };
+    flight.current = { ...throwPebble(pebble.current, shadow.current, a, end, { high: to === "mine" ? 46 : Math.min(150, Math.abs(end.y - a.y) * 0.4 + 60), ms: ARC_MS }), end };
+  }
+  /** It's down: under the water, or off a boat and into the water beside it. */
+  function land(kind, at, pond) {
+    const one = flight.current;
+    flight.current = null;
+    if (!one || !kind || kind === "miss") return one?.stop();
+    const way = { dx: at % size > size / 2 ? -0.86 : 0.86, dy: at >= size * (size - 1) ? -0.3 : 0.42 };
+    const jump = bounceOff(pebble.current, shadow.current, one.end, ground.big / size, way);
+    one.stop();
+    flight.current = jump;
+    setTimeout(() => {
+      jump.stop();
+      if (flight.current === jump) flight.current = null;
+      if (!alive.current) return;
+      addFx(pond, at, "plip", way);
+    }, BONK_MS);
+    return undefined;
   }
 
   const onPointerDown = (event) => {
@@ -291,7 +309,7 @@ export default function Battle({ duo, view }) {
     if (at !== aim) {
       setAim(at);
       signalAim(at);
-      haptic("light");
+      feel("tap");
     }
   };
   const onPointerMove = (event) => {
@@ -302,7 +320,7 @@ export default function Battle({ duo, view }) {
     g.moved = true;
     setAim(at);
     signalAim(at);
-    haptic("light");
+    feel("tap", 0, { quiet: true });
   };
   const onPointerUp = (event) => {
     const g = gesture.current;
@@ -332,26 +350,44 @@ export default function Battle({ duo, view }) {
   const inAir = held ?? (theirShots.length > seenTheirs.value ? (theirShots.at(-1)?.at ?? null) : null);
   const heldBoat = inAir == null ? -1 : (view.mine?.boats ?? []).findIndex((boat, i) => boatCells(boat, fleet[i], size)?.includes(inAir));
   const myShown = (view.mine?.boats ?? []).map((boat, i) => ({ boat, len: fleet[i], i, sunk: sunkMine.has(i) && i !== heldBoat }));
+  for (const item of fx) if (item.pond === "mine" && item.kind === "hit") for (const entry of myShown) if (boatCells(entry.boat, entry.len, size)?.includes(item.at)) entry.face = "oops";
   for (const entry of theirShown) if (fresh.has(`theirs-${entry.i}`)) entry.hop = "sink";
   for (const entry of myShown) if (fresh.has(`mine-${entry.i}`)) entry.hop = "sink";
 
+  // (Nobody learns from the little row above that one went down before the pebble is there.)
+  const gone = { [them]: sunk[them].filter((boat) => boat.i !== flyingBoat), [me]: sunk[me].filter((boat) => boat.i !== heldBoat) };
   const slot = (pond) => (focus === pond ? "big" : "mini");
-  const vars = {
-    "--x": `${geometry.x}px`,
-    "--big": `${geometry.big}px`,
-    "--mini": `${geometry.mini}px`,
-    "--top": `${geometry.top}px`,
-    "--dock": `${geometry.dockTop}px`,
-    "--k": geometry.mini / geometry.big,
-    "--head": `${geometry.head}px`,
-    "--cell": `${geometry.big / size}px`,
-  };
+  // The two ponds change places: the near one goes back into its corner, the other comes out of it and lies nearer.
+  const lay = useRef(null);
+  useLayoutEffect(() => {
+    if (!there) return;
+    const corner = { x: ground.mini / 2 - ground.big / 2, y: ground.dockTop + ground.mini / 2 - ground.top - ground.big / 2, scale: ground.mini / ground.big };
+    const before = lay.current;
+    lay.current = focus;
+    for (const [name, node] of [["theirs", theirPond.current], ["mine", myPond.current]]) {
+      const to = focus === name ? {} : corner;
+      if (stillness() || (!before && !(first && name === "theirs"))) hold(node, to);
+      else if (!before) spring(node, { ...corner, scale: corner.scale * 0.4, opacity: 0 }, to, { kind: "lively", delay: 240, hold: true });
+      else if (before !== focus) spring(node, null, to, focus === name ? { kind: [230, 23], delay: 60, hold: true } : { kind: [330, 34], hold: true });
+      else hold(node, to);
+    }
+  }, [focus, there, ground.big, ground.top, ground.mini, ground.dockTop]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The ring glides from square to square.
+  const aimed = useRef(null);
+  useLayoutEffect(() => {
+    const before = aimed.current;
+    aimed.current = aim;
+    if (aim == null || !ring.current) return;
+    const cell = ground.big / size;
+    if (before == null) spring(ring.current, { scale: 1.9, opacity: 0 }, {}, { kind: "set" });
+    else if (before !== aim) spring(ring.current, { x: ((before % size) - (aim % size)) * cell, y: (Math.floor(before / size) - Math.floor(aim / size)) * cell }, {}, { kind: "snap" });
+  }, [aim]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = () => {
     setFocus(focusRef.current === "theirs" ? "mine" : "theirs");
-    haptic("light");
+    feel("slide");
   };
   const miniLabel = focus === "theirs" ? "your pond" : `${themName}’s pond`;
-  const myLeft = fleet.length - sunk[me].length;
+  const myLeft = fleet.length - gone[me].length;
   const theirLeft = fleet.length - sunk[them].length;
   const aimSpent = aim != null && spent(aim);
 
@@ -370,12 +406,12 @@ export default function Battle({ duo, view }) {
       <p className="pb__note" data-tone={won ? "won" : "lost"}>
         {won && !resigned ? (
           <>
-            <strong>every boat found ✨</strong>
+            <strong>every boat found</strong>
             <span>{mineLine}</span>
           </>
         ) : (
           <>
-            <strong>{fleet.length - theirLeft ? `you sank ${fleet.length - theirLeft} of ${fleet.length}` : resigned ? "every boat, shown ♡" : theirsLine}</strong>
+            <strong>{fleet.length - theirLeft ? `you sank ${fleet.length - theirLeft} of ${fleet.length}` : resigned ? "every boat, shown" : theirsLine}</strong>
             <span>{won ? "here’s where every boat was ♡" : fleet.length - theirLeft ? "here’s where the rest were ♡" : "here’s where they were ♡"}</span>
           </>
         )}
@@ -385,7 +421,10 @@ export default function Battle({ duo, view }) {
     act = (
       <div className="pb__throw">
         <button ref={throwButton} type="button" className="duo-button duo-button--big" disabled={aim == null || aimSpent || flying != null || duo.pending} onClick={() => throwAt(aim)}>
-          throw ♡
+          <span className="pb__stone" data-gone={flying != null || undefined}>
+            <Stone />
+          </span>
+          throw
         </button>
         <span className="pb__hint">{aimSpent ? "a pebble already landed there" : aim == null ? "tap a square to aim" : "tap it again, or throw"}</span>
       </div>
@@ -396,7 +435,7 @@ export default function Battle({ duo, view }) {
     act = (
       <div className="pb__throw">
         <button ref={throwButton} type="button" className="duo-button duo-button--big" onClick={() => setFocus("theirs")}>
-          to their pond ›
+          to their pond
         </button>
       </div>
     );
@@ -410,12 +449,12 @@ export default function Battle({ duo, view }) {
   }
 
   return (
-    <div ref={root} className="pb pb--battle" data-focus={focus} data-ready={box.width > 0 || undefined} style={vars}>
+    <div ref={root} className="pb pb--battle" data-focus={focus} data-ready={there || undefined} style={vars}>
       <header className="pb__head pb__head--battle">
         <strong key={focus} data-owner={focus === "theirs" ? them : me}>
           {focus === "theirs" ? `${themName}’s pond` : "your pond"}
         </strong>
-        {focus === "theirs" ? <FleetLine fleet={fleet} sunk={sunk[them]} owner={them} label={`${themName}’s boats`} /> : <FleetLine fleet={fleet} sunk={sunk[me]} owner={me} label="your boats" />}
+        {focus === "theirs" ? <FleetLine fleet={fleet} sunk={gone[them]} owner={them} label={`${themName}’s boats`} /> : <FleetLine fleet={fleet} sunk={gone[me]} owner={me} label="your boats" />}
       </header>
 
       <Pond
@@ -429,14 +468,13 @@ export default function Battle({ duo, view }) {
         cross={aim != null && focus === "theirs" && !aimSpent ? aim : null}
         data-slot={slot("theirs")}
         data-aiming={(myTurn && focus === "theirs") || undefined}
-        data-bonk={fx.some((item) => item.pond === "theirs" && item.kind !== "miss") || undefined}
         label={`${themName}’s pond: ${theirLeft} boats afloat`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={() => (gesture.current = null)}
       >
-        {aim != null && focus === "theirs" && <span className="pb-aim" data-spent={aimSpent || undefined} data-owner={me} style={cellBox(aim, size)} aria-hidden="true" />}
+        {aim != null && focus === "theirs" && <span ref={ring} className="pb-aim" data-spent={aimSpent || undefined} data-owner={me} style={cellBox(aim, size)} aria-hidden="true" />}
         {/* VoiceOver and keyboards: one button per square (fingers use the pond itself). */}
         {focus === "theirs" && (
           <div className="pb-cells" style={{ "--n": size }}>
@@ -458,11 +496,12 @@ export default function Battle({ duo, view }) {
           </div>
         )}
         {fx.filter((item) => item.pond === "theirs").map((item) => (
-          <Splash key={item.id} at={item.at} size={size} kind={item.kind} />
+          <Splash key={item.id} at={item.at} dx={item.dx} dy={item.dy} size={size} kind={item.kind} />
         ))}
       </Pond>
 
       <Pond
+        ref={myPond}
         size={size}
         owner={me}
         boats={myShown}
@@ -470,12 +509,11 @@ export default function Battle({ duo, view }) {
         hide={inAir != null ? new Set([inAir]) : null}
         className="pb-pond--mine"
         data-slot={slot("mine")}
-        data-bonk={fx.some((item) => item.pond === "mine" && item.kind !== "miss") || undefined}
         label={`your pond: ${myLeft} boats afloat`}
       >
         {theirAim != null && <span className="pb-aim pb-aim--theirs" data-owner={them} style={cellBox(theirAim, size)} aria-hidden="true" />}
         {fx.filter((item) => item.pond === "mine").map((item) => (
-          <Splash key={item.id} at={item.at} size={size} kind={item.kind} />
+          <Splash key={item.id} at={item.at} dx={item.dx} dy={item.dy} size={size} kind={item.kind} />
         ))}
       </Pond>
 
@@ -496,14 +534,20 @@ export default function Battle({ duo, view }) {
         <span
           key={toast.id}
           className="pb-toast"
-          data-below={toast.at != null && Math.floor(toast.at / size) < 1 ? true : undefined}
-          style={toast.at != null ? { "--col": toast.at % size, "--row": Math.floor(toast.at / size) } : undefined}
+          data-below={toast.below || undefined}
+          style={{ "--col": toast.col, "--row": toast.row }}
           role="status"
         >
           {toast.text}
         </span>
       )}
-      <span ref={pebble} className="pb-pebble" aria-hidden="true" />
+      <span ref={shadow} className="pb-pebble pb-pebble--shadow" aria-hidden="true" />
+      <span ref={pebble} className="pb-pebble" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path className="pb-stone__a" d="M2 13C2 6 6.500 2 13 2s9 4.500 9 10-4 10-10.500 10S2 19 2 13Z" />
+          <path className="pb-stone__b" d="M7 9.500c1.200-2.500 3-3.800 5.500-4" />
+        </svg>
+      </span>
       <p className="sr-only" aria-live="polite">
         {said}
       </p>

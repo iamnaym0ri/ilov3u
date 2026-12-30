@@ -1,869 +1,297 @@
+/* paper boats (Game.jsx, Placement.jsx, Battle.jsx, Pond.jsx, Garden.jsx). A garden from above with two ponds in it. Ponds are drawn
+   in pond units (percentages of --n squares), so the same pond can lie near or in the corner. */
 /* The water by day (mine) and by evening (theirs), so which pond this is can be seen from across the room. */
 .pb,
 .pb-pond,
 .duo-lobby__show {
-  --water-1: #d9f3f0;
-  --water-2: #b9e3e6;
-  --water-3: #9fd3dc;
-  --pebble: #7c93a4;
-  --bonk: var(--mat-gold);
-  --lily: #a9d3a0;
+  --water-1: #c9eeee;
+  --water-2: #a9dde3;
+  --water-3: #86c5d2;
+  --water-line: rgb(255 255 255 / 0.5);
+  --lily: #8cc48a;
+  --lily-line: #4f8a58;
 }
 .pb-pond--theirs,
 .duo-lobby__show {
-  --water-1: #dbe4f8;
-  --water-2: #bfcdee;
-  --water-3: #a6b8e2;
-  --lily: #a5c7ac;
+  --water-1: #cdd9f6;
+  --water-2: #b0c0ec;
+  --water-3: #8ea3da;
+  --lily: #8bbb9b;
+  --lily-line: #4c7a68;
 }
 :root[data-scheme="dark"] :is(.pb, .pb-pond) {
-  --water-1: #2c5a62;
-  --water-2: #214a54;
-  --water-3: #183a45;
-  --pebble: #a9bcc9;
-  --lily: #3f6b4c;
+  --water-1: #2f6570;
+  --water-2: #25525e;
+  --water-3: #1a3f4b;
+  --water-line: rgb(255 255 255 / 0.22);
+  --lily: #3f6f4c;
+  --lily-line: #1f3f2c;
 }
 :root[data-scheme="dark"] :is(.pb-pond--theirs, .duo-lobby__show) {
-  --water-1: #3a4672;
-  --water-2: #2c365d;
-  --water-3: #232b4c;
-  --pebble: #a9bcc9;
-  --lily: #3f6458;
-}
-/* paper boats (Game.jsx, Placement.jsx, Battle.jsx, Pond.jsx). Ponds are drawn in pond units
-   (percentages of --n squares), so the same pond can be big or tucked in the corner. */
-.pb {
-  position: relative;
-  container-type: size;
-  height: 100%;
-  min-height: 0;
-  box-sizing: border-box;
-  color: var(--theme-ink);
-  overflow: hidden;
+  --water-1: #41508a;
+  --water-2: #333f70;
+  --water-3: #262f57;
+  --lily: #3f6860;
+  --lily-line: #1f3a38;
 }
 
-/* ---------- placing ---------- */
-.pb--place {
-  display: grid;
-  grid-template-rows: auto auto auto auto;
-  /* right under the headline; any spare room goes below */
-  align-content: start;
-  justify-items: center;
-  gap: 17px;
-  padding: 6px 14px 10px;
-}
-.pb--place .pb__big {
-  --s: min(calc(100cqw - 28px), calc(100cqh - 170px));
-  width: var(--s);
-  height: var(--s);
-}
-.pb__head {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  text-align: center;
-}
-.pb__head strong {
-  font: 700 22px/1.1 var(--font-hand);
-}
-.pb__head span {
-  color: var(--theme-muted);
-  font: 500 13px/1.3 var(--font-ui);
-}
-.pb__actions {
-  display: flex;
-  gap: 10px;
-  width: min(calc(100cqw - 28px), 340px);
-}
-.pb__button {
-  flex: 1;
-  min-height: 50px;
-  font-size: 16px;
-}
-.pb__aside {
-  margin: 0;
-  min-height: 18px;
-  color: var(--theme-muted);
-  font: 500 13px/1.35 var(--font-ui);
-  text-align: center;
-}
-.pb__aside[data-on] {
-  color: var(--success);
-}
+/* ---------- the garden ---------- */
+.pb-lawn { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; background: #dcecc4; pointer-events: none; }
+.pb-lawn__stripe { fill: #d4e6b9; }
+.pb-lawn__tuft { fill: none; stroke: #b3d093; stroke-width: 2.400; stroke-linecap: round; }
+.pb-lawn__daisy { fill: #fffdf6; }
+.pb-lawn__heart { fill: #f2c24f; }
+:root[data-scheme="dark"] .pb-lawn { background: #23332c; }
+:root[data-scheme="dark"] .pb-lawn__stripe { fill: #273a31; }
+:root[data-scheme="dark"] .pb-lawn__tuft { stroke: #385344; }
+:root[data-scheme="dark"] .pb-lawn__daisy { fill: #4e6759; }
+:root[data-scheme="dark"] .pb-lawn__heart { fill: #7c6d40; }
+
+.pb { position: relative; height: 100%; min-height: 0; box-sizing: border-box; color: var(--k-ink); opacity: 0; }
+.pb[data-ready] { opacity: 1; }
+.pb__head { position: absolute; top: var(--head, 0px); left: calc(var(--x) + var(--big) * 0.088); width: calc(var(--big) * 0.912); height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pb__head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--owner-ink); font: 700 23px/1.1 var(--font-hand); animation: pb-say 320ms var(--go) backwards; }
+.pb--place .pb__head strong { overflow: visible; color: var(--k-ink); font-size: 21px; }
+@keyframes pb-say { from { opacity: 0; translate: 0 6px; } }
+.pb__big, .pb--battle > .pb-pond { position: absolute; left: var(--x); top: var(--top); width: var(--big); height: var(--big); }
+.pb__dock { position: absolute; left: var(--x); top: var(--dock); width: var(--big); height: var(--mini); display: grid; align-content: center; justify-items: center; gap: 10px; }
+.pb__actions { display: flex; gap: 12px; width: min(100%, 340px); }
+.pb__button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; }
+.pb__aside { margin: 0; min-height: 18px; color: var(--k-soft); font: 500 13.500px/1.35 var(--font-ui); text-align: center; }
+.pb__aside[data-on] { color: var(--success); font-weight: 600; }
 
 /* ---------- the pond ---------- */
-.pb-pond {
-  position: relative;
-  box-sizing: border-box;
-  border-radius: 24px;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-  box-shadow:
-    0 0 0 5px var(--owner-soft),
-    0 0 0 7px var(--owner),
-    0 16px 26px -10px color-mix(in srgb, var(--text) 38%, transparent);
-}
-:where(:root[data-scheme="dark"]) .pb-pond {
-  box-shadow: 0 0 0 5px var(--owner-soft), 0 0 0 7px var(--owner), 0 16px 26px -10px rgb(0 0 0 / .53);
-}
-.pb-pond__water {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  background: radial-gradient(75% 60% at 30% 18%, rgb(255 255 255 / 0.4), transparent 70%), linear-gradient(165deg, var(--water-1), var(--water-2) 55%, var(--water-3));
-}
-.pb-ripple {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.6);
-  stroke-width: 0.9;
-  stroke-linecap: round;
-  animation: pb-drift 9s ease-in-out infinite alternate;
-}
-@keyframes pb-drift {
-  to {
-    transform: translate(5px, 2px);
-  }
-}
-.pb-pond__lilies {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.pb-lily path {
-  fill: var(--lily);
-}
-.pb-lily__flower path {
-  fill: #fff4f1;
-  stroke: #f0a9b4;
-  stroke-width: 0.4;
-}
-.pb-pond__grid {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.42) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.42) 1px, transparent 1px);
-  background-size: calc(100% / var(--n)) calc(100% / var(--n));
-  background-position: -0.5px -0.5px;
-  pointer-events: none;
-}
+.pb-pond { position: relative; box-sizing: border-box; border-radius: 8.5%; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.pb-pond__water { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--water-2); box-shadow: inset 0 0 0 1px var(--water-3); }
+/* (Three flat tones: shallow where the light falls in, deep along the far side, the stones' shade along the top.) */
+.pb-pond__water::before { content: ""; position: absolute; left: -12%; top: -14%; width: 88%; height: 82%; border-radius: 50%; background: var(--water-1); opacity: 0.45; }
+.pb-pond__water::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: solid rgb(30 60 90 / 0.13); border-width: 9px 0 0 7px; }
+.pb-stones { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; pointer-events: none; }
+.pb-stones path { stroke: #7e7682; stroke-width: 1.800; stroke-linejoin: round; }
+.pb-stones .pb-stones__shade { fill: rgb(60 90 50 / 0.24); stroke: none; }
+.pb-stones .pb-stones__a { fill: #d9d2d3; }
+.pb-stones .pb-stones__b { fill: #c6bfc6; }
+.pb-stones .pb-stones__c { fill: #e8dfd8; }
+.pb-stones .pb-stones__light { fill: none; stroke: #fff; stroke-width: 2.200; stroke-linecap: round; opacity: 0.8; }
+.pb-stones .pb-stones__grass { fill: #9cc47e; stroke: #5f8f4e; stroke-width: 1.500; }
+:root[data-scheme="dark"] .pb-stones path { stroke: #262230; }
+:root[data-scheme="dark"] .pb-stones .pb-stones__shade { fill: rgb(0 0 0 / 0.3); stroke: none; }
+:root[data-scheme="dark"] .pb-stones .pb-stones__a { fill: #6d6776; }
+:root[data-scheme="dark"] .pb-stones .pb-stones__b { fill: #5c5767; }
+:root[data-scheme="dark"] .pb-stones .pb-stones__c { fill: #7b7380; }
+:root[data-scheme="dark"] .pb-stones .pb-stones__light { stroke: #b6aeb9; opacity: 0.5; }
+:root[data-scheme="dark"] .pb-stones .pb-stones__grass { fill: #456c4b; stroke: #22392b; }
+.pb-flag { position: absolute; left: -3%; bottom: calc(100% - 4px); width: calc(var(--big, 360px) * 0.098); height: auto; max-width: none; overflow: visible; pointer-events: none; }
+.pb-flag__pole { fill: none; stroke: #8a5a3a; stroke-width: 3.600; stroke-linecap: round; }
+.pb-flag__knob { fill: #f2c868; stroke: #8a5a1c; stroke-width: 1.600; }
+.pb-flag__a { fill: var(--owner); }
+.pb-flag__b { fill: color-mix(in srgb, var(--owner) 82%, #4a1230); }
+.pb-flag__line { fill: none; stroke: color-mix(in srgb, var(--owner) 55%, #3a0f2c); stroke-width: 2; stroke-linejoin: round; }
+.pb-flag__mark { fill: #fffaf5; }
+.pb-flag__cloth { transform-origin: 10px 16px; animation: pb-flag 11s ease-in-out infinite; }
+@keyframes pb-flag { 0%, 58%, 100% { transform: none; } 64% { transform: skewY(5deg) scaleX(0.96); } 71% { transform: skewY(-4deg); } 78% { transform: skewY(3deg) scaleX(0.98); } 86% { transform: skewY(-1deg); } }
+.pb-ripple { fill: none; stroke: var(--water-line); stroke-width: 0.9; stroke-linecap: round; animation: pb-drift 9s ease-in-out infinite alternate; }
+@keyframes pb-drift { to { transform: translate(5px, 2px); } }
+.pb-pond__lilies { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pb-lily path { fill: var(--lily); stroke: var(--lily-line); stroke-width: 0.45; }
+.pb-lily .pb-lily__shade { fill: rgb(30 60 90 / 0.16); stroke: none; }
+.pb-lily .pb-lily__vein { fill: none; stroke-width: 0.35; stroke-linecap: round; opacity: 0.6; }
+.pb-lily__flower path { fill: #fff4f1; stroke: #e58a9b; stroke-width: 0.4; }
+.pb-pond__grid { position: absolute; inset: 0; border-radius: inherit; background-image: linear-gradient(to right, var(--water-line) 1.200px, transparent 1.200px), linear-gradient(to bottom, var(--water-line) 1.200px, transparent 1.200px); background-size: calc(100% / var(--n)) calc(100% / var(--n)); background-position: -0.600px -0.600px; pointer-events: none; }
 
 /* ---------- boats ---------- */
-.pb-boat {
-  position: absolute;
-  z-index: 2;
-  display: grid;
-  left: 0;
-  top: 0;
-  transition: transform 260ms cubic-bezier(0.3, 1.25, 0.5, 1);
-}
-.pb-boat__art {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.pb-boat__shade {
-  fill: rgb(28 58 84 / 0.24);
-}
-.pb-boat__hull {
-  fill: var(--owner);
-  stroke: color-mix(in srgb, var(--owner) 72%, #4a1230);
-  stroke-width: 1.5;
-}
-.pb-boat__deck {
-  fill: color-mix(in srgb, var(--owner) 9%, #fffcf8);
-}
-.pb-boat__crease {
-  fill: none;
-  stroke: color-mix(in srgb, var(--owner) 34%, #fff);
-  stroke-width: 1.3;
-  stroke-linecap: round;
-}
-.pb-boat__sail {
-  fill: color-mix(in srgb, var(--owner) 88%, #fff);
-}
-.pb-boat__sail-shade {
-  fill: var(--owner);
-}
-.pb-boat__sail-line {
-  fill: none;
-  stroke: color-mix(in srgb, var(--owner) 72%, #4a1230);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-.pb-boat__mark {
-  fill: #fffaf5;
-}
-.pb-boat__face circle {
-  fill: #46152a;
-}
-.pb-boat__face path {
-  fill: none;
-  stroke: #46152a;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pb-boat__face .pb-boat__blush {
-  fill: color-mix(in srgb, var(--owner) 45%, transparent);
-}
-.pb-pond--place .pb-boat {
-  cursor: grab;
-}
-.pb-boat[data-lifted] {
-  z-index: 5;
-  transition: none;
-}
-/* lifted above the finger, so you can see where it will land */
-.pb-boat[data-lifted] .pb-boat__art {
-  transform: scale(1.12) translateY(-18%);
-}
-/* can't go there: it pales, with a >_< face (and the squares under it turn red) */
-.pb-boat[data-invalid] .pb-boat__art {
-  opacity: 0.72;
-}
-.pb-boat__art {
-  transition: transform 160ms ease, opacity 160ms ease;
-}
-.pb-boat[data-wobble] .pb-boat__art {
-  animation: pb-wobble 420ms ease;
-}
-@keyframes pb-wobble {
-  20% {
-    transform: translateX(-6%) rotate(-4deg);
-  }
-  45% {
-    transform: translateX(5%) rotate(3deg);
-  }
-  70% {
-    transform: translateX(-3%) rotate(-1.5deg);
-  }
-}
-.pb-boat[data-hop="a"] .pb-boat__art {
-  animation: pb-hop-a 420ms ease calc(var(--i) * 40ms) backwards;
-}
-.pb-boat[data-hop="b"] .pb-boat__art {
-  animation: pb-hop-b 420ms ease calc(var(--i) * 40ms) backwards;
-}
-@keyframes pb-hop-a {
-  40% {
-    transform: scale(1.12) translateY(-8%);
-  }
-}
-@keyframes pb-hop-b {
-  40% {
-    transform: scale(1.12) translateY(-8%);
-  }
-}
-.pb-ghost {
-  position: absolute;
-  z-index: 1;
-  box-sizing: border-box;
-  border: 2px dashed rgb(255 255 255 / 0.95);
-  border-radius: 10px;
-  background: color-mix(in srgb, #7fd49a 40%, transparent);
-}
-.pb-ghost:not([data-ok]) {
-  background: color-mix(in srgb, var(--danger) 45%, transparent);
-}
+.pb-boat { --deep: color-mix(in srgb, var(--owner) 52%, #3a0f2c); position: absolute; z-index: 2; display: grid; }
+.pb-boat__art { width: 100%; height: 100%; max-width: none; overflow: visible; transform-origin: 50% 60%; }
+.pb-boat__shade { fill: rgb(20 50 80 / 0.2); transform: translate(1.500px, 4px); transition: transform 200ms var(--go), opacity 200ms linear; }
+.pb-boat__foam { fill: none; stroke: #fff; stroke-width: 5.500; opacity: 0.5; }
+:root[data-scheme="dark"] .pb-boat__foam { opacity: 0.18; }
+.pb-boat__hull { fill: var(--owner); }
+.pb-boat__hull--low { fill: color-mix(in srgb, var(--owner) 78%, #4a1230); }
+.pb-boat__edge { fill: none; stroke: var(--deep); stroke-width: 2; stroke-linejoin: round; }
+.pb-boat__deck { fill: #fffaf4; }
+.pb-boat__deck--low { fill: color-mix(in srgb, var(--owner) 17%, #fff6ef); }
+.pb-boat__crease { fill: none; stroke: color-mix(in srgb, var(--owner) 40%, #fff); stroke-width: 1.300; stroke-linecap: round; }
+.pb-boat__under { fill: rgb(70 20 45 / 0.16); }
+.pb-boat__sail { fill: color-mix(in srgb, var(--owner) 86%, #fff); }
+.pb-boat__sail-shade { fill: color-mix(in srgb, var(--owner) 84%, #4a1230); }
+.pb-boat__sail-line { fill: none; stroke: var(--deep); stroke-width: 2; stroke-linejoin: round; }
+.pb-boat__mark { fill: #fffaf5; }
+.pb-boat__top { transform-box: fill-box; transform-origin: 50% 60%; }
+.pb-boat__face :is(circle, ellipse) { fill: #46152a; }
+.pb-boat__face path { fill: none; stroke: #46152a; stroke-width: 1.700; stroke-linecap: round; stroke-linejoin: round; }
+.pb-boat__face .pb-boat__blush { fill: color-mix(in srgb, var(--owner) 45%, transparent); }
+.pb-pond--place .pb-boat { cursor: grab; }
+/* Out of the water: its shadow stays down there. */
+.pb-boat[data-lifted] { z-index: 6; }
+.pb-boat[data-lifted] .pb-boat__shade { transform: translate(6px, 19px); opacity: 0.75; }
+.pb-boat[data-lifted] .pb-boat__foam { opacity: 0; }
+.pb-ghost { position: absolute; z-index: 1; box-sizing: border-box; border: 2.500px solid rgb(255 255 255 / 0.95); border-radius: 13px; background: rgb(255 255 255 / 0.5); }
+:root[data-scheme="dark"] .pb-ghost { border-color: rgb(255 255 255 / 0.7); background: rgb(255 255 255 / 0.22); }
+.pb-ghost:not([data-ok]) { border-style: dashed; border-color: rgb(60 50 90 / 0.5); background: rgb(60 50 90 / 0.12); }
 
-/* waiting for the other one: your boats bob */
-.pb-pond--wait .pb-boat .pb-boat__art {
-  animation: pb-bob 2.6s ease-in-out calc(var(--i) * -0.5s) infinite;
-}
-@keyframes pb-bob {
-  50% {
-    transform: translateY(-5%) rotate(1.5deg);
-  }
-}
-.pb__folding {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-}
-.pb__folding-boat {
-  display: grid;
-  width: 92px;
-  height: 46px;
-  animation: pb-rock 2s ease-in-out infinite;
-}
-@keyframes pb-rock {
-  0%,
-  100% {
-    transform: rotate(-6deg) translateY(0);
-  }
-  50% {
-    transform: rotate(6deg) translateY(-3px);
-  }
-}
-.pb__dots {
-  display: inline-flex;
-  gap: 5px;
-}
-.pb__dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--theme-muted);
-  opacity: 0.4;
-  animation: pb-dot 1.2s ease-in-out infinite;
-}
-.pb__dots i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.pb__dots i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-@keyframes pb-dot {
-  40% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
+/* On the water, now and then: they bob. */
+.pb-pond:not([data-slot="mini"]):not(.pb-pond--place) .pb-boat:not([data-sunk]):not([data-reveal]) .pb-boat__top { animation: pb-bob 8s ease-in-out calc(var(--i) * -1.300s) infinite; }
+.pb--wait .pb-boat .pb-boat__top { animation-duration: 5s !important; }
+@keyframes pb-bob { 0%, 55%, 100% { transform: none; } 66% { transform: rotate(-3.500deg) translateY(-0.600px); } 78% { transform: rotate(3deg) translateY(0.400px); } 89% { transform: rotate(-1.200deg); } }
+
+/* ---------- they're still folding ---------- */
+.pb-fold { --deep: color-mix(in srgb, var(--owner) 52%, #3a0f2c); width: 104px; height: 66px; overflow: visible; }
+.pb-fold g { opacity: 0; transform-origin: 44px 46px; animation: pb-fold-1 4.800s linear infinite; }
+.pb-fold .pb-fold__two { animation-name: pb-fold-2; }
+.pb-fold .pb-fold__three { animation-name: pb-fold-3; }
+@keyframes pb-fold-1 { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 4%, 20% { opacity: 1; transform: none; } 24% { opacity: 1; transform: scale(1.04, 0.72); } 24.100%, 100% { opacity: 0; } }
+@keyframes pb-fold-2 { 0%, 24% { opacity: 0; transform: scale(1.060, 0.7); } 24.100% { opacity: 1; transform: scale(1.060, 0.7); } 29% { opacity: 1; transform: scale(0.98, 1.050); } 33%, 45% { opacity: 1; transform: none; } 49% { opacity: 1; transform: scale(1.06, 0.74); } 49.100%, 100% { opacity: 0; } }
+@keyframes pb-fold-3 { 0%, 49% { opacity: 0; transform: scale(1.080, 0.72); } 49.100% { opacity: 1; transform: scale(1.080, 0.72); } 54% { opacity: 1; transform: scale(0.96, 1.080); } 58%, 66% { opacity: 1; transform: none; } 71% { opacity: 1; transform: rotate(-5deg); } 77% { opacity: 1; transform: rotate(4deg); } 82%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateX(26px); } }
+.pb-fold__shade { fill: rgb(60 90 50 / 0.22); }
+.pb-fold__a { fill: color-mix(in srgb, var(--owner) 26%, #fff8f2); stroke: var(--deep); stroke-width: 2.200; stroke-linejoin: round; }
+.pb-fold__b { fill: var(--owner); stroke: var(--deep); stroke-width: 2.200; stroke-linejoin: round; }
+.pb-fold__line { fill: none; stroke: color-mix(in srgb, var(--owner) 50%, #fff); stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
+.pb-fold__eyes { fill: none; stroke: #46152a; stroke-width: 2.600; stroke-linecap: round; }
 
 /* ---------- pebbles that landed ---------- */
-.pb-mark {
-  position: absolute;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.pb-mark__dot {
-  /* a missed pebble: a clear grey-blue stone in a white ring */
-  width: 34%;
-  height: 34%;
-  border-radius: 50%;
-  background: radial-gradient(70% 60% at 35% 30%, rgb(255 255 255 / 0.85) 0 16%, transparent 19%), #7d97a8;
-  box-shadow: 0 0 0 2.5px #fff, 0 1px 3px rgb(50 80 100 / 0.25);
-}
-.pb-mark__star {
-  width: 66%;
-  height: 66%;
-  fill: var(--bonk);
-  stroke: #a75a12;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
-.pb-mark__star circle {
-  fill: #fffaf0;
-  stroke: none;
-}
-.pb-boat[data-sunk] .pb-boat__art {
-  transform: translateY(6%) rotate(-5deg) scale(0.9);
-  opacity: 0.5;
-}
-.pb-mark[data-sunk] > * {
-  transform: scale(0.62);
-}
-.pb-boat[data-hop="sink"] .pb-boat__art {
-  animation: pb-sink 1.2s cubic-bezier(0.35, 0, 0.3, 1) backwards;
-}
+.pb-mark { position: absolute; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.pb-mark > svg { width: 76%; height: 76%; animation: pb-lies 420ms var(--pop) backwards; }
+@keyframes pb-lies { from { transform: scale(0.3); } }
+.pb-stone, .pb-star { display: block; overflow: visible; }
+.pb-stone__ring { fill: rgb(255 255 255 / 0.28); stroke: rgb(255 255 255 / 0.85); stroke-width: 2; }
+.pb-stone__a { fill: #8b9bb0; stroke: #47566e; stroke-width: 2; stroke-linejoin: round; }
+.pb-stone__b { fill: none; stroke: #e6edf5; stroke-width: 2; stroke-linecap: round; }
+:root[data-scheme="dark"] .pb-stone__ring { fill: rgb(255 255 255 / 0.08); stroke: rgb(255 255 255 / 0.45); }
+.pb-star__a { fill: #f3b83f; stroke: #8a4a12; stroke-width: 2; stroke-linejoin: round; }
+.pb-star__b { fill: #fff3cf; }
+.pb-mark[data-sunk] > svg { width: 44%; height: 44%; }
+/* Under water: pale, and lying on its side. */
+.pb-boat[data-sunk] .pb-boat__art { transform: translateY(6%) rotate(-7deg) scale(0.88); opacity: 0.5; }
+.pb-boat[data-sunk] .pb-boat__foam, .pb-boat[data-sunk] .pb-boat__shade { opacity: 0; }
+.pb-boat[data-hop="sink"] .pb-boat__art { animation: pb-sink 1.350s linear backwards; }
+/* (Struck: it jumps, rocks twice, its stern goes down, and it slides under.) */
 @keyframes pb-sink {
-  0% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-  25% {
-    transform: scale(1) rotate(3deg);
-    opacity: 1;
-  }
-  55% {
-    transform: rotate(-4deg) translateY(3%);
-  }
+  0% { transform: scale(0.7); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  9% { transform: translateY(-13%) scale(1.14); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  18% { transform: translateY(2%) scale(1.04, 0.95); opacity: 1; animation-timing-function: ease-in-out; }
+  29% { transform: rotate(7deg); }
+  41% { transform: rotate(-7deg); }
+  53% { transform: rotate(5deg) translateY(1%); }
+  66% { transform: rotate(-9deg) translateY(-3%); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
+  100% { transform: translateY(6%) rotate(-7deg) scale(0.88); opacity: 0.5; }
 }
-.pb-bubbles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.pb-pond--mine .pb-boat[data-hop="sink"] .pb-boat__art { animation-name: pb-sink-mine; }
+@keyframes pb-sink-mine {
+  0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  9% { transform: translateY(-13%) scale(1.1); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  18% { transform: translateY(2%) scale(1.04, 0.95); animation-timing-function: ease-in-out; }
+  29% { transform: rotate(7deg); }
+  41% { transform: rotate(-7deg); }
+  53% { transform: rotate(5deg) translateY(1%); }
+  66% { transform: rotate(-9deg) translateY(-3%); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
+  100% { transform: translateY(6%) rotate(-7deg) scale(0.88); opacity: 0.5; }
 }
-.pb-bubbles i {
-  position: absolute;
-  bottom: 30%;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid rgb(255 255 255 / 0.95);
-  border-radius: 50%;
-  opacity: 0;
-}
-.pb-boat[data-hop="sink"] .pb-bubbles i {
-  animation: pb-bubble 1.3s ease-out forwards;
-}
-.pb-bubbles i:nth-child(1) {
-  left: 30%;
-  animation-delay: 0.35s !important;
-}
-.pb-bubbles i:nth-child(2) {
-  left: 52%;
-  width: 5px;
-  height: 5px;
-  animation-delay: 0.55s !important;
-}
-.pb-bubbles i:nth-child(3) {
-  left: 68%;
-  animation-delay: 0.75s !important;
-}
-@keyframes pb-bubble {
-  0% {
-    opacity: 0;
-    transform: translateY(0) scale(0.5);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-160%) scale(1.2);
-  }
-}
-/* the boats they never found pop up once their pond is the big one (so the moment isn't missed) */
-.pb-pond:not([data-slot="mini"]) .pb-boat[data-reveal] .pb-boat__art {
-  animation: pb-reveal 700ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(400ms + var(--i) * 140ms) backwards;
-}
-@keyframes pb-reveal {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-}
+.pb-bubbles { position: absolute; inset: 0; pointer-events: none; }
+.pb-bubbles i { position: absolute; bottom: 34%; left: 28%; width: 9px; height: 9px; box-sizing: border-box; border: 1.800px solid #fff; border-radius: 50%; background: rgb(255 255 255 / 0.35); opacity: 0; animation: pb-bubble 780ms 860ms ease-out both; }
+.pb-bubbles i:nth-child(2) { left: 50%; width: 6px; height: 6px; animation-delay: 990ms; }
+.pb-bubbles i:nth-child(3) { left: 66%; animation-delay: 1130ms; }
+.pb-bubbles i:nth-child(4) { left: 42%; width: 7px; height: 7px; animation-delay: 1290ms; }
+@keyframes pb-bubble { 0% { opacity: 0; transform: translateY(4px) scale(0.4); } 25% { opacity: 1; } 82% { opacity: 1; transform: translate(3px, -20px) scale(1.1); } 100% { opacity: 0; transform: translate(2px, -23px) scale(1.5); } }
+/* The boats they never found come up once their pond is the near one (so the moment isn't missed). */
+.pb-pond:not([data-slot="mini"]) .pb-boat[data-reveal] .pb-boat__art { animation: pb-reveal 620ms linear calc(420ms + var(--i) * 130ms) backwards; }
+@keyframes pb-reveal { 0% { transform: translateY(8%) scale(0.5); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 38% { transform: translateY(-12%) scale(1.12); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .8, .5); } 62% { transform: translateY(2%) scale(1.05, 0.93); animation-timing-function: ease-out; } 80% { transform: scale(0.98, 1.03); } 100% { transform: none; } }
 
 /* ---------- splashes ---------- */
-.pb-splash {
-  position: absolute;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.pb-splash__ring {
-  position: absolute;
-  inset: 22%;
-  border: 2.5px solid #fff;
-  border-radius: 50%;
-  opacity: 0;
-  animation: pb-ring 760ms ease-out forwards;
-}
-.pb-splash__ring--late {
-  animation-delay: 160ms;
-}
-@keyframes pb-ring {
-  0% {
-    opacity: 1;
-    transform: scale(0.3);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.3);
-  }
-}
-.pb-splash__drop {
-  position: absolute;
-  left: 46%;
-  top: 46%;
-  width: 9%;
-  height: 9%;
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0;
-  animation: pb-drop 620ms cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
-  --a: calc(var(--i) * 72deg - 18deg);
-}
-@keyframes pb-drop {
-  0% {
-    opacity: 1;
-    transform: rotate(var(--a)) translateY(0) scale(1.3);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--a)) translateY(-420%) scale(0.6);
-  }
-}
-.pb-splash[data-kind="miss"] .pb-splash__drop {
-  background: #e9f7fb;
-}
-.pb-splash[data-kind="hit"] .pb-splash__drop,
-.pb-splash[data-kind="sunk"] .pb-splash__drop {
-  background: #ffe2a8;
-  animation-duration: 760ms;
-}
-.pb-splash__bonk {
-  position: absolute;
-  inset: 4%;
-  background: radial-gradient(circle, rgb(255 255 255 / 0.95) 0 24%, color-mix(in srgb, var(--bonk) 80%, transparent) 26% 52%, transparent 54%);
-  border-radius: 50%;
-  animation: pb-bonk 520ms cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
-}
-@keyframes pb-bonk {
-  0% {
-    transform: scale(0.2);
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-.pb-pond[data-bonk] .pb-pond__water {
-  animation: pb-shake 360ms ease;
-}
-@keyframes pb-shake {
-  25% {
-    transform: translate(-3px, 1px);
-  }
-  50% {
-    transform: translate(3px, -1px);
-  }
-}
+.pb-splash { position: absolute; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.pb-splash__ring { position: absolute; inset: 14%; border: 3px solid #fff; border-radius: 50%; animation: pb-ring 720ms cubic-bezier(.15, .6, .4, 1) both; }
+.pb-splash__ring--late { border-width: 2px; animation-duration: 860ms; animation-delay: 130ms; }
+@keyframes pb-ring { 0% { opacity: 0.95; transform: scale(0.25); } 55% { opacity: 0.7; } 100% { opacity: 0; transform: scale(2.1); } }
+.pb-splash[data-kind="plip"] .pb-splash__ring { animation-duration: 560ms; }
+.pb-splash[data-kind="plip"] .pb-splash__ring--late { animation-delay: 90ms; }
+/* (The water goes down where it went in, and jumps up again after it.) */
+.pb-splash__plop { position: absolute; inset: 24%; border-radius: 50%; background: #fff; animation: pb-plop 300ms linear both; }
+@keyframes pb-plop { 0% { transform: scale(0.5); opacity: 0.9; } 30% { transform: scale(1.250, 0.9); opacity: 0.95; } 65% { transform: translateY(-14%) scale(0.62, 1.050); opacity: 0.8; } 100% { transform: scale(0.3); opacity: 0; } }
+.pb-splash__drop { position: absolute; left: 50%; top: 50%; width: 13%; height: 13%; margin: -6.500%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(60 110 150 / 0.35); }
+.pb-splash__drop[data-big] { width: 19%; height: 19%; margin: -9.500%; }
+.pb-splash__bonk { position: absolute; inset: -24%; animation: pb-bonk 460ms linear both; }
+.pb-splash__bonk .pb-star { width: 100%; height: 100%; }
+@keyframes pb-bonk { 0% { transform: scale(0.2) rotate(-24deg); opacity: 1; animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 26% { transform: scale(1.22) rotate(6deg); } 44% { transform: scale(0.98) rotate(0deg); } 62% { transform: scale(1.03); opacity: 1; animation-timing-function: ease-in; } 100% { transform: scale(0.5) rotate(10deg); opacity: 0; } }
 
-/* ---------- the battle ---------- */
-.pb--battle {
-  opacity: 0;
-}
-.pb--battle[data-ready] {
-  opacity: 1;
-}
-.pb--battle .pb__head--battle {
-  position: absolute;
-  top: var(--head, 0px);
-  left: var(--x);
-  width: var(--big);
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pb__head--battle strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--owner-ink);
-  font-size: 23px;
-  animation: duo-say 320ms var(--go) backwards;
-}
-.pb--battle > .pb-pond {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--big);
-  height: var(--big);
-  transform-origin: 0 0;
-  transition: transform 520ms var(--go);
-}
-.pb--battle > .pb-pond[data-slot="big"] {
-  z-index: 2;
-  transform: translate(var(--x), var(--top));
-}
-.pb--battle > .pb-pond[data-slot="mini"] {
-  z-index: 1;
-  transform: translate(var(--x), var(--dock)) scale(var(--k));
-}
-.pb--battle > .pb-pond[data-slot="mini"] .pb-boat__face {
-  display: none;
-}
-.pb-pond[data-aiming] {
-  cursor: crosshair;
-}
-.pb__mini-hit {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 3;
-  width: var(--mini);
-  height: var(--mini);
-  transform: translate(var(--x), var(--dock));
-  padding: 0;
-  border: 0;
-  border-radius: calc(20px * var(--k) + 6px);
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.pb__mini-hit:active {
-  background: rgb(255 255 255 / 0.25);
-}
-.pb__mini-label {
-  /* under the little pond, not over its bottom row */
-  position: absolute;
-  left: 50%;
-  bottom: -23px;
-  translate: -50% 0;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--theme-paper);
-  color: var(--theme-ink);
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.18);
-  font: 700 11.5px/1.4 var(--font-ui);
-  white-space: nowrap;
-}
-.pb__act {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(var(--big) - var(--mini) - 16px);
-  height: var(--mini);
-  transform: translate(calc(var(--x) + var(--mini) + 16px), var(--dock));
-  display: grid;
-  align-content: center;
-}
-.pb__throw {
-  display: grid;
-  gap: 6px;
-  justify-items: stretch;
-  text-align: center;
-}
-.pb__throw .duo-button {
-  min-height: 52px;
-}
-.pb__hint {
-  color: var(--theme-muted);
-  font: 500 12.5px/1.3 var(--font-ui);
-}
-.pb__note {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-  text-align: center;
-}
-.pb__note strong {
-  font: 700 19px/1.15 var(--font-hand);
-}
-.pb__note span {
-  color: var(--theme-muted);
-  font: 500 12.5px/1.3 var(--font-ui);
-}
-.pb__note[data-tone="won"] strong {
-  color: var(--duo-a-ink);
-}
-.duo[data-me="b"] .pb__note[data-tone="won"] strong {
-  color: var(--duo-b-ink);
-}
+/* ---------- while the pebbles fly ---------- */
+.pb--battle > .pb-pond[data-slot="big"] { z-index: 2; }
+.pb--battle > .pb-pond[data-slot="mini"] { z-index: 1; }
+.pb--battle > .pb-pond[data-slot="mini"] :is(.pb-boat__face, .pb-ripple) { display: none; }
+.pb-pond[data-aiming] { cursor: crosshair; }
+.pb__mini-hit { position: absolute; top: var(--dock); left: var(--x); z-index: 3; width: var(--mini); height: var(--mini); padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pb__mini-hit::before { content: ""; position: absolute; inset: -4px; border-radius: 14px; background: #fff; opacity: 0; transition: opacity 180ms linear; }
+.pb__mini-hit:active::before { opacity: 0.3; transition-duration: 30ms; }
+.pb__mini-hit:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 6px; }
+.pb__mini-label { position: absolute; left: 50%; bottom: -30px; translate: -50% 0; color: var(--k-ink); font: 700 18px/1.1 var(--font-hand); white-space: nowrap; }
+.pb__act { position: absolute; left: calc(var(--x) + var(--mini) + 22px); top: var(--dock); width: calc(var(--big) - var(--mini) - 22px); height: var(--mini); display: grid; align-content: center; }
+.pb__throw { display: grid; gap: 9px; justify-items: stretch; text-align: center; }
+.pb__throw .duo-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 54px; }
+.pb__stone { display: block; width: 30px; height: 30px; margin: -4px 0 -4px -8px; }
+.pb__stone .pb-stone { width: 48px; height: 48px; margin: -9px; }
+.pb__stone .pb-stone__ring { display: none; }
+.pb__stone[data-gone] { opacity: 0; }
+.pb__hint { color: var(--k-soft); font: 500 13px/1.3 var(--font-ui); }
+.pb__note { display: grid; gap: 4px; margin: 0; text-align: center; animation: pb-say 320ms var(--go) backwards; }
+.pb__note strong { font: 700 21px/1.1 var(--font-hand); text-wrap: balance; }
+.pb__note span { color: var(--k-soft); font: 500 13px/1.3 var(--font-ui); text-wrap: balance; }
+.pb__note[data-tone="won"] strong { color: var(--duo-a-ink); }
+.duo[data-me="b"] .pb__note[data-tone="won"] strong { color: var(--duo-b-ink); }
+/* What's still afloat, tiny, top right. */
+.pb-fleet { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.pb-fleet__boat { position: relative; display: grid; width: calc(var(--len) * min(11.500px, var(--big) * 0.0285)); height: min(15px, calc(var(--big) * 0.04)); transition: opacity 420ms linear, transform 520ms var(--pop); }
+.pb-fleet__boat :is(.pb-boat__sail-shade, .pb-boat__crease, .pb-boat__foam, .pb-boat__under) { display: none; }
+.pb-fleet__boat { --deep: color-mix(in srgb, var(--owner) 52%, #3a0f2c); }
+.pb-fleet__boat :is(.pb-boat__edge, .pb-boat__sail-line) { stroke-width: 3.400; }
+.pb-fleet__boat[data-down] { opacity: 0.32; transform: translateY(4px) rotate(-14deg) scale(0.86); }
 
-/* their boats, tiny, top right: what's still afloat */
-.pb-fleet {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-}
-.pb-fleet__boat {
-  position: relative;
-  display: grid;
-  width: calc(var(--len) * 12px);
-  height: 15px;
-  transition: opacity 300ms ease, transform 300ms ease;
-}
-.pb-fleet__boat .pb-boat__sail-shade,
-.pb-fleet__boat .pb-boat__crease {
-  display: none;
-}
-.pb-fleet__boat[data-down] {
-  opacity: 0.28;
-  transform: translateY(3px) rotate(-8deg) scale(0.86);
-}
+@media (max-width: 380px) { .pb-fleet { gap: 2px; } .pb--battle .pb__head { gap: 4px; } .pb--battle .pb__head strong { font-size: 20px; } }
 
 /* The aimed row and column. */
-.pb-cross {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  animation: pb-cross-in 160ms ease backwards;
-}
-@keyframes pb-cross-in {
-  from {
-    opacity: 0;
-  }
-}
-.pb-cross i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(100% / var(--n));
-  height: 100%;
-  background: rgb(255 255 255 / 0.34);
-  transform: translateX(calc(var(--col) * 100%));
-  transition: transform 90ms ease-out;
-}
-.pb-cross i:first-child {
-  width: 100%;
-  height: calc(100% / var(--n));
-  transform: translateY(calc(var(--row) * 100%));
-}
+.pb-cross { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; animation: pb-cross-in 160ms ease backwards; }
+@keyframes pb-cross-in { from { opacity: 0; } }
+.pb-cross i { position: absolute; left: 0; top: 0; width: calc(100% / var(--n)); height: 100%; background: rgb(255 255 255 / 0.36); transform: translateX(calc(var(--col) * 100%)); transition: transform 130ms cubic-bezier(.2, .9, .3, 1); }
+.pb-cross i:first-child { width: 100%; height: calc(100% / var(--n)); transform: translateY(calc(var(--row) * 100%)); }
+:root[data-scheme="dark"] .pb-cross i { background: rgb(255 255 255 / 0.13); }
 
 /* VoiceOver and keyboard squares over their pond: invisible to fingers (they use the pond) */
-.pb-cells {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
-  grid-template-rows: repeat(var(--n), 1fr);
-  pointer-events: none;
-}
-.pb-cell {
-  border: 0;
-  padding: 0;
-  background: none;
-  opacity: 0;
-}
-.pb-cell:focus-visible {
-  opacity: 1;
-  outline: 3px solid var(--theme-accent);
-  outline-offset: -3px;
-  border-radius: 8px;
-}
+.pb-cells { position: absolute; inset: 0; z-index: 7; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); pointer-events: none; }
+.pb-cell { border: 0; padding: 0; background: none; opacity: 0; }
+.pb-cell:focus-visible { opacity: 1; outline: 3px solid var(--theme-accent); outline-offset: -3px; border-radius: 8px; }
 
-/* aim rings */
-.pb-aim {
-  position: absolute;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.pb-aim::before {
-  content: "";
-  position: absolute;
-  inset: 6%;
-  border: 3px solid var(--owner);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--owner) 14%, transparent);
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
-  animation: pb-aim 900ms ease-in-out infinite alternate;
-}
-.pb-aim::after {
-  content: "";
-  width: 22%;
-  height: 22%;
-  border-radius: 50%;
-  background: var(--owner);
-  box-shadow: 0 0 0 2px #fff;
-}
-.pb-aim[data-spent]::before {
-  border-style: dashed;
-  border-color: var(--theme-muted);
-  background: rgb(255 255 255 / 0.3);
-}
-.pb-aim[data-spent]::after {
-  background: var(--theme-muted);
-}
-.pb-aim--theirs::before {
-  border-style: dashed;
-  background: none;
-  opacity: 0.85;
-}
-.pb-aim--theirs::after {
-  opacity: 0.7;
-}
-@keyframes pb-aim {
-  to {
-    transform: scale(0.88);
-  }
-}
+/* The ring one aims with; theirs, live over mine, is drawn in dashes. */
+.pb-aim { position: absolute; z-index: 6; display: grid; place-items: center; pointer-events: none; }
+.pb-aim::before { content: ""; position: absolute; inset: -7%; border: 4px solid var(--owner); border-radius: 50%; box-sizing: border-box; background: rgb(255 255 255 / 0.4); box-shadow: 0 0 0 2.500px #fff, inset 0 0 0 2px #fff; animation: pb-aim 900ms ease-in-out infinite alternate; }
+.pb-aim::after { content: ""; width: 26%; height: 26%; border-radius: 50%; background: var(--owner); box-shadow: 0 0 0 2.500px #fff; }
+.pb-aim[data-spent]::before { border-style: dashed; border-color: #7e7682; background: rgb(255 255 255 / 0.3); }
+.pb-aim[data-spent]::after { background: #7e7682; }
+.pb-aim--theirs::before { border-style: dashed; background: none; box-shadow: none; opacity: 0.85; }
+.pb-aim--theirs::after { opacity: 0.7; }
+@keyframes pb-aim { to { transform: scale(0.88); } }
 
-.pb-toast {
-  position: absolute;
-  /* above the square the pebble landed on (below it on the top row), kept inside the pond */
-  left: clamp(calc(var(--x) + 122px), calc(var(--x) + (var(--col, 3.5) + 0.5) * var(--cell)), calc(var(--x) + var(--big) - 122px));
-  top: calc(var(--top) + var(--row, 0) * var(--cell) - 8px);
-  z-index: 8;
-  translate: -50% -100%;
-  padding: 7px 14px;
-  border-radius: 99px;
-  background: var(--theme-paper);
-  color: var(--theme-ink);
-  box-shadow: 0 6px 16px rgb(97 52 76 / 0.2);
-  font: 700 15px/1.2 var(--font-ui);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: pb-toast 1.9s ease forwards;
-}
-.pb-toast[data-below] {
-  top: calc(var(--top) + (var(--row, 0) + 1) * var(--cell) + 8px);
-  translate: -50% 0;
-}
-@keyframes pb-toast {
-  0% {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.85);
-  }
-  12% {
-    opacity: 1;
-    transform: none;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-.pb-pebble {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 9;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: radial-gradient(70% 60% at 35% 30%, #fff 0 18%, transparent 22%), var(--pebble);
-  box-shadow: 0 3px 4px rgb(60 90 120 / 0.3);
-  opacity: 0;
-  pointer-events: none;
-}
+/* A word by the square where it landed (below it on the top row), kept inside the pond. */
+.pb-toast { position: absolute; left: clamp(calc(var(--x) + 96px), calc(var(--x) + (var(--col, 3.5) + 0.5) * var(--cell)), calc(var(--x) + var(--big) - 96px)); top: calc(var(--top) + var(--row, 0) * var(--cell) - 10px); z-index: 8; translate: -50% -100%; color: #46152a; font: 700 28px/1 var(--font-hand); white-space: nowrap; -webkit-text-stroke: 7px #fffdfb; paint-order: stroke fill; pointer-events: none; animation: pb-toast 1.900s linear forwards; }
+.pb-toast[data-below] { top: calc(var(--top) + (var(--row, 0) + 1) * var(--cell) + 12px); translate: -50% 0; }
+@keyframes pb-toast { 0% { opacity: 0; transform: translateY(16px) scale(0.4); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 8% { opacity: 1; transform: translateY(-3px) scale(1.12); animation-timing-function: ease-in-out; } 15% { transform: scale(0.97); } 21% { transform: none; } 84% { opacity: 1; transform: translateY(-5px); } 100% { opacity: 0; transform: translateY(-11px); } }
+.pb-pebble { position: absolute; top: 0; left: 0; z-index: 9; width: 24px; height: 24px; margin: -12px; opacity: 0; pointer-events: none; }
+.pb-pebble svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pb-pebble--shadow { z-index: 8; height: 17px; border-radius: 50%; background: #24344e; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pb-ripple,
-  .pb-cross,
-  .pb-pond--wait .pb-boat .pb-boat__art,
-  .pb-boat[data-hop] .pb-boat__art,
-  .pb-boat[data-reveal] .pb-boat__art,
-  .pb-boat[data-wobble] .pb-boat__art,
-  .pb-aim::before,
-  .pb__folding-boat,
-  .pb__dots i,
-  .pb-pond[data-bonk] .pb-pond__water {
-    animation: none;
-  }
-  .pb-splash__drop,
-  .pb-bubbles i {
-    display: none;
-  }
-  .pb--battle > .pb-pond,
-  .pb-boat {
-    transition: none;
-  }
+  .pb :is(.pb-ripple, .pb-cross, .pb-flag__cloth, .pb-boat__top, .pb-boat[data-hop] .pb-boat__art, .pb-boat[data-reveal] .pb-boat__art, .pb-aim::before, .pb-mark > svg, .pb-fold g, .pb__note, .pb__head strong) { animation: none !important; }
+  .pb-fold .pb-fold__three { opacity: 1; }
+  .pb :is(.pb-splash__drop, .pb-splash__plop, .pb-bubbles i) { display: none; }
+  .pb-boat__shade, .pb-fleet__boat { transition: none; }
+  .pb-toast { animation: pb-toast-still 1.900s linear forwards; }
 }
-/* On the start page (Demo.jsx). */
-.pb-show__dot::before {
-  content: "";
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.55);
-}
-.pb-show__stone {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(70% 60% at 35% 30%, #fff 0 18%, transparent 22%), var(--pebble);
-  box-shadow: 0 0 0 calc(1.6 * var(--u)) #fff;
-}
-.pb-show__ring::before {
-  content: "";
-  width: 100%;
-  height: 100%;
-  border: calc(2 * var(--u)) solid #fff;
-  border-radius: 50%;
-}
+@keyframes pb-toast-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+html[data-little-motion="off"] .pb :is(.pb-ripple, .pb-flag__cloth, .pb-boat__top) { animation: none !important; }
+
+/* ---------- on the start page (Demo.jsx) ---------- */
+.duo-lobby__show .pb-pond { --big: calc(300 * var(--u)); position: absolute; border-radius: calc(24 * var(--u)); }
+.pb-show__dot::before { content: ""; width: 100%; height: 100%; border-radius: 50%; background: rgb(255 255 255 / 0.65); }
+.duo-lobby__show :is(.pb-star, .pb-stone) { width: 100%; height: 100%; }
+.pb-show__pebble .pb-stone { scale: 1.7; }
+.pb-show__pebble .pb-stone__ring { display: none; }
+.pb-show__ring::before { content: ""; width: 100%; height: 100%; border: calc(2.500 * var(--u)) solid #fff; border-radius: 50%; }
+/* (Not yet to be pressed: paler, and the grass doesn't show through it.) */
+.pb .duo-button:not(.duo-button--soft):disabled { opacity: 1; background: color-mix(in srgb, var(--primary) 44%, #e4e2c6); box-shadow: 0 4px 0 color-mix(in srgb, var(--primary-pressed) 46%, #d3d3b2); color: #fffaf4; }
+:root[data-scheme="dark"] .pb .duo-button:not(.duo-button--soft):disabled { background: color-mix(in srgb, var(--primary) 40%, #2b3530); box-shadow: 0 4px 0 color-mix(in srgb, var(--primary-pressed) 34%, #1d2622); color: #e9d3d3; }

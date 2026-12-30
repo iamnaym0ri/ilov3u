@@ -7,6 +7,8 @@ export default {
   kind: "versus",
   mode: "live",
   order: 30,
+  ground: "sky",
+  place: () => import("./Place.jsx"),
   title: "one in common",
   blurb: "spot the match before they do",
   short: ["two cards share exactly one picture", "race: tap it first and the card is yours", "or a time trial, each whenever you like ♡"],

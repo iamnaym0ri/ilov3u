@@ -25,6 +25,48 @@ export const asleep = (l) => {
   return Math.random() < loves(l, "snore", 0.18) ? "snore" : side ? "dream" : "twitch";
 };
 
+/** Tapped for the `n`th time in a row (the first one has only made it glad): it wants to play, it gives its paw, it hops on the spot. */
+export function* dogTaps(l, n) {
+  const { rig } = l;
+  if (n === 1) return void (l.calmly || ["lie", "side", "curl"].includes(rig.end) ? yield 480 : yield* l.move("glad"));
+  const here = rig.end;
+  const can = [here === "sit" && l.fits("beg") && "beg", l.fits("sit") && "tilt", l.fits("big") && free(l) && "bow", "lickNose", l.fits("big") && free(l) && "bounce"].filter(Boolean);
+  const what = can[(n - 2) % can.length];
+  if (what === "bow") {
+    yield* l.pose("bow");
+    yield 520;
+    if (Math.random() < 0.5) yield* l.move("bark");
+    yield* l.pose(here === "bow" ? "sit" : here);
+  } else yield* l.move(what);
+}
+
+/** Somebody taps the ground somewhere near, twice: that's for it. It comes, has a sniff at the finger, and looks up. */
+export function dogSees(l, px, py) {
+  const u = l.scale, high = l.room.floor - py;
+  const was = l.beside ?? { n: 0, at: -9 };
+  const here = Math.abs(px - l.x) > 30 * u && high < 60 * u && high > -20;
+  l.beside = { n: here ? (l.time - was.at < 1.6 ? was.n + 1 : 1) : 0, at: l.time };
+  if (l.beside.n < 2 || !["idle", "rest"].includes(l.job) || l.careful || l.stays || l.low || l.calmly || l.weak) return;
+  l.beside.n = 0;
+  l.run("rest", comesOver(l, px));
+}
+function* comesOver(l, px) {
+  const { rig, scale: u } = l;
+  rig.sleeps = false;
+  rig.notice?.("call");
+  l.wag(1);
+  const to = l.spot(px - Math.sign(px - l.x) * 34 * u);
+  if (to) yield* l.goTo(to, { how: Math.abs(to.x - l.x) > 150 * u ? "run" : "trot" });
+  yield* l.face(px);
+  if (l.fits("neat")) yield* l.move("sniff");
+  if (l.fits("sit")) yield* l.pose("sit");
+  l.watchYou();
+  yield 200;
+  yield* l.move("tilt");
+  yield 900;
+  l.wag(0);
+}
+
 export const dogIdles = ({ rnd, pick, down, here, clearing, bringToy }) => ({
   nose: { dog: true, w: () => 4, needs: (l) => here(l, "neat"), *run(l) { yield* l.move("lickNose"); if (Math.random() < 0.4) yield* l.move("lickNose"); } },
   tilt: { dog: true, w: () => 5, needs: (l) => here(l), *run(l) { l.watchYou(); yield 420; yield* l.move(Math.random() < 0.3 ? "doubt" : "tilt"); l.rig.lookAt(null); } },

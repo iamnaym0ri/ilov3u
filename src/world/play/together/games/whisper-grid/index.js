@@ -36,6 +36,9 @@ export default {
   result: (duo) => (duo.result?.won && !duo.result.ended ? "all six pairs! ♡" : undefined),
   chip: (stats) => (stats?.best != null ? `best: ${stats.best} ${stats.best === 1 ? "drop" : "drops"} left ♡` : stats?.played ? `${stats.played} played ♡` : undefined),
   Icon,
+  // A lavender field at dawn (Place.jsx).
+  ground: "lilac",
+  place: () => import("./Place.jsx"),
   load: () => import("./Game.jsx"),
   credit: "original noun list; clue check uses the ENABLE2K word list (public domain); game and art original",
 };

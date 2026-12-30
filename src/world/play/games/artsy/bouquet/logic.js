@@ -37,6 +37,9 @@ export function clampToFan(x, y) {
   return [round(nx), round(ny)];
 }
 
+/** As low as a flower is put by itself: below that the front of the paper hides it. */
+const lowest = (x) => 222 - Math.abs(x - FAN.cx) * 0.2;
+
 /** How far a head leans outward at (x, y): flowers fan away from the tie, a little. */
 export const lean = (x, y) => round((Math.atan2(x - TIE[0], TIE[1] - y) * 180) / Math.PI * 0.6, 10);
 
@@ -82,7 +85,8 @@ function fanSpots() {
       const a = (Math.PI * 2 * i) / n + (r ? 0.35 * r : 0);
       const x = FAN.cx + Math.cos(a) * FAN.rx * r;
       const y = FAN.cy + Math.sin(a) * FAN.ry * r * 0.92 - 8;
-      if (y <= FAN.bottom - 4) spots.push([round(x), round(y), r]);
+      // (never so low that the front of the paper hides it)
+      if (y <= lowest(x)) spots.push([round(x), round(y), r]);
     }
   }
   return spots;
@@ -135,7 +139,7 @@ export function arrange(items, roleOf) {
     if (role === "green") r = Math.max(r, 0.78);
     const a = -Math.PI / 2 + (k * golden) % (Math.PI * 2);
     const [x, y] = clampToFan(FAN.cx + Math.cos(a) * FAN.rx * r, FAN.cy - 4 + Math.sin(a) * FAN.ry * r * 0.9);
-    placed.set(item.id, { ...item, x, y, t: 0 });
+    placed.set(item.id, { ...item, x, y: round(Math.min(y, lowest(x))), t: 0 });
   });
   // Greenery stays behind; everything else keeps its layer order.
   const greens = items.filter((item) => roleOf(item.kind) === "green");

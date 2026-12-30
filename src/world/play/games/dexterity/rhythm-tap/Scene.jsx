@@ -1,4 +1,4 @@
-// The two of them dance on the thread the strings hang from; the thread turns red as the song goes on.
+// The two of them dance on the edge of the stage, where the strings hang from (engine.js draws the stage and its bulbs).
 import { Little } from "../../_solo/Solo.jsx";
 
 export default function Scene({ phase, said, refs }) {
@@ -17,9 +17,6 @@ export default function Scene({ phase, said, refs }) {
         </span>
       </div>
       {phase !== "ready" && said.title && <b className="rhythm-title">{said.title}</b>}
-      <span className="rhythm-thread">
-        <i ref={put("progress")} />
-      </span>
     </div>
   );
 }

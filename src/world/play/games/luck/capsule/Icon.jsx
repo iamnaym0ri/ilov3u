@@ -1,15 +1,20 @@
-// The capsule machine's little picture on the luck shelf.
-export default function CapsuleIcon({ size = 48 }) {
+// The capsule machine: a glass full of them, and the crank.
+export default function Icon({ size = 48 }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
-      <circle cx="24" cy="18" r="14" fill="#f8f2ff" stroke="#4a2f57" strokeWidth="2.2" />
-      <circle cx="19" cy="21" r="5" fill="#ff9fc6" stroke="#4a2f57" strokeWidth="1.6" />
-      <circle cx="29" cy="21" r="5" fill="#97dcc8" stroke="#4a2f57" strokeWidth="1.6" />
-      <circle cx="24" cy="13" r="5" fill="#ffdc7d" stroke="#4a2f57" strokeWidth="1.6" />
-      <path d="M14 10a12 12 0 0 1 7-5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-      <rect x="11" y="30" width="26" height="15" rx="5" fill="#dcc8f1" stroke="#4a2f57" strokeWidth="2.2" />
-      <circle cx="24" cy="37.5" r="4.2" fill="#fffaf2" stroke="#4a2f57" strokeWidth="1.8" />
-      <path d="M20.5 37.5h7" stroke="#f96cab" strokeWidth="2.4" strokeLinecap="round" />
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+      <circle cx="32" cy="22" r="19" fill="#f4eefe" stroke="#5f48a6" strokeWidth="2" />
+      <g stroke="#5f48a6" strokeWidth="1.4">
+        <circle cx="22" cy="31" r="5.5" fill="#ee7f93" />
+        <circle cx="33" cy="33" r="5.5" fill="#8fd3b4" />
+        <circle cx="43" cy="29" r="5.5" fill="#f7cb5c" />
+        <circle cx="28" cy="22" r="5.5" fill="#b9a5ec" />
+        <circle cx="38" cy="20" r="5.5" fill="#ee7f93" />
+      </g>
+      <path d="M18 16c1-4 4-7 8-8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <path d="M15 39h34l3 21H12Z" fill="#c4b2ee" stroke="#5f48a6" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="32" cy="49" r="7" fill="#fffaf2" stroke="#5f48a6" strokeWidth="1.8" />
+      <path d="M26 47.5l12 3" stroke="#d6304f" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M0 9.5C-9 3.3-12-2.2-10.2-6.6-8.3-11-2.3-11.2 0-6.7 2.3-11.2 8.3-11 10.2-6.6 12-2.2 9 3.3 0 9.5z" transform="translate(32 4) scale(.4)" fill="#dc3d5a" />
     </svg>
   );
 }

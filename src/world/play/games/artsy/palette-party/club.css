@@ -1,227 +1,53 @@
-/* Mascot's colour club (Game.jsx): Mascot's sample and your mix, two halves of one heart, Mascot's note above them,
-   paint pots and the compare button in the tray. */
-.club-bar {
-  gap: 10px;
-}
-.club-rounds {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.club-rounds li {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  height: 36px;
-  padding: 0 8px;
-  border: 1.5px dashed var(--a-line);
-  border-radius: 999px;
-  background: var(--a-paper);
-  color: var(--a-ink-soft);
-  font: 700 18px/1 var(--font-hand);
-}
-.club-rounds li[data-now] {
-  border-style: solid;
-  border-color: var(--a-on-ink);
-  background: var(--a-on);
-  color: var(--a-on-ink);
-}
-.club-rounds li[data-done] {
-  border: 0;
-  background: var(--swatch);
-  color: #fffaf0;
-  font-size: 13px;
-  letter-spacing: -1px;
-  text-shadow: 0 1px 0 rgb(77 34 58 / 0.55);
-}
-.club-best {
-  font-size: 19px;
-  color: var(--a-ink-soft);
-  white-space: nowrap;
-}
+/* Colour club (Game.jsx): a paint table. The colours on a thread on the wall, the glass heart on the table's far edge with the two
+   of them beside it, the pots in front. */
+.club-line { position: relative; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(100%, 440px); height: 96px; margin: 0 auto; padding: 0 18px; box-sizing: border-box; list-style: none; }
+.club-line > svg { position: absolute; left: 0; top: 0; width: 100%; height: 34px; overflow: visible; }
+.club-line > svg path { fill: none; stroke: var(--accent-red); stroke-width: 2.200; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.club-line li { position: relative; display: grid; justify-items: center; align-content: start; padding-top: 14px; transform-origin: 50% 8px; rotate: calc((1 - var(--i)) * 1.600deg); }
+.club-line li:nth-child(2) { padding-top: 20px; rotate: -0.800deg; }
+.club-peg { position: absolute; z-index: 1; top: 5px; left: 50%; width: 9px; height: 21px; margin-left: -5px; box-sizing: border-box; border: 1.600px solid #7d5439; border-radius: 3px 3px 4px 4px; background: linear-gradient(180deg, #edc79c 0 9px, #7d5439 9px 11px, #dcb48c 11px); }
+.club-line li:nth-child(2) .club-peg { top: 11px; }
+.club-card { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 100%; height: 70px; padding: 10px 5px 4px; box-sizing: border-box; border: 1.800px solid #c9a896; border-radius: 7px; background: #fffaf2; color: #4c283a; transform-origin: 50% 0; transition: transform 460ms var(--pop); }
+.club-card b { display: block; max-width: 100%; font: 700 17px/0.98 var(--font-hand); text-align: center; text-wrap: balance; }
+.club-card[data-long] b { font-size: 15px; }
+.club-card:not([data-open]) { background: #f4e6d6; color: #b08f7c; }
+.club-card:not([data-open]) b { font-size: 26px; }
+.club-card:not([data-open]) .club-dab { display: none; }
+.club-line li[data-now] .club-card { animation: club-turn 520ms var(--go) backwards; }
+@keyframes club-turn { from { transform: rotateX(70deg); } 55% { transform: rotateX(-14deg); } }
+.club-dab { display: block; width: 76%; height: 21px; overflow: visible; animation: club-dab 420ms 120ms var(--go) backwards; transform-origin: 0 50%; }
+.club-dab path + path { fill: none; stroke: #fff; stroke-opacity: 0.6; stroke-width: 2.600; stroke-linecap: round; }
+.club-dab--none { width: 68px; height: 15px; box-sizing: border-box; border: 1.800px dashed #c9a896; border-radius: 9px; animation: none; }
+@keyframes club-dab { from { transform: scaleX(0); } }
+:root[data-scheme="dark"] .club-card { border-color: #1e1016; background: #57414a; color: #f8e9ec; }
+:root[data-scheme="dark"] .club-card:not([data-open]) { background: #453139; color: #9c828b; }
 
-/* ---------- Mascot, Mascot's sample, your bowl ---------- */
-.club-stage {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 2px 16px 12px;
-}
-.club-mascot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-height: 0;
-}
-.club-mascot > :first-child {
-  --theme-soft: #ffe9d2;
-  --theme-accent: #5b4569;
-  margin: -4px -6px -6px -8px;
-}
-.club-says {
-  position: relative;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--a-line);
-  border-radius: 18px 18px 18px 6px;
-  background: var(--a-paper);
-  color: var(--a-ink);
-  font-size: 19px;
-  line-height: 1.2;
-}
-.club-heart {
-  justify-self: center;
-  align-self: center;
-  width: min(100%, 340px);
-  height: 100%;
-  max-height: 308px;
-  min-height: 0;
-}
-.club-names {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin: 0;
-  text-align: center;
-}
-.club-names > span {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-}
-.club-names b {
-  font-size: 22px;
-  line-height: 1.05;
-  color: var(--a-ink);
-}
-.club-names small {
-  font: 500 13px/1.3 var(--font-ui);
-  color: var(--a-ink-soft);
-}
-
-/* ---------- the tray: pots, then tip out / empty / compare ---------- */
-.club-tray {
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-}
-.club-pots {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-.club-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.club-actions svg {
-  width: 20px;
-  height: 20px;
-}
-.club-matched {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 4px 0 2px;
-  animation: artsy-fade 0.25s ease-out;
-}
-.club-matched p {
-  display: grid;
-  justify-items: center;
-  margin: 0;
-  font-size: 24px;
-  color: var(--a-ink);
-}
-.club-matched small {
-  font: 500 13px/1.3 var(--font-ui);
-  color: var(--a-ink-soft);
-}
-.club-matched .artsy-primary {
-  min-width: 200px;
-}
-
-/* ---------- the palette at the end ---------- */
-.club-done {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding-bottom: 6px;
-  text-align: center;
-}
-.club-done__swatches {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.club-done__swatches li {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.club-done__swatches span {
-  width: min(100%, 92px);
-  aspect-ratio: 1;
-  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
-  border: 2px solid #5b4569;
-  animation: artsy-pop 0.45s var(--pop) backwards;
-}
-.club-done__swatches li:nth-child(2) span {
-  animation-delay: 0.08s;
-}
-.club-done__swatches li:nth-child(3) span {
-  animation-delay: 0.16s;
-}
-.club-done__swatches b {
-  font-size: 19px;
-  line-height: 1;
-}
-.club-done__swatches small {
-  color: var(--warning);
-  font-size: 13px;
-  letter-spacing: 1px;
-}
-.club-done__score {
-  margin: 0;
-  font-size: 24px;
-  color: var(--a-plum);
-}
-.club-done__line {
-  margin: 0;
-  font: 500 13px/1.5 var(--font-ui);
-  color: var(--a-ink-soft);
-}
-.club-done__buttons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
-  width: 100%;
-}
-.club-after {
-  position: absolute;
-  z-index: 3;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.club-confetti {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 50;
-}
+.club-scene { position: relative; z-index: 0; flex: 1 1 0; min-height: 0; display: grid; place-items: end center; container-type: size; }
+.club-heart { position: relative; width: min(100cqw - 92px, 330px, calc((100cqh + 12px) * 300 / 366)); margin-bottom: -20px; }
+.club-little { position: absolute; bottom: -4px; transform-origin: 50% 94%; pointer-events: none; }
+.club-little--them { left: -30px; }
+.club-little--me { right: -30px; }
+.club-little .cr { display: block; }
+.club-low { flex: none; position: relative; padding: 24px 14px 10px; }
+.club-low::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--club-low, 274px) + env(safe-area-inset-bottom, 0px)); border-top: 2.500px solid var(--k-wood-line); background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 5px, var(--k-wood) 5px 100%); }
+:root[data-scheme="dark"] .club-low::before { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 86%, #fff) 0 4px, var(--k-wood) 4px 100%); }
+.club-low .solo-say { min-height: 28px; }
+.club-shelf { position: relative; width: min(100%, 420px); margin: 0 auto; animation: club-pots 420ms var(--go) backwards; }
+@keyframes club-pots { from { opacity: 0; transform: translateX(46px); } }
+.club-tools { display: flex; align-items: center; gap: 10px; width: min(100%, 420px); min-height: 58px; margin: 12px auto 0; }
+.club-tools .solo-tool { flex: none; width: 50px; height: 50px; border-radius: 17px; }
+.club-next { animation: solo-up 340ms 900ms var(--go) backwards; }
+.club-palette { display: grid; gap: 8px; width: min(100%, 270px); }
+.club-palette svg { display: block; width: 100%; overflow: visible; }
+.club-palette__edge { fill: var(--k-wood-deep); stroke: var(--k-wood-line); stroke-width: 2.400; }
+.club-palette__wood { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
+.club-palette__grain { fill: none; stroke: var(--k-wood-deep); stroke-width: 1.800; stroke-linecap: round; opacity: 0.6; }
+.club-palette__hole { fill: var(--k-card); stroke: var(--k-wood-line); stroke-width: 2.400; }
+.club-palette__dab { animation: club-splat 420ms calc(260ms + var(--i) * 130ms) var(--pop) backwards; }
+.club-palette__dab path { stroke: #5b3b48; stroke-opacity: 0.45; stroke-width: 1.800; }
+.club-palette__dab .club-palette__light { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 3.400; stroke-linecap: round; }
+@keyframes club-splat { from { opacity: 0; transform: scale(0.2); } }
+.club-palette__names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.club-palette__names > span { display: grid; justify-items: center; align-content: start; gap: 3px; }
+.club-palette__names b { font: 700 17px/1 var(--font-hand); color: var(--k-ink); text-align: center; text-wrap: balance; }
+@media (max-height: 700px) { .club-line { height: 88px; } .club-low { padding-top: 16px; } .club-low .mk-pot__all { width: 57px; margin-top: 40px; } .club-tools { margin-top: 4px; } .club-low::before { --club-low: 232px; } }

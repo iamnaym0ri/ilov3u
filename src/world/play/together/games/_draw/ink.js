@@ -6,6 +6,9 @@ import { INKS, WIDTH, decodeStroke, inkOf, isEraser, widthOf } from "../../../..
 /** Pixels per CSS pixel the canvases use: the phone's own, up to 3 (iPhone Pro screens). */
 export const density = () => Math.min(3, Math.max(1, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1));
 
+/** How wide a page is laid out, in CSS pixels (not how wide it looks right now: it may be flying in, small or turned). */
+export const wideOf = (node) => (node ? Number.parseFloat(getComputedStyle(node).width) || 0 : 0);
+
 /** Sizes a canvas's pixels to its box (× density) and returns the scale from page units to pixels. */
 export function fitCanvas(canvas, cssWidth, heightUnits) {
   const width = Math.max(1, Math.round(cssWidth * density()));

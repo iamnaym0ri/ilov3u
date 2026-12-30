@@ -1,26 +1,45 @@
-/* Teacup shuffle: the hearts, the tray in the middle, one line and one button. The cups: table.css. */
-.cups-hearts { gap: 4px; }
-.cups-hearts svg { fill: var(--accent-red); stroke: none; }
-.cups-hearts svg[data-full="false"] { fill: transparent; stroke: var(--luck-ink-soft); stroke-width: 1.8; stroke-dasharray: 3 2; }
+/* Teacup shuffle, alone: tea at a window. The cups and their tray: table.css. */
+.cups { --cloth: #d3e0f7; --cloth-check: #b8ccf0; --cloth-line: #55689c; --cups-ink: #2f2347; }
+:root[data-scheme="dark"] .cups { --cloth: #313e5e; --cloth-check: #3c4b70; --cloth-line: #161d31; --cups-ink: #f6eefa; }
+.cups-sill { position: relative; flex: none; height: 214px; display: flex; justify-content: center; align-items: flex-end; gap: 62px; pointer-events: none; }
+.cups-window { position: absolute; left: 50%; bottom: -12px; height: 100%; aspect-ratio: 300 / 214; translate: -50% 0; overflow: visible; }
+.cups-sill i { position: relative; display: block; margin-bottom: 1px; transform-origin: 50% 92%; }
+.cups-sill .cr { display: block; }
+.bo-cw-frame { fill: var(--k-tile); stroke: var(--k-wood-line); stroke-width: 2.500; }
+.bo-cw-sky { fill: #cfe8fb; } .bo-cw-sun { fill: #ffdf8f; } .bo-cw-cloud { fill: #fff; }
+.bo-cw-hill { fill: #bfe0b6; } .bo-cw-hill--near { fill: #a5d3a1; }
+.bo-cw-tree { fill: #84bd8b; stroke: #3f7350; stroke-width: 2; } .bo-cw-trunk { stroke: #8a5f3f; stroke-width: 6; stroke-linecap: round; }
+.bo-cw-bloom { stroke: #f7a3b8; stroke-width: 7; stroke-linecap: round; }
+.bo-cw-bars { fill: none; stroke: var(--k-wood-line); stroke-width: 11; } .bo-cw-bars--in { stroke: var(--k-tile); stroke-width: 6.500; }
+.bo-cw-cloth { fill: #fbd9a4; stroke: #a0692a; stroke-width: 2.400; stroke-linejoin: round; }
+.bo-cw-fold { fill: none; stroke: #e6b469; stroke-width: 2.600; stroke-linecap: round; }
+.bo-cw-tie { fill: none; stroke: #e2637c; stroke-width: 7; stroke-linecap: round; }
+.bo-cw-rod { stroke: var(--k-wood-line); stroke-width: 9; stroke-linecap: round; } .bo-cw-rod--in { stroke: var(--k-wood); stroke-width: 4.500; }
+.bo-cw-knob, .bo-cw-sill { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
+:root[data-scheme="dark"] .bo-cw-sky { fill: #2c3563; } :root[data-scheme="dark"] .bo-cw-sun { fill: #f6ecc8; } :root[data-scheme="dark"] .bo-cw-cloud { fill: #46518a; }
+:root[data-scheme="dark"] .bo-cw-hill { fill: #2c4a48; } :root[data-scheme="dark"] .bo-cw-hill--near { fill: #25403c; } :root[data-scheme="dark"] .bo-cw-tree { fill: #3c6656; stroke: #18302a; }
+:root[data-scheme="dark"] .bo-cw-bloom { stroke: #a5607d; }
+:root[data-scheme="dark"] .bo-cw-cloth { fill: #8c6238; stroke: #3f2813; } :root[data-scheme="dark"] .bo-cw-fold { stroke: #734d28; }
 
-.cups-table {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-  padding: 10% 18px 0;
+.cups-table { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-top: 2.500px solid var(--cloth-line); --lit: 60%; }
+:root[data-scheme="dark"] .cups-table { --lit: 88%; }
+.cups-table, .cups-table::after { background: linear-gradient(90deg, var(--cloth-check) 50%, transparent 50%) 50% 100% / 44px 44px, linear-gradient(color-mix(in srgb, var(--cloth-check) 62%, transparent) 50%, transparent 50%) 50% 100% / 44px 44px, var(--cloth); }
+/* (The light edge where the cloth goes over the table's far side.) */
+.cups-table::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: color-mix(in srgb, var(--cloth) var(--lit), #fff); }
+.cups-table::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 60px); z-index: -1; background-position: 50% calc(100% - env(safe-area-inset-bottom, 0px)); }
+.cups-tray { min-height: 0; display: grid; place-items: center; padding: 74px 22px 34px; }
+.cups-tray .cuptable { max-width: 440px; }
+.cups-jug { left: 22px; top: -26px; width: 58px; }
+.cups-plate { right: 18px; top: 12px; width: 92px; }
+.cups-foot { display: grid; grid-template-rows: minmax(40px, 1fr) 58px; gap: 12px; width: min(100%, 440px); min-height: 124px; margin: 0 auto; padding: 0 16px 14px; box-sizing: border-box; }
+.cups-foot .solo-say { font-size: 24px; color: var(--cups-ink); min-height: 40px; align-self: center; }
+.cups-foot > .solo-go { animation: solo-up 300ms var(--go) backwards; }
+.cups-round { display: inline-flex; align-items: baseline; gap: 5px; }
+@media (max-height: 700px) {
+  .cups-sill { height: 138px; gap: 34px; }
+  .cups-sill .cr { width: 58px !important; height: auto !important; }
+  .cups-tray { padding: 56px 26px 34px; }
+  .cups-tray .cuptable { max-width: 330px; }
+  .cups-jug { width: 46px; left: 14px; top: -22px; } .cups-plate { width: 74px; right: 12px; top: 8px; }
+  .cups-foot { min-height: 106px; gap: 6px; padding-bottom: 10px; }
 }
-.cups-table .cuptable { max-width: 460px; }
-
-.cups-foot {
-  flex: none;
-  min-height: 150px;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 14px;
-  padding: 0 22px 20px;
-  text-align: center;
-}
-.cups-line { margin: 0; font-size: 25px; line-height: 1.15; color: var(--luck-ink); display: grid; gap: 4px; }
-.cups-line small { font-size: 18px; color: var(--luck-ink-soft); }

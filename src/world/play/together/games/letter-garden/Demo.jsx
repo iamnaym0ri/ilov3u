@@ -6,8 +6,8 @@ import "./garden.css";
 const GRID = [..."sunalomtkiverhap"];
 const PATH = [4, 5, 10, 11];
 const WORD = PATH.map((at) => GRID[at]).join("");
-const SIZE = 204;
-const spot = (at) => ({ x: 160 + ((at % 4) - 1.5) * SIZE * 0.243, y: 134 + (Math.floor(at / 4) - 1.5) * SIZE * 0.243 });
+const SIZE = 190;
+const spot = (at) => ({ x: 160 + ((at % 4) - 1.5) * SIZE * 0.243, y: 139 + (Math.floor(at / 4) - 1.5) * SIZE * 0.243 });
 
 export default function Demo({ duo }) {
   const me = duo?.me ?? "a";
@@ -18,12 +18,12 @@ export default function Demo({ duo }) {
         const done = beat >= 6;
         return (
           <>
-            <At x={160} y={134} w={SIZE} className="garden-show">
+            <At x={160} y={139} w={SIZE} className="garden-show">
               <span data-owner={me} style={{ display: "contents" }}>
                 <Bed size={4} grid={GRID} path={drawn} glow={drawn.length > 2 ? "new" : null} growth={done ? GRID.map((_, at) => (PATH.includes(at) ? 3 : 0)) : null} />
               </span>
             </At>
-            <At x={160} y={done ? 14 : 18} o={beat ? 1 : 0} ms={420} ease="var(--pop)">
+            <At x={160} y={done ? 19 : 23} o={beat ? 1 : 0} ms={420} ease="var(--pop)">
               <span className="garden-show__word" data-owner={me}>
                 {done ? WORD : WORD.slice(0, drawn.length)}
                 {(done || drawn.length > 2) && <i>+{done || drawn.length > 3 ? 2 : 1}</i>}

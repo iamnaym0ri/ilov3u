@@ -7,5 +7,5 @@ export default {
   blurb: "one sweet fortune a day, kept forever",
   Icon,
   load: () => import("./Game.jsx"),
-  credit: "fortune slip and every fortune written for this app; sounds made with ZzFX by Frank Force (MIT); confetti by canvas-confetti (ISC)",
+  credit: "fortune slip and every fortune written for this app; sounds made with ZzFX by Frank Force (MIT)",
 };

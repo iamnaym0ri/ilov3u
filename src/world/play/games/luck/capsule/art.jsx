@@ -1,175 +1,212 @@
-// The capsule machine's pictures: capsules and the machine itself, drawn for this game in the
-// site's hand-drawn lilac style.
-const INK = "#4a2f57";
+// The capsule machine's pictures: the capsules, the machine in its layers, the corner of the shop it stands in. Drawn for this game.
+import { memo } from "react";
 
 export const CAPSULE_COLOURS = {
-  lilac: { base: "#c9a8f5", deep: "#a983e0", dots: null },
-  pink: { base: "#ff9fc6", deep: "#ef78a9", dots: null },
-  mint: { base: "#97dcc8", deep: "#6fc2ab", dots: null },
-  butter: { base: "#ffdc7d", deep: "#f2c04f", dots: null },
-  berry: { base: "#d77bc0", deep: "#b85aa2", dots: "#ffe3f2" },
-  gold: { base: "#ffcf4d", deep: "#e7a92a", dots: "#fff6c9" },
-  heart: { base: "#ff7fb3", deep: "#e65895", dots: "#fff" },
+  lilac: { base: "#c9a8f5", deep: "#a983e0", line: "#59408c", dots: null },
+  pink: { base: "#f9a3b9", deep: "#e97c98", line: "#8d2f4c", dots: null },
+  mint: { base: "#97dcc0", deep: "#6cc2a0", line: "#2c6b52", dots: null },
+  butter: { base: "#ffdc7d", deep: "#eebb48", line: "#8a5c12", dots: null },
+  berry: { base: "#d77bc0", deep: "#b85aa2", line: "#6d2a5e", dots: "#ffe3f2" },
+  gold: { base: "#ffcf4d", deep: "#e7a92a", line: "#87550a", dots: "#fff6c9" },
+  heart: { base: "#ee4863", deep: "#c8284a", line: "#8d1f3a", dots: "#fff" },
 };
+const colours = (colour) => CAPSULE_COLOURS[colour] ?? CAPSULE_COLOURS.lilac;
+const HEART = "M0 3c-2.500-1.800-4.400-3.400-4.400-5 0-1.300 1-2.200 2.200-2.200.9 0 1.700.5 2.200 1.200.5-.7 1.300-1.200 2.200-1.200 1.200 0 2.200.9 2.200 2.200 0 1.600-1.900 3.200-4.400 5z";
 
-/** One capsule centred on (0, 0), radius r: a clear top half and a coloured bottom half. */
-export function CapsuleShape({ colour = "lilac", r = 20, id = "c" }) {
-  const c = CAPSULE_COLOURS[colour] ?? CAPSULE_COLOURS.lilac;
+/** One capsule in the dome: a clear half and a coloured half. */
+export const Ball = memo(function Ball({ colour }) {
+  const c = colours(colour);
   return (
-    <g>
-      <path d={`M${-r} 0a${r} ${r} 0 0 1 ${2 * r} 0z`} fill="#f7f1ff" fillOpacity=".92" />
-      <path d={`M${-r} 0h${2 * r}a${r} ${r} 0 0 1 ${-2 * r} 0z`} fill={c.base} />
-      {c.dots && (
-        colour === "heart"
-          ? <path d={`M${-r * 0.2} ${r * 0.42}c-.9-1.4-3.2-1-3.1.7.1 1.1 3.1 2.6 3.1 2.6s3-1.5 3.1-2.6c.1-1.7-2.2-2.1-3.1-.7z`} fill={c.dots} transform={`scale(${r / 20})`} />
-          : <g fill={c.dots}>
-              <circle cx={-r * 0.45} cy={r * 0.38} r={r * 0.1} />
-              <circle cx={r * 0.15} cy={r * 0.62} r={r * 0.09} />
-              <circle cx={r * 0.5} cy={r * 0.3} r={r * 0.08} />
-            </g>
+    <svg viewBox="-21.500 -21.500 43 43" aria-hidden="true">
+      <path d="M-19.800 0a19.800 19.800 0 0 1 39.600 0z" fill="#fbf7ff" />
+      <path d="M-19.800 0h39.600a19.800 19.800 0 0 1-39.600 0z" fill={c.base} />
+      {colour === "heart" ? (
+        <path d={HEART} transform="translate(0 9.500) scale(1.300)" fill="#fff" />
+      ) : (
+        c.dots && <path d="M-9 7.500v.1M3 12.500v.1M10 6v.1" stroke={c.dots} strokeWidth="4" strokeLinecap="round" />
       )}
-      <path d={`M${-r * 0.78} ${r * 0.2}a${r * 0.82} ${r * 0.82} 0 0 0 ${r * 0.5} ${r * 0.55}`} stroke={c.deep} strokeWidth={r * 0.12} fill="none" strokeLinecap="round" opacity=".7" />
-      <circle r={r} fill="none" stroke={INK} strokeWidth={Math.max(1.6, r * 0.09)} />
-      <path d={`M${-r} 0h${2 * r}`} stroke={INK} strokeWidth={Math.max(1.6, r * 0.09)} />
-      <path d={`M${-r * 0.55} ${-r * 0.45}a${r * 0.7} ${r * 0.7} 0 0 1 ${r * 0.45} ${-r * 0.3}`} stroke="#fff" strokeWidth={r * 0.13} strokeLinecap="round" fill="none" id={id} />
-    </g>
-  );
-}
-
-/** A capsule as its own picture, its halves separate so it can pop open. */
-export function CapsuleSvg({ colour = "lilac", className = "" }) {
-  const c = CAPSULE_COLOURS[colour] ?? CAPSULE_COLOURS.lilac;
-  const r = 40;
-  return (
-    <svg className={`capsule-svg ${className}`} viewBox="-46 -46 92 92" aria-hidden="true">
-      {(colour === "gold" || colour === "heart") && <circle r="45" fill={colour === "gold" ? "#ffe9a8" : "#ffd3e6"} opacity=".55" className="capsule-svg__glow" />}
-      <g className="capsule-svg__bottom">
-        <path d={`M${-r} 1h${2 * r}a${r} ${r} 0 0 1 ${-2 * r} 0z`} fill={c.base} stroke={INK} strokeWidth="3.2" strokeLinejoin="round" />
-        {c.dots && colour !== "heart" && (
-          <g fill={c.dots}><circle cx="-18" cy="16" r="4" /><circle cx="6" cy="26" r="3.6" /><circle cx="21" cy="12" r="3.2" /></g>
-        )}
-        {colour === "heart" && (
-          <g fill="#fff">
-            {[[-18, 15], [8, 26], [22, 10]].map(([x, y]) => (
-              <path key={x} transform={`translate(${x} ${y})`} d="M0 3c-2.5-1.8-4.4-3.4-4.4-5 0-1.3 1-2.2 2.2-2.2.9 0 1.7.5 2.2 1.2.5-.7 1.3-1.2 2.2-1.2 1.2 0 2.2.9 2.2 2.2 0 1.6-1.9 3.2-4.4 5z" />
-            ))}
-          </g>
-        )}
-        <path d="M-31 9a32 32 0 0 0 20 22" stroke={c.deep} strokeWidth="5" fill="none" strokeLinecap="round" opacity=".7" />
-      </g>
-      <g className="capsule-svg__top">
-        <path d={`M${-r} -1a${r} ${r} 0 0 1 ${2 * r} 0z`} fill="#f7f1ff" stroke={INK} strokeWidth="3.2" strokeLinejoin="round" />
-        <path d="M-40 -1h80" stroke={INK} strokeWidth="4" />
-        <path d="M-22 -18a28 28 0 0 1 18 -13" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" />
-        <path d="M-8 -14c-2-4-8-3-7 1 1 3 7 6 7 6s6-3 7-6c1-4-5-5-7-1z" fill={c.base} opacity=".55" />
-      </g>
-      {colour === "gold" && (
-        <g fill="#fff" className="capsule-svg__twinkle">
-          <path d="M30-34l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path d="M-36 26l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" />
-        </g>
-      )}
+      <path d="M-15.500 4.500a16 16 0 0 0 10 10.500" stroke={c.deep} strokeWidth="2.600" fill="none" strokeLinecap="round" />
+      <circle r="19.800" fill="none" stroke={c.line} strokeWidth="2.200" />
+      <path d="M-19.800 0h39.600" stroke={c.line} strokeWidth="2.600" />
+      <path d="M-11-9.500a14 14 0 0 1 9-5" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
     </svg>
   );
-}
+});
+
+/** The capsule that has rolled out, big, its halves separate so it can be pulled open. */
+export const Capsule = memo(function Capsule({ colour = "lilac" }) {
+  const c = colours(colour);
+  return (
+    <>
+      <svg className="bo-cap-half bo-cap-half--low" viewBox="-46 -46 92 92" aria-hidden="true">
+        <path d="M-40 0a40 9 0 0 1 80 0" fill={c.deep} stroke={c.line} strokeWidth="3" />
+        <path d="M-40 0c0 7 80 7 80 0a40 40 0 0 1-80 0z" fill={c.base} stroke={c.line} strokeWidth="3" strokeLinejoin="round" />
+        {colour === "heart" ? (
+          <g fill="#fff">
+            {[[-18, 17], [7, 27], [22, 13]].map(([x, y]) => (
+              <path key={x} transform={`translate(${x} ${y}) scale(1.300)`} d={HEART} />
+            ))}
+          </g>
+        ) : (
+          c.dots && <path d="M-18 18v.1M6 28v.1M22 14v.1" stroke={c.dots} strokeWidth="8" strokeLinecap="round" />
+        )}
+        <path d="M-32 12a33 33 0 0 0 19 20" stroke={c.deep} strokeWidth="5" fill="none" strokeLinecap="round" />
+      </svg>
+      <svg className="bo-cap-half bo-cap-half--top" viewBox="-46 -46 92 92" aria-hidden="true">
+        <path d="M-40 0a40 40 0 0 1 80 0c0 7-80 7-80 0z" fill="#fbf7ff" stroke={c.line} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M-40 0c0 7 80 7 80 0" fill="none" stroke={c.line} strokeWidth="5" />
+        <path d={HEART} transform="translate(1 -14) scale(2.300)" fill={c.base} opacity=".5" />
+        <path d="M-26-14a30 30 0 0 1 17-16" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M31-10a33 33 0 0 0-9-14" stroke="#e6daf7" strokeWidth="4" strokeLinecap="round" fill="none" />
+      </svg>
+    </>
+  );
+});
 
 // ---------- the machine ----------
-// viewBox 0 -18 300 458 (the heart on top pokes above 0). Dome centred on (150, 132); crank on (150, 318); chute mouth at (150, 386).
-export const MACHINE = { top: -18, width: 300, height: 458, dome: { cx: 150, cy: 132, r: 106 }, crank: { cx: 150, cy: 318, r: 40 }, chute: { x: 150, y: 386 } };
+// Its own space: 300 wide, from -18 (the heart on top) down to 440. Dome centred on (150, 132), crank on (150, 318), the chute's mouth at (150, 387).
+export const MACHINE = { top: -18, width: 300, height: 458, dome: { cx: 150, cy: 132, r: 106 }, crank: { cx: 150, cy: 318, r: 40 }, chute: { x: 150, y: 387 } };
+const BOX = `0 ${MACHINE.top} ${MACHINE.width} ${MACHINE.height}`;
 
-export function MachineBack() {
+/** Behind the capsules: the glass and the dark throat they drop into. */
+export const MachineBack = memo(function MachineBack() {
   return (
-    <>
-      <ellipse cx="150" cy="430" rx="118" ry="8" fill="#5b3d6b" opacity=".12" />
-      {/* feet */}
-      <rect x="66" y="410" width="34" height="18" rx="7" fill="#a983e0" stroke={INK} strokeWidth="3" />
-      <rect x="200" y="410" width="34" height="18" rx="7" fill="#a983e0" stroke={INK} strokeWidth="3" />
-      {/* body */}
-      <rect x="44" y="246" width="212" height="172" rx="28" fill="#dcc8f1" stroke={INK} strokeWidth="3.4" />
-      <path d="M56 260c0-6 5-10 12-10h20" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" opacity=".8" />
-      <path d="M48 380h204v10c0 15-12 26-27 26H75c-15 0-27-11-27-26z" fill="#c9aeea" />
-      {[[70, 300], [230, 300], [70, 346], [230, 346], [86, 323], [214, 323]].map(([x, y]) => (
-        <path key={`${x}${y}`} transform={`translate(${x} ${y})`} d="M0-4c.5 2.6 1.4 3.5 4 4-2.6.5-3.5 1.4-4 4-.5-2.6-1.4-3.5-4-4 2.6-.5 3.5-1.4 4-4z" fill="#fff" opacity=".85" />
+    <svg className="bo-cap-layer" viewBox={BOX} aria-hidden="true">
+      <ellipse className="bo-cm-shade" cx="150" cy="431" rx="126" ry="9" />
+      <circle className="bo-cm-glass" cx="150" cy="132" r="112" />
+      <path className="bo-cm-glass bo-cm-glass--deep" d="M42 152a109 109 0 0 0 216 0c-30 30-70 44-108 44s-78-14-108-44Z" />
+      <ellipse className="bo-cm-throat" cx="150" cy="229" rx="34" ry="9" />
+    </svg>
+  );
+});
+
+/** In front of them: the shine on the glass, the collar, the body. */
+export const MachineFront = memo(function MachineFront() {
+  return (
+    <svg className="bo-cap-layer" viewBox={BOX} aria-hidden="true">
+      <path className="bo-cm-shine" d="M66 102a88 88 0 0 1 56-54" />
+      <path className="bo-cm-shine bo-cm-shine--small" d="M58 134a94 94 0 0 1 2-13" />
+      <path className="bo-cm-shine bo-cm-shine--low" d="M240 166a94 94 0 0 1-20 30" />
+      <circle className="bo-cm-ring" cx="150" cy="132" r="112" />
+      <rect className="bo-cm-trim" x="126" y="12" width="48" height="14" rx="7" />
+      <path className="bo-cm-heart" d="M150 12c-11-7.500-16-12-16-18.500 0-4.500 3.500-7.500 7.500-7.500 3.500 0 6.500 2 8.500 5 2-3 5-5 8.500-5 4 0 7.500 3 7.500 7.500 0 6.500-5 11-16 18.500Z" />
+      <path className="bo-cm-shine bo-cm-shine--dot" d="M140-6v.1" />
+      <path className="bo-cm-foot" d="M62 404h40v20a5 5 0 0 1-5 5H67a5 5 0 0 1-5-5ZM198 404h40v20a5 5 0 0 1-5 5h-30a5 5 0 0 1-5-5Z" />
+      <path className="bo-cm-body" d="M50 252h200c4 0 7 3 7.500 7l8 142c.5 9-6 16-15 16H49.500c-9 0-15.500-7-15-16l8-142c.5-4 3.500-7 7.500-7Z" />
+      <path className="bo-cm-side" d="M226 253h24c4 0 6.500 3 7 7l7.500 141c.5 9-6 15-14.500 15h-24c10-52 10-112 0-163Z" />
+      <path className="bo-cm-light" d="M58 268c-4 40-6 78-8 118" />
+      <path className="bo-cm-seam" d="M36 374h228" />
+      {[[72, 298], [228, 298], [66, 348], [234, 348]].map(([x, y]) => (
+        <circle key={`${x}${y}`} className="bo-cm-rivet" cx={x} cy={y} r="4.500" />
       ))}
-      <rect x="44" y="246" width="212" height="172" rx="28" fill="none" stroke={INK} strokeWidth="3.4" />
-      {/* label */}
-      <rect x="96" y="255" width="108" height="20" rx="10" fill="#fffcf5" stroke={INK} strokeWidth="2.4" />
-      <text x="150" y="269.5" textAnchor="middle" fontSize="15" fontWeight="700" fill="#4c283a" fontFamily="Gaegu, cursive">charms</text>
-      {/* chute */}
-      <rect x="112" y="368" width="76" height="38" rx="14" fill="#6b4a7a" stroke={INK} strokeWidth="3" />
-      <rect x="120" y="374" width="60" height="26" rx="10" fill="#3d2649" />
-    </>
+      <path className="bo-cm-collar" d="M50 224c50 20 150 20 200 0 6 0 9 4 9 9v12c0 6-4 10-10 10H51c-6 0-10-4-10-10v-12c0-5 3-9 9-9Z" />
+      <path className="bo-cm-collar__light" d="M52 233c50 17 146 17 196 0" />
+      <rect className="bo-cm-plate" x="95" y="246" width="110" height="24" rx="12" />
+      <text className="bo-cm-word" x="150" y="263.500" textAnchor="middle">
+        charms
+      </text>
+      <rect className="bo-cm-chute" x="104" y="364" width="92" height="46" rx="16" />
+      <path className="bo-cm-mouth" d="M114 384c0-8 5-12 12-12h48c7 0 12 4 12 12v14c0 3-2 5-5 5h-62c-3 0-5-2-5-5Z" />
+    </svg>
   );
-}
-
-export function ChuteFlap({ open }) {
+});
+export const Flap = memo(function Flap() {
   return (
-    <path className="capsule-flap" data-open={open} d="M120 374h60v12c0 3-2 5-5 5h-50c-3 0-5-2-5-5z" fill="#cdb3ea" stroke={INK} strokeWidth="2.4" />
+    <svg className="bo-cap-flap" viewBox="0 0 76 34" aria-hidden="true">
+      <path className="bo-cm-flap" d="M2 13C2 6 7 2 14 2h48c7 0 12 4 12 11v14c0 3-2 5-5 5H7c-3 0-5-2-5-5Z" />
+      <path className="bo-cm-flap__light" d="M10 13c0-3 2-4 5-4h22" />
+      <path className="bo-cm-flap__grip" d="M29 24h18" />
+    </svg>
   );
-}
+});
 
-export function DomeGlass({ children, napping }) {
-  const { cx, cy, r } = MACHINE.dome;
+/** The crank's plate with its twelve notches, and the bar that turns on it. */
+export const CrankPlate = memo(function CrankPlate() {
   return (
-    <>
-      {/* collar */}
-      <path d="M54 226h192v14c0 9-7 14-16 14H70c-9 0-16-5-16-14z" fill="#b78be0" stroke={INK} strokeWidth="3.2" />
-      {/* glass */}
-      <circle cx={cx} cy={cy} r={r + 6} fill="#efe4fb" stroke={INK} strokeWidth="3.4" />
-      <clipPath id="capsule-dome-clip"><circle cx={cx} cy={cy} r={r} /></clipPath>
-      <circle cx={cx} cy={cy} r={r} fill="#f8f2ff" />
-      <ellipse cx={cx} cy={cy + r - 6} rx="22" ry="7" fill="#d9c3ea" />
-      <g clipPath="url(#capsule-dome-clip)">
-        <g transform={`translate(${cx} ${cy})`}>{children}</g>
+    <svg viewBox="-52 -52 104 104" aria-hidden="true">
+      <circle className="bo-cm-dial" r="47" />
+      <circle className="bo-cm-dial bo-cm-dial--in" r="33.500" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} className="bo-cm-notch" d="M0-43.500v5" transform={`rotate(${i * 30})`} />
+      ))}
+    </svg>
+  );
+});
+export const CrankBar = memo(function CrankBar() {
+  return (
+    <svg viewBox="-52 -52 104 104" aria-hidden="true">
+      <path className="bo-cm-bar bo-cm-bar--under" d="M-33-9c-9 0-12 6-12 13s3 13 12 13c8 0 11-5 20-6h26c9 1 12 6 20 6 9 0 12-6 12-13s-3-13-12-13c-8 0-11 5-20 6h-26c-9-1-12-6-20-6Z" />
+      <path className="bo-cm-bar" d="M-33-13c-9 0-12 6-12 13s3 13 12 13c8 0 11-5 20-6h26c9 1 12 6 20 6 9 0 12-6 12-13s-3-13-12-13c-8 0-11 5-20 6h-26c-9-1-12-6-20-6Z" />
+      <path className="bo-cm-bar__light" d="M-37-5c2-3 6-3 9-2M18-3h8" />
+      <circle className="bo-cm-hub" r="9.500" />
+      <path className="bo-cm-hub__light" d="M-4-3a5.500 5.500 0 0 1 4-2.500" />
+    </svg>
+  );
+});
+/** An arrow curling round the crank: this way. */
+export const CrankHint = memo(function CrankHint() {
+  return (
+    <svg className="bo-cap-hint" viewBox="-72 -72 144 144" aria-hidden="true">
+      <path d="M45-41A61 61 0 0 1 59 16" />
+      <path d="m48 10 10.500 9.500 9-11" />
+    </svg>
+  );
+});
+
+/** Nothing left today: a little sign on a thread, over the glass. */
+export const NapSign = memo(function NapSign() {
+  return (
+    <svg className="bo-cap-nap" viewBox="0 0 132 104" aria-hidden="true">
+      <path className="bo-cn-thread" d="M22 46 66 6l44 40" />
+      <rect className="bo-cn-board" x="6" y="44" width="120" height="54" rx="13" />
+      <text className="bo-cn-word" x="66" y="69" textAnchor="middle">
+        asleep
+      </text>
+      <text className="bo-cn-word bo-cn-word--small" x="66" y="87" textAnchor="middle">
+        back tomorrow
+      </text>
+    </svg>
+  );
+});
+
+// ---------- the shop's corner ----------
+/** On the wall: two framed pictures and a row of little flags. */
+export const Wall = memo(function Wall() {
+  return (
+    <svg className="bo-cap-wall" viewBox="0 0 414 896" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <path className="bo-cw-string" d="M-6 112C90 168 324 168 420 112" />
+      {[[26, 128, -20], [82, 145, -11], [140, 153, -4], [207, 156, 0], [274, 153, 4], [332, 145, 11], [388, 128, 20]].map(([x, y, turn], i) => (
+        <path key={x} className="bo-cw-flag" data-tone={i % 3} d="M-15-1H15L0 27Z" transform={`translate(${x} ${y}) rotate(${turn})`} />
+      ))}
+      <g className="bo-cw-picture">
+        <rect className="bo-cw-frame" x="14" y="222" width="62" height="74" rx="6" />
+        <rect className="bo-cw-paper" x="21" y="229" width="48" height="60" rx="3" />
+        <path className="bo-cw-star" d="m45 243 5 10.500 11.500 1.500-8.500 8 2 11.500-10-5.500-10 5.500 2-11.500-8.500-8 11.500-1.500Z" />
       </g>
-      <path d={`M${cx - 76} ${cy - 40}a${r - 18} ${r - 18} 0 0 1 52 -46`} stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none" opacity=".75" />
-      <path d={`M${cx - 86} ${cy - 6}a${r - 10} ${r - 10} 0 0 1 3 -14`} stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" opacity=".7" />
-      <path d={`M${cx + 78} ${cy + 34}a${r - 14} ${r - 14} 0 0 1 -20 26`} stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".45" />
-      <circle cx={cx} cy={cy} r={r + 6} fill="none" stroke={INK} strokeWidth="3.4" />
-      {/* topper: a little cap and a heart */}
-      <rect x="130" y="13" width="40" height="13" rx="6.5" fill="#b78be0" stroke={INK} strokeWidth="3" />
-      <path d="M150 8c-4-7-15-6-14 1 0 5 9 8 14 10 5-2 14-5 14-10 1-7-10-8-14-1z" fill="#e0465f" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" transform="translate(0 -9)" />
-      {napping && (
-        <g className="capsule-nap-sign">
-          <path d="M120 54l30-16 30 16" stroke={INK} strokeWidth="2" fill="none" />
-          <rect x="102" y="54" width="96" height="40" rx="10" fill="#fffcf5" stroke={INK} strokeWidth="2.6" transform="rotate(-4 150 74)" />
-          <text x="150" y="72" textAnchor="middle" fontSize="15" fill="#6b4a7a" fontFamily="Gaegu, cursive" fontWeight="700" transform="rotate(-4 150 74)">napping</text>
-          <text x="150" y="87" textAnchor="middle" fontSize="11" fill="#9b6091" fontFamily="Gaegu, cursive" transform="rotate(-4 150 74)">back tomorrow ♡</text>
-        </g>
-      )}
-    </>
+      <g className="bo-cw-picture">
+        <rect className="bo-cw-frame" x="342" y="204" width="58" height="66" rx="6" />
+        <rect className="bo-cw-paper" x="349" y="211" width="44" height="52" rx="3" />
+        <path className="bo-cw-moon" d="M376 223a15 15 0 1 0 8 24 13 13 0 0 1-8-24Z" />
+      </g>
+    </svg>
   );
-}
+});
 
-export function Crank() {
-  const { cx, cy, r } = MACHINE.crank;
+/** Behind what came out: rays, flat. */
+export const Rays = memo(function Rays() {
   return (
-    <>
-      <circle cx={cx} cy={cy} r={r + 4} fill="#c9aeea" stroke={INK} strokeWidth="3" />
-      <circle cx={cx} cy={cy} r={r - 4} fill="#fffaf2" stroke={INK} strokeWidth="2.6" />
-      <rect x={cx - r + 4} y={cy - 9} width={2 * r - 8} height="18" rx="9" fill="#e0465f" stroke={INK} strokeWidth="3" />
-      <path d={`M${cx - r + 12} ${cy - 3}h18`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".85" />
-      <path d={`M${cx} ${cy + 4}c-2.4-3.4-7.6-2.2-7-1 .6-2.4 0 0 0 0-.4-3 4.4-4.4 7-1.4 2.6-3 7.4-1.6 7 1.4-.6 3.2-7 6.4-7 6.4z`} fill="none" />
-      <circle cx={cx} cy={cy} r="7" fill="#b78be0" stroke={INK} strokeWidth="2.4" />
-    </>
+    <svg className="bo-cap-rays" viewBox="-160 -160 320 320" aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => (
+        <path key={i} d={i % 2 ? "M0 0-13-128Q0-136 13-128Z" : "M0 0-17-154Q0-164 17-154Z"} transform={`rotate(${(i * 360) / 14})`} />
+      ))}
+    </svg>
   );
-}
-
-/** A dashed arrow curling round the crank: "turn me". */
-export function CrankHint({ show }) {
-  const { cx, cy, r } = MACHINE.crank;
-  const R = r + 13;
-  const a0 = -0.95;
-  const a1 = 1.25;
-  const p = (a) => `${(cx + R * Math.cos(a)).toFixed(1)} ${(cy + R * Math.sin(a)).toFixed(1)}`;
-  const tip = { x: cx + R * Math.cos(a1), y: cy + R * Math.sin(a1) };
-  // The arrowhead points along the circle, clockwise: two short strokes back from the tip.
-  const back = Math.atan2(-Math.cos(a1), Math.sin(a1));
-  const wing = (turn) => `${(tip.x + 9 * Math.cos(back + turn)).toFixed(1)} ${(tip.y + 9 * Math.sin(back + turn)).toFixed(1)}`;
+});
+export const Peg = memo(function Peg() {
   return (
-    <g className="capsule-crank-hint" data-show={show}>
-      <path d={`M${p(a0)}A${R} ${R} 0 0 1 ${p(a1)}`} fill="none" stroke="#9b6091" strokeWidth="2.6" strokeDasharray="5 6" strokeLinecap="round" />
-      <path d={`M${wing(0.55)}L${tip.x.toFixed(1)} ${tip.y.toFixed(1)}L${wing(-0.55)}`} fill="none" stroke="#9b6091" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
+    <svg className="bo-cap-peg" viewBox="0 0 22 40" aria-hidden="true">
+      <path d="M5 3h12l-1.500 16L18 36h-5l-2-9-2 9H4l2.500-17Z" />
+      <path d="M5 17h12" />
+    </svg>
   );
-}
+});

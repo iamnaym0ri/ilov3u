@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TRIAL_CARDS } from "../../../../../../shared/duo/one-in-common.js";
-import { haptic } from "../../../../../lib/native.js";
+import { SYMBOLS, TRIAL_CARDS } from "../../../../../../shared/duo/one-in-common.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { burst } from "../../../games/_solo/motion.js";
+import { Go } from "../../../games/_solo/Solo.jsx";
+import { play, unlockAudio } from "../../../games/luck/_kit/sound.js";
+import { Mark } from "../../Players.jsx";
 import Waiting from "../_live/Waiting.jsx";
 import { readKept, writeKept } from "../_kept/useKept.js";
 import { useMoment, useReached, useToLocal } from "../_live/live.js";
@@ -117,6 +121,8 @@ export default function Trial({ duo }) {
   const [slip, showSlip] = useMoment();
   const [found, showFound] = useMoment();
   const finishedHere = local.step >= TRIAL_CARDS;
+  const table = useRef(null);
+  const lastSide = useRef("middle"); // the plate the finger was on
 
   const tap = (symbol) => {
     const current = localRef.current;
@@ -136,13 +142,17 @@ export default function Trial({ duo }) {
       setLocal(next);
       showFound({ symbol, step }, 700);
       showSlip(null);
-      haptic(step >= TRIAL_CARDS ? "success" : "light");
+      feel(step >= TRIAL_CARDS ? "win" : "step", step % 8);
+      play("flip");
+      // The next plate comes at once; the hearts stay where the finger was.
+      const box = table.current?.getBoundingClientRect(), mark = table.current?.querySelector(`[data-slot="${lastSide.current}"] .oic-sym[aria-label="${SYMBOLS[symbol]?.name}"]`)?.getBoundingClientRect();
+      if (box && mark) burst(table.current, mark.left + mark.width / 2 - box.left, mark.top + mark.height / 2 - box.top, { count: 5, kinds: [me === "a" ? "heart" : "star", "spark"], far: 48, size: 14 });
     } else {
       const next = { ...current, misses: current.misses + 1 };
       localRef.current = next;
       setLocal(next);
       showSlip({ symbol, at: Date.now() }, 900);
-      haptic("warning");
+      feel("nope");
     }
     flush();
   };
@@ -154,7 +164,7 @@ export default function Trial({ duo }) {
     return () => clearTimeout(timer);
   }, [local.finishedAt]);
   useEffect(() => {
-    if (go && !finishedOnServer && local.step === 0) haptic("medium");
+    if (go && !finishedOnServer && local.step === 0) (feel("set"), play("flip"));
   }, [go]); // eslint-disable-line react-hooks/exhaustive-deps
   // The finish (the second run just ended): the stopped clock has its moment, then the frame pops
   // the result.
@@ -170,7 +180,7 @@ export default function Trial({ duo }) {
     return (
       <div className="oic-finish" role="status">
         <span className="oic-finish__count">
-          {TRIAL_CARDS}/{TRIAL_CARDS} ✨
+          {TRIAL_CARDS}/{TRIAL_CARDS}
         </span>
         <Clock from={startsAt} misses={local.misses} stop={local.finishedAt} />
         <span className="oic-finish__line">done! ♡</span>
@@ -198,17 +208,16 @@ export default function Trial({ duo }) {
           <li>tap the picture both cards share</li>
           <li>each slip adds 2 s</li>
         </ul>
-        <button
-          type="button"
-          className="duo-button duo-button--big"
+        <Go
           disabled={duo.pending}
+          onPointerDown={unlockAudio}
           onClick={async () => {
-            haptic("light");
+            feel("tap");
             await move({ type: "begin" }, { quiet: false });
           }}
         >
           start my run
-        </button>
+        </Go>
         <p className="oic-intro__them" data-live={(theirs.started && !theirs.finished) || undefined}>
           {theirLine}
         </p>
@@ -234,39 +243,48 @@ export default function Trial({ duo }) {
   const step = Math.min(local.step, TRIAL_CARDS - 1);
   const mine = run.run[step];
   const middle = run.run[step + 1];
+  const before = step > 0 ? run.run[step - 1] : null; // still lies there until the next one covers it
   return (
-    <div className="oic" data-me={me} data-mode="trial">
+    <div className="oic" data-me={me} data-mode="trial" onPointerDownCapture={(event) => (unlockAudio(), (lastSide.current = event.target.closest?.("[data-slot]")?.dataset.slot ?? "middle"))}>
       <div className="oic__score oic__score--trial">
         {go ? <Clock from={startsAt} misses={local.misses} slipKey={slip?.at ?? null} /> : <span className="oic__clock">0.0 s</span>}
         <span className="oic__progress" aria-label={`card ${local.step + 1} of ${TRIAL_CARDS}`}>
           <span className="oic__bar">
             <span style={{ transform: `scaleX(${local.step / TRIAL_CARDS})` }} />
-            {theirs.started && !theirs.finished && here && <span className="oic__ghost" data-owner={them} style={{ transform: `translateX(calc(${theirs.step / TRIAL_CARDS} * var(--bar)))` }} title={themName} />}
+            <span className="bo-oic-bead" data-owner={me} style={{ transform: `translateX(calc(${local.step / TRIAL_CARDS} * var(--bar)))` }}>
+              <Mark owner={me} />
+            </span>
+            {theirs.started && !theirs.finished && here && (
+              <span className="oic__ghost" data-owner={them} style={{ transform: `translateX(calc(${theirs.step / TRIAL_CARDS} * var(--bar)))` }} title={themName}>
+                <Mark owner={them} />
+              </span>
+            )}
           </span>
           <b>
             {local.step + 1}/{TRIAL_CARDS}
           </b>
         </span>
       </div>
-      <div className="oic__table">
+      <div className="oic__table" ref={table}>
         <div className="oic__slot" data-slot="middle">
           {go ? (
             <Card key={middle.id} card={middle} seed={view.seed} label="the next card" onTap={tap} wrong={slip?.symbol ?? null} state="in" />
           ) : (
             <div className="oic__deal">
-              <Card card={null} label="the first card, face down" state="waiting" />
+              <Card card={null} className="bo-oic-dealt" label="the first card, face down" state="waiting" />
               <Countdown at={startsAt} />
             </div>
           )}
         </div>
         <p className="oic__banner" data-tone={slip ? "cold" : found ? "me" : "plain"} aria-hidden="true">
-          {!go ? "get ready…" : slip ? "oops, +2 s" : found ? "✨" : local.step === 0 ? "tap the one in common ♡" : `${TRIAL_CARDS - local.step} to go`}
+          {!go ? "get ready…" : slip ? "oops, +2 s" : found && local.step ? `${TRIAL_CARDS - local.step} to go` : local.step === 0 ? "tap the one in common ♡" : `${TRIAL_CARDS - local.step} to go`}
         </p>
         <div className="oic__slot" data-slot="mine">
+          {go && before && <Card key={`b${before.id}`} card={before} seed={view.seed} owner={me} label="" state="covered" />}
           {go ? (
             <Card key={mine.id} card={mine} seed={view.seed} owner={me} label="your card" onTap={tap} wrong={slip?.symbol ?? null} state={local.step > 0 ? "down" : undefined} />
           ) : (
-            <Card card={null} owner={me} label="your card, face down" state="waiting" />
+            <Card card={null} className="bo-oic-dealt" owner={me} label="your card, face down" state="waiting" />
           )}
         </div>
       </div>

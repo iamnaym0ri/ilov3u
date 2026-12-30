@@ -11,6 +11,13 @@ import "./together.css";
 // whose turn, and who played last and when, or the score (each person's number in their own colour).
 // The games that wait for a move also lie at the top of the play tab (TogetherWaiting).
 
+/** A mark for each row, drawn like the games' pictures: a tied parcel, a crown, a paper hat, two hearts on one thread. */
+const MARKS = {
+  made: <path d="M4.500 10.200h15v8.300a1.700 1.700 0 0 1-1.700 1.700H6.200a1.700 1.700 0 0 1-1.700-1.700ZM3.600 7h16.800v3.200H3.600ZM12 7v13.200M12 7C9.800 2.600 5.900 4 7.300 6.300 7.700 6.900 9.600 7 12 7Zm0 0c2.200-4.400 6.100-3 4.700-.7C16.300 6.900 14.400 7 12 7Z" />,
+  versus: <path d="M4 8l3.900 3.300L12 5l4.100 6.300L20 8l-1.500 9.600h-13ZM6 20.300h12" />,
+  fun: <path d="M12 5.700 18.200 17.500c-3.900 1.700-8.500 1.700-12.400 0ZM12 5.700V3.500M9.700 10.300l5.200 2.600M8 13.600l4.200 4.500M4.600 6.300l.9.900M19.400 6.300l-.9.900" />,
+  team: <path d="M8.200 14.400S3.400 11.500 3.400 8.300a2.600 2.600 0 0 1 4.800-1.400A2.600 2.600 0 0 1 13 8.300c0 3.200-4.800 6.100-4.800 6.100Zm7.900 5.900s-4.300-2.600-4.300-5.400a2.300 2.300 0 0 1 4.300-1.300 2.300 2.300 0 0 1 4.300 1.300c0 2.800-4.300 5.400-4.300 5.400Z" />,
+};
 const other = (role) => (role === "a" ? "b" : "a");
 
 export default function TogetherSection({ onOpen, seen, ready }) {
@@ -36,7 +43,9 @@ export default function TogetherSection({ onOpen, seen, ready }) {
         <section key={row.id} className="play-shelf duo-row" data-shelf={`duo-${row.id}`} aria-labelledby={`duo-row-${row.id}`}>
           <header className="play-shelf__head">
             <span className="play-shelf__mark" aria-hidden="true">
-              {row.mark}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                {MARKS[row.id]}
+              </svg>
             </span>
             <h3 id={`duo-row-${row.id}`}>{row.title}</h3>
             <span className="play-shelf__blurb">{row.blurb}</span>
@@ -62,7 +71,7 @@ export default function TogetherSection({ onOpen, seen, ready }) {
                     </span>
                     <span className="play-tile__text" aria-hidden="true">
                       <strong>{game.title}</strong>
-                      {(last ?? game.blurb) && <span>{last ?? game.blurb}</span>}
+                      {(last ?? game.blurb) && <span>{last ?? together(game.blurb)}</span>}
                     </span>
                   </button>
                 </li>
@@ -74,6 +83,9 @@ export default function TogetherSection({ onOpen, seen, ready }) {
     </section>
   );
 }
+
+/** A heart never stands alone on a line of its own. */
+const together = (words) => words.replace(/ (♡|✎|✂)/gu, "\u00a0$1");
 
 /** What the tile's corner says: your turn, their turn, or the score so far (in each person's colour). */
 function chipFor(game, entry, { me, them, themName }) {

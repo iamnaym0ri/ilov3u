@@ -30,6 +30,8 @@ export default {
   kind: "fun",
   mode: "turns",
   order: 10,
+  ground: "sky",
+  place: () => import("./Place.jsx"),
   title: "doodle post",
   blurb: "you draw, they guess\u00a0✎",
   short: ["pick a word and draw it", "they watch it being drawn, and guess", "every right guess adds hearts ♡"],

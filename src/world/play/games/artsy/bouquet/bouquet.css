@@ -1,454 +1,124 @@
-/* bouquet maker: the bouquet on its little table, the selection card, the tray, the shelf and the
-   finished moment. */
-.bq-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-}
-/* The table: a sage cutting mat with its grid, the scissors and a few trimmed ends. */
-.bq-mat {
-  position: absolute;
-  inset: 0 12px 12px;
-  border-radius: var(--r-card);
-  overflow: hidden;
-  pointer-events: none;
-  background:
-    linear-gradient(color-mix(in srgb, var(--look-mint-ink) 9%, transparent) 1px, transparent 1px) 0 13px / 100% 28px,
-    linear-gradient(90deg, color-mix(in srgb, var(--look-mint-ink) 9%, transparent) 1px, transparent 1px) 13px 0 / 28px 100%,
-    var(--look-mint);
-}
-.bq-mat svg {
-  position: absolute;
-  bottom: 10px;
-  overflow: visible;
-}
-.bq-mat__scissors { left: 12px; width: 62px; height: 74px; }
-.bq-mat__bits { right: 10px; width: 66px; height: 50px; }
-.bq-canvas {
-  position: relative;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.bq-canvas::after {
-  /* a soft shadow where the bouquet rests */
-  content: "";
-  position: absolute;
-  left: 30%;
-  right: 30%;
-  bottom: -2px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgb(39 60 45 / 0.2);
-  z-index: -1;
-}
-.bq-svg,
-.bq-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-.bq-overlay {
-  pointer-events: none;
-}
-.bq-overlay [data-handle] {
-  pointer-events: auto;
-  cursor: grab;
-}
-.bq-svg [data-flower] {
-  cursor: grab;
-}
-.bq-canvas[data-tying] .bq-svg {
-  animation: bq-tie 0.7s var(--pop);
-  transform-origin: 50% 75%;
-}
-@keyframes bq-tie {
-  0% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(0.94, 1.03);
-  }
-  60% {
-    transform: scale(1.04, 0.97) rotate(-1deg);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-.bq-hello {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 31%;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.bq-hello p {
-  margin: 0;
-  max-width: 190px;
-  color: #6a4150;
-  font-size: 23px;
-  line-height: 1.12;
-  text-align: center;
-}
-.bq-hello svg {
-  width: 26px;
-  height: 34px;
-  margin-top: 4px;
-  fill: none;
-  stroke: #6a4150;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  animation: bq-down 3s ease-in-out infinite;
-}
-@keyframes bq-down {
-  0%, 60%, 100% { transform: none; }
-  75% { transform: translateY(6px); }
-}
-.bq-tidy {
-  position: absolute;
-  top: 10px;
-  right: 22px;
-  z-index: 3;
-}
+/* The flower shop: tiled wall, the shelf with the ones tied before, the paper in its tub, zinc buckets on the counter. */
+.bq { --bq-wall: #e0f3e6; --bq-joint: #c2e2cd; --bq-wood: #d9a56c; --bq-wood-lit: #f0c896; --bq-wood-line: #7a4f31; }
+:root[data-scheme="dark"] .bq { --bq-wall: #22332b; --bq-joint: #2f463b; --bq-wood: #7a553d; --bq-wood-lit: #9a7050; --bq-wood-line: #2b1a13; }
+.bq.solo::before { background: linear-gradient(var(--bq-joint) 2px, transparent 2px) 0 14px / 58px 58px, linear-gradient(90deg, var(--bq-joint) 2px, transparent 2px) 28px 0 / 58px 58px, var(--bq-wall); }
+.bq-wood { fill: var(--bq-wood); stroke: var(--bq-wood-line); stroke-width: 2.600; stroke-linejoin: round; }
+.bq-wood-light { fill: none; stroke: var(--bq-wood-lit); stroke-width: 2.800; stroke-linecap: round; }
+.bq-wood-deep { fill: none; stroke: var(--bq-wood-line); stroke-width: 5; stroke-linecap: round; }
+.bq-wood-line { fill: none; stroke: var(--bq-wood-line); stroke-width: 1.800; opacity: 0.4; }
+.bq-wood-hoop { fill: none; stroke: var(--bq-wood-line); stroke-width: 5; opacity: 0.55; }
+.bq-thread { fill: none; stroke: #e03a5c; stroke-width: 2.200; stroke-linecap: round; }
+.bq-shop { position: relative; }
+.bq-tools { position: relative; z-index: 3; }
 
-/* ---------- the flower partner A has picked ---------- */
-.bq-sel {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 4;
-  display: grid;
-  gap: 6px;
-  padding: 8px 8px 6px;
-  border: 1px solid var(--a-line);
-  border-radius: 20px;
-  background: var(--surface-raised);
-  animation: artsy-rise var(--t-small) var(--go);
-}
-.bq-sel__top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.bq-sel__top strong {
-  flex: none;
-  max-width: 34%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding-left: 6px;
-  font: 700 19px/1 var(--font-hand);
-  color: var(--a-ink);
-}
-.bq-sel__swatches {
-  display: flex;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  touch-action: pan-x;
-}
-.bq-sel__swatches::-webkit-scrollbar {
-  display: none;
-}
-.bq-sel__swatch {
-  flex: none;
-  transform: scale(0.82);
-}
-.bq-sel__swatch[aria-pressed="true"] {
-  transform: scale(0.9);
-}
-.bq-sel__actions {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-}
-.bq-sel__actions button {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 4px 0 3px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--a-wash);
-  color: var(--a-ink);
-  font: 600 12px/1.1 var(--font-ui);
-  cursor: pointer;
-}
-.bq-sel__actions button:disabled {
-  opacity: 0.4;
-}
-.bq-sel__actions svg {
-  width: 22px;
-  height: 22px;
-}
-.bq-sel__actions .bq-sel__done {
-  align-content: center;
-  background: var(--a-on);
-  color: var(--a-on-ink);
-  font-size: 14px;
-}
-.bq-sel__hint {
-  margin: 0;
-  text-align: center;
-  font: 500 12px/1.25 var(--font-ui);
-  color: var(--a-ink-soft);
-}
+.bq-stage { position: relative; flex: 1 1 0; min-height: 0; display: grid; place-items: end center; }
+.solo .bq-wall { position: absolute; top: 0; left: 50%; width: min(100% - 26px, 390px); margin-left: calc(min(100% - 26px, 390px) / -2); aspect-ratio: 380 / 118; padding: 0; border: 0; background: none; cursor: pointer; }
+.bq-wall__board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bq-glass { fill: #eaf6fb; opacity: 0.85; }
+.bq-glass-line { fill: none; stroke: #5f7f95; stroke-width: 2.400; }
+.bq-wall__one { position: absolute; bottom: 21.500%; left: 19%; width: 21%; }
+.bq-wall__one:nth-of-type(2) { left: 40%; }
+.bq-wall__one:nth-of-type(3) { left: 60.500%; }
+.bq-wall__one > svg:first-child { display: block; width: 100%; height: auto; margin-bottom: -7%; }
+.bq-vase__glass { position: absolute; left: 50%; bottom: 0; width: 38%; margin-left: -19%; }
+.bq-us { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 0 10px; pointer-events: none; }
+.bq-canvas { position: relative; grid-area: 1 / 1; margin-bottom: -3px; touch-action: none; transform-origin: 50% 98%; }
+.bq-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+.bq-svg [data-flower] { cursor: grab; }
+.bq-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bq-overlay [data-handle] { pointer-events: auto; cursor: grab; }
+.bq-ring { animation: bq-ring 300ms var(--pop) backwards; }
+@keyframes bq-ring { from { opacity: 0; transform: scale(0.6) rotate(-40deg); } }
+.bq-ring circle[data-ring] { fill: none; stroke: #e03a5c; stroke-width: 1.800; stroke-dasharray: 5 4; stroke-linecap: round; }
+.bq-ring__knob { fill: #fffafb; stroke: #e03a5c; stroke-width: 2; }
+.bq-ring path { fill: none; stroke: #8d1b38; stroke-width: 1.500; stroke-linecap: round; }
+.bq-stand { position: relative; grid-area: 1 / 1; margin-bottom: -3px; pointer-events: none; }
+.bq-tub { display: block; width: 100%; height: 100%; }
+/* a note tucked into the empty paper */
+.bq-hello { position: absolute; left: 50%; top: 33%; margin: 0; padding: 12px 18px 15px; border-radius: 5px; background: #fffaf3; color: #46152a; box-shadow: 0 0 0 2px #5b4569; font: 700 21px/1.15 var(--font-hand); text-align: center; white-space: nowrap; pointer-events: none; transform: translateX(-50%) rotate(-3deg); animation: solo-in 260ms 300ms linear backwards; }
+.bq-flying { position: absolute; z-index: 20; display: block; pointer-events: none; transform-origin: 50% 50%; }
+.bq-flying > svg { position: static !important; display: block; width: 100%; height: 100%; margin: 0; overflow: visible; }
 
-/* ---------- the tray ---------- */
-.bq-tray {
-  display: grid;
-  gap: 4px;
-}
-.bq-shelf-row {
-  align-items: stretch;
-}
-.bq-tile {
-  display: grid;
-  grid-template-rows: 62px auto;
-  justify-items: center;
-  gap: 2px;
-  width: 80px;
-  padding: 6px 4px;
-  border: 1px solid var(--a-line-soft);
-  border-radius: 16px;
-  background: var(--a-wash);
-  cursor: pointer;
-  touch-action: pan-x manipulation;
-  transition: transform 0.12s;
-}
-.bq-tile:active {
-  transform: scale(0.95);
-}
-.bq-tile svg {
-  width: 62px;
-  height: 62px;
-  pointer-events: none;
-}
-.bq-tile span {
-  font: 600 12px/1.15 var(--font-ui);
-  color: var(--a-ink-soft);
-  text-align: center;
-}
-.bq-tile[aria-checked="true"] {
-  background: var(--a-paper);
-  border-color: var(--a-on-ink);
-  box-shadow: inset 0 0 0 1px var(--a-on-ink);
-}
-.bq-choices {
-  display: grid;
-  gap: 2px;
-}
-.bq-swatches {
-  gap: 6px;
-  padding-top: 0;
-}
-.bq-card {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 6px;
-}
-.bq-card__write {
-  display: grid;
-  gap: 4px;
-  margin: 0 12px;
-  font: 600 12px/1 var(--font-ui);
-  color: var(--a-ink-soft);
-}
-.bq-card__write input {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--a-line);
-  border-radius: 14px;
-  background: var(--a-paper);
-  color: var(--a-ink);
-  font: 700 19px/1 var(--font-hand);
-  -webkit-user-select: text;
-  user-select: text;
-}
+/* ---------- what changes in the paper comes in by itself ---------- */
+.bq-paper { animation: solo-in 170ms linear backwards; }
+.bq-tag { transform-origin: 156px 308px; animation: bq-tag 620ms var(--go) backwards; }
+@keyframes bq-tag { 0% { opacity: 0; transform: rotate(-38deg) scale(0.7); } 40% { opacity: 1; transform: rotate(14deg); } 70% { transform: rotate(-6deg); } }
+.bq-rib { transform-origin: 150px 303px; }
+.bq-canvas[data-tie="tied"] .bq-bow .bq-rib--left, .bq-canvas[data-tie="tied"] .bq-bow .bq-rib--right { animation: bq-loop 320ms var(--pop) backwards; }
+.bq-canvas[data-tie="tied"] .bq-bow .bq-rib--tails { animation: bq-tails 380ms var(--go) backwards; }
+.bq-canvas[data-tie="tied"] .bq-bow { --bq-turn: 0deg; }
+/* Tied: round it twice, pulled tight, one loop, the other, the knot. */
+.bq-canvas[data-tie="tying"] .bq-rib--band { animation: bq-there 1ms 560ms linear backwards; }
+.bq-canvas[data-tie="tying"] .bq-rib--tails { animation: bq-tails 420ms 700ms var(--go) backwards; }
+.bq-canvas[data-tie="tying"] .bq-rib--left { --bq-turn: 50deg; animation: bq-loop 380ms 740ms var(--pop) backwards; }
+.bq-canvas[data-tie="tying"] .bq-rib--right { --bq-turn: -50deg; animation: bq-loop 380ms 840ms var(--pop) backwards; }
+.bq-canvas[data-tie="tying"] .bq-rib--knot { animation: bq-knot 420ms 1000ms var(--pop) backwards; }
+@keyframes bq-there { from { opacity: 0; } }
+@keyframes bq-loop { from { opacity: 0; transform: rotate(var(--bq-turn, 0deg)) scale(0.12); } 12% { opacity: 1; } }
+@keyframes bq-tails { from { opacity: 0; transform: scale(0.5, 0.08); } 20% { opacity: 1; } }
+@keyframes bq-knot { from { opacity: 0; transform: scale(0.2); } 30% { opacity: 1; } }
+.bq-flies path { stroke-linejoin: round; stroke-dasharray: 36 200; animation: bq-flies 720ms cubic-bezier(0.4, 0.1, 0.5, 0.9) both; }
+@keyframes bq-flies { from { stroke-dashoffset: 36; } to { stroke-dashoffset: -101; } }
 
-/* ---------- the shelf ---------- */
-.bq-empty {
-  margin: 24px 12px;
-  text-align: center;
-  font-size: 21px;
-  line-height: 1.3;
-  color: var(--a-ink-soft);
-}
-.bq-vases {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 10px;
-}
-.bq-vase {
-  position: relative;
-}
-.bq-vase__open {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  padding: 6px 6px 8px;
-  border: 1px solid var(--a-line);
-  border-radius: 16px;
-  background: var(--a-wash);
-  cursor: pointer;
-}
-.bq-vase__open svg {
-  width: 100%;
-  height: auto;
-  /* lists/66 U7: the bouquet's padded picture (logic.js VIEW, 340 × 400). */
-  aspect-ratio: 340 / 400;
-}
-.bq-vase__open span {
-  font: 600 12px/1.2 var(--font-ui);
-  color: var(--a-ink-soft);
-}
-.bq-vase__remove {
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  color: var(--a-plum);
-  font: 700 16px/1 var(--font-ui);
-  cursor: pointer;
-}
+/* ---------- the counter ---------- */
+.solo-table.bq-counter { z-index: 2; padding: 7px 0 8px; }
+.bq-drawers { height: 176px; }
+.bq-tabs > button { min-height: 42px; }
+.bq-row { height: 134px; }
+.bq-buckets { position: relative; display: flex; gap: 2px; height: 100%; padding: 6px 12px 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.bq-buckets::-webkit-scrollbar, .bq-tiles::-webkit-scrollbar, .bq-tags::-webkit-scrollbar { display: none; }
+.solo .bq-bucket.bq-bucket { position: relative; flex: none; width: 92px; height: 124px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: pan-x; }
+.bq-bucket__all { position: absolute; inset: 0; display: block; }
+.bq-bucket__all > svg { position: absolute; overflow: visible; }
+.bq-bucket__back { left: 3px; top: 50px; width: 86px; }
+.bq-bucket__zinc { left: 3px; top: 51px; width: 86px; }
+.bq-bucket__side { left: 3px; top: 17px; width: 42px; height: 42px; transform: rotate(-20deg); }
+.bq-bucket__side--b { left: 47px; top: 19px; transform: rotate(18deg); }
+.bq-bucket__front { left: 17px; top: 0; width: 58px; height: 58px; }
+/* (its stem is only seen once it has left the bucket) */
+.bq-bucket__stem { fill: none; stroke-linecap: round; display: none; }
+.bq-flying .bq-bucket__stem { display: inline; }
+.bq-bucket__name { position: absolute; left: 50%; bottom: 17px; padding: 3px 7px 4px; border-radius: 6px; background: #fffaf3; color: #46152a; box-shadow: 0 0 0 1.500px #5b4569; font: 700 15px/1 var(--font-hand); white-space: nowrap; transform: translateX(-50%) rotate(-1.500deg); }
+.bq-bucket__name[data-long] { font-size: 13px; padding-inline: 5px; }
+.bq-bucket:nth-child(even) .bq-bucket__name { transform: translateX(-50%) rotate(1.500deg); }
+.bq-bucket:active .bq-bucket__all { transform: translateY(2px) scale(0.97); transform-origin: 50% 100%; }
+.bq-bucket:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; border-radius: 14px; }
 
-/* ---------- tied with a bow ---------- */
-.bq-finish {
-  display: grid;
-  gap: 12px;
-  padding-bottom: 8px;
-}
-.bq-finish__card {
-  justify-self: center;
-  width: min(100%, 240px);
-  padding: 10px 10px 8px;
-  border-radius: 10px;
-  background: #fffdfb;
-  box-shadow: 0 0 0 1px var(--a-line);
-  transform: rotate(1.5deg);
-  animation: bq-card-in 0.5s var(--pop);
-  text-align: center;
-}
-:root[data-scheme="dark"] .bq-finish__card { background: var(--dk-paper); --a-ink-soft: #6d4a5a; }
-@keyframes bq-card-in {
-  from {
-    transform: translateY(24px) scale(0.92) rotate(-3deg);
-    opacity: 0;
-  }
-}
-.bq-finish__picture {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 3 / 4;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #f4eefc;
-  color: var(--a-ink-soft);
-  font-size: 19px;
-}
-:root[data-scheme="dark"] .bq-finish__picture { background: #d8d0e2; }
-.bq-finish__picture img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.bq-finish__name {
-  margin: 6px 0 0;
-  font-size: 21px;
-  line-height: 1.1;
-  color: #46152a;
-}
-.bq-finish__line {
-  margin: 2px 0 0;
-  font: 500 12px/1.2 var(--font-ui);
-  color: var(--a-ink-soft);
-}
-.bq-finish__buttons {
-  display: grid;
-  gap: 10px;
-}
-.bq-finish__buttons > .artsy-primary {
-  min-height: 54px;
-  font-size: 17px;
-}
-.bq-finish__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.bq-finish__pair > * {
-  padding-inline: 10px;
-  font-size: 14px;
-  line-height: 1.15;
-}
-/* request 429: on a short screen (an iPhone SE, or an iPhone app on an iPad: 375 x 667) the card is
-   smaller, so every button shows without a scroll. */
-@media (max-height: 740px) {
-  .bq-finish__card {
-    width: min(100%, 170px);
-  }
-  /* Between the two names and the strip of the game for two there is less room still. */
-  .duo__game .bq-finish__card {
-    width: min(100%, 140px);
-  }
-}
-.bq-finish__more {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-}
-.bq-finish__more button {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  background: none;
-  color: var(--a-ink-soft);
-  font: 600 14px/1 var(--font-ui);
-  cursor: pointer;
-}
-.bq-confetti {
-  position: absolute;
-  inset: 0;
-  z-index: 46;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.bq-bar .artsy-chip {
-  white-space: nowrap;
-}
-.bq-shelf-button {
-  position: relative;
-}
-.bq-count {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border-radius: 9px;
-  background: var(--a-pink);
-  color: var(--text-on-primary);
-  font: 700 12px/18px var(--font-ui);
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--a-paper);
-}
+.bq-choices { display: grid; gap: 4px; }
+.bq-tiles { display: flex; gap: 8px; padding: 2px 12px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.solo .bq-tile { flex: none; width: 86px; min-height: 80px; padding: 5px 4px 6px; touch-action: pan-x; }
+.bq-tile svg { width: 66px; height: 50px; }
+.bq-tile span { font: 700 15px/1 var(--font-hand); color: var(--k-ink); white-space: nowrap; }
+.bq-tile[aria-checked="true"] { background: var(--k-gold-soft); }
+
+.bq-one { display: grid; gap: 4px; }
+.bq-one__top { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 6px 0 18px; }
+.bq-one__top b { font: 700 23px/1 var(--font-hand); color: var(--k-ink); }
+.bq-one__keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 2px 12px 0; }
+.bq-one__keys .solo-key { min-height: 68px; align-content: center; gap: 4px; color: var(--k-accent); }
+.bq-one__keys span { font: 700 16px/1 var(--font-hand); color: var(--k-ink); }
+.bq-one__keys .solo-key:disabled { opacity: 0.45; }
+
+.bq-cards { display: grid; gap: 9px; padding-top: 5px; }
+.bq-tags { display: flex; gap: 8px; padding: 2px 12px 5px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.solo .bq-tag-key { position: relative; flex: none; min-height: 44px; padding: 0 15px 1px 25px; border: 0; border-radius: 6px 12px 12px 6px; background: #fffaf3; color: #46152a; box-shadow: 0 0 0 1.500px #caa584, 0 4px 0 color-mix(in srgb, var(--k-wood-deep) 90%, #000 10%); font: 700 18px/1 var(--font-hand); touch-action: pan-x; }
+.bq-tag-key::before { content: ""; position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--k-wood-deep); }
+.bq-tag-key[aria-pressed="true"] { background: #fdebc0; }
+.bq-tag-key[aria-pressed="true"]::before { background: #e03a5c; }
+.bq-tag-key:active { transform: translateY(2px); }
+.bq-write { display: grid; gap: 4px; padding: 0 12px; }
+.bq-write span { font: 500 13px/1 var(--font-ui); color: var(--k-ink); opacity: 0.75; padding-left: 4px; }
+.bq-write input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 1.500px solid #caa584; border-radius: 13px; background: #fffaf3; color: #46152a; font: 700 20px/1 var(--font-hand); -webkit-user-select: text; user-select: text; }
+.bq-write input::placeholder { color: #ab8f85; }
+.bq-write input:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+/* ---------- the vase shelf ---------- */
+.bq-empty { margin: 20px 10px 30px; font: 700 21px/1.3 var(--font-hand); text-align: center; color: var(--k-soft); text-wrap: balance; }
+.bq-vases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 0; }
+.bq-vase { position: relative; min-width: 0; padding-bottom: 7px; border-bottom: 9px solid var(--bq-wood); box-shadow: 0 2.500px 0 var(--bq-wood-line); }
+.solo .bq-vase__open { display: grid; justify-items: center; gap: 2px; width: 100%; padding: 0; border: 0; background: none; }
+.bq-vase__open svg { width: 100%; height: auto; }
+.bq-vase__open span { max-width: 100%; min-height: 34px; display: grid; place-items: center; font: 700 16px/1.050 var(--font-hand); color: var(--k-ink); text-align: center; text-wrap: balance; }
+.solo .bq-vase__remove { position: absolute; right: 0; top: 0; min-width: 40px; height: 40px; padding: 0 8px; border: 0; background: none; color: var(--k-soft); font: 700 21px/1 var(--font-hand); }
+.solo .bq-vase__remove[data-sure] { height: 32px; border-radius: 11px; background: var(--accent-red); color: #fff; font-size: 17px; }
+@media (max-height: 700px) { .bq-drawers { height: 164px; } .bq-row { height: 122px; } .solo .bq-bucket.bq-bucket { height: 116px; } .bq-bucket__name { bottom: 9px; } .bq-one__keys .solo-key { min-height: 60px; } .solo-table.bq-counter { padding: 4px 0; } .solo .bq-tile { min-height: 72px; } .bq-tile svg { height: 43px; } .bq-cards { gap: 5px; padding-top: 2px; } .bq-write { gap: 3px; } .bq-write input { height: 42px; } .bq-choices { gap: 0; } }

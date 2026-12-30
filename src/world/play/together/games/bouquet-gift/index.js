@@ -4,6 +4,7 @@ import Icon from "./Icon.jsx";
 export default madeCard({
   id: "bouquet-gift",
   order: 10,
+  ground: "mint",
   title: "a bouquet for you",
   blurb: "make a bouquet, give it ♡",
   how: ["pick the flowers, the paper and the ribbon", "tie it and give it to them", "they unwrap it, and it’s theirs ♡"],

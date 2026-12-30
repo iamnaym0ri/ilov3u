@@ -23,6 +23,8 @@ export const POSES = {
   side: { hip: [-3, 11], back: [-1, -5], neck: [-50, 6], head: 38, face: [0.55, 0], roll: 1, up: { fn: [15, -3], ff: [20, -8], bn: [19, -3], bf: [24, -8] }, paws: { fn: -62, ff: -56, bn: -64, bf: -56 }, beans: { fn: 1, bn: 1 }, flat: 1, ears: 10, seat: 1 },
   back: { hip: [-3, 11], back: [-2, 1], neck: [-40, 7], head: 78, face: [-0.3, 0.1], roll: 2, up: { fn: [-3, -35], ff: [6, -32], bn: [4, -34], bf: [12, -30] }, paws: { fn: -128, ff: -142, bn: 150, bf: 164 }, beans: { fn: 1, ff: 1, bn: 1, bf: 1 }, flat: 1, ears: 24, seat: 1 },
   /** Flat on its belly, its back legs out behind it, the pads up. */
+  /** On its way there: the back paws go round in the air, not through the floor. */
+  splay: { hip: [1, 8.6], back: [-3, 2], neck: [-3, 1], feet: { fn: 11, ff: 15 }, up: { bn: [-9, -6.6], bf: [-11, -8.6] }, paws: { bn: 84, bf: 88 }, flat: 0.2, seat: 1, arms: 1 },
   sploot: { hip: [2, 11], back: [-1, 4], neck: [-4, 1], feet: { fn: 12, ff: 16 }, up: { bn: [-16, -2.4], bf: [-19, -4.4] }, paws: { bn: 158, bf: 160 }, beans: { bn: 1, bf: 1 }, flat: 0.4, seat: 1, arms: 1 },
   // --- on its way
   /** Up from sitting: the weight goes over the front feet, then the back comes. */
@@ -83,6 +85,8 @@ const EDGES = {
   "sit>stand": [["rise", 200]],
   "sit>lie": [["fold", 250]],
   "lie>sit": [["fold", 210]],
+  /** Up in one go, all four at once. */
+  "lie>stand": [["rise", 190]],
   "lie>chin": [],
   "chin>lie": [],
   "lie>curl": [["chin", 260]],
@@ -91,8 +95,8 @@ const EDGES = {
   "side>lie": [["chin", 320]],
   "side>back": [],
   "back>side": [],
-  "lie>sploot": [],
-  "sploot>lie": [],
+  "lie>sploot": [["splay", 150]],
+  "sploot>lie": [["splay", 150]],
 };
 const NEXT = {};
 for (const key of Object.keys(EDGES)) {

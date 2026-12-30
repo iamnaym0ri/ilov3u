@@ -4,6 +4,7 @@ import Icon from "./Icon.jsx";
 export default madeCard({
   id: "colour-club",
   order: 12,
+  ground: "apricot",
   title: "colour club",
   blurb: "mix a colour, they match it ♡",
   how: ["mix half a heart from six paints, and name the colour", "they mix the other half to match, by eye", "three tries; the closer the better ♡"],

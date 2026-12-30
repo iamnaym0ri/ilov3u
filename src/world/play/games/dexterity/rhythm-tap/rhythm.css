@@ -1,10 +1,8 @@
-/* rhythm tap: the two of them on their thread, the songs to choose from, and finding the beat. */
+/* rhythm tap: the two of them on their stage, the songs to choose from, and finding the beat. */
 .rhythm-top { position: absolute; inset: 0 0 auto; height: 97px; pointer-events: none; }
 .rhythm-two { position: absolute; inset: auto 0 1px; display: flex; justify-content: center; gap: 6px; }
 .rhythm-two > span { display: block; transform-origin: 50% 100%; will-change: transform; }
 .rhythm-title { position: absolute; left: 0; right: 0; top: 0; text-align: center; font: 700 20px/1 var(--font-hand); color: var(--k-soft); }
-.rhythm-thread { position: absolute; inset: auto 0 0; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--k-ink) 16%, transparent); overflow: hidden; }
-.rhythm-thread i { position: absolute; inset: 0; background: var(--accent-red); transform: scaleX(0); transform-origin: 0 50%; }
 
 /* ---------- the songs ---------- */
 .rhythm-menu {
@@ -35,25 +33,32 @@
 }
 .rhythm-song:active { transform: scale(0.975); }
 .rhythm-song[aria-pressed="true"] { box-shadow: 0 3px 0 var(--k-lip), 0 0 0 3px var(--accent-red); }
-.rhythm-song span { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.rhythm-song > span { display: grid; gap: 5px; flex: 1; min-width: 0; }
 .rhythm-song b { font: 700 22px/1 var(--font-hand); color: var(--k-ink); }
 .rhythm-song small { font: 500 14px/1.2 var(--font-ui); color: var(--k-soft); }
 .rhythm-song em { font: 700 21px/1 var(--font-hand); color: var(--k-soft); font-variant-numeric: tabular-nums; }
-.rhythm-cover { flex: none; width: 74px; height: 74px; border-radius: 17px; transition: transform var(--t-small) var(--pop); }
-.rhythm-song[aria-pressed="true"] .rhythm-cover { transform: rotate(-4deg) scale(1.04); }
+/* (A record in its sleeve: the chosen one comes out halfway and turns.) */
+.rhythm-sleeve { --big: 74px; position: relative; flex: none; width: calc(var(--big) + 26px); height: var(--big); }
+.rhythm-cover { position: absolute; left: 0; top: 0; width: var(--big); height: var(--big); border-radius: 9px; box-shadow: 0 0 0 2.200px #46152a, 0 3px 0 2px rgb(70 21 42 / 0.16); }
+.rhythm-disc { position: absolute; left: 8px; top: 5px; width: calc(var(--big) - 10px); height: calc(var(--big) - 10px); border-radius: 50%; background: radial-gradient(circle, #fff6ea 0 7%, #46152a 7.500% 10%, #ee7f92 10.500% 27%, #46152a 28% 32%, #5d2740 33% 44%, #46152a 45% 49%, #5d2740 50% 60%, #46152a 61%); transition: transform 420ms cubic-bezier(.3, 1.35, .5, 1); }
+.rhythm-disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 8%, #ffffff2b 11% 14%, transparent 18% 58%, #ffffff2b 61% 64%, transparent 68%); }
+.rhythm-song[aria-pressed="true"] .rhythm-disc { transform: translateX(26px) rotate(200deg); }
+.rhythm-song[aria-pressed="true"] .rhythm-disc::after { animation: rhythm-turn 3.6s linear infinite; }
+@keyframes rhythm-turn { to { transform: rotate(360deg); } }
 .rhythm-menu__foot { display: grid; justify-items: center; gap: 10px; }
 .rhythm-menu__foot .solo-choice { background: color-mix(in srgb, var(--k-ink) 10%, transparent); }
 @media (max-height: 700px) {
   .rhythm-menu { gap: 8px; padding-bottom: 4px; }
   .rhythm-songs { gap: 8px; }
   .rhythm-song { min-height: 72px; padding: 6px 16px 6px 8px; }
-  .rhythm-cover { width: 60px; height: 60px; }
+  .rhythm-sleeve { --big: 58px; }
   .rhythm-menu__foot { gap: 6px; }
 }
 
 /* ---------- finding the beat ---------- */
 .tuner { display: grid; justify-items: center; gap: 12px; width: 100%; }
 .tuner .solo-end__line { min-height: 44px; text-wrap: balance; }
+.tuner .tuner__pad { touch-action: none; }
 .tuner__pad { position: relative; display: grid; place-items: center; width: 140px; height: 128px; padding: 0; border: 0; background: none; transition: transform var(--t-tap) var(--go); }
 .tuner__pad > * { grid-area: 1 / 1; }
 .tuner__pad svg path { fill: var(--accent-red); }
@@ -67,3 +72,4 @@
 .tuner__nudge span { min-width: 74px; text-align: center; font-variant-numeric: tabular-nums; }
 .tuner__nudge button { width: 48px; height: 44px; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--k-ink) 8%, transparent); font: 700 22px/1 var(--font-hand); color: var(--k-ink); }
 .tuner__nudge button:active { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) { .rhythm-song[aria-pressed="true"] .rhythm-disc::after { animation: none; } }

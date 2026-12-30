@@ -1,38 +1,36 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SIZES, canSlide, isSolved, slide, solved as wholeTiles } from "../../../../../../shared/games/slidePuzzle.js";
 import { mediaRefOf, mediaUrl } from "../../../../../lib/media.js";
 import { shrinkImage, uploadFile } from "../../../../../lib/uploads.js";
-import { haptic } from "../../../../../lib/native.js";
-import { prefersLessMotion } from "../../../../../shared/effects.js";
-import { PeekButton, PieceBoard } from "../../../games/pastime/slide-us/Pieces.jsx";
+import { Choice, Tool } from "../../../games/_solo/Solo.jsx";
+import { feel } from "../../../games/_solo/feel.js";
+import { clear, hold, land, spring, stillness, sway } from "../../../games/_solo/motion.js";
+import { Roll } from "../../../games/_solo/show.jsx";
+import { PeekButton, PieceBoard, Pieces } from "../../../games/pastime/slide-us/Pieces.jsx";
 import { useSealedParts } from "../../sealedParts.js";
 import { useKept } from "../_kept/useKept.js";
 import { useDraft } from "../_made/draft.js";
 import { Loved, Making, OnItsWay, Unwrap, useSays } from "../_made/Gift.jsx";
 import PiecesGift from "../_made/PiecesGift.jsx";
 import { sealMade } from "../_made/send.js";
+import { Cloth, Cup, Lid, PhotoDrawing, Scissors } from "./things.jsx";
 import "./pieces.css";
 
 // Us, in pieces (phase 7b): a photo sent as a slide puzzle. The photo is sealed media and its caption
 // rides in the same sealed `play` item (part "photo": { media, text, n }); the server never sees
 // either. It deals only the tiles' order, and replays the slides that put them back.
+// All of it lies on one kitchen table: the paper print that's cut up beside the scissors, the box it comes in, and the box's tray,
+// which is the board. Whole again, the photo comes out of the tray as the print it was.
 
 const CAPTION_MAX = 120;
 const TAG = [30, 45];
 const OPEN_MS = 1150;
-const HOW = { 3: "easy", 4: "medium", 5: "tricky" };
-
-/** The photo in its white paper frame: the picture above, the strip to write on under it. */
-function Print({ children, strip, done }) {
-  return (
-    <div className="uip-room">
-      <div className="uip-print" data-done={done || undefined}>
-        <div className="uip-print__picture">{children}</div>
-        <div className="uip-print__strip">{strip}</div>
-      </div>
-    </div>
-  );
+/** How the print lies once it's out: with its strip under it a little higher, and smaller where there's no room to go up. */
+function lies(set) {
+  const free = (set.parentNode.offsetHeight - set.offsetHeight) / 2 - 18;
+  return free < 26 ? { y: -Math.max(0, free) - 5, scale: 0.95, rotate: -1.2 } : { y: -26, scale: 1, rotate: -1.2 };
 }
+const HOW = { 3: "easy", 4: "medium", 5: "tricky" };
 
 function Maker({ duo }) {
   const [draft, setDraft, clearDraft] = useDraft("us-in-pieces", { file: null, caption: "" });
@@ -46,8 +44,30 @@ function Maker({ duo }) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const them = duo.names?.[duo.them] ?? "them";
+  // Another photo falls onto the paper; another size is a snip, and the squares part, from the corner the scissors begin at.
+  const photo = useRef(null);
+  const cut = useRef(null);
+  const [snip, setSnip] = useState(0);
+  useLayoutEffect(() => {
+    if (!preview) return;
+    const before = cut.current;
+    cut.current = { preview, n };
+    if (!before && !fresh.current) return;
+    const other = before?.preview !== preview;
+    if (other) land(photo.current, { high: 70, lean: 5, hard: 0.5, hit: () => feel("set") });
+    if (stillness()) return;
+    photo.current.querySelectorAll(".pcs-tile").forEach((node, i) => {
+      const [x, y] = [(i % n) - (n - 1) / 2, Math.floor(i / n) - (n - 1) / 2];
+      spring(node, { x: -x * 3, y: -y * 3 }, { }, { kind: "lively", delay: (other ? 520 : 60) + ((i % n) + Math.floor(i / n)) * (150 / n) });
+    });
+    setSnip((times) => times + 1);
+  }, [preview, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = useRef(false);
   return (
+    <>
+    <Cloth />
     <Making
+      className="uip"
       duo={duo}
       title={file ? "how small shall we cut it?" : `a photo for ${them} to put together`}
       canSend={Boolean(file)}
@@ -62,71 +82,49 @@ function Maker({ duo }) {
         return match;
       }}
     >
-      <Print strip={<input className="uip-caption" value={caption} maxLength={CAPTION_MAX} placeholder="write under it" aria-label="a caption" enterKeyHint="done" onChange={(event) => setDraft((old) => ({ ...old, caption: event.target.value }))} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />}>
-        <label className="uip-pick" data-empty={!preview || undefined}>
-          {preview ? (
-            <>
-              <img src={preview} alt="your photo" />
-              <Cuts n={n} />
-              <span className="uip-pick__change">another photo</span>
-            </>
-          ) : (
-            <span className="uip-pick__ask">
-              <PhotoDrawing />
-              pick a photo
-            </span>
-          )}
-          <input
-            type="file"
-            accept="image/*"
-            aria-label="pick a photo"
-            onChange={(event) => {
-              const picked = event.target.files?.[0];
-              if (!picked) return;
-              haptic("light");
-              setDraft((old) => ({ ...old, file: picked }));
-            }}
-          />
-        </label>
-      </Print>
-      <div className="uip-sizes" role="radiogroup" aria-label="how many pieces">
-        {SIZES.map((size) => (
-          <button key={size} type="button" role="radio" aria-checked={size === n} onClick={() => (setN(size), haptic("light"))}>
-            <b>
-              {size}×{size}
-            </b>
-            {HOW[size]}
-          </button>
-        ))}
+      <div className="uip-room uip-room--make">
+        <div className="uip-set">
+          <Scissors snip={snip} />
+          <div className="uip-print">
+            <label className="uip-pick" data-empty={!preview || undefined}>
+              {preview ? (
+                <>
+                  <span className="pcs uip-photo" ref={photo}>
+                    <Pieces src={preview} n={n} tiles={wholeTiles(n)} whole />
+                  </span>
+                  <span className="uip-pick__change">another photo</span>
+                </>
+              ) : (
+                <span className="uip-pick__ask">
+                  <PhotoDrawing />
+                  pick a photo
+                </span>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                aria-label="pick a photo"
+                onChange={(event) => {
+                  const picked = event.target.files?.[0];
+                  if (!picked) return;
+                  feel("lift");
+                  fresh.current = true;
+                  setDraft((old) => ({ ...old, file: picked }));
+                }}
+              />
+            </label>
+            <input className="uip-caption" value={caption} maxLength={CAPTION_MAX} placeholder="write under it" aria-label="a caption" enterKeyHint="done" onChange={(event) => setDraft((old) => ({ ...old, caption: event.target.value }))} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
+          </div>
+        </div>
       </div>
+      <Choice label="how many pieces" className="uip-sizes" value={n} options={SIZES.map((size) => [size, `${size}×${size}`, HOW[size]])} onChange={(size) => (setN(size), feel("slide"))} />
     </Making>
+    </>
   );
 }
 
-function Cuts({ n }) {
-  const lines = Array.from({ length: n - 1 }, (_, i) => ((i + 1) * 100) / n);
-  return (
-    <svg className="uip-cuts" key={n} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {lines.map((at) => (
-        <path key={at} d={`M${at} 0V100M0 ${at}H100`} vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
-  );
-}
-
-function PhotoDrawing() {
-  return (
-    <svg viewBox="0 0 120 92" aria-hidden="true">
-      <rect x="4" y="4" width="112" height="84" rx="12" fill="#dfe9f3" stroke="#5b4569" strokeWidth="2.6" />
-      <path d="M5.5 66C24 50 36 50 52 62S86 74 114.5 54V76a10.5 10.5 0 0 1-10.5 10.5H16A10.5 10.5 0 0 1 5.5 76Z" fill="#9dbb9a" stroke="#5b4569" strokeWidth="2.2" strokeLinejoin="round" />
-      <circle cx="94" cy="26" r="9" fill="#f3cd7f" stroke="#5b4569" strokeWidth="2.2" />
-      <path d="M50 58C38 50 33 44 33 37C33 31 37 27 42 27C46 27 49 29 50.5 32C52 29 55 27 59 27C64 27 68 31 68 37C68 44 62 50 50 58Z" fill="#e0465f" stroke="#5b4569" strokeWidth="2.2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Putting it back, and the whole photo once it is: the same print the whole time. */
-function Table({ duo, src, caption }) {
+/** Putting it back, and the whole photo once it is: the box's own tray is the board. `from`: where its tray and its lid lay as the box was opened. */
+function Table({ duo, src, caption, from }) {
   const { view, done } = duo;
   const start = useMemo(() => ({ n: view.n, tiles: [...view.tiles], moves: 0 }), [view.n, view.tiles]);
   const whole = useMemo(() => ({ n: view.n, tiles: wholeTiles(view.n), moves: 0 }), [view.n]);
@@ -136,11 +134,40 @@ function Table({ duo, src, caption }) {
   const [peek, setPeek] = useState(false);
   const finished = done || isSolved(puzzle);
   const them = duo.names?.[duo.them] ?? "them";
-  useSays(duo, done ? null : finished ? "all in one piece ♡" : "put us back together ♡");
-  // The last piece settles before the words and the hearts.
+  useSays(duo, done && duo.revealed ? null : finished ? "all in one piece ♡" : "put us back together ♡");
+  const [set, tray, print, small, lid] = [useRef(null), useRef(null), useRef(null), useRef(null), useRef(null)];
+  // Out of the box and nearer: the same tray, with the pieces lying in it.
+  useLayoutEffect(() => {
+    if (!from || stillness()) return;
+    const back = (node, was) => {
+      const here = node.getBoundingClientRect();
+      return { x: was.left + was.width / 2 - here.left - here.width / 2, y: was.top + was.height / 2 - here.top - here.height / 2, scale: was.width / here.width };
+    };
+    spring(set.current, back(tray.current, from.tray), {}, { kind: "soft" });
+    if (from.lid) spring(lid.current, back(lid.current, from.lid), {}, { kind: "soft" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Whole again: its seams close, then the photo comes up out of the tray as the paper print it was, and the tray is taken away.
+  const [out, setOut] = useState(finished);
+  const since = useRef(0);
+  useLayoutEffect(() => void (finished && hold(print.current, lies(set.current))), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!finished || out) return undefined;
+    since.current = performance.now();
+    if (stillness()) return hold(print.current, lies(set.current)), void setOut(true);
+    const timer = setTimeout(() => {
+      setOut(true);
+      feel("win", 0);
+      const { y, scale } = lies(set.current);
+      spring(print.current, null, { y: y - 8, scale: scale + 0.05, rotate: -2 }, { kind: "soft", hold: true });
+      clear([tray.current], { to: { y: 40, scale: 0.94, opacity: 0 }, ms: 300, delay: 90 });
+      setTimeout(() => print.current && spring(print.current, null, lies(set.current), { kind: "lively", hold: true }), 460);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Then the words and the hearts.
   useEffect(() => {
     if (!done || duo.revealed) return undefined;
-    const timer = setTimeout(() => duo.reveal?.(), prefersLessMotion() ? 0 : 800);
+    const timer = setTimeout(() => duo.reveal?.(), stillness() ? 0 : Math.max(0, 1750 - (performance.now() - since.current)));
     return () => clearTimeout(timer);
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   // Solved, but the answer never got through (no connection): it goes again when it's opened.
@@ -152,42 +179,63 @@ function Table({ duo, src, caption }) {
     const next = slide(puzzle, at);
     const list = [...slides, at];
     const last = isSolved(next);
-    haptic(last ? "success" : "light");
     setPuzzle(next);
     setSlides(list);
     if (last) duo.move({ type: "solve", slides: list });
   }
-  const moves = done ? view.slides : puzzle.moves;
-  const count = `${moves} ${moves === 1 ? "move" : "moves"}`;
+  // (Something in the tray came to a stop: the tray feels it.)
+  const knock = useCallback((x, y) => (x ? sway(set.current, -0.45 * x, { beat: 380, beats: 2 }) : spring(set.current, { y: 2.5 * y }, {}, { kind: "lively" })), []);
+  const words = caption || (view.making ? `for ${them}` : `from ${them}`);
   return (
-    <div className="gift gift--make" data-open>
-      <div className="gift__table">
-        <Print done={finished} strip={finished ? <p className="uip-words">{caption || (view.making ? `for ${them}` : `from ${them}`)}</p> : <p className="uip-count">{puzzle.moves ? count : "slide the pieces home"}</p>}>
-          <PieceBoard src={src} puzzle={done ? whole : puzzle} solved={finished} onSlide={finished ? undefined : go} peek={peek} label={`the photo in ${view.n} by ${view.n} pieces`} />
-        </Print>
+    <>
+      <Cloth />
+      <div className="gift gift--make uip" data-open data-out={out || undefined}>
+        <div className="uip-room">
+          <div className="uip-set" ref={set}>
+            {!done && <Cup />}
+            <span className="uip-tray" ref={tray} data-gone={out || undefined} />
+            <div className="uip-print" ref={print} data-in={!out || undefined}>
+              <div className="uip-pick">
+                <PieceBoard src={src} puzzle={done ? whole : puzzle} solved={finished} onSlide={finished ? undefined : go} onKnock={knock} peek={peek} peekFrom={small} opens={from ? "lie" : "deal"} label={`the photo in ${view.n} by ${view.n} pieces`} />
+              </div>
+              <p className="uip-words" aria-hidden={!out || undefined}>
+                {out && words.split(" ").map((word, i) => <span key={i} style={{ "--i": Math.min(i, 9) }}>{word} </span>)}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="uip-row">
+          {finished ? (
+            !view.making && done && duo.revealed && <Loved id={duo.match?.id} words="i love this one of us ♡" />
+          ) : (
+            <>
+              <Lid at={lid} />
+              <PeekButton src={src} onPeek={setPeek} up={peek} from={small} />
+              <p className="uip-count">
+                {puzzle.moves ? (
+                  <>
+                    <Roll value={puzzle.moves} /> {puzzle.moves === 1 ? "move" : "moves"}
+                  </>
+                ) : (
+                  "slide the pieces home"
+                )}
+              </p>
+              <Tool
+                icon="again"
+                disabled={!slides.length}
+                onClick={() => {
+                  setPuzzle({ ...start });
+                  setSlides([]);
+                  feel("slide");
+                }}
+              >
+                start again
+              </Tool>
+            </>
+          )}
+        </div>
       </div>
-      <div className="gift__foot">
-        {finished ? (
-          !view.making && done && <Loved id={duo.match?.id} words="i love this one of us ♡" />
-        ) : (
-          <>
-            <PeekButton src={src} onPeek={setPeek} />
-            <button
-              type="button"
-              className="gift__keep"
-              disabled={!slides.length}
-              onClick={() => {
-                setPuzzle(start);
-                setSlides([]);
-                haptic("light");
-              }}
-            >
-              start again
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -197,11 +245,35 @@ export default function Game({ duo }) {
   const photo = view?.item ? body(view.item) : null;
   const src = photo?.media ? mediaUrl(photo.media) : null;
   const [opened, setOpened] = useKept("us-in-pieces", duo.match?.id ?? "first", "opened", false);
+  const box = useRef(null);
+  const [from, setFrom] = useState(null);
   if (duo.making) return <Maker duo={duo} />;
   if (!view) return null;
   if (view.making && !done) return <OnItsWay duo={duo} what="the photo" draw={(open) => <PiecesGift src={src} n={view.n} tiles={wholeTiles(view.n)} whole open={open} />} tag={TAG} openMs={OPEN_MS} />;
   if (!opened && !done)
-    return <Unwrap duo={duo} what="a photo in pieces" label="lift the lid ♡" ready={Boolean(src)} draw={(open) => <PiecesGift src={src} n={view.n} tiles={view.tiles} open={open} />} tag={TAG} openMs={OPEN_MS} onOpened={() => setTimeout(() => setOpened(true), 260)} />;
+    return (
+      <>
+        <Cloth />
+        <div className="uip-box" ref={box}>
+          <Unwrap
+            duo={duo}
+            what="a photo in pieces"
+            label="lift the lid ♡"
+            ready={Boolean(src)}
+            draw={(open) => <PiecesGift src={src} n={view.n} tiles={view.tiles} open={open} />}
+            tag={TAG}
+            openMs={OPEN_MS}
+            onOpened={() =>
+              setTimeout(() => {
+                const at = (part) => box.current?.querySelector(part)?.getBoundingClientRect();
+                setFrom(at(".pcb-tray") ? { tray: at(".pcb-tray"), lid: at(".pcb-lid--side") } : null);
+                setOpened(true);
+              }, 60)
+            }
+          />
+        </div>
+      </>
+    );
   if (!src) return <p className="gift__wait">opening it…</p>;
-  return <Table duo={duo} src={src} caption={photo?.text} />;
+  return <Table duo={duo} src={src} caption={photo?.text} from={from} />;
 }

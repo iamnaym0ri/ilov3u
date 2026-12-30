@@ -1,0 +1,17 @@
+/* The cork wall (Place.jsx). `--bo-under`: where the two of them's shelf ends, from the top of the screen. */
+.bo-cork { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --low: 160px; --cork: #e9c08d; --cork-dark: #c99459; --cork-light: #f7dcb4; position: absolute; inset: 0; transition: opacity 420ms linear; }
+:root[data-scheme="dark"] .bo-cork { --cork: #5c4231; --cork-dark: #452f21; --cork-light: #765641; }
+.bo-cork[data-away] { opacity: 0; }
+.bo-cork__wall { position: absolute; left: 0; right: 0; top: calc(var(--bo-under) - 6px); bottom: var(--low); overflow: hidden; background: linear-gradient(rgb(90 50 20 / .16) 0 14px, transparent 14px), var(--cork); }
+.bo-cork__specks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bo-cork-dark, .bo-cork-light { fill: none; stroke-width: 2.800; stroke-linecap: round; } .bo-cork-dark { stroke: var(--cork-dark); } .bo-cork-light { stroke: var(--cork-light); }
+.bo-cork__note { position: absolute; display: block; transform-origin: 50% 2px; } .bo-cork__note > svg:first-child { display: block; width: 100%; overflow: visible; }
+.bo-cork__note--a { left: -20px; bottom: 18px; width: 92px; rotate: -7deg; } .bo-cork__note--b { right: -14px; bottom: 34px; width: 74px; rotate: 6deg; }
+.bo-cork-paper { fill: #fffbf2; stroke: #a08355; stroke-width: 2; } .bo-cork-sky { fill: #cfe8fb; } .bo-cork-hill { fill: #a5d3a1; } .bo-cork-sun { fill: #ffdf8f; }
+.bo-cork-memo { fill: #ffe9a8; stroke: #a07c28; stroke-width: 2; stroke-linejoin: round; } .bo-cork-fold { fill: #f3cf74; stroke: #a07c28; stroke-width: 2; stroke-linejoin: round; } .bo-cork-lines { fill: none; stroke: #d3a94a; stroke-width: 3; stroke-linecap: round; }
+:root[data-scheme="dark"] .bo-cork__note > svg:first-child { opacity: .82; }
+.bo-cork__ledge { position: absolute; left: 0; right: 0; bottom: calc(var(--low) - 16px); height: 16px; border-block: 2.500px solid var(--k-wood-line); background: linear-gradient(color-mix(in srgb, var(--k-wood) 60%, #fff) 0 4px, var(--k-wood) 4px); }
+.bo-cork__pencil { position: absolute; right: 26px; bottom: 100%; width: 104px; overflow: visible; }
+.bo-cork__pencil > * { stroke: #6b4a20; stroke-width: 1.800; stroke-linejoin: round; } .bo-cork-wood { fill: #f6dcb2; } .bo-cork__pencil .bo-cork-lead { fill: #6b4a20; } .bo-cork-body { fill: #f3b84e; } .bo-cork__pencil .bo-cork-shine { fill: none; stroke: #ffdf9b; stroke-width: 2.500; } .bo-cork-band { fill: #dfe5ee; } .bo-cork-rub { fill: #f19aa6; }
+@media (max-height: 700px) { .bo-cork { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); --low: 118px; } .bo-cork__note--a { bottom: 6px; } .bo-cork__note--b { bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .bo-cork { transition: none; } }

@@ -1,18 +1,26 @@
-// The shelf card picture for "us, in pieces": a photo in squares, one sliding home.
+// The picture on its string, cut in nine: one piece is just sliding home.
 export default function SlideIcon() {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="6" y="6" width="52" height="52" rx="8" fill="#e6d6ee" stroke="#9675af" strokeWidth="2" />
-      <rect x="9" y="9" width="15" height="15" rx="3" fill="#f7a6c8" />
-      <rect x="25" y="9" width="15" height="15" rx="3" fill="#ffd0e2" />
-      <rect x="41" y="9" width="14" height="15" rx="3" fill="#c9a8f5" />
-      <rect x="9" y="25" width="15" height="15" rx="3" fill="#ffe08a" />
-      <rect x="25" y="25" width="15" height="15" rx="3" fill="#f7a6c8" />
-      <rect x="9" y="41" width="15" height="14" rx="3" fill="#a9cdf5" />
-      <rect x="25" y="41" width="15" height="14" rx="3" fill="#c9a8f5" />
-      <rect x="41" y="41" width="14" height="14" rx="3" fill="#ffe08a" />
-      <path d="M32 30c-4-3-6-5-6-7.5 0-2 1.5-3.5 3.2-3.5 1.3 0 2.3.8 2.8 1.8.5-1 1.5-1.8 2.8-1.8 1.7 0 3.2 1.5 3.2 3.5 0 2.5-2 4.5-6 7.5z" fill="#fff" />
-      <path d="M44 32h8M48 28l4 4-4 4" fill="none" stroke="#4a2f57" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M11 12 24 3l13 9" fill="none" stroke="#c9304c" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24" cy="3.400" r="2" fill="#f0c668" stroke="#7a4a12" strokeWidth="1.200" />
+      <rect x="5.500" y="11" width="37" height="34" rx="3.500" fill="#e6b252" stroke="#7a4a12" strokeWidth="1.800" />
+      <path d="M7.500 13h33l-3.200 3.200H10.700Z" fill="#f9dc97" />
+      <rect x="10" y="15.500" width="28" height="25" rx="1.500" fill="#7b5766" />
+      <g fill="#ffe0a6">
+        <rect x="11" y="16.500" width="8" height="7" rx="1.500" />
+        <rect x="20" y="16.500" width="8" height="7" rx="1.500" />
+        <rect x="29" y="16.500" width="8" height="7" rx="1.500" />
+        <rect x="11" y="24.500" width="8" height="7" rx="1.500" />
+        <rect x="20" y="24.500" width="8" height="7" rx="1.500" />
+      </g>
+      <g fill="#ee8ba0">
+        <rect x="11" y="32.500" width="8" height="7" rx="1.500" />
+        <rect x="20" y="32.500" width="8" height="7" rx="1.500" />
+        <rect x="29" y="28.500" width="8" height="7" rx="1.500" />
+      </g>
+      <path d="M24 33.500c-5.200-3.400-7.200-6-7.200-8.800 0-2.300 1.700-3.900 3.700-3.900 1.500 0 2.800.8 3.500 2.200.7-1.400 2-2.200 3.500-2.200 2 0 3.700 1.600 3.700 3.900 0 2.800-2 5.400-7.200 8.800Z" fill="#e2456a" stroke="#8a1533" strokeWidth="1.400" strokeLinejoin="round" />
+      <path d="M19.500 20v14M28.500 20v14M16 24h16M16 32h16" fill="none" stroke="#7b5766" strokeWidth="1" opacity=".55" />
     </svg>
   );
 }

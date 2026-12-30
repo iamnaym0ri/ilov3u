@@ -1,49 +1,48 @@
-/* Four in a row (Game.jsx). The board fits whatever room the frame leaves (container units). Layers,
-   back to front: the holes' colour, the aimed column's tint and the pieces (.four__grid); the board's
-   front, rim included, with real holes (.four__front, one SVG path); a gloss; the column buttons.
-   Pieces fall from the aim row behind the front, so they show through the holes on the way down. */
+/* Four in a row (Game.jsx) and its place, a stall at the fair (Place.jsx). The board fits whatever room the frame leaves (container
+   units) and stands on the counter. Layers, back to front: the holes' colour, the aimed column's tint and the pieces (.four__grid);
+   the board's front, rim included, with real holes (.four__front, one SVG path); lamps, ribbon; the column buttons.
+   Pieces fall from over the board behind the front (fall.js), so they show through the holes on the way down. */
 .four,
 .duo-lobby__show {
-  --four-wood: #edc79b;
-  --four-wood-lit: #f8dcb8;
-  --four-edge: #c08a58;
-  --four-hole: #fff5e8;
-  --four-cut: rgb(122 72 34 / 0.34);
+  --four-paint: #7fc6af;
+  --four-paint-lit: #b4e2d2;
+  --four-edge: #46917b;
+  --four-line: #24594b;
+  --four-hole: #2f7463;
+  --four-lamp: #fff3d0;
 }
 :root[data-scheme="dark"] :is(.four, .duo-lobby__show) {
-  --four-wood: #7a5240;
-  --four-wood-lit: #946650;
-  --four-edge: #4e3025;
-  --four-hole: #2a171b;
-  --four-cut: rgb(20 8 6 / 0.5);
+  --four-paint: #3f8371;
+  --four-paint-lit: #63a893;
+  --four-edge: #245648;
+  --four-line: #10302a;
+  --four-hole: #173f36;
+  --four-lamp: #ffe3a1;
 }
 .four {
   container-type: size;
   display: grid;
-  place-items: center;
-  align-content: center;
+  justify-items: center;
+  align-content: end;
   height: 100%;
   min-height: 0;
-  padding: 2px 0 10px;
+  padding-bottom: 17px;
   box-sizing: border-box;
 }
 .four__frame {
-  --size: min(92cqw, calc((100cqh - 40px) * 7 / 7.25));
-  --pad: calc(var(--size) * 0.024);
+  --size: min(92cqw, calc((100cqh - 24px) / 0.989));
+  --pad: calc(var(--size) * 0.04);
   --cw: calc((var(--size) - 2 * var(--pad)) / 7);
   --ch: calc((var(--size) * 6 / 7 - 2 * var(--pad)) / 6);
   width: var(--size);
   display: grid;
   gap: 6px;
+  transform-origin: 50% 100%;
+  touch-action: none;
 }
-.four__aim {
-  position: relative;
-  height: var(--cw);
-}
-.four__track {
-  position: absolute;
-  inset: 0 var(--pad);
-}
+.four[data-can-play] .four__frame { cursor: pointer; }
+.four__aim { position: relative; height: var(--cw); }
+.four__track { position: absolute; inset: 0 var(--pad); }
 .four__ghost {
   position: absolute;
   top: 0;
@@ -51,96 +50,46 @@
   width: calc(100% / 7);
   height: 100%;
   display: grid;
-  transform: translateX(calc(var(--col) * 100%));
-  transition:
-    transform 110ms ease-out,
-    opacity 160ms ease;
+  translate: calc(var(--col) * 100%);
+  transform-origin: 50% 0;
+  transition: opacity 160ms ease;
+  animation: four-out 320ms var(--pop) backwards;
 }
-.four__ghost .four__piece {
-  margin: 7.5%;
-  width: 85%;
-  height: 85%;
-  animation: four-hover 900ms ease-in-out infinite alternate;
-}
-/* Resting over the middle before partner A touches: a softer hint of where to press. */
-.four__ghost[data-idle] {
-  opacity: 0.55;
-}
+.four__ghost .four__piece { margin: 5%; width: 90%; height: 90%; }
+/* Waiting over the middle: it breathes a little. */
+.four__ghost[data-idle] .four__piece { animation: four-hover 1.3s ease-in-out infinite alternate; }
 /* Over a full column, or dragged off the board (letting go there won't drop). */
-.four__ghost[data-off] {
-  opacity: 0.3;
-}
+.four__ghost[data-off] { opacity: 0.35; }
 /* Their piece, while it's their move: over the board, where they aim, or waiting for them. */
-.four__ghost[data-theirs] {
-  opacity: 0.85;
-  transition: transform 260ms var(--go), opacity 300ms ease;
-}
-.four__ghost[data-theirs="here"] {
-  opacity: 0.5;
-}
-.four__ghost[data-theirs="away"] {
-  opacity: 0.32;
-}
-.four__ghost[data-theirs="away"] .four__piece {
-  animation-duration: 3s;
-}
-@keyframes four-hover {
-  to {
-    transform: translateY(-3px);
-  }
-}
+.four__ghost[data-theirs] { opacity: 0.9; transition: translate 280ms var(--go), opacity 300ms ease; }
+.four__ghost[data-theirs="here"] { opacity: 0.6; }
+.four__ghost[data-theirs="away"] { opacity: 0.4; }
+.four__ghost[data-theirs]:not([data-theirs="aiming"]) .four__piece { animation: four-hover 2.6s ease-in-out infinite alternate; }
+@keyframes four-hover { from { transform: translateY(1px); } to { transform: translateY(-4px); } }
+@keyframes four-out { from { opacity: 0; scale: 0.5; } }
+
 .four__board {
   position: relative;
   aspect-ratio: 7 / 6;
   border-radius: 24px;
-  box-shadow: 0 7px 0 var(--four-edge), 0 20px 30px -14px rgb(92 48 24 / 0.5);
-  touch-action: none;
+  box-shadow: 0 0 0 2.500px var(--four-line), 0 9px 0 1px var(--four-edge), 0 9px 0 3.500px var(--four-line);
   isolation: isolate;
 }
-/* It stands on two little feet. */
-.four__feet {
-  display: flex;
-  justify-content: space-between;
-  height: 14px;
-  margin-top: 1px;
-  padding: 0 11%;
-}
-.four__feet i {
-  width: 17%;
-  border-radius: 0 0 12px 12px;
-  background: var(--four-edge);
-  box-shadow: 0 7px 9px -5px rgb(92 48 24 / 0.45);
-}
-.four[data-can-play] .four__board {
-  cursor: pointer;
-}
+/* It stands on two feet, on the counter. */
+.four__feet { position: relative; z-index: -1; display: flex; justify-content: space-between; height: 17px; margin-top: 1px; padding: 0 9%; }
+.four__feet i { position: relative; width: 17%; border: 2.500px solid var(--four-line); border-radius: 0 0 9px 9px; background: var(--four-edge); }
+.four__feet i::after { content: ""; position: absolute; z-index: -1; left: -9px; right: -13px; bottom: -6px; height: 9px; border-radius: 50%; background: rgb(74 38 20 / 0.24); }
 .four__grid,
-.four__columns {
-  position: absolute;
-  inset: var(--pad);
-}
+.four__columns { position: absolute; inset: var(--pad); }
 .four__grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(6, 1fr);
   /* The holes' colour shows through the front; the front covers the rest. */
   background: var(--four-hole);
-  border-radius: 20px;
+  border-radius: 12px;
 }
-.four__cell {
-  position: relative;
-}
-.four__cell[data-shake] {
-  animation: four-shake 320ms ease;
-}
-@keyframes four-shake {
-  25% {
-    transform: translateX(-4px);
-  }
-  75% {
-    transform: translateX(4px);
-  }
-}
+.four__cell { position: relative; }
 /* The aimed column: its empty holes take on your colour (the pieces stay vivid on top). */
 .four__glow {
   position: absolute;
@@ -148,7 +97,7 @@
   bottom: 0;
   left: 0;
   width: calc(100% / 7);
-  background: linear-gradient(color-mix(in srgb, var(--owner) 34%, var(--four-hole)), color-mix(in srgb, var(--owner) 20%, var(--four-hole)));
+  background: linear-gradient(color-mix(in srgb, var(--owner) 70%, var(--four-hole)), color-mix(in srgb, var(--owner) 46%, var(--four-hole)));
   transform: translateX(calc(var(--col) * 100%));
   transition: transform 110ms ease-out;
 }
@@ -158,182 +107,128 @@
   z-index: 2;
   width: 100%;
   height: 100%;
-  fill: var(--four-wood);
+  fill: var(--four-paint);
   clip-path: inset(0 round 24px);
   pointer-events: none;
 }
-/* Each hole's cut edge. */
-.four__rims {
-  fill: none;
-  stroke: var(--four-cut);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-.four__front .four__grain {
-  fill: none;
-  stroke: var(--four-edge);
-  stroke-width: 5;
-  stroke-linecap: round;
-  opacity: 0.28;
-}
-/* Light from the top left over the whole front, so the board reads as one piece of wood. */
-.four__board::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  box-shadow: inset 0 3px 0 var(--four-wood-lit);
-  pointer-events: none;
-}
-.four__fall {
-  position: absolute;
-  /* A touch bigger than the hole, so the board's front always overlaps the piece's edge. */
-  inset: 7.5%;
-  display: grid;
-}
-.four__fall[data-preview] {
-  opacity: 0.35;
-}
-.four__fall[data-fresh] {
-  /* From the aim row (where the ghost was) down to this cell. */
-  --from: calc(-1 * ((var(--row) + 0.5) * var(--ch) + var(--pad) + 4px + var(--cw) / 2));
-  --delay: 0ms;
-  animation:
-    four-drop calc(150ms + var(--row) * 45ms) cubic-bezier(0.45, 0, 1, 0.75) var(--delay) backwards,
-    four-bounce 280ms cubic-bezier(0.3, 0.6, 0.4, 1) calc(var(--delay) + 150ms + var(--row) * 45ms) backwards;
-}
-/* Their last move, replayed when you open the game on your turn (after the sheet has risen). */
-.four__fall[data-replay] {
-  --delay: 420ms;
-}
-@keyframes four-drop {
-  from {
-    transform: translateY(var(--from));
-  }
-}
-@keyframes four-bounce {
-  30% {
-    transform: translateY(-10%) scale(1.02, 0.96);
-  }
-  60% {
-    transform: translateY(0) scale(0.99, 1.02);
-  }
-}
-.four__piece {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: var(--owner);
-  box-shadow: inset 0 -0.14em 0 rgb(40 8 30 / 0.2), inset 0 0.1em 0 rgb(255 255 255 / 0.3);
-  font-size: 22px;
-}
-.four__piece .duo-mark {
-  width: 66%;
-  height: 66%;
-  fill: #fffaf5;
-}
-.four__fall[data-last] .four__piece {
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--owner) 30%, #fff);
-}
-/* Their replayed move pulses twice once it lands. */
-.four__fall[data-replay] .four__piece {
-  animation: four-pulse 520ms ease-in-out calc(var(--delay) + 450ms + var(--row) * 45ms) 2;
-}
-@keyframes four-pulse {
-  50% {
-    transform: scale(1.14);
-  }
-}
-/* The winning four (only once the last one has landed): up in front of the board, one by one, then
-   a thread runs through them. */
-.four__fall[data-win] {
-  z-index: 4;
-}
-.four__fall[data-win] .four__piece {
-  box-shadow: inset 0 0 0 3px #fffaf5, 0 5px 10px -3px rgb(70 21 42 / 0.45);
-  transform: scale(1.1);
-  animation:
-    four-light 460ms var(--pop) calc(var(--i) * 90ms) backwards,
-    four-win 900ms ease-in-out calc(1100ms + var(--i) * 110ms) 6 alternate;
-}
-@keyframes four-light {
-  from {
-    transform: scale(0.8);
-  }
-}
-@keyframes four-win {
-  to {
-    transform: scale(1.1) translateY(-7%);
-  }
-}
+.four__front .four__shade { fill: var(--four-line); opacity: 0.5; }
+.four__lip { fill: none; stroke: var(--four-paint-lit); stroke-width: 6; stroke-linecap: round; }
+.four__rims { fill: none; stroke: var(--four-line); stroke-width: 5.500; }
+.four__lamps { fill: var(--four-lamp); stroke: var(--four-line); stroke-width: 3.500; }
+/* One light on the board's upper edge, so it reads as one painted piece of wood. */
+.four__board::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 3.500px 0 var(--four-paint-lit); pointer-events: none; }
+.four__lit { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; fill: #ffd35e; pointer-events: none; animation: four-lit 480ms steps(1) 9; }
+.four__lit[data-odd] { animation: four-unlit 480ms steps(1) 9; }
+.four__lit[data-quiet] { animation: none; }
+@keyframes four-lit { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes four-unlit { 0% { opacity: 0; } 50% { opacity: 1; } }
+
+.four__fall { position: absolute; inset: 6.500%; /* (a touch bigger than the hole: the front always overlaps its edge) */ display: grid; transform-origin: 50% 96%; }
+.four__fall[data-preview] { opacity: 0.55; }
+.four__piece { display: grid; place-items: center; width: 100%; height: 100%; }
+.four__piece > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.four-piece__edge { fill: color-mix(in srgb, var(--owner) 74%, #35081f); stroke: color-mix(in srgb, var(--owner) 46%, #2a0719); stroke-width: 3.500; }
+.four-piece__face { fill: var(--owner); }
+.four-piece__groove { fill: color-mix(in srgb, var(--owner) 88%, #35081f); stroke: color-mix(in srgb, var(--owner) 70%, #35081f); stroke-width: 2.500; }
+.four-piece__mark { fill: #fff6ef; }
+.four-piece__light { fill: none; stroke: color-mix(in srgb, var(--owner) 40%, #fff); stroke-width: 5; stroke-linecap: round; }
+/* The last one put down: its rim is lighter. */
+.four__fall[data-last] .four-piece__groove { stroke: #fff6ef; stroke-width: 4; }
+/* The winning four (only once the last one has landed): in front of the board, and a ribbon through them. */
+.four__fall[data-win] { z-index: 4; }
+.four__fall[data-win] .four__piece { transform: scale(1.1); transition: transform 380ms var(--pop) calc(var(--i) * 100ms); }
+.four__fall[data-win] .four-piece__groove { stroke: #fff6ef; stroke-width: 4; }
 .four__thread {
   position: absolute;
   z-index: 3;
   left: calc(var(--pad) + var(--x) * var(--cw));
-  top: calc(var(--pad) + var(--y) * var(--ch) - 4px);
+  top: calc(var(--pad) + var(--y) * var(--ch) - 7px);
   width: calc(var(--long) * var(--cw));
-  height: 8px;
-  border-radius: 4px;
-  background: var(--mat-gold);
-  box-shadow: 0 0 0 1.5px #fffaf5;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(#ffeab0 0 4px, #f6c453 4px 10px, #d99a2b 10px);
+  box-shadow: 0 0 0 2.500px #7a4a12;
   transform: rotate(var(--turn));
   transform-origin: 0 50%;
-  opacity: 0.92;
-  animation: four-thread 420ms var(--move) 380ms backwards;
+  animation: four-thread 420ms var(--move) 460ms backwards;
   pointer-events: none;
 }
-@keyframes four-thread {
-  from {
-    transform: rotate(var(--turn)) scaleX(0);
-  }
+@keyframes four-thread { from { transform: rotate(var(--turn)) scaleX(0); } }
+/* The next game: the pieces of this one drop out below. */
+.duo__game[data-gone] .four__fall { animation: four-empty 210ms cubic-bezier(0.5, 0, 1, 0.7) calc(var(--n, 0) * 9ms) forwards; }
+@keyframes four-empty { to { transform: translateY(560%); } }
+.four__columns { z-index: 5; display: grid; grid-template-columns: repeat(7, 1fr); pointer-events: none; }
+.four__column { border: 0; background: none; padding: 0; opacity: 0; }
+.four__column:focus-visible { opacity: 1; outline: 3px solid var(--theme-accent); outline-offset: -3px; border-radius: 12px; }
+
+/* ---------- the fair ---------- */
+.four-fair {
+  --four-sky: #fff0dc;
+  --four-lawn: #fbdfbb;
+  --four-wheel: #ecbf97;
+  --four-cloth: #fff8ec;
+  --four-stripe: #f3bfa4;
+  --four-far: #d99f7b;
+  --four-front: #fff6e9;
+  --four-front-2: #ffeed9;
+  position: absolute;
+  inset: 0;
+  background: var(--four-sky);
 }
-.four__columns {
-  z-index: 5;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  pointer-events: none;
+:root[data-scheme="dark"] .four-fair {
+  --four-sky: #2b2543;
+  --four-lawn: #372c49;
+  --four-wheel: #5d4f7c;
+  --four-cloth: #594467;
+  --four-stripe: #7a4a63;
+  --four-far: #3a2d50;
+  --four-front: #3c2c38;
+  --four-front-2: #443240;
 }
-.four__column {
-  border: 0;
-  background: none;
-  padding: 0;
-  opacity: 0;
+.four-fair > * { position: absolute; }
+.four-fair [data-c="0"] { fill: #e8707f; }
+.four-fair [data-c="1"] { fill: #f9d288; }
+.four-fair [data-c="2"] { fill: #b79be2; }
+.four-fair [data-c="3"] { fill: #93cfb9; }
+:root[data-scheme="dark"] .four-fair [data-c="0"] { fill: #c9586b; }
+:root[data-scheme="dark"] .four-fair [data-c="1"] { fill: #ffd98a; }
+:root[data-scheme="dark"] .four-fair [data-c="2"] { fill: #9a7fd0; }
+:root[data-scheme="dark"] .four-fair [data-c="3"] { fill: #5fa38d; }
+.four-fair__lawn { left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 330px); background: var(--four-lawn); border-radius: 50% 50% 0 0 / 34px 34px 0 0; }
+.four-fair__wheel { right: -34px; bottom: calc(env(safe-area-inset-bottom, 0px) + 372px); width: 270px; height: 270px; fill: none; stroke: var(--four-wheel); stroke-width: 4; animation: four-wheel 150s linear infinite; }
+.four-fair__wheel .four-fair__car { stroke: var(--four-far); stroke-width: 2.500; opacity: 0.9; }
+.four-fair__wheel .four-fair__hub { fill: var(--four-cloth); }
+@keyframes four-wheel { to { transform: rotate(360deg); } }
+.four-fair__tents { left: 0; width: 100%; bottom: calc(env(safe-area-inset-bottom, 0px) + 372px); height: 260px; overflow: visible; }
+.four-fair__cloth { fill: var(--four-cloth); }
+.four-fair__stripe { fill: var(--four-stripe); }
+.four-fair__line { fill: none; stroke: var(--four-far); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.four-fair__flag { stroke: var(--four-far); stroke-width: 2; stroke-linejoin: round; }
+.four-fair__flags { left: 0; top: calc(env(safe-area-inset-top, 0px) + 126px); width: 100%; height: 70px; overflow: visible; stroke: none; }
+.four-fair__string { fill: none; stroke: var(--four-far); stroke-width: 2.500; }
+/* The counter: its top with the board on it, its edge, its cloth. It comes up when a game begins. */
+.four-fair__counter {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(env(safe-area-inset-bottom, 0px) + 134px);
+  border-top: 2.500px solid var(--k-wood-line);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 66%, #fff) 0 17px, var(--k-wood) 17px 25px, var(--k-wood-line) 25px 27.500px, transparent 27.500px),
+    repeating-linear-gradient(90deg, var(--four-front) 0 46px, var(--four-front-2) 46px 92px);
+  background-position: 0 0, calc(50% + 23px) 0;
+  transform: translateY(102%);
+  transition: transform 420ms var(--go);
 }
-.four__column:focus-visible {
-  opacity: 1;
-  outline: 3px solid var(--theme-accent);
-  outline-offset: -3px;
-  border-radius: 12px;
+:root[data-scheme="dark"] .four-fair__counter { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 84%, #fff) 0 17px, var(--k-wood) 17px 25px, var(--k-wood-line) 25px 27.500px, transparent 27.500px), repeating-linear-gradient(90deg, var(--four-front) 0 46px, var(--four-front-2) 46px 92px); background-position: 0 0, calc(50% + 23px) 0; }
+.four-fair[data-open] .four-fair__counter { transform: none; }
+@media (max-height: 700px) {
+  .four-fair__wheel { bottom: calc(env(safe-area-inset-bottom, 0px) + 330px); width: 220px; height: 220px; }
+  .four-fair__tents { bottom: calc(env(safe-area-inset-bottom, 0px) + 236px); }
+  .four-fair__flags { top: calc(env(safe-area-inset-top, 0px) + 112px); height: 54px; }
+  .four-fair__counter { height: calc(env(safe-area-inset-bottom, 0px) + 122px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .four__fall[data-fresh],
-  .four__fall[data-win] .four__piece,
-  .four__fall[data-replay] .four__piece,
-  .four__ghost .four__piece,
-  .four__cell[data-shake],
-  .four__thread {
-    animation: none;
-  }
-  .four__ghost,
-  .four__glow {
-    transition: none;
-  }
-}
+
 /* On the start page (Demo.jsx). */
-.four-show__back {
-  border-radius: calc(12 * var(--u));
-  background: var(--four-hole);
-  box-shadow: 0 calc(5 * var(--u)) 0 var(--four-edge), 0 calc(14 * var(--u)) calc(16 * var(--u)) calc(-9 * var(--u)) rgb(92 48 24 / 0.5);
-}
-.four-show__front .four__front {
-  clip-path: inset(0 round calc(12 * var(--u)));
-}
-.duo-lobby__show .four__piece {
-  font-size: calc(12 * var(--u));
-}
-.four-show__win .four__piece {
-  box-shadow: inset 0 0 0 calc(1.8 * var(--u)) #fffaf5, 0 calc(3 * var(--u)) calc(6 * var(--u)) rgb(70 21 42 / 0.35);
-}
+.four-show__back { border-radius: calc(13 * var(--u)); background: var(--four-hole); box-shadow: 0 0 0 calc(1.500 * var(--u)) var(--four-line), 0 calc(5 * var(--u)) 0 calc(1 * var(--u)) var(--four-edge), 0 calc(5 * var(--u)) 0 calc(2.200 * var(--u)) var(--four-line); }
+.four-show__front .four__front { clip-path: inset(0 round calc(13 * var(--u))); }

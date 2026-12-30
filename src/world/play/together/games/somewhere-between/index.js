@@ -9,6 +9,8 @@ export default {
   mode: "turns",
   order: 60,
   title: "somewhere between",
+  ground: "apricot",
+  place: () => import("./Place.jsx"),
   Icon,
   blurb: "a clue, a dial, how in sync are we?",
   short: ["one of you sees the hidden spot", "and writes a clue that lands on it", "the other drags the needle there ♡"],
@@ -18,8 +20,7 @@ export default {
     "one of you sees the spot and writes a little clue; the other drags the needle there",
     "closer is more points (4, 3, 2), six rounds, one score for both of you",
   ],
-  // The dial and its words at their natural height: the headline and the game sit together.
-  maxHeight: "calc(56vw + 330px)",
+
   /** The headline once it's over (the summary below shows the number). */
   result(duo) {
     const result = duo.result;

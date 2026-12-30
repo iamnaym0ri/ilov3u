@@ -1,158 +1,102 @@
-/* Higher or lower, on a green card table. */
-.cards-streak span { color: var(--accent-red); }
+/* Lilac cards: a card table in the evening, a green cloth with a sewn edge, the two of them at its far side. */
+.cards {
+  --cloth: #a9d0b3; --cloth-deep: #86b594; --cloth-line: #3f6b4e; --cloth-seam: #d6ecd8; --cards-ink: #3a1226;
+  --card-w: min(39cqw, (100cqh - 356px) / 1.4, 158px);
+  container-type: size;
+}
+:root[data-scheme="dark"] .cards { --cloth: #355141; --cloth-deep: #294033; --cloth-line: #14231b; --cloth-seam: #587a66; --cards-ink: #fdf1ea; }
+.cards-room { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cards-stripes rect { fill: #e6dbfa; }
+.cards-light { fill: #fff6dc; opacity: .5; }
+.cards-frame { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
+.cards-frame__in { fill: var(--k-tile); stroke: var(--k-wood-line); stroke-width: 1.400; }
+.cards-frame__heart { fill: #ef7c90; stroke: #8d1f3a; stroke-width: 2; }
+.cards-frame__moon { fill: #bba6ea; stroke: #56408a; stroke-width: 2; stroke-linejoin: round; }
+:root[data-scheme="dark"] .cards-stripes rect { fill: #3f2f52; opacity: .5; }
+:root[data-scheme="dark"] .cards-light { opacity: .05; }
 
-.cards-table {
-  flex: 0 1 470px;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  align-content: center;
-  margin: auto 14px;
-  padding: 0 12px;
-  border: 2px solid var(--luck-line-ink);
-  border-radius: 34px;
-  background: #86a894;
-  box-shadow: inset 0 0 0 9px #6f9480, inset 0 0 0 10.5px #a9c4b3;
-  color: #1f3a2c;
-  --card-w: min(168px, calc((100vw - 84px) / 2));
-}
-:root[data-scheme="dark"] .cards-table { background: #4d6e5c; box-shadow: inset 0 0 0 9px #3f5d4d, inset 0 0 0 10.5px #6a8a78; color: #e6f0e8; }
-.cards-slot { display: grid; justify-items: center; gap: 8px; }
-.cards-slot__label { color: inherit; font-weight: 600; }
-.lilac-card {
-  position: relative;
-  width: var(--card-w);
-  aspect-ratio: 5 / 7;
-  border-radius: 16px;
-  border: 2.4px solid #5b4569;
-  box-sizing: border-box;
-}
-.lilac-card--face {
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at 50% 50%, #ffffff 0, #fffaf3 60%),
-    #fffaf3;
-}
-:root[data-scheme="dark"] .lilac-card--face { background: var(--dk-paper); }
-.lilac-card--face::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 11px;
-  border: 1.6px solid #ecdfd0;
-}
-:root[data-scheme="dark"] .lilac-card--face::before { border-color: #c4b6a8; }
-.lilac-card__corner {
-  position: absolute;
-  top: 9px;
-  left: 11px;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  font: 700 19px/1 var(--font-ui);
-  color: #4c283a;
-}
-.lilac-card__corner--end { top: auto; left: auto; right: 11px; bottom: 9px; transform: rotate(180deg); }
-.lilac-card__middle { position: relative; display: grid; justify-items: center; gap: 2px; }
-.lilac-card__middle .card-suit { width: calc(var(--card-w) * .3); height: calc(var(--card-w) * .3); }
-.lilac-card__middle b { font: 700 calc(var(--card-w) * .34)/1 var(--font-ui); color: #582a43; }
-.lilac-card[data-suit="heart"] .lilac-card__middle b { color: #c22340; }
-.lilac-card[data-suit="moon"] .lilac-card__middle b { color: #5f4a7e; }
-.lilac-card[data-suit="flower"] .lilac-card__middle b { color: #1f7a66; }
-.lilac-card[data-suit="star"] .lilac-card__middle b { color: #a56a00; }
-.lilac-card--back {
-  display: grid;
-  place-items: center;
-  background:
-    repeating-linear-gradient(45deg, #ffffff33 0 6px, transparent 6px 14px),
-    repeating-linear-gradient(-45deg, #ffffff33 0 6px, transparent 6px 14px),
-    #a896d8;
-}
-.lilac-card--back::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 11px;
-  border: 2px solid #fffaf3cc;
-}
+.cards-far { flex: none; display: flex; justify-content: center; align-items: flex-end; gap: 34px; height: 78px; margin-bottom: -16px; pointer-events: none; }
+.cards-far i { display: block; transform-origin: 50% 92%; }
+.cards-far .cr { display: block; }
+.cards-table { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; padding: 0 16px 14px; background: linear-gradient(var(--cloth), var(--cloth)) 0 59px / 100% 100% no-repeat; }
+.cards-table::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 60px); z-index: -1; background: var(--cloth); }
+.cards-rim, .cards-seam { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; }
+.cards-rim path { vector-effect: non-scaling-stroke; }
+.cards-rim__wood { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.500; }
+.cards-rim__cloth { fill: var(--cloth); stroke: var(--cloth-line); stroke-width: 2.200; }
+.cards-table > .cards-rim { clip-path: inset(-20px 0 0 0); }
+.cards-seam { top: 10px; }
+.cards-seam path { fill: none; stroke: var(--cloth-seam); stroke-width: 2.400; stroke-dasharray: 9 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
-.cards-deck { position: relative; width: var(--card-w); aspect-ratio: 5 / 7; }
-.cards-deck > .lilac-card, .cards-flip { position: absolute; inset: 0; }
-.cards-deck__under {
-  position: absolute;
-  inset: 0;
-  border-radius: 16px;
-  border: 2.4px solid #582a43;
-  background: #9684c8;
-  transform: translate(4px, 4px) rotate(2deg);
-}
-.cards-deck__under--2 { transform: translate(8px, 7px) rotate(4deg); background: #8673bd; }
-.cards-flip__back, .cards-flip__face { position: absolute; inset: 0; }
-/* The card lifts off the deck and turns over its long side: each side shows for its own half. */
-.cards-flip__back { animation: cards-flip-out .21s ease-in forwards; }
-.cards-flip__face { opacity: 0; animation: cards-flip-in .27s ease-out .21s forwards; }
-@keyframes cards-flip-out { to { transform: perspective(700px) translateY(-14px) scale(1.06) rotateY(90deg); } }
-@keyframes cards-flip-in {
-  from { opacity: 1; transform: perspective(700px) translateY(-14px) scale(1.06) rotateY(-90deg); }
-  60% { transform: perspective(700px) translateY(-5px) scale(1.03) rotateY(8deg); }
-  to { opacity: 1; transform: none; }
-}
-.cards-flip[data-result="wrong"] .lilac-card { animation: cards-shake .32s ease-in-out; }
-@keyframes cards-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
-.cards-badge {
-  position: absolute;
-  top: -14px;
-  right: -10px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 2.4px solid #5b4569;
-  background: #fffcf5;
-  color: #2f6b4b;
-  font: 700 24px/1 var(--font-ui);
-  animation: cards-badge .35s cubic-bezier(.3, 1.6, .5, 1);
-}
-.cards-badge[data-result="same"] { background: #f3cd7f; color: #4c283a; }
-.cards-badge[data-result="wrong"] { color: #7a5570; }
-@keyframes cards-badge { from { transform: scale(0); } to { transform: scale(1); } }
-.cards-current[data-arrive="true"] { animation: cards-arrive .34s cubic-bezier(.25, .9, .35, 1); }
-@keyframes cards-arrive { from { transform: translateX(calc(var(--card-w) + 14px)); } to { transform: none; } }
+/* ---------- a card ---------- */
+.lilac-card { position: absolute; inset: 0; border-radius: 10.500%/7.500%; box-sizing: border-box; border: 2.200px solid var(--card-line); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lilac-card--face { --card-line: #6d4b63; --card-ink: #8d1f3a; display: grid; place-items: center; background: #fffaf3; color: var(--card-ink); }
+:root[data-scheme="dark"] .lilac-card--face { background: #f1e6da; }
+.lilac-card--face::before { content: ""; position: absolute; inset: 5%; border-radius: 9px; border: 1.500px solid color-mix(in srgb, var(--card-ink) 20%, transparent); }
+.lilac-card[data-suit="moon"] { --card-ink: #56408a; }
+.lilac-card[data-suit="flower"] { --card-ink: #2f6446; }
+.lilac-card[data-suit="star"] { --card-ink: #94610c; }
+.lilac-card__corner { position: absolute; top: 7%; left: 9%; display: grid; justify-items: center; gap: 3px; font: 700 calc(var(--card-w) * .15)/1 var(--font-hand); }
+.lilac-card__corner .card-suit { width: calc(var(--card-w) * .11); }
+.lilac-card__corner--end { top: auto; left: auto; right: 9%; bottom: 7%; transform: rotate(180deg); }
+.lilac-card__middle { display: grid; justify-items: center; gap: calc(var(--card-w) * .03); }
+.lilac-card__middle b { font: 700 calc(var(--card-w) * .5)/.86 var(--font-hand); letter-spacing: -.03em; }
+.lilac-card__middle .card-suit { width: calc(var(--card-w) * .31); }
+.card-suit { display: block; overflow: visible; }
+.lilac-card--back { --card-line: #56408a; background: #fffaf3; }
+.lilac-card--back svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bo-lb-in { fill: #b39de6; stroke: #8f76cb; stroke-width: 1.400; }
+.bo-lb-dots path { fill: #cdbcf3; }
+.bo-lb-oval { fill: #fffaf3; stroke: #56408a; stroke-width: 2; }
+.bo-lb-thread { fill: none; stroke: #c8284a; stroke-width: 1.800; stroke-linecap: round; }
+.bo-lb-heart { fill: #e8536c; stroke: #8d1f3a; stroke-width: 2; stroke-linejoin: round; }
 
-.cards-line {
-  flex: none;
-  min-height: 64px;
-  margin: 0;
-  padding: 6px 24px 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  font-size: 24px;
-  line-height: 1.15;
-  color: var(--luck-ink);
-}
-.cards-actions {
-  flex: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 6px 18px 18px;
-}
-.cards-btn { min-height: 64px; padding: 0 12px; border: 1.5px solid var(--border-strong); border-radius: 20px; background: var(--surface); color: var(--text); font-size: 18px; }
-.cards-btn svg { color: var(--accent-red); }
+/* the pile, at the far side: smaller */
+.cards-pile { position: relative; width: calc(var(--card-w) * .54); aspect-ratio: 5 / 7; margin-top: 44px; translate: calc(var(--card-w) * .56) 0; }
+.cards-pile .lilac-card--back { border-width: 1.800px; box-shadow: 0 2px 0 #fffaf3, 0 3px 0 #56408a, 0 5px 0 #fffaf3, 0 6px 0 #56408a, 0 8px 0 #fffaf3, 0 9.500px 0 #56408a, 0 14px 8px -3px rgb(20 50 30 / .3); }
+.cards-pile[data-left="3"] .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3px 0 #56408a, 0 5px 0 #fffaf3, 0 6.500px 0 #56408a, 0 11px 8px -3px rgb(20 50 30 / .3); }
+.cards-pile[data-left="2"] .lilac-card--back { box-shadow: 0 2px 0 #fffaf3, 0 3.500px 0 #56408a, 0 8px 8px -3px rgb(20 50 30 / .3); }
+.cards-pile[data-left="1"] .lilac-card--back { box-shadow: 0 2px 0 #56408a, 0 5px 6px -3px rgb(20 50 30 / .3); }
+.cards-pile[data-left="0"] .lilac-card--back { opacity: .35; box-shadow: none; }
+.cards-pile > small { position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; white-space: nowrap; font: 700 16px/1 var(--font-hand); color: var(--cards-ink); opacity: .75; }
 
-@media (prefers-reduced-motion: reduce) {
-  .cards-flip__back, .cards-flip__face, .cards-current, .cards-badge, .cards-flip .lilac-card { animation: none !important; }
-  .cards-flip__back { opacity: 0; }
-  .cards-flip__face { opacity: 1; transform: none; }
-}
-html[data-little-motion="off"] :is(.cards-flip__back, .cards-flip__face, .cards-current, .cards-badge) { animation: none !important; }
-html[data-little-motion="off"] .cards-flip__back { opacity: 0; }
-html[data-little-motion="off"] .cards-flip__face { opacity: 1; transform: none; }
+/* the two places, sewn onto the cloth: the heap, and the new one beside it */
+.cards-spots { align-self: center; position: relative; display: grid; grid-template-columns: repeat(2, var(--card-w)); gap: 18px; perspective: 900px; }
+.cards-spot { aspect-ratio: 5 / 7; border: 2.200px dashed var(--cloth-seam); border-radius: 10.500%/7.500%; box-sizing: border-box; }
+.cards-one { position: absolute; left: 0; top: 0; width: var(--card-w); aspect-ratio: 5 / 7; transform: translateX(0); transition: transform 360ms var(--go); transform-style: preserve-3d; }
+.cards-one[data-on="new"] { z-index: 3; transform: translateX(calc(100% + 18px)); transform-origin: calc(150% + 18px) 50%; }
+.cards-turn { position: absolute; inset: 0; transform: rotate(var(--tilt)); transform-style: preserve-3d; transition: transform 360ms var(--go); }
+.cards-one[data-on="new"] .cards-turn { transform: rotate(calc(var(--tilt) * .3)); }
+.cards-turn .lilac-card--face { box-shadow: 0 2.500px 0 #d9c7ba, 0 3.500px 0 var(--card-line), 0 9px 9px -4px rgb(20 50 30 / .35); }
+.cards-one:not(:nth-last-child(-n + 2)) .lilac-card--face { box-shadow: none; }
+.cards-turn .lilac-card--back { transform: rotateY(180deg); }
 
-/* How many cards left in the deck would make each guess right. */
-.cards-btn__text { display: grid; justify-items: start; gap: 4px; line-height: 1; }
-.cards-btn__text small { font: 500 13px/1 var(--font-ui); color: var(--text-muted); }
+.cards-line { margin: 0; min-height: 40px; display: grid; place-items: center; font: 700 23px/1.1 var(--font-hand); color: var(--cards-ink); text-align: center; }
+.cards-line > span:last-child { animation: solo-say var(--t-small) var(--go) backwards; }
+
+/* the streak: ten hearts sewn along the near edge */
+.cards-streak { display: flex; align-items: center; justify-content: center; gap: 9px; height: 34px; margin-bottom: 12px; }
+.cards-streak svg { display: block; width: 19px; height: 19px; overflow: visible; transform-origin: 50% 85%; }
+.cards-streak svg[data-big] { width: 27px; height: 27px; }
+.cards-streak path { fill: var(--cloth-deep); stroke: var(--cloth-line); stroke-opacity: .45; stroke-width: 2; stroke-linejoin: round; }
+.cards-streak [data-lit] path { fill: #ee4863; stroke: #8d1f3a; stroke-opacity: 1; }
+.cards-streak[data-gold] path { fill: #ee4863; stroke: #8d1f3a; stroke-opacity: 1; }
+.cards-streak[data-gold] [data-lit] path { fill: #f8cd58; stroke: #94610c; }
+
+.cards-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 400px); }
+.cards-key { display: flex; align-items: center; justify-content: center; gap: 11px; min-height: 66px; padding: 4px 10px 7px; border: 0; border-radius: 20px; background: var(--k-card); color: var(--k-ink); box-shadow: 0 4px 0 color-mix(in srgb, var(--cloth-line) 72%, var(--cloth)); cursor: pointer; transition: transform 260ms var(--pop), box-shadow 260ms var(--pop); }
+.cards-key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--cloth-line) 72%, var(--cloth)); transition-duration: 40ms; }
+.cards-key:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: 3px; }
+.cards-key > svg { width: 26px; height: 26px; fill: none; stroke: var(--k-accent); stroke-width: 3.600; stroke-linecap: round; stroke-linejoin: round; }
+.cards-key > span { display: grid; justify-items: start; gap: 4px; font: 700 23px/1 var(--font-hand); }
+.cards-key small { font: 500 12.500px/1 var(--font-ui); color: var(--k-soft); }
+
+@media (max-height: 700px) {
+  .cards { --card-w: min(36cqw, (100cqh - 318px) / 1.4, 158px); }
+  .cards-far { height: 66px; }
+  .cards-far .cr { width: 70px !important; height: auto !important; }
+  .cards-pile { margin-top: 38px; }
+  .cards-streak { margin-bottom: 8px; height: 30px; }
+  .cards-key { min-height: 58px; }
+  .cards-table { padding-bottom: 10px; }
+}

@@ -1,55 +1,69 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGesture } from "@use-gesture/react";
-import { haptic } from "../../../../../lib/native.js";
-import { burst } from "../_kit/confetti.js";
-import { useCalm, useElementSize, useSavedState, useToast } from "../_kit/hooks.js";
-import { canvasFile, loadImage, useArtShare, useOpenGallery } from "../_kit/share.js";
-import { useGive } from "../../../together/games/_made/useGive.js";
+import { Hand, Little, Quiet, Tabs, Tool, Tools } from "../../_solo/Solo.jsx";
+import { feel } from "../../_solo/feel.js";
+import { burst, fly, hop, land, nope, spring, squash, stillness, swell } from "../../_solo/motion.js";
+import { Swap, useShow } from "../../_solo/show.jsx";
+import { carry } from "../_kit/carry.js";
+import { Frame, Note, Sheet, useNote } from "../_kit/Frame.jsx";
+import { useCalm, useElementSize, usePageVisible, useSavedState } from "../_kit/hooks.js";
+import { KeepCard } from "../_kit/Keep.jsx";
+import { loadImage, usePartner } from "../_kit/share.js";
 import { newId } from "../_kit/store.js";
-import { Sheet, Toast } from "../_kit/Sheet.jsx";
+import { useGive } from "../../../together/games/_made/useGive.js";
 import Bouquet from "./Bouquet.jsx";
 import { FLOWERS, flowerById, nameOf, roleOf } from "./flowers.jsx";
 import { CARD_BOX, RIBBONS, Ribbon, WRAPS, WrapBack, WrapFront } from "./wraps.jsx";
-import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, PAD, VIEW, VIEW_W, addFlower, arrange, bouquetName, duplicate, handleTo, headTransform, moveTo, pickBouquet, pinchTo, placeNew, pushHistory, removeItem, shelve, stemPath, surprise, tidyCard, toBack, toFront, turnOf, unshelve, updateItem } from "./logic.js";
-import "../_kit/kit.css";
+import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, PAD, VIEW, VIEW_W, addFlower, arrange, bouquetName, clampToFan, duplicate, handleTo, lean, moveTo, pickBouquet, pinchTo, placeNew, pushHistory, removeItem, shelve, surprise, tidyCard, toBack, toFront, turnOf, unshelve, updateItem } from "./logic.js";
+import { BackIcon, BowIcon, Bucket, FluffIcon, LayerIcon, OutIcon, Tub, TwoIcon, VaseIcon, WallShelf } from "./Shop.jsx";
+import { useSway } from "./sway.js";
 import "./bouquet.css";
 
-// `gift` (the open "a bouquet for you" game): the same table, opened to make one for them.
-//
-// The bouquet maker: tap flowers into a fan (they land where they look nice), drag to move, pinch or
-// the little handle to size and turn, pick a wrap, a ribbon and a card, then tie it up: it goes on
-// partner A's vase shelf (on the phone), and partner A can keep it in partner A's gallery or send it to partner B.
+// The bouquet maker, a little flower shop: flowers come up out of their buckets and into the paper (a tap, or pulled up by a
+// finger), and the ones beside them make way. A finger moves one, two fingers or the small handle size and turn it. Then the
+// ribbon goes round and it's tied: it stands on the vase shelf (on the phone), and it can be given, kept as a picture or sent.
+// `gift` (the open "a bouquet for you" game): the same shop, opened to make one for them.
 
 const START = { items: [], wrap: { id: "tissue", c: 0 }, ribbon: { id: "satin", c: 0 }, card: "", shelf: [], editing: null, colours: {} };
-const TABS = [
-  { id: "bloom", name: "blooms" },
-  { id: "little", name: "little ones" },
-  { id: "green", name: "greenery" },
-  { id: "extra", name: "extras" },
-  { id: "wrap", name: "wrap" },
-  { id: "ribbon", name: "ribbon" },
-  { id: "card", name: "card" },
-];
+const TABS = [["bloom", "blooms"], ["little", "little ones"], ["green", "greenery"], ["extra", "extras"], ["wrap", "wrap"], ["ribbon", "ribbon"], ["card", "card"]];
 const CATALOGUE = { flowers: FLOWERS, wraps: WRAPS, ribbons: RIBBONS };
+const RULES = (
+  <ul>
+    <li>tap a flower, or pull it up out of its bucket and put it where you like</li>
+    <li>drag one in the paper to move it. two fingers, or its small handle, size and <b>turn</b> it</li>
+    <li>choose the paper, the ribbon and a card, then <b>tie it</b></li>
+  </ul>
+);
 const pick = (draft) => ({ items: draft.items, wrap: draft.wrap, ribbon: draft.ribbon, card: draft.card });
+const DOWN_MS = 290; // (how long a flower is in the air)
 
 export default function BouquetMaker({ onFinish, gift = null }) {
   const [saved, setSaved] = useSavedState("bouquet", START);
   const draft = { ...START, ...saved };
   const bouquet = pick(draft);
+  const shelf = draft.shelf ?? [];
   const [tab, setTab] = useState("bloom");
   const [selected, setSelected] = useState(null);
   const [history, setHistory] = useState([]);
   const [shelfOpen, setShelfOpen] = useState(false);
-  const [finished, setFinished] = useState(null); // the shelf entry partner A just tied up
-  const [tying, setTying] = useState(false);
-  const [toast, showToast] = useToast();
+  const [finished, setFinished] = useState(null); // the shelf entry that was just tied up
+  const [tie, setTie] = useState("open"); // "open" | "tying" | "tied"
+  const [glad, setGlad] = useState(false);
+  const [note, say] = useNote(2800);
   const calm = useCalm();
-  const stageRef = useRef(null), canvasRef = useRef(null), svgRef = useRef(null), ringRef = useRef(null), confettiRef = useRef(null);
+  const visible = usePageVisible();
+  const show = useShow();
+  const { partner } = usePartner();
+  const giving = useGive("bouquet-gift", "bouquet", { partner, duo: gift });
+
+  const rootRef = useRef(null), stageRef = useRef(null), canvasRef = useRef(null), svgRef = useRef(null), ringRef = useRef(null);
+  const wallRef = useRef(null), usRef = useRef(null), shelfKey = useRef(null);
   const stage = useElementSize(stageRef);
-  const width = Math.max(150, Math.floor(Math.min(stage.width - 16, ((stage.height - 8) * VIEW_W) / H)));
+  const width = Math.max(150, Math.floor(Math.min(stage.width - 26, ((stage.height - 2) * VIEW_W) / H, 410)));
   const height = Math.round((width * H) / VIEW_W);
+  const wall = stage.height - height * 0.9 > 112; // (room on the wall for the shelf)
   const chosen = draft.items.find((item) => item.id === selected) ?? null;
+  const used = draft.items.length;
 
   /** Every change goes through here, so undo can step back through it. */
   function change(patch, { keep = true } = {}) {
@@ -59,54 +73,127 @@ export default function BouquetMaker({ onFinish, gift = null }) {
       return { ...base, ...(typeof patch === "function" ? patch(base) : patch) };
     });
   }
-  function undo() {
-    if (!history.length) return;
-    const previous = history.at(-1);
-    setHistory((old) => old.slice(0, -1));
-    setSaved((old) => ({ ...START, ...old, ...previous }));
-    if (!previous.items.some((item) => item.id === selected)) setSelected(null);
-    haptic("light");
-  }
-  function addKind(flower) {
-    if (draft.items.length >= MAX_FLOWERS) return showToast("a very full bouquet ♡ tie it up, or take a few out");
-    const item = placeNew(draft.items, { kind: flower.id, c: draft.colours?.[flower.id] ?? 0, role: flower.role });
-    change((old) => ({ items: addFlower(old.items, item, flower.role) }));
-    setSelected(item.id);
-    haptic("light");
-  }
-  function recolour(item, c) {
-    change((old) => ({ items: updateItem(old.items, item.id, { c }), colours: { ...old.colours, [item.kind]: c } }));
-    haptic("light");
-  }
-  function fresh() {
-    change({ items: [], card: "", editing: null });
-    setSelected(null);
-  }
 
-  // ---------- moving flowers: refs, so a drag never re-renders the whole bouquet ----------
-  const nodes = useRef(new Map());
-  const register = useCallback((id, part, el) => {
-    const key = `${id}:${part}`;
-    if (el) nodes.current.set(key, el);
-    else nodes.current.delete(key);
-  }, []);
-  const placeRing = (item) => {
+  // ---------- the flowers' own life: refs, so a drag never renders the whole bouquet again ----------
+  const held = useRef(null);
+  const placeRing = (item, off = null) => {
     const ring = ringRef.current;
     if (!ring || !item) return;
     const r = 30 * (item.s ?? 1);
     const a = ((turnOf(item) + 45) * Math.PI) / 180;
-    ring.setAttribute("transform", `translate(${item.x} ${item.y})`);
+    ring.setAttribute("transform", `translate(${item.x + (off?.x ?? 0)} ${item.y + (off?.y ?? 0)})`);
     ring.querySelector("[data-ring]")?.setAttribute("r", String(r));
     ring.querySelector("[data-handle]")?.setAttribute("transform", `translate(${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)})`);
   };
-  const show = (item) => {
-    const flower = flowerById(item.kind);
-    nodes.current.get(`${item.id}:head`)?.setAttribute("transform", headTransform(item));
-    const stem = nodes.current.get(`${item.id}:stem`);
-    if (stem && flower) for (const path of stem.children) path.setAttribute("d", stemPath(item, flower.base));
-    placeRing(item);
-  };
+  const sway = useSway(draft.items, held, (item, off) => item.id === selected && placeRing(item, off));
   useEffect(() => placeRing(chosen));
+
+  // What's to happen to flowers that only just came in: done once they're drawn.
+  const coming = useRef([]);
+  useLayoutEffect(() => {
+    const now = coming.current;
+    coming.current = [];
+    now.forEach((one) => one());
+  }, [draft.items]);
+  /** From where they stood to where they stand now (fluffed, undone, a surprise): each goes over on its own spring. */
+  const settleFrom = (before) => {
+    if (stillness()) return;
+    const were = new Map(before.map((item) => [item.id, item]));
+    coming.current.push(() => {
+      let i = 0;
+      for (const item of latest.current) {
+        const old = were.get(item.id);
+        if (!old) sway.push(item.id, { from: { y: -70, x: (item.x - 150) * 0.16, s: -0.25 }, y: 160, wait: 40 + i++ * 45, hit: () => (sway.makeWay(item.x, item.y, item.id, 0.45), feel("step", (i + 2) % 7)) });
+        else if (old.x !== item.x || old.y !== item.y || old.t !== item.t || old.s !== item.s) sway.push(item.id, { from: { x: old.x - item.x, y: old.y - item.y, t: lean(old.x, old.y) + (old.t ?? 0) - lean(item.x, item.y) - (item.t ?? 0), s: (old.s ?? 1) / (item.s ?? 1) - 1 } });
+      }
+    });
+  };
+  const latest = useRef(draft.items);
+  latest.current = draft.items;
+
+  /** The paper gives way where something comes in: `side` -1 left … 1 right. */
+  const gives = (side = 0, hard = 1) => spring(canvasRef.current, { rotate: side * 1.5 * hard, sy: 1 - 0.014 * hard, sx: 1 + 0.008 * hard }, {}, { kind: "lively" });
+  const inPage = (x, y) => {
+    const box = svgRef.current.getBoundingClientRect();
+    return { x: box.left + ((x + PAD) / VIEW_W) * box.width, y: box.top + (y / H) * box.height };
+  };
+  /** A copy of the bucket's front flower that can leave it. */
+  function copyOf(front) {
+    const box = front.getBoundingClientRect(), root = rootRef.current.getBoundingClientRect();
+    const node = document.createElement("span");
+    node.className = "bq-flying";
+    node.setAttribute("aria-hidden", "true");
+    node.style.cssText = `left:${box.left - root.left}px;top:${box.top - root.top}px;width:${box.width}px;height:${box.height}px`;
+    node.append(front.cloneNode(true));
+    rootRef.current.append(node);
+    // The next one comes up in the bucket.
+    spring(front, { y: 26, scale: 0.6, opacity: 0 }, {}, { kind: "lively", delay: 120 });
+    return { node, box, unit: box.width / Number(front.dataset.side) };
+  }
+  const full = (front) => {
+    nope(front?.closest(".bq-bucket")?.querySelector(".bq-bucket__all"));
+    feel("nope");
+    say("a very full bouquet. tie it, or take a few out");
+  };
+  function comeIn(item, flower) {
+    change((old) => ({ items: addFlower(old.items, item, flower.role) }));
+    setTie("open");
+  }
+  function addKind(flower, front) {
+    if (used >= MAX_FLOWERS) return full(front);
+    const item = placeNew(draft.items, { kind: flower.id, c: draft.colours?.[flower.id] ?? 0, role: flower.role });
+    comeIn(item, flower);
+    setSelected(null);
+    feel("lift");
+    const landed = () => {
+      feel("set");
+      sway.makeWay(item.x, item.y, item.id);
+      gives((item.x - 150) / 118);
+    };
+    if (!front || stillness()) return void feel("set");
+    const { node, box, unit } = copyOf(front);
+    const a = (turnOf(item) * Math.PI) / 180;
+    const up = 58; // (it comes from above, along its own stem)
+    const from = { x: Math.sin(a) * up, y: -Math.cos(a) * up };
+    coming.current.push(() => {
+      sway.hide(item.id);
+      const to = inPage(item.x + from.x, item.y + from.y);
+      const size = ((svgRef.current.getBoundingClientRect().width / VIEW_W) * (item.s ?? 1) * 1.12) / unit;
+      fly(node, box, to, { arc: 46, ms: DOWN_MS, spin: turnOf(item), scale: [1, size], hold: true }).then(() => {
+        sway.push(item.id, { from: { ...from, s: 0.12 }, x: -from.x * 7, y: -from.y * 7, hit: landed });
+        node.remove();
+      });
+    });
+  }
+  /** Pulled up out of its bucket by a finger: it hangs from it, and goes where it's let go. */
+  function pull(flower, front) {
+    if (used >= MAX_FLOWERS) return full(front), null;
+    const { node, box, unit } = copyOf(front);
+    const hang = carry(node, { lift: 30, scale: 1.25, most: 30 });
+    setSelected(null);
+    feel("lift");
+    return {
+      to: hang.to,
+      end({ y, cancelled }) {
+        const rect = svgRef.current.getBoundingClientRect();
+        const at = hang.end();
+        const [px, py] = [box.left + box.width / 2 + at.x, box.top + box.height / 2 + at.y];
+        const inside = !cancelled && y < rect.bottom - rect.height * 0.16 && px > rect.left - 20 && px < rect.right + 20;
+        if (!inside) return void spring(node, at, { scale: 0.8, opacity: 0 }, { kind: "soft" }).then(() => node.remove());
+        const [x, spot] = clampToFan(...toBouquet(px, py));
+        const item = { ...placeNew(draft.items, { kind: flower.id, c: draft.colours?.[flower.id] ?? 0, role: flower.role }), x, y: spot, t: 0 };
+        comeIn(item, flower);
+        coming.current.push(() => {
+          node.remove();
+          const [bx, by] = toBouquet(px, py);
+          const scale = (unit * at.sx) / ((rect.width / VIEW_W) * (item.s ?? 1));
+          sway.push(item.id, { from: { x: bx - x, y: by - spot, t: at.rotate - lean(x, spot), s: scale - 1 }, y: 120, hit: () => feel("set") });
+          sway.makeWay(x, spot, item.id);
+          gives((x - 150) / 118);
+        });
+      },
+    };
+  }
 
   // One finger moves a flower (or turns it by its handle); two fingers size and turn it. They keep
   // separate notes, so a pinch that starts while the first finger is already dragging never loses
@@ -127,48 +214,81 @@ export default function BouquetMaker({ onFinish, gift = null }) {
     const under = document.elementFromPoint(x, y)?.closest?.("[data-flower]")?.dataset.flower;
     return draft.items.find((each) => each.id === under) ?? current ?? null;
   };
+  const moving = (item) => {
+    held.current = item;
+    sway.draw(item, sway.at(item.id));
+    if (item.id === selected || chosen?.id === item.id) placeRing(item, sway.at(item.id));
+  };
+  const letGo = (item) => {
+    held.current = null;
+    sway.grow(item.id, 0);
+  };
   useGesture(
     {
       onDragStart: ({ event, pinching, touches }) => {
-        if (pinching || touches > 1) {
+        if (pinching || touches > 1 || tie === "tying") {
           live.current = null;
           return;
         }
         const handle = event.target.closest?.("[data-handle]");
         const id = handle ? selected : event.target.closest?.("[data-flower]")?.dataset.flower ?? null;
         const item = draft.items.find((each) => each.id === id);
-        live.current = item ? { start: item, item, handle: Boolean(handle) } : null;
-        if (item && id !== selected) setSelected(id);
+        live.current = item ? { start: item, item, handle: Boolean(handle), far: 0 } : null;
       },
-      onDrag: ({ tap, movement: [mx, my], initial, xy, pinching, touches, canceled, cancel, last, event }) => {
+      onDrag: ({ tap, movement: [mx, my], delta: [dx, dy], initial, xy, pinching, touches, canceled, cancel, last, event }) => {
         if (pinching || touches > 1 || canceled) {
+          if (live.current) letGo(live.current.item);
           live.current = null;
           return pinching && !canceled ? cancel() : undefined;
         }
         if (tap) {
           const handle = event?.target?.closest?.("[data-handle]");
           const id = handle ? selected : event?.target?.closest?.("[data-flower]")?.dataset.flower ?? null;
-          setSelected(id);
-          if (id) haptic("light");
+          if (tie !== "tying") setSelected(id);
+          if (id) {
+            feel("tap");
+            sway.push(id, { s: 1.7, t: 60 });
+          }
           live.current = null;
           return;
         }
         const current = live.current;
         if (!current || !svgRef.current) return;
         const per = VIEW_W / svgRef.current.getBoundingClientRect().width;
+        if (!current.on) {
+          current.on = true;
+          if (current.start.id !== selected) setSelected(current.start.id);
+          if (!current.handle) sway.grow(current.start.id, 0.1);
+          feel("lift");
+        }
         const next = current.handle ? handleTo(current.start, toBouquet(...initial), toBouquet(...xy)) : moveTo(current.start, current.start.x + mx * per, current.start.y + my * per);
         current.item = next;
-        show(next);
+        if (!current.handle) {
+          sway.push(next.id, { t: Math.max(-60, Math.min(60, -dx * per * 9)) });
+          current.far += Math.hypot(dx, dy) * per;
+          if (current.far > 7) (current.far = 0), sway.makeWay(next.x, next.y, next.id, 0.16, 46);
+        }
+        moving(next);
         if (last) {
+          letGo(next);
           change((old) => ({ items: updateItem(old.items, next.id, next) }));
+          setTie("open");
           live.current = null;
+          feel("set");
+          if (!current.handle) {
+            sway.makeWay(next.x, next.y, next.id, 0.55);
+            gives((next.x - 150) / 118, 0.5);
+          }
         }
       },
       onPinchStart: ({ origin }) => {
         // A drag the first finger had begun stops here; its flower snaps back under the pinch.
         const dragged = live.current;
         live.current = null;
-        if (dragged) show(dragged.start);
+        if (dragged) {
+          letGo(dragged.item);
+          sway.draw(dragged.start);
+        }
         const item = pinchTarget(origin);
         pinchLive.current = item ? { start: item, item } : null;
         if (item && item.id !== selected) setSelected(item.id);
@@ -178,10 +298,13 @@ export default function BouquetMaker({ onFinish, gift = null }) {
         if (!current) return;
         const next = pinchTo(current.start, ratio, turn);
         current.item = next;
-        show(next);
+        moving(next);
         if (last) {
+          letGo(next);
           change((old) => ({ items: updateItem(old.items, next.id, next) }));
+          setTie("open");
           pinchLive.current = null;
+          feel("set");
         }
       },
     },
@@ -194,400 +317,388 @@ export default function BouquetMaker({ onFinish, gift = null }) {
     },
   );
 
-  // ---------- tying it up ----------
-  function tieUp() {
-    if (!draft.items.length) return;
+  // A breath of air, now and then, while nothing else happens.
+  useEffect(() => {
+    if (calm || !visible || !used) return undefined;
+    const timer = setInterval(() => !held.current && sway.all((item) => ({ t: 16 + Math.sin(item.x / 40) * 10, x: 4 })), 7800);
+    return () => clearInterval(timer);
+  }, [calm, visible, used > 0, sway]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function undo() {
+    if (!history.length) return;
+    const previous = history.at(-1);
+    settleFrom(draft.items);
+    setHistory((old) => old.slice(0, -1));
+    setSaved((old) => ({ ...START, ...old, ...previous }));
+    setTie("open");
+    if (!previous.items.some((item) => item.id === selected)) setSelected(null);
+    feel("slide");
+  }
+  function recolour(item, c) {
+    change((old) => ({ items: updateItem(old.items, item.id, { c }), colours: { ...old.colours, [item.kind]: c } }));
+    sway.push(item.id, { s: 2.2 });
+    feel("tap");
+  }
+  /** Out of the paper: it drops back towards the buckets. */
+  function takeOut(item) {
+    const head = svgRef.current.querySelector(`[data-flower="${item.id}"]`);
+    if (head && !stillness()) {
+      const box = head.getBoundingClientRect(), root = rootRef.current.getBoundingClientRect();
+      const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const flower = flowerById(item.kind);
+      const [x, y, w, h] = flower.box, side = Math.max(w, h);
+      const size = side * (svgRef.current.getBoundingClientRect().width / VIEW_W) * (item.s ?? 1);
+      node.setAttribute("viewBox", `${x + w / 2 - side / 2} ${y + h / 2 - side / 2} ${side} ${side}`);
+      node.setAttribute("class", "bq-flying");
+      node.style.cssText = `left:${box.left - root.left + box.width / 2 - size / 2}px;top:${box.top - root.top + box.height / 2 - size / 2}px;width:${size}px;height:${size}px`;
+      for (const child of head.childNodes) node.append(child.cloneNode(true));
+      rootRef.current.append(node);
+      const at = node.getBoundingClientRect();
+      fly(node, at, { x: at.left + size / 2 + (item.x > 150 ? 40 : -40), y: rootRef.current.getBoundingClientRect().bottom - 90 }, { arc: 60, ms: 380, spin: item.x > 150 ? 70 : -70, scale: [1, 0.7], hold: true }).then(() => node.remove());
+    }
+    change((old) => ({ items: removeItem(old.items, item.id) }));
     setSelected(null);
-    const name = bouquetName(draft.items, nameOf);
-    const result = shelve(draft.shelf ?? [], bouquet, { id: newId("bq"), name, editing: draft.editing });
-    setSaved((old) => ({ ...START, ...old, shelf: result.shelf, editing: result.entry.id }));
-    haptic("success");
-    if (!calm) burst(confettiRef.current, { y: 0.42, power: 1.1 });
-    // A new bouquet on the shelf is the report (an edited one isn't another); the server counts them.
-    if (result.added) onFinish?.({});
-    setTying(true);
-    setTimeout(() => {
-      setTying(false);
-      setFinished(result.entry);
-    }, calm ? 0 : 750);
+    sway.makeWay(item.x, item.y, item.id, -0.6);
+    feel("gone");
   }
 
-  const used = draft.items.length;
+  // ---------- tying it up ----------
+  function tieUp() {
+    if (!used || tie === "tying") return;
+    setSelected(null);
+    const name = bouquetName(draft.items, nameOf);
+    const result = shelve(shelf, bouquet, { id: newId("bq"), name, editing: draft.editing });
+    setSaved((old) => ({ ...START, ...old, shelf: result.shelf, editing: result.entry.id }));
+    // A new bouquet on the shelf is the report (an edited one isn't another); the server counts them.
+    if (result.added) onFinish?.({});
+    const done = () => {
+      setTie("tied");
+      setGlad(false);
+      setFinished(result.entry);
+    };
+    if (stillness()) return done();
+    skip.current = done;
+    setTie("tying");
+    show(async (rest) => {
+      const node = canvasRef.current;
+      feel("slide");
+      spring(node, null, { y: -10, scale: 1.012 }, { kind: "soft", hold: true });
+      await rest(330);
+      feel("slide", 0, { quiet: true });
+      await rest(300);
+      // Round it twice, and pulled tight: everything in it leans together.
+      feel("set");
+      sway.all((item) => ({ x: (150 - item.x) * 1.5, y: 26, t: (item.x - 150) * 0.9 }));
+      spring(node, { y: -10, sx: 0.955, sy: 1.03 }, {}, { kind: "lively" });
+      await rest(110);
+      feel("step", 2);
+      await rest(100);
+      feel("step", 4);
+      await rest(170);
+      feel("win");
+      const at = inPage(150, 300), box = rootRef.current.getBoundingClientRect();
+      burst(rootRef.current, at.x - box.left, at.y - box.top, { count: 12, kinds: ["petal", "heart", "petal", "star"], far: 104, up: 0.5, size: 17 });
+      sway.all((item) => ({ y: -34 - Math.abs(item.x - 150) * 0.1, t: (item.x - 150) * 0.5, s: 0.5 }));
+      swell(node, { much: 0.025 });
+      setGlad(true);
+      usRef.current?.querySelectorAll(".cr").forEach((one, i) => hop(one, { high: 20, delay: i * 90 }));
+      await rest(720);
+      skip.current = null;
+      done();
+    });
+  }
+  const skip = useRef(null); // (a tap while it's being tied: the card at once)
+
+  /** The one that's tied goes to its place on the shelf, and a new paper stands there. */
+  function another() {
+    setFinished(null);
+    const goes = canvasRef.current.getBoundingClientRect(), root = rootRef.current.getBoundingClientRect();
+    if (!stillness()) {
+      const node = document.createElement("span");
+      node.className = "bq-flying";
+      node.setAttribute("aria-hidden", "true");
+      node.style.cssText = `left:${goes.left - root.left}px;top:${goes.top - root.top}px;width:${goes.width}px;height:${goes.height}px`;
+      node.append(svgRef.current.cloneNode(true));
+      rootRef.current.append(node);
+      const target = (wall ? wallRef.current : shelfKey.current)?.getBoundingClientRect();
+      const to = target ? { x: target.left + target.width * (wall ? 0.29 : 0.5), y: target.top + target.height * (wall ? 0.36 : 0.5) } : { x: goes.left, y: goes.top };
+      const small = wall ? 74 / goes.width : 0.08;
+      setTimeout(() => {
+        feel("lift");
+        fly(node, goes, to, { arc: 40, ms: 460, scale: [1, small], hold: true }).then(() => {
+          node.remove();
+          feel("set");
+          const one = wall ? wallRef.current?.querySelector(".bq-wall__one") : shelfKey.current;
+          if (one) squash(one, { hard: 1.2 });
+        });
+      }, 160);
+    }
+    change({ items: [], card: "", editing: null });
+    setSelected(null);
+    setTie("open");
+    setTab("bloom");
+    spring(canvasRef.current, { y: 46, scale: 0.9, opacity: 0 }, {}, { kind: "set", delay: 520 });
+    setTimeout(() => say("a fresh paper. undo brings the last one back"), 900);
+  }
+
+  // The first moment: the paper is set into its tub.
+  useLayoutEffect(() => {
+    if (stage.width) land(canvasRef.current, { high: 30, hard: 0.35 });
+  }, [Boolean(stage.width)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const seen = shelf.filter((entry) => entry.id !== draft.editing || finished).slice(0, 3);
+  const ribbonState = tie === "tying" ? "tying" : tie === "tied" || tab === "ribbon" ? "tied" : "open";
+  const drawer = chosen ? "one" : tab;
+  const narrow = stage.width < 390 || Boolean(gift?.match && gift.done);
   return (
-    <div className="artsy bq">
-      <div className="artsy-bar bq-bar">
-        {gift?.match && gift.done && (
-          <button type="button" className="artsy-chip artsy-chip--icon" aria-label="back to the last one" onClick={() => gift.make?.(false)}>
-            <BackIcon />
-          </button>
-        )}
-        <button type="button" className="artsy-chip artsy-chip--icon" aria-label="undo" disabled={!history.length} onClick={undo}>
-          <UndoIcon />
-        </button>
-        <button type="button" className="artsy-chip artsy-chip--icon bq-shelf-button" onClick={() => { setSelected(null); setShelfOpen(true); }} aria-label={`your vase shelf, ${draft.shelf?.length ?? 0} bouquets`}>
-          <VaseIcon />
-          {draft.shelf?.length > 0 && <span className="bq-count">{draft.shelf.length}</span>}
-        </button>
-        <div className="artsy-bar__grow" />
-        <button
-          type="button"
-          className="artsy-chip artsy-chip--word"
-          aria-label="surprise"
-          onClick={() => {
-            const next = surprise(CATALOGUE);
-            change({ ...next, editing: null });
-            setSelected(null);
-            haptic("medium");
-          }}
+    <Frame gift={gift} game="bouquet" className="bq" ground="mint" rules={RULES}>
+      <div className="solo-col bq-shop" ref={rootRef}>
+        <Tools
+          className="bq-tools"
+          left={
+            <>
+              {gift?.match && gift.done && <Tool icon={<BackIcon />} label="back to the last one" onClick={() => gift.make?.(false)} />}
+              <Tool icon="undo" label="undo" disabled={!history.length || tie === "tying"} onClick={undo} />
+              <span ref={shelfKey} className="mk-counted">
+                <Tool icon={<VaseIcon />} label={`your vase shelf, ${shelf.length} bouquets`} onClick={() => { setSelected(null); setShelfOpen(true); feel("tap"); }} />
+                {shelf.length > 0 && <i key={shelf.length}>{shelf.length}</i>}
+              </span>
+              <Tool icon={<FluffIcon />} label="fluff" disabled={used < 3 || tie === "tying"} onClick={() => { settleFrom(draft.items); setSelected(null); setTie("open"); change((old) => ({ items: arrange(old.items, roleOf) })); feel("right"); }} />
+            </>
+          }
         >
-          <SparkIcon />
-          <span>surprise</span>
-        </button>
-        <button type="button" className="artsy-chip artsy-chip--primary" disabled={!used || tying} onClick={tieUp}>
-          <BowIcon />
-          tie it
-        </button>
-      </div>
+          <Tool
+            icon="hint"
+            label="surprise"
+            disabled={tie === "tying"}
+            onClick={() => {
+              const next = surprise(CATALOGUE);
+              settleFrom([]);
+              setSelected(null);
+              setTie("open");
+              change({ ...next, editing: null });
+              feel("right", 1);
+            }}
+          >
+            {narrow ? null : "surprise"}
+          </Tool>
+          <Tool main icon={<BowIcon />} disabled={!used || tie === "tying"} onClick={tieUp}>
+            tie it
+          </Tool>
+        </Tools>
 
-      <div className="bq-stage" ref={stageRef}>
-        <TableMat />
-        <div className="bq-canvas" ref={canvasRef} data-tying={tying || undefined} style={{ width, height }}>
-          <Bouquet bouquet={bouquet} svgRef={svgRef} register={register} className="bq-svg" label={used ? `your bouquet: ${bouquetName(draft.items, nameOf)}` : "an empty wrap, waiting for flowers"} />
-          <svg className="bq-overlay" viewBox={VIEW} aria-hidden="true">
-            {chosen && (
-              <g ref={ringRef}>
-                <circle data-ring r="30" fill="none" stroke="#9a6cc8" strokeWidth="1.6" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-                <g data-handle>
-                  <circle r="17" fill="transparent" />
-                  <circle r="9" fill="#fffafd" stroke="#9a6cc8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                  <path d="M-3.5 1.5A4 4 0 1 0-1 -3.8M-1-3.8l-.4-2.6M-1-3.8l2.4-.6" fill="none" stroke="#5d3f78" strokeWidth="1.4" strokeLinecap="round" />
+        <div className="bq-stage" ref={stageRef} onPointerUp={() => tie === "tying" && skip.current && (show(() => {}), skip.current(), (skip.current = null))}>
+          <Note note={note} />
+          {wall && <WallShelf shelfRef={wallRef} entries={seen} count={shelf.length} onOpen={() => { setSelected(null); setShelfOpen(true); feel("tap"); }} />}
+          {/* (For two, both of you already stand on the beam above.) */}
+          {!gift && (
+            <div className="bq-us" ref={usRef} aria-hidden="true">
+              <Little who="them" size={Math.min(62, width * 0.165)} mood={glad ? "happy" : "awake"} sit={!glad} />
+              <Little who="me" size={Math.min(62, width * 0.165)} mood={glad ? "happy" : "awake"} sit={!glad} flip />
+            </div>
+          )}
+          <div className="bq-canvas" ref={canvasRef} data-tie={ribbonState} style={{ width, height }}>
+            <Bouquet bouquet={bouquet} ribbon={ribbonState} svgRef={svgRef} register={sway.register} className="bq-svg" label={used ? `your bouquet: ${bouquetName(draft.items, nameOf)}` : "an empty wrap, waiting for flowers"} />
+            <svg className="bq-overlay" viewBox={VIEW} aria-hidden="true">
+              {chosen && (
+                <g ref={ringRef}>
+                  <g className="bq-ring" key={chosen.id}>
+                    <circle data-ring r="30" />
+                    <g data-handle>
+                      <circle r="20" fill="transparent" stroke="none" />
+                      <circle r="9.500" className="bq-ring__knob" />
+                      <path d="M-3.500 1.500A4 4 0 1 0-1-3.800M-1-3.800l-.4-2.600M-1-3.800l2.400-.6" />
+                    </g>
+                  </g>
                 </g>
-              </g>
+              )}
+            </svg>
+            {!used && <p className="bq-hello" aria-hidden="true">tap a flower,<br />or pull one up</p>}
+          </div>
+          <span className="bq-stand" style={{ width, height }}><Tub /></span>
+        </div>
+
+        <div className="solo-table bq-counter">
+          <Swap at={chosen ? `one:${chosen.kind}` : "shop"} way={chosen ? "up" : "fade"} className="bq-drawers">
+            {chosen ? (
+              <One
+                item={chosen}
+                full={used >= MAX_FLOWERS}
+                onColour={(c) => recolour(chosen, c)}
+                onFront={() => { change((old) => ({ items: toFront(old.items, chosen.id) })); sway.push(chosen.id, { s: 2, y: -40 }); feel("set"); }}
+                onBack={() => { change((old) => ({ items: toBack(old.items, chosen.id) })); sway.push(chosen.id, { s: -1.6, y: 40 }); feel("set"); }}
+                onCopy={() => { const id = newId("f"); change((old) => ({ items: duplicate(old.items, chosen.id, id) })); coming.current.push(() => sway.push(id, { from: { x: -16, y: 10, s: -0.5 } })); setSelected(id); feel("right"); }}
+                onRemove={() => takeOut(chosen)}
+                onDone={() => { setSelected(null); feel("tap"); }}
+              />
+            ) : (
+              <>
+                <Tabs label="what to add" value={tab} tabs={TABS} onChange={(id) => { setTab(id); feel("tap"); }} className="bq-tabs" />
+                <Swap at={drawer} way="on" className="bq-row">
+                  {tab === "wrap" ? (
+                    <Choices label="wrap" options={WRAPS} value={draft.wrap} onPick={(wrap) => { change({ wrap }); setTie("open"); gives(0.6, 1.2); sway.all((item) => ({ t: (item.x - 150) * 0.3 })); feel("slide"); }} Thumb={WrapThumb} />
+                  ) : tab === "ribbon" ? (
+                    <Choices label="ribbon" options={RIBBONS} value={draft.ribbon} onPick={(ribbon) => { change({ ribbon }); feel("set"); }} Thumb={RibbonThumb} swatch={(colour) => colour} />
+                  ) : tab === "card" ? (
+                    <CardPicker value={draft.card} onChange={(card) => change({ card: tidyCard(card) })} />
+                  ) : (
+                    <div className="bq-buckets" role="tabpanel">
+                      {FLOWERS.filter((flower) => flower.role === tab).map((flower) => (
+                        <Bucket key={flower.id} flower={flower} c={draft.colours?.[flower.id] ?? 0} onAdd={addKind} onPull={pull} />
+                      ))}
+                      {!used && !history.length && tab === "bloom" && <Hand x={52} y={34} />}
+                    </div>
+                  )}
+                </Swap>
+              </>
             )}
-          </svg>
+          </Swap>
         </div>
-        {!used && (
-          <div className="bq-hello" aria-hidden="true">
-            <p className="artsy-hand">
-              tap a flower, it lands just right
-              <br />
-              <svg viewBox="0 0 26 34">
-                <path d="M13 3v26M4 20l9 10 9-10" />
-              </svg>
-            </p>
-          </div>
-        )}
-        {used >= 3 && !chosen && (
-          <button type="button" className="artsy-chip bq-tidy" onClick={() => { change((old) => ({ items: arrange(old.items, roleOf) })); haptic("medium"); }}>
-            <FluffIcon />
-            fluff
-          </button>
-        )}
-        {chosen && (
-          <Selection
-            item={chosen}
-            full={used >= MAX_FLOWERS}
-            onColour={(c) => recolour(chosen, c)}
-            onFront={() => { change((old) => ({ items: toFront(old.items, chosen.id) })); haptic("light"); }}
-            onBack={() => { change((old) => ({ items: toBack(old.items, chosen.id) })); haptic("light"); }}
-            onCopy={() => { const id = newId("f"); change((old) => ({ items: duplicate(old.items, chosen.id, id) })); setSelected(id); haptic("light"); }}
-            onRemove={() => { change((old) => ({ items: removeItem(old.items, chosen.id) })); setSelected(null); haptic("light"); }}
-            onDone={() => setSelected(null)}
-          />
-        )}
-      </div>
 
-      <div className="artsy-tray bq-tray">
-        <div className="artsy-tabs" role="tablist" aria-label="what to add">
-          {TABS.map((each) => (
-            <button key={each.id} type="button" role="tab" className="artsy-tab" aria-selected={tab === each.id} onClick={() => setTab(each.id)}>
-              {each.name}
-            </button>
-          ))}
-        </div>
-        {tab === "wrap" ? (
-          <Choices
-            label="wrap"
-            options={WRAPS}
-            value={draft.wrap}
-            onPick={(wrap) => { change({ wrap }); haptic("light"); }}
-            Thumb={WrapThumb}
-          />
-        ) : tab === "ribbon" ? (
-          <Choices
-            label="ribbon"
-            options={RIBBONS}
-            value={draft.ribbon}
-            onPick={(ribbon) => { change({ ribbon }); haptic("light"); }}
-            Thumb={RibbonThumb}
-            swatch={(colour) => colour}
-          />
-        ) : tab === "card" ? (
-          <CardPicker value={draft.card} onChange={(card) => change({ card: tidyCard(card) })} />
-        ) : (
-          <div className="artsy-scroller bq-shelf-row" role="tabpanel">
-            {FLOWERS.filter((flower) => flower.role === tab).map((flower) => (
-              <FlowerTile key={flower.id} flower={flower} c={draft.colours?.[flower.id] ?? 0} onAdd={addKind} />
-            ))}
-          </div>
-        )}
+        <ShelfSheet
+          open={shelfOpen}
+          shelf={shelf}
+          onClose={() => setShelfOpen(false)}
+          onOpen={(entry) => {
+            settleFrom([]);
+            change({ items: entry.items, wrap: entry.wrap, ribbon: entry.ribbon, card: entry.card ?? "", editing: entry.id });
+            setShelfOpen(false);
+            setSelected(null);
+            setTie("open");
+            feel("lift");
+          }}
+          onRemove={(id) => { setSaved((old) => ({ ...START, ...old, shelf: unshelve(old.shelf ?? [], id), editing: old.editing === id ? null : old.editing })); feel("gone"); }}
+        />
+        <KeepCard
+          open={Boolean(finished)}
+          onClose={() => { setFinished(null); setTie("open"); }}
+          title="tied with a bow"
+          name={finished?.name}
+          line="it’s on your vase shelf"
+          make={() => paintBouquet(svgRef.current, finished?.card)}
+          picture={{ file: "bouquet", title: `bouquet · ${finished?.name}`, alt: `a bouquet of ${finished?.name}`, caption: finished?.card || "" }}
+          drawn={finished && <Bouquet bouquet={finished} label={finished.name} />}
+          gift={{ ...giving, body: () => pickBouquet(finished) }}
+          more={
+            <>
+              <Quiet onClick={() => { setFinished(null); setTie("open"); }}>change something</Quiet>
+              <Quiet icon="again" onClick={another}>a fresh one</Quiet>
+            </>
+          }
+        />
       </div>
-
-      <ShelfSheet
-        open={shelfOpen}
-        shelf={draft.shelf ?? []}
-        onClose={() => setShelfOpen(false)}
-        onOpen={(entry) => {
-          change({ items: entry.items, wrap: entry.wrap, ribbon: entry.ribbon, card: entry.card ?? "", editing: entry.id });
-          setShelfOpen(false);
-          setSelected(null);
-        }}
-        onRemove={(id) => setSaved((old) => ({ ...START, ...old, shelf: unshelve(old.shelf ?? [], id), editing: old.editing === id ? null : old.editing }))}
-      />
-      <FinishedSheet
-        gift={gift}
-        entry={finished}
-        svgRef={svgRef}
-        onClose={() => setFinished(null)}
-        onAnother={() => {
-          fresh();
-          setFinished(null);
-          showToast("a fresh wrap · undo brings the last one back");
-        }}
-      />
-      <canvas ref={confettiRef} className="bq-confetti" aria-hidden="true" />
-      <Toast text={toast} />
-    </div>
+    </Frame>
   );
 }
 
-// ---------------------------------------------------------------- the tray
-const FlowerTile = memo(function FlowerTile({ flower, c, onAdd }) {
-  const [x, y, w, h] = flower.box;
-  const side = Math.max(w, h);
+// ---------------------------------------------------------------- on the counter
+/** The flower that's chosen: its colours, and what can be done with it. */
+function One({ item, full, onColour, onFront, onBack, onCopy, onRemove, onDone }) {
+  const flower = flowerById(item.kind);
+  if (!flower) return null;
   return (
-    <button type="button" className="bq-tile" onClick={() => onAdd(flower)} aria-label={`add ${flower.name}`}>
-      <svg viewBox={`${x + w / 2 - side / 2} ${y + h / 2 - side / 2} ${side} ${side}`} aria-hidden="true">
-        <flower.Draw c={flower.colors[c] ?? flower.colors[0]} />
-      </svg>
-      <span>{flower.name}</span>
-    </button>
+    <div className="bq-one" role="toolbar" aria-label={`this ${flower.name}`}>
+      <div className="bq-one__top">
+        <b>{flower.name}</b>
+        <Quiet onClick={onDone}>done</Quiet>
+      </div>
+      <Swatches label={`${flower.name} colour`} colours={flower.colors} value={item.c} onPick={onColour} />
+      <div className="bq-one__keys">
+        <button type="button" className="solo-key" onClick={onFront}><LayerIcon up /><span>front</span></button>
+        <button type="button" className="solo-key" onClick={onBack}><LayerIcon /><span>back</span></button>
+        <button type="button" className="solo-key" disabled={full} onClick={onCopy}><TwoIcon /><span>copy</span></button>
+        <button type="button" className="solo-key" onClick={onRemove}><OutIcon /><span>take out</span></button>
+      </div>
+    </div>
   );
-});
-
+}
+function Swatches({ label, colours, value, onPick }) {
+  return (
+    <div className="mk-dabs" role="radiogroup" aria-label={label}>
+      {colours.map((colour, i) => (
+        <button key={i} type="button" role="radio" aria-checked={(value ?? 0) === i} aria-pressed={(value ?? 0) === i} aria-label={`${label} ${i + 1}`} className="mk-dab" style={{ "--dab": colour }} onClick={() => onPick(i)} />
+      ))}
+    </div>
+  );
+}
 function Choices({ label, options, value, onPick, Thumb, swatch = (colour) => colour[0] }) {
   const current = options.find((each) => each.id === value?.id) ?? options[0];
   return (
     <div className="bq-choices" role="tabpanel">
-      <div className="artsy-scroller bq-swatches" role="radiogroup" aria-label={`${current.name} colour`}>
-        {current.colors.map((colour, i) => (
-          <button
-            key={i}
-            type="button"
-            role="radio"
-            aria-checked={(value?.c ?? 0) === i}
-            aria-pressed={(value?.c ?? 0) === i}
-            aria-label={`${current.name} colour ${i + 1}`}
-            className="artsy-swatch"
-            style={{ "--swatch": swatch(colour) }}
-            onClick={() => onPick({ id: current.id, c: i })}
-          />
-        ))}
-      </div>
-      <div className="artsy-scroller bq-shelf-row" role="radiogroup" aria-label={label}>
-        {options.map((each) => (
-          <button key={each.id} type="button" role="radio" aria-checked={current.id === each.id} className="bq-tile" onClick={() => onPick({ id: each.id, c: current.id === each.id ? value?.c ?? 0 : 0 })}>
-            <Thumb value={{ id: each.id, c: current.id === each.id ? value?.c ?? 0 : 0 }} />
-            <span>{each.name}</span>
-          </button>
-        ))}
+      <Swatches label={`${current.name} colour`} colours={current.colors.map(swatch)} value={value?.c ?? 0} onPick={(c) => onPick({ id: current.id, c })} />
+      <div className="bq-tiles" role="radiogroup" aria-label={label}>
+        {options.map((each) => {
+          const one = { id: each.id, c: current.id === each.id ? value?.c ?? 0 : 0 };
+          return (
+            <button key={each.id} type="button" role="radio" aria-checked={current.id === each.id} className="solo-key bq-tile" onClick={() => onPick(one)}>
+              <Thumb id={one.id} c={one.c} />
+              <span>{each.name}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
-const WrapThumb = memo(function WrapThumb({ value }) {
+const WrapThumb = memo(function WrapThumb({ id, c }) {
   return (
-    <svg viewBox="14 46 272 354" aria-hidden="true">
-      <WrapBack wrap={value} />
-      <WrapFront wrap={value} />
+    <svg viewBox="-12 44 324 240" aria-hidden="true">
+      <WrapBack wrap={{ id, c }} />
+      <WrapFront wrap={{ id, c }} />
     </svg>
   );
 });
-const RibbonThumb = memo(function RibbonThumb({ value }) {
+const RibbonThumb = memo(function RibbonThumb({ id, c }) {
   return (
-    <svg viewBox="96 270 108 108" aria-hidden="true">
-      <rect x="96" y="270" width="108" height="108" fill="#f8f1fb" />
-      <path d="M126 270H174L170 378H130Z" fill="#efe4f6" />
-      <Ribbon ribbon={value} />
+    <svg viewBox="92 268 116 86" aria-hidden="true">
+      <Ribbon ribbon={{ id, c }} />
     </svg>
   );
 });
 
 function CardPicker({ value, onChange }) {
   return (
-    <div className="bq-card" role="tabpanel">
-      <div className="artsy-scroller">
-        <button type="button" className="artsy-chip" aria-pressed={!value} onClick={() => onChange("")}>
+    <div className="bq-cards" role="tabpanel">
+      <div className="bq-tags">
+        <button type="button" className="bq-tag-key" aria-pressed={!value} onClick={() => { onChange(""); feel("tap"); }}>
           no card
         </button>
         {CARD_PRESETS.map((text) => (
-          <button key={text} type="button" className="artsy-chip" aria-pressed={value === text} onClick={() => onChange(text)}>
+          <button key={text} type="button" className="bq-tag-key" aria-pressed={value === text} onClick={() => { onChange(text); feel("set"); }}>
             {text}
           </button>
         ))}
       </div>
-      <label className="bq-card__write">
-        <span>or write your own</span>
+      <label className="bq-write">
+        <span>or in your own words</span>
         <input value={value} maxLength={CARD_MAX} placeholder="a few little words" onChange={(event) => onChange(event.target.value)} enterKeyHint="done" onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
       </label>
     </div>
   );
 }
 
-function Selection({ item, full, onColour, onFront, onBack, onCopy, onRemove, onDone }) {
-  const flower = flowerById(item.kind);
-  if (!flower) return null;
-  return (
-    <div className="bq-sel" role="toolbar" aria-label={`this ${flower.name}`}>
-      <div className="bq-sel__top">
-        <strong>{flower.name}</strong>
-        <div className="bq-sel__swatches" role="radiogroup" aria-label={`${flower.name} colour`}>
-          {flower.colors.map((colour, i) => (
-            <button key={colour} type="button" role="radio" aria-checked={item.c === i} aria-pressed={item.c === i} aria-label={`${flower.name} colour ${i + 1}`} className="artsy-swatch bq-sel__swatch" style={{ "--swatch": colour }} onClick={() => onColour(i)} />
-          ))}
-        </div>
-      </div>
-      <div className="bq-sel__actions">
-        <button type="button" onClick={onFront}>
-          <LayerIcon up />
-          front
-        </button>
-        <button type="button" onClick={onBack}>
-          <LayerIcon />
-          back
-        </button>
-        <button type="button" disabled={full} onClick={onCopy}>
-          <CopyIcon />
-          copy
-        </button>
-        <button type="button" onClick={onRemove}>
-          <BinIcon />
-          remove
-        </button>
-        <button type="button" className="bq-sel__done" onClick={onDone}>
-          done
-        </button>
-      </div>
-      <p className="bq-sel__hint">drag to move · pinch or the little handle to size and turn</p>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- sheets
+// ---------------------------------------------------------------- the vase shelf
 function ShelfSheet({ open, shelf, onClose, onOpen, onRemove }) {
   const [asking, setAsking] = useState(null);
   return (
-    <Sheet open={open} title="your vase shelf" onClose={onClose}>
+    <Sheet open={open} title="your vase shelf" onClose={onClose} className="bq-sheet">
       {shelf.length === 0 ? (
-        <p className="bq-empty artsy-hand">tie up a bouquet and it stands here, fresh forever ♡</p>
+        <p className="bq-empty">tie up a bouquet and it stands here, fresh forever</p>
       ) : (
         <div className="bq-vases">
           {shelf.map((entry) => (
             <div key={entry.id} className="bq-vase">
-              <button type="button" className="bq-vase__open" onClick={() => onOpen(entry)} aria-label={`open ${entry.name} to change it`}>
+              <button type="button" className="bq-vase__open solo-touch" onClick={() => onOpen(entry)} aria-label={`open ${entry.name} to change it`}>
                 <Bouquet bouquet={entry} label={entry.name} />
                 <span>{entry.name}</span>
               </button>
-              <button type="button" className="bq-vase__remove" aria-label={asking === entry.id ? "sure? remove it" : `remove ${entry.name}`} onClick={() => (asking === entry.id ? (onRemove(entry.id), setAsking(null)) : setAsking(entry.id))}>
+              <button type="button" className="bq-vase__remove" data-sure={asking === entry.id || undefined} aria-label={asking === entry.id ? "sure? remove it" : `remove ${entry.name}`} onClick={() => (asking === entry.id ? (onRemove(entry.id), setAsking(null)) : setAsking(entry.id))}>
                 {asking === entry.id ? "sure?" : "×"}
               </button>
             </div>
           ))}
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
-function FinishedSheet({ entry, svgRef, gift: duo, onClose, onAnother }) {
-  // On partner B's phone a keep is only a try: partner A's gallery holds partner A's pieces alone.
-  const { partner, toChat, toDoodles } = useArtShare();
-  const openGallery = useOpenGallery();
-  // Phase 7b: give it as a gift (a bouquet for you, in play together): sealed, opened on their phone.
-  const gift = useGive("bouquet-gift", "bouquet", { partner, duo });
-  const [preview, setPreview] = useState(null);
-  const canvas = useRef(null);
-  useEffect(() => {
-    if (!entry) return undefined;
-    toChat.reset();
-    toDoodles.reset();
-    let url = null, gone = false;
-    paintBouquet(svgRef.current, entry.card)
-      .then((made) => {
-        if (gone) return;
-        canvas.current = made;
-        made.toBlob((blob) => {
-          if (!blob || gone) return;
-          url = URL.createObjectURL(blob);
-          setPreview(url);
-        }, "image/png");
-      })
-      .catch(() => {});
-    return () => {
-      gone = true;
-      if (url) URL.revokeObjectURL(url);
-      setPreview(null);
-    };
-  }, [entry?.id, entry?.at]); // eslint-disable-line react-hooks/exhaustive-deps
-  const file = () => canvasFile(canvas.current, "bouquet");
-  const kept = toDoodles.data ?? null;
-  const error = toChat.error || toDoodles.error;
-  return (
-    <Sheet open={Boolean(entry)} title="tied with a bow ♡" onClose={onClose} className="bq-done">
-      {entry && (
-        <div className="bq-finish">
-          <div className="bq-finish__card">
-            <div className="bq-finish__picture">{preview ? <img src={preview} alt={entry.name} /> : <span className="artsy-hand">wrapping it up…</span>}</div>
-            <p className="bq-finish__name artsy-hand">{entry.name}</p>
-            <p className="bq-finish__line">{kept ? "in your gallery, and on your vase shelf" : "it’s on your vase shelf"}</p>
-          </div>
-          <div className="bq-finish__buttons">
-            <button type="button" className="artsy-primary" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give(pickBouquet(entry))}>
-              {gift.state === "giving" ? "wrapping it…" : gift.state === "given" ? `given to ${partner} ♡` : `give it to ${partner} ♡`}
-            </button>
-            <div className="bq-finish__pair">
-              {kept ? (
-                <button type="button" className="artsy-secondary" onClick={() => openGallery(kept.id)}>
-                  see it in my gallery
-                </button>
-              ) : (
-                <button type="button" className="artsy-secondary" disabled={!preview || toDoodles.isPending} onClick={() => toDoodles.mutate({ make: file, title: `bouquet · ${entry.name}` })}>
-                  {toDoodles.isPending ? "keeping…" : "keep a picture"}
-                </button>
-              )}
-              <button type="button" className="artsy-secondary" disabled={!preview || toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a bouquet of ${entry.name}`, caption: entry.card || "" })}>
-                {toChat.isPending ? "sending…" : toChat.isSuccess ? "in the chat ♡" : "picture to the chat"}
-              </button>
-            </div>
-          </div>
-          {gift.error && (
-            <p className="artsy-error" role="alert">
-              {gift.error}
-            </p>
-          )}
-          {error && (
-            <p className="artsy-error" role="alert">
-              {error.message || "That didn’t go through. Try again?"}
-            </p>
-          )}
-          <div className="bq-finish__more">
-            <button type="button" onClick={onClose}>
-              keep fussing with it
-            </button>
-            <button type="button" onClick={onAnother}>
-              a fresh one
-            </button>
-          </div>
+          {/* (the board goes on to the end of the row) */}
+          {Array.from({ length: (3 - (shelf.length % 3)) % 3 }, (_, i) => <i key={i} className="bq-vase" aria-hidden="true" />)}
         </div>
       )}
     </Sheet>
@@ -626,7 +737,10 @@ async function paintBouquet(svg, card) {
     }
     const { x, y, w, h, turn } = CARD_BOX;
     ctx.save();
-    ctx.scale(3, 3);
+    // (The drawing shows a margin at its sides: logic.js VIEW. The words go where its tag is.)
+    const k = 900 / VIEW_W;
+    ctx.translate(PAD * k, (1200 - H * k) / 2);
+    ctx.scale(k, k);
     ctx.translate(x, y);
     ctx.rotate((turn * Math.PI) / 180);
     ctx.font = `700 ${size}px ${font}`;
@@ -637,77 +751,3 @@ async function paintBouquet(svg, card) {
   }
   return canvas;
 }
-
-/** The table it's made on: the scissors and a few trimmed ends on a cutting mat. */
-const TableMat = memo(function TableMat() {
-  return (
-    <div className="bq-mat" aria-hidden="true">
-      <svg className="bq-mat__scissors" viewBox="0 0 62 74">
-        <path d="M40 40C44 26 50 14 57 4C59 14 54 30 45 44Z" fill="#dfe6ea" stroke="#5b4569" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M44 38C34 28 24 20 12 14C16 25 28 38 41 46Z" fill="#f4f7f8" stroke="#5b4569" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M43 43C50 45 58 50 58 59C58 67 48 71 42 65C37 60 39 51 39 45Z" fill="none" stroke="#5b4569" strokeWidth="7.5" strokeLinejoin="round" />
-        <path d="M43 43C50 45 58 50 58 59C58 67 48 71 42 65C37 60 39 51 39 45Z" fill="none" stroke="#e9b860" strokeWidth="4.6" strokeLinejoin="round" />
-        <path d="M40 43C36 50 29 58 20 58C12 58 9 48 15 43C21 38 32 41 40 42Z" fill="none" stroke="#5b4569" strokeWidth="7.5" strokeLinejoin="round" />
-        <path d="M40 43C36 50 29 58 20 58C12 58 9 48 15 43C21 38 32 41 40 42Z" fill="none" stroke="#e9b860" strokeWidth="4.6" strokeLinejoin="round" />
-        <circle cx="43" cy="42" r="2.4" fill="#5b4569" />
-      </svg>
-      <svg className="bq-mat__bits" viewBox="0 0 66 50">
-        <path d="M8 40L26 33M34 44L50 46M44 26L58 20" stroke="#4d5a3f" strokeWidth="4.6" strokeLinecap="round" />
-        <path d="M8 40L26 33M34 44L50 46M44 26L58 20" stroke="#6f9f62" strokeWidth="2.7" strokeLinecap="round" />
-        <path d="M24 18C30 8 42 8 46 12C42 22 32 24 24 18ZM24 18L38 14" fill="#8db77f" stroke="#4d5a3f" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
-      </svg>
-    </div>
-  );
-});
-
-// ---------------------------------------------------------------- icons
-const BackIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M14.5 5.5 8 12l6.5 6.5" />
-  </svg>
-);
-const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
-const UndoIcon = () => (
-  <svg viewBox="0 0 24 24" {...line} strokeWidth="2.2" aria-hidden="true">
-    <path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" />
-  </svg>
-);
-const VaseIcon = () => (
-  <svg viewBox="0 0 24 24" {...line} aria-hidden="true">
-    <path d="M9 9h6c0 2 2.5 3.2 2.5 6.6 0 3.2-2.4 5-5.5 5s-5.5-1.8-5.5-5C6.5 12.2 9 11 9 9Z" />
-    <path d="M12 9V5.5M12 6c-1.2-2-3.2-2.4-4.2-1.4 1 1.6 2.6 1.8 4.2 1.4Zm0-.5c1-1.8 3-2.4 4.2-1.6-.8 1.6-2.6 2-4.2 1.6Z" />
-  </svg>
-);
-const SparkIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Zm6 10 .9 2.1L21 16l-2.1.9L18 19l-.9-2.1L15 16l2.1-.9Z" fill="currentColor" />
-  </svg>
-);
-const BowIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 11c-2.6-3.6-7-4.6-7.6-2.2-.6 2.4 3.6 4.2 7.6 2.2Zm0 0c2.6-3.6 7-4.6 7.6-2.2.6 2.4-3.6 4.2-7.6 2.2Zm-1.2.6-2.6 7 2.4-.8 1 2 .8-7.4Zm2.4 0 2.6 7-2.4-.8-1 2-.8-7.4Z" fill="currentColor" />
-  </svg>
-);
-const FluffIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="12" cy="6.6" rx="2.8" ry="4.4" transform={`rotate(${a} 12 12)`} fill="currentColor" opacity={a % 144 ? 0.55 : 0.95} />)}
-    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-  </svg>
-);
-const LayerIcon = ({ up }) => (
-  <svg viewBox="0 0 24 24" {...line} aria-hidden="true">
-    <path d="M4 12l8 4.5 8-4.5M4 16l8 4.5 8-4.5" opacity="0.5" />
-    {up ? <path d="M12 3v9M8.5 6.5 12 3l3.5 3.5" /> : <path d="M12 3v9M8.5 8.5 12 12l3.5-3.5" />}
-  </svg>
-);
-const CopyIcon = () => (
-  <svg viewBox="0 0 24 24" {...line} aria-hidden="true">
-    <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
-    <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
-  </svg>
-);
-const BinIcon = () => (
-  <svg viewBox="0 0 24 24" {...line} aria-hidden="true">
-    <path d="M4.5 7h15M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.5 0 .8.4.8.8V7M6.5 7l.9 12.2c.1.9.8 1.6 1.7 1.6h5.8c.9 0 1.6-.7 1.7-1.6L17.5 7" />
-  </svg>
-);

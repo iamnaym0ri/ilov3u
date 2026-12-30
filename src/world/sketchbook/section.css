@@ -123,3 +123,6 @@
   .book__sheet, .sketch__phone { transition: none; }
 }
 html[data-little-motion="off"] :is(.book__corner, .book__pencil, .sketch__landed, .book__sheet, .lkp__phone) { animation: none; }
+
+/* Behind an open game nobody sees it move: the phone works for the game alone. */
+.app-section__body[inert] :is(.book__corner, .book__pencil) { animation-play-state: paused; }

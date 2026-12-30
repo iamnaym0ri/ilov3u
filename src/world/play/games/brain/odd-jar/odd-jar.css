@@ -1,25 +1,25 @@
-/* Odd jar: a cupboard with its doors off. Every row of jars stands on its own board. */
-.oj { padding: 4px 14px 0; align-items: center; }
-.oj-cupboard {
-  --gap: calc((100cqh - 30px) / var(--rows));
-  --jar: min(calc((100cqw - 30px) / var(--across) - 8px), calc((var(--gap) - 30px) * 0.77), 138px);
-  flex: 1 1 0;
-  min-height: 0;
-  width: min(100%, 440px);
-  max-height: 610px;
-  display: grid;
-  grid-template-rows: repeat(var(--rows), 1fr);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--k-wood) 34%, var(--k-card));
-  box-shadow: inset 0 0 0 7px var(--k-wood), inset 0 0 0 9.500px var(--k-wood-line), 0 0 0 2.500px var(--k-wood-line), 0 12px 0 -6px color-mix(in srgb, var(--k-wood-line) 24%, transparent);
-  padding: 9px 9px 7px;
-  container-type: size;
-}
-.oj-shelf { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 4px 13px; min-height: 0; background: linear-gradient(180deg, rgb(90 50 30 / 0.16), transparent 16px); }
-.oj-shelf::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: 0; height: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 72%, #fff) 0 4px, var(--k-wood) 4px); box-shadow: 0 0 0 2.200px var(--k-wood-line); }
-.oj-shelf:last-child::after { border-radius: 0 0 5px 5px; }
+/* Odd jar: a painted cupboard on a kitchen wall, its doors open. Every row of jars stands on its own board; between two shelves the
+   doors shut and open again. Light from above left. */
+.solo[data-game="odd-jar"] { --ground: #f8edd2; --oj-line: #40634f; --oj-paint: #93bc9e; --oj-light: #b5d5bb; --oj-deep: #6f9b7d; --oj-in: #f1dfc0; --oj-shade: #dcc299; --oj-tile: #fffaf0; --oj-grout: #ecdcb8; --oj-top: #e3b983; --oj-topline: #8c5c33; }
+:root[data-scheme="dark"] .solo[data-game="odd-jar"] { --ground: #2c2620; --oj-line: #18241d; --oj-paint: #4d6d59; --oj-light: #5f8370; --oj-deep: #3b5546; --oj-in: #564433; --oj-shade: #40322a; --oj-tile: #352e28; --oj-grout: #29231e; --oj-top: #6c4d36; --oj-topline: #221712; }
+.oj { padding: 4px 14px 0; align-items: center; isolation: isolate; }
+.oj-kitchen { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 104px) 0 0; pointer-events: none; background: linear-gradient(var(--oj-grout) 0 2px, transparent 2px) 0 0 / 100% 46px, linear-gradient(90deg, var(--oj-grout) 0 2px, transparent 2px) 22px 0 / 58px 46px, var(--oj-tile); border-top: 6px solid var(--oj-shade); }
+/* the worktop, where the little one sits */
+.oj-kitchen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 96px); border-top: 2.500px solid var(--oj-topline); background: linear-gradient(color-mix(in srgb, var(--oj-top) 62%, #fff) 0 5px, var(--oj-top) 5px); }
+:root[data-scheme="dark"] .oj-kitchen::after { background: linear-gradient(color-mix(in srgb, var(--oj-top) 82%, #fff) 0 4px, var(--oj-top) 4px); }
+.oj-cupboard { position: relative; flex: 1 1 0; min-height: 0; width: min(100%, 440px); max-height: 600px; margin: 62px 0 26px; padding: 12px 11px 11px; border: 2.500px solid var(--oj-line); border-radius: 6px 6px 9px 9px; background: linear-gradient(90deg, var(--oj-light) 0 4px, transparent 4px), var(--oj-paint); }
+/* what it throws on the tiles */
+.oj-cupboard::before { content: ""; position: absolute; z-index: -1; inset: 14px -9px -13px 7px; border-radius: 10px; background: rgb(94 66 30 / 0.16); }
+:root[data-scheme="dark"] .oj-cupboard::before { background: rgb(0 0 0 / 0.3); }
+.oj-cornice { position: absolute; left: -9px; right: -9px; top: -13px; height: 17px; border: 2.500px solid var(--oj-line); border-radius: 7px 7px 3px 3px; background: linear-gradient(var(--oj-light) 0 5px, var(--oj-paint) 5px); }
+.oj-top { position: absolute; left: 12px; bottom: calc(100% + 13px); width: calc(100% - 24px); height: auto; overflow: visible; }
+:root[data-scheme="dark"] .oj-top { opacity: 0.82; }
+.oj-inside { position: relative; height: 100%; display: grid; grid-template-rows: repeat(var(--rows), 1fr); border: 2.500px solid var(--oj-line); border-radius: 4px; background: linear-gradient(90deg, var(--oj-shade) 0 7px, transparent 7px), var(--oj-in); container-type: size; }
+.oj-shelf { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 4px 13px; min-height: 0; background: linear-gradient(var(--oj-shade) 0 11px, transparent 11px); }
+.oj-shelf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; border: solid var(--oj-line); border-width: 2.200px 0; background: linear-gradient(var(--oj-light) 0 4px, var(--oj-paint) 4px); }
+.oj-shelf:last-child::after { border-bottom: 0; }
 .oj-spot {
-  --jar: min(calc((100cqw - 30px) / var(--across) - 8px), calc(((100cqh - 30px) / var(--rows) - 26px) * 0.77), 138px);
+  --jar: min(calc((100cqw - 16px) / var(--across) - 8px), calc((100cqh / var(--rows) - 30px) * 0.77), 142px);
   position: relative;
   z-index: 1;
   width: var(--jar);
@@ -31,16 +31,32 @@
 }
 /* kinder than it looks: the whole width of the board belongs to some jar */
 .oj-spot::before { content: ""; position: absolute; inset: -14px -10px -12px; }
-.oj-stand { position: absolute; inset: 0; transform-origin: 50% 97%; transform: rotate(var(--lean)); animation: oj-in 420ms calc(min(var(--i), 11) * 28ms) var(--pop) backwards; }
-.oj-jar { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 97%; transition: transform var(--t-tap) var(--go), opacity var(--t-small); }
-.oj-spot:active:not(:disabled) .oj-jar { transform: scale(0.95, 0.93); }
+.oj-spot::after { content: ""; position: absolute; left: 6%; right: -7%; bottom: -3px; height: 7px; border-radius: 50%; background: rgb(60 40 20 / 0.2); }
+.oj-stand { position: absolute; z-index: 1; inset: 0; transform-origin: 50% 97%; transform: rotate(var(--lean)); transition: transform 320ms 260ms var(--go), opacity 300ms 260ms linear; }
+.oj-jar { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 97%; }
+.oj-cork { transform-box: fill-box; transform-origin: 50% 50%; }
 .oj-spot:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: 2px; border-radius: 16px; }
-.oj-spot[data-missed] .oj-jar { opacity: 0.36; animation: solo-nudge 340ms ease; }
-.oj-glow { position: absolute; left: 50%; top: 52%; width: 170%; aspect-ratio: 1; margin: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--mat-gold) 92%, transparent) 0 34%, transparent 68%); transform: translate(-50%, -50%) scale(0.4); opacity: 0; transition: opacity 200ms, transform 420ms var(--go); pointer-events: none; }
+.oj-spot[data-missed] .oj-stand { transform: rotate(var(--lean)) translateY(-3%) scale(0.86); opacity: 0.42; }
+.oj-glow { position: absolute; left: 50%; top: 52%; width: 170%; aspect-ratio: 1; margin: 0; border-radius: 50%; background: radial-gradient(circle, #ffd76f 0 30%, rgb(255 215 111 / 0.5) 48%, transparent 68%); transform: translate(-50%, -50%) scale(0.4); opacity: 0; transition: opacity 200ms, transform 420ms var(--pop); pointer-events: none; }
 .oj-spot[data-found] .oj-glow, .oj-spot[data-shown] .oj-glow { opacity: 0.9; transform: translate(-50%, -50%); }
+.oj-spot[data-shown] .oj-glow { transition-delay: 620ms; }
 .oj-spot[data-found], .oj-spot[data-shown] { z-index: 2; }
-.oj-spot[data-found] .oj-jar { animation: oj-hop 640ms var(--go); }
-.oj[data-phase="found"] .oj-spot:not([data-found]) .oj-jar, .oj[data-phase="over"] .oj-spot:not([data-shown]) .oj-jar { opacity: 0.55; }
-.oj .solo-foot { padding: 0; }
-@keyframes oj-in { from { opacity: 0; transform: translateY(-16px) rotate(var(--lean)); } }
-@keyframes oj-hop { 0% { transform: scale(1.04, 0.94); } 36% { transform: translateY(-20%) scale(0.97, 1.04) rotate(-5deg); } 70% { transform: scale(1.06, 0.93); } 100% { transform: none; } }
+.oj[data-phase="found"] .oj-spot:not([data-found]) .oj-stand { opacity: 0.6; transition-delay: 60ms; }
+.oj[data-phase="over"] .oj-spot:not([data-shown]) .oj-stand { opacity: 0.45; transition-delay: 500ms; }
+/* The doors: open, they go out past the edges of the screen; only the first hand of them is seen. */
+.oj-doors { position: absolute; z-index: 5; inset: 0; perspective: 900px; pointer-events: none; }
+.oj-doors > i { position: absolute; top: -1px; bottom: -1px; left: -1px; width: calc(50% + 1px); border: 2.500px solid var(--oj-line); border-radius: 4px; background: linear-gradient(var(--oj-light) 0 5px, transparent 5px), var(--oj-paint); transform-origin: 0 50%; transform: rotateY(-106deg); }
+.oj-doors > i + i { left: auto; right: -1px; transform-origin: 100% 50%; transform: rotateY(106deg); }
+.oj-doors > i::before { content: ""; position: absolute; inset: 20px 18px; border: 2.500px solid var(--oj-deep); border-radius: 7px; background: linear-gradient(135deg, var(--oj-light), var(--oj-paint) 46%); }
+.oj-doors > i::after { content: ""; position: absolute; top: calc(50% - 10px); right: 3px; width: 13px; height: 20px; border: 2.300px solid #8a5a1c; border-radius: 7px; background: linear-gradient(120deg, #ffe49b 40%, #e9b14a 40%); }
+.oj-doors > i + i::after { right: auto; left: 3px; }
+.oj .solo-foot { --k-accent: #96122f; padding: 0; align-items: center; }
+:root[data-scheme="dark"] .oj .solo-foot { --k-accent: #ffb7bf; }
+.oj-friend { display: block; margin-top: -26px; transform-origin: 50% 92%; }
+.oj-friend .cr { display: block; }
+@media (max-height: 700px) {
+  .oj-cupboard { margin: 14px 0 20px; }
+  .oj-top { display: none; }
+  .oj-kitchen { inset: calc(env(safe-area-inset-top, 0px) + 96px) 0 0; }
+  .oj-kitchen::after { height: 82px; }
+}

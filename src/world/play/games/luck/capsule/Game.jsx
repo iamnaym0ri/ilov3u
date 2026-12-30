@@ -1,26 +1,27 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ConfettiCanvas, LuckStage, Panel, Sparkle, StatusBar, untilTomorrow } from "../_kit/parts.jsx";
-import { haptic, useLuck, useLuckAction, usePageVisible, useReducedMotion, useStageSize } from "../_kit/hooks.js";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Card, Go, Little, Quiet, Say } from "../../_solo/Solo.jsx";
+import { feel } from "../../_solo/feel.js";
+import { burst, fly, hold, hop, letGo, nope, spring, squash, stillness, stop, way } from "../../_solo/motion.js";
+import { Roll, useDrag, useShow } from "../../_solo/show.jsx";
+import { LuckGame, untilTomorrow } from "../_kit/parts.jsx";
+import { useLuck, useLuckAction, usePageVisible, useReducedMotion, useStageSize } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
-import { celebrate } from "../_kit/celebrate.js";
 import { newRequestId } from "../_kit/random.js";
 import { AnySticker } from "../stickers.jsx";
 import { CharmArt, CharmShadow } from "./charms.jsx";
-import { CapsuleShape, CapsuleSvg, ChuteFlap, Crank, CrankHint, DomeGlass, MACHINE, MachineBack } from "./art.jsx";
-import { addCapsule, createDome, stepDome, stirDome, takeCapsule } from "./dome.js";
+import { Ball, Capsule, CrankBar, CrankHint, CrankPlate, Flap, MACHINE, MachineBack, MachineFront, NapSign, Peg, Rays, Wall } from "./art.jsx";
+import { useDome } from "./useDome.js";
 import "./capsule.css";
 import { localStore } from "../../../../../lib/deviceUser.js";
 
+// The capsule machine, in the corner of a shop. Its crank is heavy: it hangs a little behind the finger, sticks at every notch and
+// gives with a click, and every click sweeps the capsules round. A full turn, and one falls down the throat, knocks its way through
+// the machine and rolls out of the chute. It's pulled open (or tapped); the charm hangs there on a thread, then goes into the book.
+
 const TAU = Math.PI * 2;
+const NOTCH = TAU / 12;
 const TRAY_KEY = "ilov3u:luck-capsule-tray";
-const HELP = {
-  game: "capsule",
-  steps: [
-    ["crank", "turn the crank all the way round, or just tap it"],
-    ["capsule", "open your capsule: a charm for your book, sometimes a sticker"],
-    ["3", "three capsules a day; a golden lantern can bring one more"],
-  ],
-};
+const STEPS = ["turn the crank all the way round, or just tap it.", "pull your capsule open: a charm for your book, sometimes a sticker.", "three capsules a day. a golden lantern can bring one more."];
 const RARITY_LABEL = { everyday: "everyday charm", rare: "rare charm", sparkle: "sparkle charm" };
 
 const readTray = () => {
@@ -38,161 +39,59 @@ const writeTray = (value) => {
     // The tray simply won't survive a reload.
   }
 };
-const wrap = (angle) => ((angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const nextFrames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+const wrap = (angle) => ((((angle + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+/** Where the crank lets itself be turned to: it sticks at a notch, then gives. */
+const notched = (angle) => {
+  const k = Math.floor(angle / NOTCH);
+  const t = angle / NOTCH - k;
+  return (k + t * t * (1.9 - 0.9 * t)) * NOTCH;
+};
+/** A place in the machine's own space. */
+const place = (x, y) => ({ left: `calc(var(--bo-s) * ${x})`, top: `calc(var(--bo-s) * ${y - MACHINE.top})` });
 
-/** The capsules in the dome, moved by a little physics loop that rests when everything is still. */
-function useDome({ reduced, visible }) {
-  const dome = useMemo(() => createDome({ radius: MACHINE.dome.r - 2, ballRadius: 20, count: 15 }), []);
-  const nodes = useRef(new Map());
-  const frame = useRef(0);
-  const [balls, setBalls] = useState(() => dome.balls.map((ball) => ({ id: ball.id, colour: ball.colour })));
-
-  const paint = useCallback(() => {
-    for (const ball of dome.balls) {
-      nodes.current.get(ball.id)?.setAttribute("transform", `translate(${ball.x.toFixed(2)} ${ball.y.toFixed(2)}) rotate(${ball.angle.toFixed(1)})`);
-    }
-  }, [dome]);
-
-  const run = useCallback(() => {
-    if (frame.current || reduced || !visible) return;
-    let last = performance.now();
-    let carry = 0;
-    const tick = (now) => {
-      carry = Math.min(carry + (now - last) / 1000, 0.05);
-      last = now;
-      while (carry >= 1 / 60) {
-        stepDome(dome, 1 / 60);
-        carry -= 1 / 60;
-      }
-      paint();
-      frame.current = dome.calm > 40 ? 0 : requestAnimationFrame(tick);
-    };
-    frame.current = requestAnimationFrame(tick);
-  }, [dome, paint, reduced, visible]);
-
-  useLayoutEffect(() => {
-    paint();
-    if (!visible || reduced) {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
-    }
-    return () => {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
-    };
-  }, [paint, visible, reduced, balls]);
-
-  const sync = () => setBalls(dome.balls.map((ball) => ({ id: ball.id, colour: ball.colour })));
-  return {
-    balls,
-    ref: (id) => (node) => {
-      if (node) nodes.current.set(id, node);
-      else nodes.current.delete(id);
-    },
-    stir(strength) {
-      if (reduced) return;
-      stirDome(dome, strength);
-      run();
-    },
-    take(colour) {
-      const ball = takeCapsule(dome);
-      if (ball) ball.colour = colour;
-      sync();
-      run();
-      return ball;
-    },
-    refill() {
-      addCapsule(dome);
-      sync();
-      run();
-    },
-    paint,
-  };
-}
-
-function TurnDots({ capsule }) {
-  if (!capsule) return <span className="luck-chip"><small>one moment…</small></span>;
+function Turns({ capsule }) {
+  if (!capsule) return <small>one moment…</small>;
   const total = capsule.perDay + capsule.bonus;
   return (
-    <span className="luck-chip capsule-turns" aria-label={`${capsule.left} ${capsule.left === 1 ? "turn" : "turns"} left today`}>
-      <span className="capsule-turns__dots" aria-hidden="true">
+    <span className="bo-cap-turns" aria-label={`${capsule.left} ${capsule.left === 1 ? "turn" : "turns"} left today`}>
+      <span aria-hidden="true">
         {Array.from({ length: total }, (_, i) => (
-          <span key={i} data-used={i >= capsule.left} data-bonus={i >= capsule.perDay} />
+          <i key={i} data-used={i >= capsule.left || undefined} data-bonus={i >= capsule.perDay || undefined} />
         ))}
       </span>
-      {capsule.left ? `${capsule.left} left` : "all done"}
+      <small aria-hidden="true">{capsule.left ? `${capsule.left} left today` : "all turned out for today"}</small>
     </span>
   );
 }
 
-function BookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="currentColor" fillOpacity=".12" />
-      <path d="M12 6v13.5" />
-    </svg>
-  );
-}
-
-function CharmBook({ open, onClose, capsule }) {
+function CharmBook({ open, onClose, capsule, found }) {
   const catalogue = capsule?.catalogue ?? [];
   const charms = capsule?.charms ?? {};
-  const found = catalogue.filter((charm) => charms[charm.id]).length;
   return (
-    <Panel open={open} onClose={onClose} title={`charm book, ${found} of ${catalogue.length}`}>
-      {["everyday", "rare", "sparkle"].map((rarity) => (
-        <section key={rarity} className="charm-book__group">
-          <h3 className="luck-pixel">{rarity === "everyday" ? "everyday" : rarity === "rare" ? "rare" : "sparkle"}</h3>
-          <ul className="charm-book">
-            {catalogue.filter((charm) => charm.rarity === rarity).map((charm) => {
-              const count = charms[charm.id] ?? 0;
-              return (
-                <li key={charm.id} className="charm-book__item" data-found={count > 0} data-rarity={rarity}>
-                  {count ? <CharmArt id={charm.id} size={54} /> : <CharmShadow size={54} />}
-                  <b>{count ? charm.name : "not yet"}</b>
-                  {count > 1 && <small>×{count}</small>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      {capsule?.stickers > 0 && (
-        <p className="charm-book__note">and {capsule.stickers} {capsule.stickers === 1 ? "sticker" : "stickers"} for your sticker collection</p>
-      )}
-      {found === catalogue.length && catalogue.length > 0 && <p className="charm-book__note">every single charm. the machine is very impressed.</p>}
-    </Panel>
-  );
-}
-
-function Reveal({ pull, count, onKeep, onBook }) {
-  const sticker = pull.kind === "sticker";
-  const item = sticker ? pull.sticker : pull.charm;
-  const rarity = sticker ? "sticker" : pull.charm?.rarity;
-  return (
-    <div className="capsule-reveal" role="dialog" aria-modal="true" aria-labelledby="capsule-reveal-title" data-rarity={rarity}>
-      <div className="capsule-reveal__glow" aria-hidden="true" />
-      <div className="capsule-reveal__art">
-        {sticker ? <AnySticker art={item?.art} size={116} /> : <CharmArt id={item?.id} size={124} />}
+    <Card open={open} onClose={onClose} title={`your charms, ${found} of ${catalogue.length}`} className="bo-cap-book">
+      <div className="bo-cap-book__pages">
+        {["everyday", "rare", "sparkle"].map((rarity) => (
+          <section key={rarity}>
+            <h3>{rarity}</h3>
+            <ul>
+              {catalogue.filter((charm) => charm.rarity === rarity).map((charm) => {
+                const count = charms[charm.id] ?? 0;
+                return (
+                  <li key={charm.id} data-found={count > 0 || undefined}>
+                    {count ? <CharmArt id={charm.id} size={62} /> : <CharmShadow size={62} />}
+                    <b>{count ? charm.name : "not yet"}</b>
+                    {count > 1 && <small>×{count}</small>}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+        {capsule?.stickers > 0 && <p className="solo-end__line">and {capsule.stickers} {capsule.stickers === 1 ? "sticker" : "stickers"} for your sticker collection</p>}
+        {found === catalogue.length && catalogue.length > 0 && <p className="solo-end__line">every single charm. the machine is very impressed.</p>}
       </div>
-      <p className="capsule-reveal__kind luck-pixel">
-        {sticker ? "a sticker for your collection!" : RARITY_LABEL[rarity]}
-        {rarity === "sparkle" && <Sparkle size={12} className="capsule-reveal__twinkle" />}
-      </p>
-      <h2 id="capsule-reveal-title">{item?.name?.toLowerCase()}</h2>
-      <p className="capsule-reveal__line">{item?.line}</p>
-      <p className="capsule-reveal__note">
-        {sticker
-          ? "it's in your sticker collection ♡"
-          : pull.isNew ? <><b>new!</b> added to your charm book</> : <>you have {count} of these now ♡</>}
-      </p>
-      <div className="capsule-reveal__actions">
-        <button type="button" className="luck-btn" onClick={onKeep} autoFocus>keep it ♡</button>
-        {!sticker && <button type="button" className="capsule-link" onClick={onBook}>see my charm book</button>}
-      </div>
-    </div>
+      <Go onClick={onClose}>close</Go>
+    </Card>
   );
 }
 
@@ -202,36 +101,46 @@ export default function CapsuleGame({ onSticker }) {
   const capsule = luck.data?.capsule;
   const reduced = useReducedMotion();
   const visible = usePageVisible();
-  const dome = useDome({ reduced, visible });
+  const show = useShow();
 
-  const stageRef = useRef(null);
+  const root = useRef(null);
   const areaRef = useRef(null);
-  const crankRef = useRef(null);
-  const trayRef = useRef(null);
-  const confettiRef = useRef(null);
+  const machine = useRef(null);
+  const turning = useRef(null);
+  const out = useRef(null);
+  const hang = useRef(null);
+  const prize = useRef(null);
+  const me = useRef(null);
+  const them = useRef(null);
   const area = useStageSize(areaRef);
+  const scale = Math.max(0.1, Math.min((area.width - 22) / MACHINE.width, (area.height - 28) / MACHINE.height, 1.35));
+  const dome = useDome({ scale, still: reduced, visible });
 
-  const [phase, setPhase] = useState("idle"); // idle | turning | auto | dropping | tray | opening | reveal | error
+  const [phase, setPhase] = useState("idle"); // idle | turning | auto | dropping | tray | opening | reveal | keeping | error
+  const at = useRef(phase);
+  const go = useCallback((next) => {
+    at.current = next;
+    setPhase(next);
+  }, []);
   const [pull, setPull] = useState(null);
   const [message, setMessage] = useState("");
   const [bookOpen, setBookOpen] = useState(false);
   const [flapOpen, setFlapOpen] = useState(false);
-  const rotation = useRef(0);
-  const drag = useRef(null);
   const pullId = useRef(null);
   const rewarded = useRef(new Set());
 
-  const scale = Math.max(0.1, Math.min((area.width - 24) / MACHINE.width, area.height / MACHINE.height, 1.35));
-  const machineW = MACHINE.width * scale;
-  const machineH = MACHINE.height * scale;
   const left = capsule?.left ?? 0;
-  const napping = Boolean(capsule) && left === 0 && !["dropping", "tray", "opening", "reveal"].includes(phase);
-  const busy = phase !== "idle" && phase !== "error";
+  const napping = Boolean(capsule) && left === 0 && ["idle", "error"].includes(phase);
+  const ready = Boolean(capsule) && left > 0 && (phase === "idle" || phase === "error");
 
-  const setCrank = (angle) => {
-    rotation.current = angle;
-    crankRef.current?.setAttribute("transform", `rotate(${(angle * 180) / Math.PI} ${MACHINE.crank.cx} ${MACHINE.crank.cy})`);
-  };
+  // It has just been set down: everything in it settles once.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      dome.stir(0.7);
+      squash(machine.current, { hard: 0.16 });
+    }, 160);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A capsule partner A turned out but never opened (the app closed mid-way) waits in the tray.
   useEffect(() => {
@@ -240,293 +149,511 @@ export default function CapsuleGame({ onSticker }) {
     const recent = capsule.recent?.[0];
     if (waiting && recent && recent.id === waiting) {
       setPull(recent);
-      setPhase("tray");
-      setMessage("your capsule is still waiting for you ♡");
+      go("tray");
+      setMessage("your capsule is still waiting for you");
     } else if (waiting) writeTray(null);
-  }, [capsule, pull, phase]);
+  }, [capsule, pull, phase, go]);
 
-  const quarter = useCallback((index) => {
+  // ---------- the crank ----------
+  const crank = useRef({ angle: 0, target: 0, vel: 0, mode: "rest", frame: 0, notch: 0, sent: false, over: null });
+  useEffect(() => () => cancelAnimationFrame(crank.current.frame), []);
+  const click = (fast) => {
     play("tick");
-    haptic("light");
-    dome.stir(0.9 + index * 0.15);
-  }, [dome]);
+    feel("slide", 0, { quiet: true });
+    dome.stir(0.34 + 0.3 * Math.min(1, fast / 7));
+    machine.current?.animate([{ rotate: "0deg" }, { rotate: "0.35deg" }, { rotate: "-0.15deg" }, { rotate: "0deg" }], { duration: 90 });
+  };
+  const spin = () => {
+    const one = crank.current;
+    if (one.frame) return;
+    let last = performance.now();
+    const tick = (time) => {
+      const dt = Math.min(0.034, Math.max(0.001, (time - last) / 1000));
+      last = time;
+      const was = one.angle;
+      if (one.mode === "hand") one.angle += (notched(Math.min(TAU, one.target)) - one.angle) * (1 - Math.exp(-dt * 24));
+      else if (one.mode === "run") {
+        // (By itself: it leans into every notch and drops into the next.)
+        one.vel += (8.6 - one.vel) * (1 - Math.exp(-dt * 5));
+        const t = (one.angle / NOTCH) % 1;
+        one.angle += one.vel * dt * (0.42 + 1.25 * t * t);
+      } else {
+        one.vel += (-one.angle * 150 - one.vel * 17) * dt;
+        one.angle += one.vel * dt;
+        if (one.angle < 0) [one.angle, one.vel] = [0, -one.vel * 0.25];
+      }
+      const notch = Math.floor(one.angle / NOTCH + 0.02);
+      if (notch > one.notch && one.mode !== "back" && notch < 12) click((one.angle - was) / dt);
+      one.notch = notch;
+      const full = one.angle >= TAU - 0.03 && one.mode !== "back";
+      if (full || (one.mode === "back" && one.angle < 0.004 && Math.abs(one.vel) < 0.1)) {
+        Object.assign(one, { angle: 0, target: 0, vel: 0, mode: "rest", notch: 0, frame: 0 });
+        if (turning.current) turning.current.style.rotate = "";
+        if (full) one.over?.();
+        return;
+      }
+      if (turning.current) turning.current.style.rotate = `${one.angle.toFixed(4)}rad`;
+      one.frame = requestAnimationFrame(tick);
+    };
+    one.frame = requestAnimationFrame(tick);
+  };
 
-  const rollOut = useCallback(async (result) => {
-    setPhase("dropping");
-    dome.take(result.capsule);
-    play("clack");
-    haptic("medium");
-    setFlapOpen(true);
-    await nextFrames();
-    const node = trayRef.current;
-    if (node && !reduced) {
-      play("roll");
-      await node.animate(
-        [
-          { transform: "translate(-50%, 6%) scale(.4) rotate(-120deg)", opacity: 0 },
-          { transform: "translate(-50%, 0%) scale(.6) rotate(-60deg)", opacity: 1, offset: 0.2 },
-          { transform: "translate(-50%, -40%) scale(.96) rotate(-12deg)", offset: 0.55 },
-          { transform: "translate(-50%, 0%) scale(.86) rotate(8deg)", offset: 0.78 },
-          { transform: "translate(-50%, -9%) scale(.86) rotate(-3deg)", offset: 0.9 },
-          { transform: "translate(-50%, 0%) scale(.86) rotate(0deg)" },
-        ],
-        { duration: 820, easing: "ease-out" },
-      ).finished.catch(() => {});
-      play("clack");
-      haptic("light");
-    }
-    setPhase("tray");
-    setFlapOpen(false);
-    setMessage(result.kind === "sticker" ? "ooh, a heart capsule! tap to open" : result.capsule === "gold" ? "a golden one…! tap to open" : "tap your capsule to open it");
-  }, [dome, reduced]);
-
-  const commit = useCallback(async (fromAngle) => {
-    setPhase("auto");
+  /** More than half round, or tapped: this turn counts. */
+  const commit = () => {
+    const one = crank.current;
+    if (one.sent) return;
+    one.sent = true;
+    go("auto");
     setMessage("");
     pullId.current ??= newRequestId();
     const request = pullAction.mutateAsync({ pullId: pullId.current });
-    // The crank finishes its turn by itself once partner A is past halfway.
-    const start = fromAngle;
-    const duration = reduced ? 250 : 900 * (1 - start / TAU) + 200;
-    const began = performance.now();
-    let passed = Math.floor(start / (Math.PI / 2));
-    await new Promise((resolve) => {
-      const step = (now) => {
-        const t = Math.min(1, (now - began) / duration);
-        const eased = 1 - (1 - t) ** 3;
-        const angle = start + (TAU - start) * eased;
-        setCrank(angle);
-        const q = Math.floor(angle / (Math.PI / 2));
-        if (q > passed && q < 4) quarter(q);
-        passed = q;
-        if (t < 1) requestAnimationFrame(step);
-        else resolve();
-      };
-      requestAnimationFrame(step);
-    });
-    setCrank(0);
-    try {
-      const data = await request;
-      pullId.current = null;
-      writeTray(data.pull.id);
-      setPull(data.pull);
-      await rollOut(data.pull);
-    } catch (error) {
-      setPhase("error");
-      if (error?.status === 429) {
-        pullId.current = null;
-        setMessage("the machine is napping until tomorrow ♡");
-        setPhase("idle");
-      } else {
-        // Keep the same id: if the turn did reach the server, trying again returns that capsule.
-        setMessage("the crank got stuck. try again?");
-      }
-      haptic("warning");
-      play("soft");
+    request.catch(() => {});
+    const round = new Promise((done) => (one.over = done));
+    if (stillness()) {
+      Object.assign(one, { angle: 0, target: 0, vel: 0, mode: "rest", notch: 0 });
+      play("tick");
+      one.over();
     }
-  }, [pullAction, quarter, reduced, rollOut]);
+    show(async (rest) => {
+      await round;
+      play("clack");
+      feel("set");
+      squash(machine.current, { hard: 0.34 });
+      dome.stir(1.1);
+      let waits = true;
+      // (A slow line: it knocks about in there until the answer is here.)
+      (async () => {
+        await rest(520);
+        while (waits) {
+          squash(machine.current, { hard: 0.12 });
+          play("tick");
+          await rest(460);
+        }
+      })();
+      try {
+        const data = await request;
+        waits = false;
+        pullId.current = null;
+        writeTray(data.pull.id);
+        setPull(data.pull);
+        await rollOut(data.pull, rest);
+      } catch (error) {
+        waits = false;
+        go("error");
+        if (error?.status === 429) {
+          pullId.current = null;
+          setMessage("the machine is asleep until tomorrow");
+          go("idle");
+        } else {
+          // Keep the same id: if the turn did reach the server, trying again returns that capsule.
+          setMessage("the crank got stuck. try again?");
+        }
+        feel("nope");
+        nope(machine.current, { far: 4 });
+      } finally {
+        one.sent = false;
+      }
+    });
+  };
 
-  const ready = Boolean(capsule) && left > 0 && (phase === "idle" || phase === "error");
+  /** Down the throat, through the machine, out of the chute. */
+  const rollOut = async (result, rest) => {
+    go("dropping");
+    const ball = dome.take(result.capsule);
+    if (ball?.node && !stillness()) {
+      const [x, y] = [ball.x * scale, ball.y * scale];
+      const low = 134 * scale;
+      const frames = Array.from({ length: 15 }, (_, i) => {
+        const t = i / 14;
+        return { translate: `${(x * (1 - Math.min(1, t * 1.5) ** 0.8)).toFixed(1)}px ${(y + (low - y) * t * t).toFixed(1)}px`, rotate: `${(ball.angle + 90 * t).toFixed(0)}deg` };
+      });
+      await ball.node.animate(frames, { duration: 250, fill: "forwards" }).finished.catch(() => {});
+      dome.gone();
+      for (const hard of [0.2, 0.14, 0.24]) {
+        play("clack");
+        feel("slide", 1, { quiet: true });
+        squash(machine.current, { hard });
+        await rest(125);
+      }
+    } else dome.gone();
+    setFlapOpen(true);
+    play("roll");
+  };
+  // (It's there with the flap: from then on it rolls.)
+  useLayoutEffect(() => {
+    if (!flapOpen) return;
+    show(async (rest) => {
+      const node = out.current;
+      if (node && !stillness()) {
+        const s = scale;
+        const frames = [];
+        // Out of the mouth and over its edge, down, two little bounces; it turns as far as it rolls.
+        for (let i = 0; i <= 13; i++) {
+          const t = i / 13;
+          frames.push({ translate: `${(-30 * s * t).toFixed(1)}px ${((-31 + 5 * t) * s).toFixed(1)}px`, rotate: `${(300 - 120 * t).toFixed(0)}deg`, scale: (0.5 + 0.16 * t).toFixed(3), opacity: Math.min(1, i / 2) });
+        }
+        const bounces = [[15, 0, 0.66, -30, -34], [13, 15, 0.92, -34, -8], [9, 6, 1, -8, 3], [8, 0, 1, 3, 0]];
+        bounces.forEach(([n, high, big, from, to], b) => {
+          for (let i = 1; i <= n; i++) {
+            const t = i / n;
+            const y = b === 0 ? -26 * (1 - t * t) : -high * 4 * t * (1 - t);
+            const grown = b === 0 ? 0.66 + 0.26 * t : big + ((b === 1 ? 1 : big) - big) * t;
+            const done = [0, 15, 28, 37][b] + i;
+            frames.push({ translate: `${((from + (to - from) * t) * s).toFixed(1)}px ${(y * s).toFixed(1)}px`, rotate: `${(180 * (1 - done / 45) ** 1.3 - (b === 3 ? 0 : 0)).toFixed(1)}deg`, scale: grown.toFixed(3), opacity: 1 });
+          }
+        });
+        node.animate(frames, { duration: frames.length * 16.67 });
+        await rest(13 * 16.67 + 250);
+        play("clack");
+        feel("set");
+        setFlapOpen(false);
+        hop(me.current, { high: 12 });
+        hop(them.current, { high: 12, delay: 80 });
+        await rest(215);
+        play("tick");
+        await rest(290);
+        for (const [k, half] of node.querySelectorAll(".bo-cap-half").entries()) half.animate(way("lively").map((t) => ({ rotate: `${((k ? -7 : -5) * (1 - t)).toFixed(2)}deg` })), { duration: way("lively").length * 16.67 });
+      } else setFlapOpen(false);
+      go("tray");
+      setMessage("");
+    });
+  }, [flapOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const hand = useRef(null);
   const onCrankDown = (event) => {
     if (!ready) {
       if (napping) {
-        haptic("warning");
-        play("soft");
-        setMessage(`the machine is napping. new capsules ${untilTomorrow()} ♡`);
+        feel("nope");
+        nope(machine.current, { far: 3 });
+        setMessage(`it’s asleep. new capsules ${untilTomorrow()}`);
       }
       return;
     }
+    if (!event.isPrimary || (event.button ?? 0) > 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    const rect = event.currentTarget.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    drag.current = { cx, cy, last: Math.atan2(event.clientY - cy, event.clientX - cx), progress: 0, moved: 0, id: event.pointerId };
-    setPhase("turning");
+    const box = event.currentTarget.getBoundingClientRect();
+    const [cx, cy] = [box.left + box.width / 2, box.top + box.height / 2];
+    hand.current = { cx, cy, last: Math.atan2(event.clientY - cy, event.clientX - cx), moved: 0, id: event.pointerId };
+    const one = crank.current;
+    Object.assign(one, { mode: "hand", target: one.angle, vel: 0 });
+    feel("tap", 0, { quiet: true });
+    spin();
+    go("turning");
   };
   const onCrankMove = (event) => {
-    const d = drag.current;
-    if (!d || d.id !== event.pointerId) return;
-    const angle = Math.atan2(event.clientY - d.cy, event.clientX - d.cx);
-    const delta = wrap(angle - d.last);
-    d.last = angle;
-    d.moved += Math.abs(delta);
-    const before = Math.floor(d.progress / (Math.PI / 2));
-    d.progress = Math.max(0, d.progress + delta);
-    setCrank(d.progress);
-    const after = Math.floor(d.progress / (Math.PI / 2));
-    if (after > before) quarter(after);
-    if (d.progress >= Math.PI) {
-      drag.current = null;
-      commit(d.progress);
-    }
+    const held = hand.current;
+    if (!held || held.id !== event.pointerId) return;
+    const angle = Math.atan2(event.clientY - held.cy, event.clientX - held.cx);
+    const delta = wrap(angle - held.last);
+    held.last = angle;
+    held.moved += Math.abs(delta);
+    const one = crank.current;
+    if (one.mode !== "hand") return;
+    one.target = Math.max(one.sent ? Math.PI : 0, one.target + delta);
+    if (one.target >= Math.PI) commit();
   };
   const onCrankUp = (event) => {
-    const d = drag.current;
-    if (!d || d.id !== event.pointerId) return;
-    drag.current = null;
-    if (d.moved < 0.2) {
-      // A tap turns the crank all the way round by itself.
-      commit(d.progress);
+    const held = hand.current;
+    if (!held || held.id !== event.pointerId) return;
+    hand.current = null;
+    const one = crank.current;
+    if (one.mode !== "hand") return;
+    if (held.moved < 0.2 && event.type === "pointerup") commit();
+    if (one.sent) {
+      // It goes the rest of the way by itself.
+      if (one.mode === "hand") Object.assign(one, { mode: "run", vel: 1.5 });
       return;
     }
-    // Let go too early: the crank eases back, and nothing is used up.
-    const from = d.progress;
-    const began = performance.now();
-    const back = (now) => {
-      const t = Math.min(1, (now - began) / 260);
-      setCrank(from * (1 - t));
-      if (t < 1) requestAnimationFrame(back);
-    };
-    requestAnimationFrame(back);
-    setPhase("idle");
+    // Let go too early: the crank swings back, and nothing is used up.
+    Object.assign(one, { mode: "back", vel: 0 });
+    go("idle");
     setMessage("keep going, all the way round");
   };
   // Keyboard and VoiceOver activate with a click that has no pointer behind it.
-  const onCrankClick = (event) => {
-    if (event.detail === 0 && ready) commit(0);
+  const onCrankClick = (event) => event.detail === 0 && turnForMe();
+  const turnForMe = () => {
+    if (!ready) return;
+    commit();
+    if (!stillness()) {
+      Object.assign(crank.current, { mode: "run", vel: 0 });
+      spin();
+    }
   };
 
-  const open = async () => {
-    if (phase !== "tray" || !pull) return;
-    setPhase("opening");
+  // ---------- opening it ----------
+  const open = () => {
+    if (at.current !== "tray" || !pull) return;
+    go("opening");
     setMessage("");
-    const node = trayRef.current;
-    const stage = stageRef.current?.getBoundingClientRect();
-    play("pop");
-    haptic("success");
-    if (node && stage && !reduced) {
-      const box = node.getBoundingClientRect();
-      const dx = stage.left + stage.width / 2 - (box.left + box.width / 2);
-      const dy = stage.top + stage.height * 0.36 - (box.top + box.height / 2);
-      const lift = node.animate(
-        [{ transform: "translate(-50%, 0) scale(.86)" }, { transform: `translate(calc(-50% + ${dx}px), ${dy}px) scale(1.7) rotate(-8deg)` }],
-        { duration: 380, easing: "cubic-bezier(.3,.8,.3,1)", fill: "forwards" },
-      );
-      await lift.finished.catch(() => {});
-      node.querySelector(".capsule-svg__top")?.animate(
-        [{ transform: "none", opacity: 1 }, { transform: "translate(-26px, -70px) rotate(-50deg)", opacity: 0 }],
-        { duration: 420, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" },
-      );
-      await node.querySelector(".capsule-svg__bottom")?.animate(
-        [{ transform: "none", opacity: 1 }, { transform: "translate(18px, 60px) rotate(30deg)", opacity: 0 }],
-        { duration: 420, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" },
-      ).finished.catch(() => {});
-    }
     writeTray(null);
-    setPhase("reveal");
+    feel("lift");
+  };
+  useLayoutEffect(() => {
+    if (phase !== "opening") return;
+    show(async (rest) => {
+      const node = out.current;
+      const [low, top] = node.querySelectorAll(".bo-cap-half");
+      const special = pull.kind === "sticker" || pull.capsule === "gold" || pull.isNew;
+      const box = root.current.getBoundingClientRect();
+      const from = hang.current.getBoundingClientRect();
+      const middle = { x: box.left + box.width / 2, y: from.top + from.height / 2 + 40 };
+      if (!stillness()) {
+        const here = node.getBoundingClientRect();
+        const big = 128 / (72 * scale);
+        const spot = { x: middle.x - here.left - here.width / 2, y: middle.y - here.top - here.height / 2 };
+        play("whoosh");
+        await Promise.race([spring(node, null, { ...spot, scale: big, rotate: -7 }, { kind: "soft", hold: true }), rest(430)]);
+        // It holds its breath, then it gives.
+        const shake = Array.from({ length: 17 }, (_, i) => ({ rotate: `${(Math.sin(i * 1.7) * (1.5 + i * 0.36)).toFixed(1)}deg`, translate: `0 ${(Math.sin((i / 16) * Math.PI) * 3).toFixed(1)}px` }));
+        play("tick");
+        await top.parentElement.animate(shake, { duration: 280 }).finished.catch(() => {});
+        play("pop");
+        feel("set");
+        const fall = (one, vx, vy, spinBy) => one.animate(Array.from({ length: 27 }, (_, i) => ({ translate: `${(vx * i).toFixed(1)}px ${(vy * i + 0.42 * i * i).toFixed(1)}px`, rotate: `${(spinBy * i).toFixed(1)}deg`, opacity: i < 17 ? 1 : (26 - i) / 9 })), { duration: 450, fill: "forwards" });
+        fall(top, -4.6, -8.5, -9);
+        fall(low, 2.6, 0.5, 5);
+        const spots = root.current;
+        burst(spots, middle.x - box.left, middle.y - box.top, { count: special ? 14 : 8, kinds: pull.kind === "sticker" ? ["heart", "star"] : ["star", "spark", "dot"], far: 130, size: 20 });
+      }
+      go("reveal");
+    });
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useLayoutEffect(() => {
+    if (phase !== "reveal" || !pull) return;
     const special = pull.kind === "sticker" || pull.capsule === "gold" || pull.isNew;
-    play(pull.capsule === "gold" ? "fanfare" : special ? "yay" : "chime");
-    if (special) celebrate(confettiRef.current, { y: 0.35, big: pull.capsule === "gold" });
+    if (pull.capsule === "gold" || pull.kind === "sticker") feel("win");
+    else play(special ? "sparkle" : "chime");
+    feel("right", special ? 4 : 1, { quiet: true });
+    if (!stillness()) {
+      // Out of the capsule, up onto its thread, and there it swings.
+      const n = 20;
+      const up = Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / n;
+        return { translate: `0 ${(40 * (1 - t) - 46 * Math.sin(t * Math.PI)).toFixed(1)}px`, scale: (0.25 + 0.75 * Math.min(1, t * 1.5)).toFixed(3), rotate: `${(-26 * (1 - t)).toFixed(1)}deg` };
+      });
+      prize.current.animate(up, { duration: 340 });
+      const swing = Array.from({ length: 100 }, (_, i) => ({ rotate: `${(-9 * Math.sin(i / 9.5) * Math.exp(-i / 34)).toFixed(2)}deg` }));
+      hang.current.animate(swing, { duration: 1660, delay: 320 });
+    }
     if (pull.kind === "sticker" && pull.sticker && !rewarded.current.has(pull.id)) {
       rewarded.current.add(pull.id);
       // The capsule machine's sticker is the server's own prize (it's in the book already).
       onSticker?.(pull.sticker);
     }
-  };
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Into the book it goes, and a fresh capsule drops into the dome. */
   const keep = (thenBook = false) => {
-    setPhase("idle");
-    setPull(null);
-    setMessage("");
-    dome.refill();
-    play("tick");
-    if (thenBook) setBookOpen(true);
+    if (at.current !== "reveal") return;
+    go("keeping");
+    show(async (rest) => {
+      if (!stillness() && !thenBook) {
+        const book = root.current.querySelector(".bo-cap-foot .solo-quiet");
+        play("whoosh");
+        fly(prize.current, prize.current.getBoundingClientRect(), book.getBoundingClientRect(), { arc: -30, ms: 400, scale: [1, 0.16], spin: 40, hold: true });
+        await rest(390);
+        squash(book, { hard: 1 });
+        feel("set");
+      }
+      setPull(null);
+      setMessage("");
+      go("idle");
+      dome.refill();
+      if (thenBook) setBookOpen(true);
+    });
   };
 
-  // A new day (or a spare coin) wakes the machine: yesterday's "napping" note goes. Only on that
-  // change, so it never wipes another line (like "your capsule is still waiting").
+  // Pulled open: the lid comes up with the finger, harder and harder, and lets go.
+  const lid = () => out.current?.querySelector(".bo-cap-half--top");
+  const drag = useDrag({
+    slack: 4,
+    start: () => {
+      if (at.current !== "tray") return false;
+      stop(out.current);
+      feel("lift", 0, { quiet: true });
+      return true;
+    },
+    move: ({ dx, dy }) => {
+      if (at.current !== "tray") return;
+      const far = Math.hypot(dx, dy);
+      const give = 26 * (1 - Math.exp(-far / 70));
+      hold(lid(), { y: -give * 0.8, x: (dx / (far || 1)) * give * 0.25, rotate: (dx / (far || 1)) * give * 0.7 });
+      hold(out.current, { y: Math.min(0, dy) * 0.16, x: dx * 0.12, rotate: dx * 0.05 });
+      if (far > 74) {
+        letGo(lid(), { kind: "lively" });
+        const node = out.current;
+        const from = { x: dx * 0.12, y: Math.min(0, dy) * 0.16 };
+        Object.assign(node.style, { translate: "", rotate: "", scale: "" });
+        spring(node, from, from, { hold: true });
+        open();
+      }
+    },
+    end: () => {
+      if (at.current !== "tray") return;
+      letGo(lid(), { kind: "lively" });
+      letGo(out.current, { kind: "lively" });
+      play("tick");
+    },
+    tap: open,
+  });
+
+  // A new day (or a spare coin) wakes the machine: yesterday's line about its nap goes. Only on that change, so it never wipes another
+  // line (like "your capsule is still waiting").
   const leftBefore = useRef(left);
   useEffect(() => {
-    if (leftBefore.current === 0 && left > 0) setMessage((line) => (line.includes("napping") ? "" : line));
+    if (leftBefore.current === 0 && left > 0) setMessage((line) => (line.includes("asleep") ? "" : line));
     leftBefore.current = left;
   }, [left]);
 
-  const found = capsule ? capsule.catalogue.filter((charm) => capsule.charms[charm.id]).length : 0;
-  const hint = message || (luck.isError ? "the machine can't reach home right now. try again soon."
-    : napping ? `all turned out for today. new capsules ${untilTomorrow()} ♡`
-      : ready ? "turn the crank" : "");
+  // (What's still in the capsule isn't in the book yet: nothing gives it away.)
+  const unseen = pull && ["dropping", "tray", "opening", "reveal", "keeping"].includes(phase) && pull.kind !== "sticker" && pull.isNew ? 1 : 0;
+  const total = capsule?.catalogue.length ?? 18;
+  const all = capsule ? Math.max(0, capsule.catalogue.filter((charm) => capsule.charms[charm.id]).length - unseen) : 0;
+  const before = useRef(all);
+  if (phase !== "auto") before.current = all;
+  const found = before.current;
+  const line = message || (luck.isError ? "the machine can’t reach home right now. try again soon." : napping ? `new capsules ${untilTomorrow()}` : phase === "tray" ? (pull?.kind === "sticker" ? "ooh, a heart capsule. pull it open" : pull?.capsule === "gold" ? "a golden one! pull it open" : "pull it open") : ready ? "turn the crank" : "");
+
+  const showing = ["reveal"].includes(phase) && Boolean(pull);
+  const sticker = pull?.kind === "sticker";
+  const item = sticker ? pull.sticker : pull?.charm;
+  const rarity = sticker ? "sticker" : pull?.charm?.rarity;
+  const count = pull?.charm ? capsule?.charms?.[pull.charm.id] ?? 1 : 1;
+  const glad = ["tray", "reveal", "keeping"].includes(phase);
 
   return (
-    <LuckStage ref={stageRef} className="capsule-game" aria-label="charm capsule machine">
-      <StatusBar help={HELP}>
-        <TurnDots capsule={capsule} />
-        <button type="button" className="luck-chip" onClick={() => setBookOpen(true)} aria-label={`charm book, ${found} of ${capsule?.catalogue.length ?? 18} charms found`}>
-          <BookIcon /> {found}/{capsule?.catalogue.length ?? 18}
-        </button>
-      </StatusBar>
-
-      <div className="capsule-area" ref={areaRef}>
-        <div className="capsule-machine" style={{ width: machineW, height: machineH }} data-napping={napping}>
-          <svg viewBox={`0 ${MACHINE.top} ${MACHINE.width} ${MACHINE.height}`} width={machineW} height={machineH} aria-hidden="true">
+    <LuckGame game="capsule" className="capsule-game" ground="butter" bests={false} aria-label="charm capsule machine" steps={STEPS} status={<Turns capsule={capsule} />}>
+      <Wall />
+      <div ref={root} className="solo-col bo-cap" data-phase={phase}>
+        <div ref={areaRef} className="bo-cap-area">
+          <div className="bo-cap-floor" aria-hidden="true" />
+          <div ref={machine} className="bo-cap-machine" style={{ "--bo-s": `${scale}px`, "--bo-n": scale }} data-asleep={napping || undefined}>
             <MachineBack />
-            <DomeGlass napping={napping}>
+            <div className="bo-cap-balls" style={place(MACHINE.dome.cx, MACHINE.dome.cy)} aria-hidden="true">
               {dome.balls.map((ball) => (
-                <g key={ball.id} ref={dome.ref(ball.id)}>
-                  <CapsuleShape colour={ball.colour} r={20} id={`dome-${ball.id}`} />
-                </g>
+                <i key={ball.id} data-id={ball.id} ref={dome.ref}>
+                  <Ball colour={ball.colour} />
+                </i>
               ))}
-            </DomeGlass>
-            <CrankHint show={ready && phase !== "turning"} />
-            <g ref={crankRef}><Crank /></g>
-            <ChuteFlap open={flapOpen} />
-          </svg>
-          <button
-            type="button"
-            className="capsule-crank"
-            style={{
-              left: (MACHINE.crank.cx / MACHINE.width) * 100 + "%",
-              top: ((MACHINE.crank.cy - MACHINE.top) / MACHINE.height) * 100 + "%",
-              width: Math.max(88, MACHINE.crank.r * 2.6 * scale),
-              height: Math.max(88, MACHINE.crank.r * 2.6 * scale),
-            }}
-            aria-label={ready ? `turn the crank (${left} ${left === 1 ? "turn" : "turns"} left today)` : napping ? "the machine is napping until tomorrow" : "the crank"}
-            aria-disabled={!ready}
-            onPointerDown={onCrankDown}
-            onPointerMove={onCrankMove}
-            onPointerUp={onCrankUp}
-            onPointerCancel={onCrankUp}
-            onClick={onCrankClick}
-            data-ready={ready}
-          />
-          {(phase === "dropping" || phase === "tray" || phase === "opening") && pull && (
+            </div>
+            <MachineFront />
+            <span className="bo-cap-flapbox" data-open={flapOpen || undefined} style={place(MACHINE.chute.x, MACHINE.chute.y)}>
+              <Flap />
+            </span>
+            {napping && (
+              <span className="bo-cap-napbox" style={place(MACHINE.dome.cx, 62)}>
+                <NapSign />
+              </span>
+            )}
             <button
-              ref={trayRef}
               type="button"
-              className="capsule-tray"
-              data-colour={pull.capsule}
-              style={{ top: ((MACHINE.chute.y - 32 - MACHINE.top) / MACHINE.height) * 100 + "%", width: 84 * scale, height: 84 * scale }}
-              onClick={open}
-              disabled={phase !== "tray"}
-              aria-label="open your capsule"
+              className="bo-cap-crank"
+              style={place(MACHINE.crank.cx, MACHINE.crank.cy)}
+              aria-label={ready ? `turn the crank (${left} ${left === 1 ? "turn" : "turns"} left today)` : napping ? "the machine is napping until tomorrow" : "the crank"}
+              aria-disabled={!ready}
+              onPointerDown={onCrankDown}
+              onPointerMove={onCrankMove}
+              onPointerUp={onCrankUp}
+              onPointerCancel={onCrankUp}
+              onClick={onCrankClick}
+              data-ready={ready || undefined}
+              data-held={phase === "turning" || undefined}
             >
-              <CapsuleSvg colour={pull.capsule} />
+              <CrankPlate />
+              <span ref={turning} className="bo-cap-crank__turn">
+                <CrankBar />
+              </span>
+              {!reduced || ready ? <CrankHint /> : null}
             </button>
-          )}
+          </div>
+          <i ref={me} className="bo-cap-little bo-cap-little--me" aria-hidden="true">
+            <Little who="me" size={72} mood={napping ? "asleep" : glad ? "happy" : "awake"} sit />
+          </i>
+          <i ref={them} className="bo-cap-little bo-cap-little--them" aria-hidden="true">
+            <Little who="them" size={72} mood={napping ? "asleep" : glad ? "happy" : "awake"} sit flip />
+          </i>
         </div>
+        <div className="bo-cap-foot">
+          <Say at={line}>{line}</Say>
+          <div className="bo-cap-foot__row">
+            {phase === "error" && (
+              <Quiet icon="again" onClick={turnForMe}>
+                try again
+              </Quiet>
+            )}
+            <Quiet onClick={() => setBookOpen(true)} aria-label={`charm book, ${found} of ${total} charms found`}>
+              <span>
+                your charms, <Roll value={found} /> of {total}
+              </span>
+            </Quiet>
+          </div>
+          {napping && luck.data && !luck.data.lanterns?.coinToday && <small>a golden lantern sometimes carries a spare coin</small>}
+        </div>
+
+        <div className="bo-cap-dark" data-on={["opening", "reveal"].includes(phase) || undefined} aria-hidden="true" />
+        {(phase === "opening" || phase === "reveal" || phase === "keeping") && pull && (
+          <div className="bo-cap-show" data-rarity={rarity} data-gold={pull.capsule === "gold" || undefined} data-on={phase !== "opening" || undefined} aria-hidden="true">
+            <div ref={hang} className="bo-cap-hang">
+              <Rays />
+              <i className="bo-cap-thread" />
+              <span ref={prize} className="bo-cap-prize">
+                {sticker ? (
+                  <>
+                    <Peg />
+                    <AnySticker art={item?.art} size={136} />
+                  </>
+                ) : (
+                  <CharmArt id={item?.id} size={148} />
+                )}
+              </span>
+            </div>
+          </div>
+        )}
+        {(phase === "dropping" ? flapOpen : phase === "tray" || phase === "opening") && pull && (
+          <OutAt machine={machine} root={root} scale={scale}>
+            <button ref={out} type="button" className="bo-cap-out" data-phase={phase} {...drag} onClick={(event) => event.detail === 0 && open()} disabled={phase === "dropping"} aria-label="open your capsule">
+              <span className="bo-cap-both">
+                <Capsule colour={pull.capsule} />
+              </span>
+            </button>
+          </OutAt>
+        )}
       </div>
 
-      <p className="capsule-hint luck-hand" role="status" aria-live="polite">
-        {hint}
-        {napping && luck.data && !luck.data.lanterns?.coinToday && (
-          <small>psst… a golden lantern sometimes carries a spare coin</small>
-        )}
-        {phase === "error" && (
-          <button type="button" className="luck-btn luck-btn--soft capsule-retry" onClick={() => commit(0)}>try again</button>
-        )}
-      </p>
-
-      {phase === "reveal" && pull && (
-        <Reveal
-          pull={pull}
-          count={pull.charm ? capsule?.charms?.[pull.charm.id] ?? 1 : 1}
-          onKeep={() => keep(false)}
-          onBook={() => keep(true)}
-        />
+      <Card open={showing} veil="none" label={item?.name?.toLowerCase()} className="bo-cap-card">
+        <p className="bo-cap-card__kind" data-rarity={rarity}>
+          {sticker ? "a sticker for your collection" : RARITY_LABEL[rarity]}
+          {!sticker && pull?.isNew && <b>new</b>}
+        </p>
+        <h2 className="solo-card__title">{item?.name?.toLowerCase()}</h2>
+        {item?.line && <p className="solo-end__line">{item.line}</p>}
+        {!sticker && !pull?.isNew && <p className="bo-cap-card__have">you have {count} of these now</p>}
+        <Go onClick={() => keep(false)}>keep it</Go>
+        {!sticker && <Quiet onClick={() => keep(true)}>see all your charms</Quiet>}
+      </Card>
+      <CharmBook open={bookOpen} onClose={() => setBookOpen(false)} capsule={capsule} found={found} />
+      {phase === "auto" && (
+        <span className="luck-sr" aria-live="polite">
+          turning…
+        </span>
       )}
-      <ConfettiCanvas ref={confettiRef} />
-      <CharmBook open={bookOpen} onClose={() => setBookOpen(false)} capsule={capsule} />
-      {busy && <span className="luck-sr" aria-live="polite">{phase === "auto" ? "turning…" : ""}</span>}
-    </LuckStage>
+    </LuckGame>
+  );
+}
+
+/** What has come out lies in front of the machine, over everything else of the game (it's opened in front of the dark). */
+function OutAt({ machine, root, scale, children }) {
+  const [at, setAt] = useState(null);
+  useLayoutEffect(() => {
+    const [a, b] = [machine.current, root.current];
+    let [x, y] = [0, 0];
+    for (let node = a; node && node !== b; node = node.offsetParent) [x, y] = [x + node.offsetLeft, y + node.offsetTop];
+    setAt({ left: x + 150 * scale, top: y + (418 - MACHINE.top) * scale });
+  }, [machine, root, scale]);
+  return (
+    <div className="bo-cap-outbox" style={{ "--bo-s": `${scale}px`, ...(at ?? { opacity: 0 }) }}>
+      {children}
+    </div>
   );
 }

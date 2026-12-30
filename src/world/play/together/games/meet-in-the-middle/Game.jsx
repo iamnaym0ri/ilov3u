@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MAX_ROUNDS, REVEAL_MS, WORD_MAX, tidyWord, wordForms, wordProblem } from "../../../../../../shared/duo/meet-in-the-middle.js";
 import { openKey, sealPart, tagsOf } from "../../../../../lib/gameSeal.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { nope, squash } from "../../../games/_solo/motion.js";
+import { Go, Quiet } from "../../../games/_solo/Solo.jsx";
+import { play } from "../../../games/luck/_kit/sound.js";
 import { useDuoSignal } from "../../useDuo.js";
 import { Face, Mark, useFaces } from "../../Players.jsx";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
 import "./middle.css";
 
 // meet in the middle: both type a word in secret; both show; now each types a word that sits between
-// those two, and again, until you say the same word. The two last words lie on the table as cards, and
-// a dotted path runs from each down to the empty spot between them: that's where the next two go, face
-// down. A 3-2-1 (timed by the server, so two phones count together), and they fly up, turn over and
-// are the new two sides; the ones before climb into the path above, which narrows as you get nearer.
-// When you meet, the two cards become one flower. While you're both here: their dots while they type.
+// those two, and again, until you say the same word. Two threads hang from the shelf, one a side, and
+// run down into one flower pot: the words are pegged to them, the last two in front. The next two wait
+// beside the pot as seed packets, go into it, and after a 3-2-1 (timed by the server, so two phones
+// count together) they pop out as words. The plant gets a leaf for every step; when you meet, it
+// flowers. While you're both here: their dots while they type.
 
 /**
  * Buttons beside a text field don't take the focus when pressed: the field keeps it until the move
@@ -27,17 +30,19 @@ const nameOf = (name) => name ?? "";
 /** The word you both said, the same on both phones (the shorter spelling: "watermelon", not "watermelons"). */
 const metWord = (pair) => (pair.a.length <= pair.b.length ? pair.a : pair.b);
 
-/** The way here: a row per earlier step, my word on my side, theirs on theirs, narrowing to the middle. */
-function Chain({ rows, me, them, names, max, endRef }) {
+/** The way here, pegged to the two threads: my words on mine, theirs on theirs, the newest at the bottom. */
+function Chain({ rows, me, them, names, endRef }) {
   return (
     <ol className="mim-chain" aria-label="the words so far">
       {rows.map((pair, i) => (
-        <li key={i} className="mim-row" style={{ "--squeeze": Math.min(1, i / Math.max(4, max - 3)) }} aria-label={`step ${i + 1}: you said ${pair[me]}, ${names[them]} said ${pair[them]}`}>
-          <span className="mim-word" data-owner={me}>
+        <li key={i} className="mim-row" aria-label={`step ${i + 1}: you said ${pair[me]}, ${names[them]} said ${pair[them]}`}>
+          <span className="mim-word" data-owner={me} data-long={pair[me].length > 12 || undefined}>
             {pair[me]}
           </span>
-          <span className="mim-row__path" aria-hidden="true" />
-          <span className="mim-word" data-owner={them}>
+          <i className="bo-mm-n" aria-hidden="true">
+            {i + 1}
+          </i>
+          <span className="mim-word" data-owner={them} data-long={pair[them].length > 12 || undefined}>
             {pair[them]}
           </span>
         </li>
@@ -56,17 +61,53 @@ export function Bloom({ word }) {
         {Array.from({ length: 10 }, (_, i) => (
           <g key={i} transform={`rotate(${i * 36} 50 50)`}>
             <path className="mim-bloom__petal" data-owner={i % 2 ? "b" : "a"} style={{ "--i": i }} d={PETAL} />
+            <path className="bo-mm-vein" style={{ "--i": i }} d="M50 34V16" />
           </g>
         ))}
       </svg>
-      <span className="mim-bloom__word" style={{ "--n": word.length }}>
+      <span className="mim-bloom__word" style={{ "--n": Math.max(5, word.length) }}>
         {word}
       </span>
     </span>
   );
 }
 
-/** One of the two sides: the word that person said last, on a card in their colour. */
+const LEAVES = [
+  "M60 66c-4-9-12-12-21-11 3 9 11 14 21 11Z",
+  "M60 60c4-9 12-12 21-11-3 9-11 14-21 11Z",
+  "M60 50c-3-8-10-11-18-10 2 8 9 12 18 10Z",
+  "M60 44c3-8 10-11 18-10-2 8-9 12-18 10Z",
+  "M60 74c-5-6-13-7-21-3 5 7 13 8 21 3Z",
+  "M60 74c5-6 13-7 21-3-5 7-13 8-21 3Z",
+];
+/** The pot in the middle. `steps`: a leaf for each one made. What it says on its label: "?", the count, or a heart. */
+function Pot({ steps, says, host, bloomed, still }) {
+  return (
+    <span className="bo-mm-pot" ref={host} data-bloomed={bloomed || undefined} data-still={still || undefined}>
+      <svg viewBox="0 0 120 138" aria-hidden="true">
+        <g className="bo-mm-plant">
+          <path className="bo-mm-stem" d="M60 84C59 70 61 52 60 34" />
+          {LEAVES.map((d, i) => (i < steps ? <path key={i} className="bo-mm-leaf" d={d} /> : null))}
+          <g className="bo-mm-bud">
+            <path className="bo-mm-left" d="M60 38C48 34 47 20 60 10Z" />
+            <path className="bo-mm-right" d="M60 38C72 34 73 20 60 10Z" />
+            <path className="bo-mm-cup" d="M50 31c2 8 18 8 20 0-3 3-6 1-10 5-4-4-7-2-10-5Z" />
+          </g>
+        </g>
+        <path className="bo-mm-clay" d="M28 92h64l-7 40a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4Z" />
+        <path className="bo-mm-shade" d="M79 104h9l-5 27a4 4 0 0 1-4 3h-6Z" />
+        <rect className="bo-mm-clay" x="22" y="78" width="76" height="17" rx="3" />
+        <path className="bo-mm-lit" d="M28 83h34" />
+        <rect className="bo-mm-label" x="43" y="101" width="34" height="28" rx="3" />
+      </svg>
+      <b key={says} className="mim-count" data-ask={says === "?" || undefined} aria-label={/\d/.test(says) ? says : undefined}>
+        {says}
+      </b>
+    </span>
+  );
+}
+
+/** One of the two sides: the word that person said last, on a card of paper pegged to their thread. */
 const Side = ({ owner, word, from, leaving, back, children }) => (
   <span className="mim-side" data-owner={owner} data-from={from} data-leaving={leaving || undefined}>
     {back && (
@@ -81,33 +122,40 @@ const Side = ({ owner, word, from, leaving, back, children }) => (
     ) : (
       children
     )}
+    <i className="bo-mm-peg" aria-hidden="true" />
   </span>
 );
-/** A word put down in secret. */
+/** A word put down in secret: a packet of seeds by the pot. */
 const Sealed = ({ owner, side }) => (
   <span className="mim-seal" data-owner={owner} data-side={side}>
+    <svg viewBox="0 0 48 62" aria-hidden="true">
+      <path className="bo-mm-packet" d="M4 6h40v50a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z" />
+      <path className="bo-mm-flap" d="M4 3h40v11H4Z" />
+      <rect className="bo-mm-label" x="11" y="21" width="26" height="29" rx="3" />
+    </svg>
     <Mark owner={owner} />
   </span>
 );
+/** The two threads: down from the shelf, through the words, into the pot. */
 const Path = () => (
   <svg className="mim-path" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M25 2Q27 30 43 38M75 2Q73 30 57 38" vectorEffect="non-scaling-stroke" />
+    <path d="M25 0C25 26 38 20 44.500 40M75 0C75 26 62 20 55.500 40" vectorEffect="non-scaling-stroke" />
   </svg>
 );
 
-/** The table between two rounds: the last two words (or, before any, the two of you) and the spot between. */
-function Between({ last, me, them, faces, mine, theyPicked, typing }) {
+/** The bench between two rounds: the last two words (or, before any, the two of you) and the pot in the middle. */
+function Between({ last, me, them, faces, mine, theyPicked, typing, steps }) {
   return (
     <div className="mim-now">
+      <Path />
       <Side key={`me-${last?.[me]}`} owner={me} word={last?.[me]}>
         <Face owner={me} picture={faces.mine} />
       </Side>
       <Side key={`them-${last?.[them]}`} owner={them} word={last?.[them]}>
         <Face owner={them} picture={faces.theirs} />
       </Side>
-      <Path />
-      <div className="mim-spot" data-owner={me} data-mine={mine ? true : undefined} data-full={(mine && theyPicked) || undefined} aria-hidden="true">
-        {!mine && <span className="mim-spot__ask">?</span>}
+      <div className="mim-spot" data-owner={me} aria-hidden="true">
+        <Pot steps={steps} says={mine && theyPicked ? "♡" : "?"} />
         {mine && <Sealed owner={me} side="me" />}
         {theyPicked && <Sealed owner={them} side="them" />}
         {typing && !theyPicked && (
@@ -120,8 +168,8 @@ function Between({ last, me, them, faces, mine, theyPicked, typing }) {
   );
 }
 
-/** A round showing: 3-2-1 over the two sealed cards (in step with the other phone), then they turn. */
-function Reveal({ pair, before, me, them, faces, revealAt, onDone, onShown, onLanded }) {
+/** A round showing: the two packets go into the pot, 3-2-1 (in step with the other phone), and the words pop out of it. */
+function Reveal({ steps, pair, before, me, them, faces, revealAt, onDone, onShown, onLanded }) {
   const [count, setCount] = useState(() => {
     // Never longer than the server's own pause: a phone clock running behind would stretch it.
     const left = Math.min(REVEAL_MS, (revealAt ?? 0) - Date.now());
@@ -130,6 +178,7 @@ function Reveal({ pair, before, me, them, faces, revealAt, onDone, onShown, onLa
   const [shown, setShown] = useState(false);
   const [met, setMet] = useState(false);
   const box = useRef(null);
+  const pot = useRef(null);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -141,19 +190,23 @@ function Reveal({ pair, before, me, them, faces, revealAt, onDone, onShown, onLa
         for (let n = count; n > 0; n -= 1) {
           if (!live) return;
           setCount(n);
-          haptic("light");
+          feel("step", 3 - n);
+          squash(pot.current, { hard: 0.5 + (3 - n) * 0.25 });
           await wait(step);
         }
       }
       if (!live) return;
       setShown(true);
       onShown();
-      haptic("medium");
+      play("pop");
+      if (!pair.match) feel("set");
+      squash(pot.current, { hard: 1.2 });
       if (pair.match) {
         // Both cards say it; a breath to read it twice; then they run into each other.
         await wait(calm ? 0 : 1050);
         if (!live) return;
         setMet(true);
+        if (!onLanded) feel("right", 5);
         await wait(calm ? 0 : 380);
       } else await wait(1100);
       if (!live) return;
@@ -171,6 +224,7 @@ function Reveal({ pair, before, me, them, faces, revealAt, onDone, onShown, onLa
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="mim-now" ref={box} data-shown={shown || undefined} data-met={met || undefined} role="status">
+      <Path />
       <Side owner={me} word={before?.[me]} leaving={shown}>
         <Face owner={me} picture={faces.mine} />
       </Side>
@@ -179,17 +233,10 @@ function Reveal({ pair, before, me, them, faces, revealAt, onDone, onShown, onLa
       </Side>
       {shown && <Side owner={me} word={pair[me]} from="me" back />}
       {shown && <Side owner={them} word={pair[them]} from="them" back />}
-      <Path />
-      <div className="mim-spot" data-full data-counting={!shown || undefined}>
-        {!shown && (
-          <>
-            <Sealed owner={me} side="me" />
-            <Sealed owner={them} side="them" />
-            <span key={count} className="mim-count" aria-label={`${count}`}>
-              {count}
-            </span>
-          </>
-        )}
+      <div className="mim-spot" data-counting={!shown || undefined}>
+        <Pot host={pot} steps={steps + (shown ? 1 : 0)} says={shown ? "♡" : String(count)} bloomed={met} />
+        {!shown && <Sealed owner={me} side="me" />}
+        {!shown && <Sealed owner={them} side="them" />}
       </div>
       {met && <Bloom word={metWord(pair)} />}
     </div>
@@ -241,6 +288,7 @@ export default function Game({ duo: sealed }) {
   const [said, setSaid] = useState("");
   const showing = useRef(revealing);
   const input = useRef(null);
+  const row = useRef(null);
   const end = useRef(null);
   const themName = nameOf(names[them]);
   const mine = view.mine?.word ?? null;
@@ -248,8 +296,8 @@ export default function Game({ duo: sealed }) {
   const last = chain.at(-1);
   const over = duo.done;
 
-  // A round showing (yours, theirs, or one from while this was closed).
-  useEffect(() => {
+  // A round showing (yours, theirs, or one from while this was closed). Before the screen is painted: the words mustn't be seen ahead of the count.
+  useLayoutEffect(() => {
     if (chain.length > seen.value) {
       seen.mark(chain.length);
       showing.current = chain.length - 1;
@@ -270,7 +318,8 @@ export default function Game({ duo: sealed }) {
   const picked = useRef(theyPicked);
   useEffect(() => {
     if (theyPicked && !picked.current) {
-      haptic("light");
+      feel("tap", 0, { quiet: true });
+      play("paper");
       setSaid(`${names[them]} has picked a word`);
       setTyping(false);
     }
@@ -300,7 +349,8 @@ export default function Game({ duo: sealed }) {
     if (!word) return;
     if (problem) {
       duo.showError(problem);
-      haptic("warning");
+      nope(row.current);
+      feel("nope");
       return;
     }
     const pick = await sealPick(view, word).catch(() => null);
@@ -311,7 +361,8 @@ export default function Game({ duo: sealed }) {
     const next = await duo.move({ type: "pick", round: view.round, ...pick });
     if (next) {
       setText("");
-      haptic("light");
+      feel("set", 0, { quiet: true });
+      play("paper");
       if (!next.view.picked?.[them] && next.view.chain.length === chain.length) input.current?.blur();
     }
   };
@@ -319,7 +370,7 @@ export default function Game({ duo: sealed }) {
     const next = await duo.move({ type: "unpick", round: view.round });
     if (next) {
       setText(mine ?? "");
-      haptic("light");
+      feel("lift");
       requestAnimationFrame(() => input.current?.focus());
     }
   };
@@ -344,15 +395,15 @@ export default function Game({ duo: sealed }) {
         <p className="mim-sealed__word">
           your word: <b>{mine}</b>
         </p>
-        <button type="button" className="mim-link" onClick={takeBack} disabled={duo.pending}>
+        <Quiet icon="pencil" onClick={takeBack} disabled={duo.pending}>
           change it
-        </button>
+        </Quiet>
       </div>
     );
   } else {
     corner = (
       <form className="mim-form" onSubmit={send}>
-        <div className="mim-form__row">
+        <div className="mim-form__row" ref={row}>
           <input
             ref={input}
             className="mim-field"
@@ -367,9 +418,9 @@ export default function Game({ duo: sealed }) {
             spellCheck
             enterKeyHint="send"
           />
-          <button type="submit" className="duo-button mim-send" onMouseDown={keepFocus} disabled={!text.trim() || duo.pending}>
+          <Go type="submit" className="mim-send" onMouseDown={keepFocus} disabled={!text.trim() || duo.pending}>
             lock in ♡
-          </button>
+          </Go>
         </div>
         <span className="mim-problem" aria-live="polite">
           {problem}
@@ -383,16 +434,15 @@ export default function Game({ duo: sealed }) {
   const rows = pair ? chain.slice(0, Math.max(0, revealing - (shown ? 0 : 1))) : chain.slice(0, -1);
   return (
     <div className="mim" data-over={over || undefined} data-revealing={pair ? true : undefined}>
-      <div className="mim-table" style={{ "--rows": Math.min(3, rows.length) }}>
-        <span className="mim-round">
-          step {pair ? revealing + 1 : over ? chain.length : view.round} <i>of {view.max ?? MAX_ROUNDS}</i>
-        </span>
+      <div className="mim-table">
+        <i className="bo-mm-threads" aria-hidden="true" />
         <div className="mim-scroll">
-          <Chain rows={rows} me={me} them={them} names={names} max={view.max ?? MAX_ROUNDS} endRef={end} />
+          <Chain rows={rows} me={me} them={them} names={names} endRef={end} />
         </div>
         {pair ? (
           <Reveal
             key={revealing}
+            steps={revealing}
             pair={pair}
             before={chain[revealing - 1]}
             me={me}
@@ -422,11 +472,18 @@ export default function Game({ duo: sealed }) {
           />
         ) : last?.match ? (
           <div className="mim-now" data-met data-rest>
+            <Path />
+            <div className="mim-spot" aria-hidden="true">
+              <Pot steps={chain.length} says="♡" bloomed still />
+            </div>
             <Bloom word={metWord(last)} />
           </div>
         ) : (
-          <Between last={last} me={me} them={them} faces={faces} mine={mine} theyPicked={theyPicked} typing={typing} />
+          <Between last={last} me={me} them={them} faces={faces} mine={mine} theyPicked={theyPicked} typing={typing} steps={chain.length} />
         )}
+        <span className="mim-round">
+          step {pair ? revealing + 1 : over ? chain.length : view.round} <i>of {view.max ?? MAX_ROUNDS}</i>
+        </span>
       </div>
       <div className="mim-corner" aria-hidden={pair ? true : undefined}>
         {!pair && corner}

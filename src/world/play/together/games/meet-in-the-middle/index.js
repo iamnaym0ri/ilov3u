@@ -9,9 +9,9 @@ export default {
   mode: "rounds",
   order: 70,
   title: "meet in the middle",
+  ground: "mint",
+  place: () => import("./Place.jsx"),
   Icon,
-  // Prompt + chain + your word: about as tall as the other boards, so it ends where theirs do.
-  maxHeight: "calc(56vw + 330px)",
   blurb: "find the same word together ♡",
   short: ["you both pick a word, in secret", "then a word in between those two", "until you say the same one ♡"],
   demo: () => import("./Demo.jsx"),

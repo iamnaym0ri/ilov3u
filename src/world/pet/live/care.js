@@ -1,17 +1,19 @@
 // What it does when somebody is good to it: a tap, a stroking finger, being carried, a bowl, "sit" and "come".
 import { clamp } from "../body/bones.js";
+import { catTaps } from "./catIdles.js";
+import { dogTaps } from "./dogIdles.js";
 import { aLittle, stepAside } from "./idle.js";
 
 /** Up from wherever it lies, as fast as it can today. */
 export function* up(l, to = "sit") {
   const asleep = l.rig.sleeps;
   l.rig.sleeps = false;
-  if (asleep) yield 260;
+  if (asleep) yield 180;
   if (l.weak) yield 500;
   yield* l.pose(to);
 }
 
-/** A tap is a small stroke. */
+/** A tap is a small stroke. Again and again: something else each time (dogIdles.js, catIdles.js: `taps`). */
 export function* tapped(l) {
   const { rig } = l;
   if (l.how?.body === "curled") {
@@ -22,25 +24,34 @@ export function* tapped(l) {
     yield 2600;
     return;
   }
+  const slept = rig.sleeps;
   rig.sleeps = false;
   l.watchYou();
-  rig.s.ear.v += 130;
-  rig.s.press.v -= 0.9;
+  if (rig.notice) rig.notice("tap", { zone: l.poked, hard: 1 });
+  else (rig.s.ear.v += 130), (rig.s.press.v -= 0.9);
   if (l.weak) {
     yield* l.move("liftHead");
     yield 1600;
     return;
   }
-  rig.happy = !l.low;
+  l.taps = l.time - (l.tapAt ?? -99) < 9 ? (l.taps ?? 0) + 1 : 1;
+  l.tapAt = l.time;
+  rig.happy = !l.low && !slept;
   l.wag(1);
-  yield 900;
+  yield 420;
+  if (!l.low && !slept) yield* (l.cat ? catTaps : dogTaps)(l, l.taps);
   rig.happy = false;
   yield () => !l.menu;
-  yield 900;
+  yield 700;
   l.wag(0);
 }
 
-/** A finger goes over it: chin, back or belly, and it knows the difference. */
+// How its head leans into a hand, by where that is.
+const LEANS = { chin: -15, cheek: -11, head: 8, back: 3, belly: 4, tail: 0 };
+/**
+ * A finger goes over it: it knows where, and how long. (What it feels under it at that very moment, rig.under does: that's in time
+ * with the finger. Here is what comes of it: its eyes close, it lies down, it rolls over, it purrs.)
+ */
 export function* stroked(l) {
   const { rig } = l;
   rig.sleeps = false;
@@ -49,27 +60,29 @@ export function* stroked(l) {
   l.stroking = true;
   const s = rig.s;
   try {
-    while (l.time - (l.finger?.at ?? l.time) < 0.5) {
-      const f = l.finger ?? { x: l.x, y: l.y - 40 };
-      const [dx, up2] = [(f.x - l.x) * l.dir / l.scale, (l.y - f.y) / l.scale];
-      const lying = ["lie", "loaf", "chin", "curl", "side", "back"].includes(rig.end);
-      zone = rig.end === "back" ? "belly" : dx > 4 ? (up2 < (lying ? 26 : 42) ? "chin" : "head") : up2 < 20 && !lying ? "belly" : "back";
-      // It leans into the finger, its eyes close.
-      s.leanR.to = zone === "chin" ? -15 : zone === "head" ? 8 : 4;
+    yield 0;
+    while (l.finger && (l.finger.down || l.time - l.finger.at < 0.5)) {
+      const f = l.finger;
+      zone = l.near(f.x, f.y).zone;
+      const lying = ["lie", "loaf", "chin", "curl", "side"].includes(rig.end);
+      const goes = l.time - f.at < 0.3; // (a hand that only lies there is nice, too, but it isn't a stroke)
+      s.leanR.to = LEANS[zone];
       s.lean.to = zone === "back" ? -0.6 : 0.5;
-      if (zone === "back") (s.t0.to = 26), (s.hy.to += (rig.pose === "stand" ? -2 : 0) * 0);
-      rig.happy = since > 0.35;
+      s.t0.to = zone === "back" || zone === "tail" ? 24 : 0;
+      rig.happy = since > 0.3 && zone !== "tail";
+      if (zone === "tail" && !l.cat) rig.lookAt({ x: -0.8, y: 0.1 }); // (what's that back there?)
+      else if (rig.look?.x === -0.8) rig.lookAt(null);
       if (l.cat) {
         // Its head goes up against the hand, its back comes up into it, and it purrs.
         rig.purrs = since > 0.5;
-        s.bump.to = zone === "head" || zone === "chin" ? 0.62 + 0.38 * Math.sin(since * 5) : 0;
+        s.bump.to = ["head", "chin", "cheek"].includes(zone) ? 0.62 + 0.38 * Math.sin(since * 5) : 0;
         s.arch.to = zone !== "back" || lying ? 0 : rig.end === "stand" ? 0.9 : 0.4;
       }
-      l.wag(l.cat ? 0.25 : 1);
+      l.wag(l.cat ? 0.25 : clamp(0.55 + since * 0.4, 0, 1));
       // (There! Right there: its back leg goes by itself.)
-      if (!l.cat && since > 1.1 && !l.weak && (zone === "belly" || zone === "back") && ["sit", "stand", "back"].includes(rig.end) && !rig.move && !rig.way.length) rig.doMove(rig.end === "back" ? "kickLying" : "kick");
-      since += 0.09;
-      if (since > 0.9 && Math.floor(since * 2) !== Math.floor((since - 0.09) * 2)) l.say("purr");
+      if (!l.cat && goes && since > 1.1 && !l.weak && (zone === "belly" || zone === "back") && ["sit", "stand", "back"].includes(rig.end) && !rig.move && !rig.way.length) rig.doMove(rig.end === "back" ? "kickLying" : "kick");
+      if (goes) since += 0.05;
+      if (goes && since > 0.9 && Math.floor(since * 2) !== Math.floor((since - 0.05) * 2)) l.say("purr");
       if (l.how?.mood === "huddled" || l.how?.mood === "hiding") {
         // It comes round slowly.
         if (since > 1.6) l.turn(l.x < l.room.width / 2 ? 1 : -1);
@@ -78,21 +91,25 @@ export function* stroked(l) {
         yield* l.pose("lie");
         yield* l.pose("back");
       } else if (!l.weak && since > 2.6 && l.cat && rig.end !== "loaf" && rig.end !== "lie" && l.fits("lie")) yield* l.pose("lie");
-      yield 90;
+      yield 50;
     }
     l.stroking = false;
+    rig.under?.(null);
     if (since > 0.6) l.say("stroked", { long: since, zone });
     s.leanR.to = 0;
     s.lean.to = 0;
     if (l.cat) s.bump.to = s.arch.to = 0;
     if (l.cat && since > 2.6 && !l.weak && l.fits("lie")) yield* l.move("knead", 2);
-    else yield 700;
+    else yield 450;
     rig.happy = false;
     l.watchYou();
+    // (Already over? It would have liked some more.)
+    if (!l.cat && since > 0.8 && !l.low && Math.random() < 0.45) yield* l.move("tilt");
     yield* l.move(l.cat ? "slowBlink" : "lickNose");
     if (rig.end === "back") yield* l.pose("lie");
   } finally {
     l.stroking = false;
+    rig.under?.(null);
     s.leanR.to = s.lean.to = 0;
     if (l.cat) (s.bump.to = s.arch.to = 0), (rig.purrs = false);
     rig.happy = false;
@@ -101,33 +118,47 @@ export function* stroked(l) {
   }
 }
 
-/** In your hand: it looks at you, its legs hang. */
+/** In your hand: it looks at you, its legs hang. A dog paddles now and then: it could be water down there. */
 export function* carried(l) {
-  yield 120;
+  yield 60;
   l.watchYou();
-  yield 1200;
+  yield 700;
   while (l.held) {
+    const way = l.cat ? "twitch" : Math.random() < 0.6 && !l.weak ? "paddle" : "lickNose";
+    yield* l.move(way);
     l.rig.blinkAt = l.rig.t;
-    yield 2400;
-    yield* l.move(l.cat ? "twitch" : "lickNose");
+    yield 1300 + Math.random() * 1500;
   }
 }
 /** `hand`: somebody has put it there. Then it stays for a while, or, on something somebody may want, for as long as a visitor. */
 export function* landed(l, hand) {
   yield () => !l.air;
-  yield 190;
+  const { ran = 0, rig } = l;
+  l.ran = 0;
+  if (l.misplaced && !hand && l.careful) return;
+  if (Math.abs(ran) > 110 && !l.weak && !l.calmly) {
+    // It came with a swing: that has to go somewhere, a few quick steps.
+    yield 70;
+    rig.go("stand");
+    l.turn(Math.sign(ran));
+    l.v = Math.abs(ran) * 0.5;
+    l.goal = { x: l.inside(l.x + ran * 0.22), max: Math.max(l.breed.stride * l.scale * 2.4, Math.abs(ran) * 0.7), fast: true };
+    yield () => !l.goal;
+    yield 120;
+  } else yield 150;
   if (l.misplaced) {
     if (l.careful) return;
     if (hand) l.visit = aLittle(l);
   } else if (hand) l.rests = l.time + 30 + Math.random() * 30;
   yield* l.pose("stand");
-  yield 140;
-  yield* l.move("shake");
+  // (Hop, down. After a long way or a throw it has to shake itself first.)
+  if (hand && (Math.abs(ran) > 110 || Math.random() < 0.6)) yield* l.move("shake");
+  else yield 200;
   if (l.weak) return;
   yield* l.pose("sit");
   l.watchYou();
   l.wag(0.5);
-  yield 1500;
+  yield 1300;
   l.wag(0);
 }
 
@@ -157,7 +188,8 @@ export function* eat(l, kind, full) {
   rig.s.ear.v += 150;
   l.watch(at, l.y);
   const lying = l.how?.body === "curled" || l.how?.body === "weak";
-  yield lying ? 900 : 240;
+  rig.notice?.("call");
+  yield lying ? 900 : 90;
   rig.sleeps = false;
   if (lying) {
     // Its head up first, and then the few steps.
@@ -214,6 +246,10 @@ export function* sit(l) {
     l.rig.lookAt({ x: 0.9, y: 0.4 });
     yield 700;
   }
+  // (Asked while it sits already: it sits up, as straight as it can.)
+  const there = l.rig.end === "sit" && !l.rig.sleeps;
+  if (!l.cat) l.rig.notice?.("call");
+  if (there && !l.cat && !l.weak) (l.giveV -= l.calmly ? 0 : 1.9), (l.rig.s.ear.v += 120), l.watchYou();
   yield* l.pose("sit");
   l.watchYou();
   l.wag(l.cat ? 0.1 : 0.8);
@@ -222,9 +258,14 @@ export function* sit(l) {
   l.wag(0);
 }
 export function* come(l, px) {
-  yield* up(l, "stand");
+  // A dog has heard it before you've finished; a cat has, too, and thinks about it.
+  l.rig.notice?.("call");
   l.watchYou();
-  yield l.cat ? 700 : 120;
+  if (l.rig.sleeps || l.weak) yield* up(l, "stand");
+  // (A soft one hardly thinks at all.)
+  if (l.cat) (yield* up(l, "stand")), yield 120 + 260 * (1 - (l.breed.soft ?? 0.6));
+  l.rig.sleeps = false;
+  l.rig.lookAt(null);
   // (Nowhere free? It comes all the same, says hello, and goes out of the way afterwards.)
   const near = px ?? l.room.width / 2;
   const how = l.low ? "walk" : l.cat ? "trot" : "run";
@@ -263,10 +304,8 @@ export function* away(l) {
   const left = l.x < l.room.width / 2;
   l.rig.sleeps = false;
   yield* l.outOfBed();
-  if (l.rig.end !== "stand") l.rig.go("stand");
-  yield 200;
   l.turn(left ? -1 : 1);
-  yield 150;
+  yield* l.pose("stand");
   const speed = l.breed.stride * l.scale * 6;
   l.goal = { x: left ? -80 : l.room.width + 80, max: speed, fast: true };
   yield () => !l.goal;

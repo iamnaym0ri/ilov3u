@@ -128,6 +128,13 @@ export function* roam(l, card = l.draw(), to = null) {
   }
   l.aside = false;
   if (["lie", "chin", "loaf", "curl", "side"].includes(l.rig.end)) yield* l.pose("sit");
+  // First it looks there; then it goes. And a long way isn't gone in one: halfway there may be something to smell.
+  const seen = l.x > 0 && l.x < l.room.width;
+  if (seen) (l.watch(to.x, to.on.y - 20), yield rnd(260, 620), l.rig.lookAt(null));
+  if (seen && Math.abs(to.x - l.x) > 170 && to.on.el === (l.room.el ?? null) && !l.careful && Math.random() < 0.34) {
+    yield* l.walk(l.x + (to.x - l.x) * rnd(0.4, 0.6), { how });
+    yield* l.move(pick([["sniff", 3], ["look", 3], ["atYou", 3]]));
+  }
   yield* l.goTo(to, { how });
   l.been = [l.room.el ?? null, ...l.been].slice(0, 3);
   l.rests = l.time + (l.night ? rnd(50, 140) : rnd(12, 34));

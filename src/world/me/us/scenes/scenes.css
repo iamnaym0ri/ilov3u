@@ -35,8 +35,8 @@
 
 [data-sc="stars"] svg { fill: var(--c1); }
 [data-sc="bubbles"] > [data-art], [data-sc="bubbles"] [data-ball] { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 31% 27%, #fff 0 7%, transparent 13%), radial-gradient(circle at 70% 74%, rgb(255 255 255 / .7) 0 4%, transparent 9%), radial-gradient(circle, transparent 56%, var(--c1) 100%); box-shadow: inset 0 0 0 1.2px var(--rim); }
-[data-sc="fireflies"] > [data-art]::before, [data-lit]::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c1); }
-[data-sc="fireflies"] > [data-art]::after, [data-lit]::after { content: ""; position: absolute; inset: -190%; border-radius: 50%; background: radial-gradient(var(--halo), transparent 62%); }
+[data-sc="fireflies"] > [data-art]::before, .us-sc-sits[data-lit]::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c1); }
+[data-sc="fireflies"] > [data-art]::after, .us-sc-sits[data-lit]::after { content: ""; position: absolute; inset: -190%; border-radius: 50%; background: radial-gradient(var(--halo), transparent 62%); }
 @keyframes us-sc-blink { 0%, 100% { opacity: var(--seen); } 50% { opacity: .22; } }
 
 /* butterflies: two wings that close towards the middle */

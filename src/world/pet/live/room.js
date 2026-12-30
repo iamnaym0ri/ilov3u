@@ -28,6 +28,3 @@ export function measureRoom() {
     asked: Boolean(document.querySelector("[role=alertdialog]")),
   };
 }
-
-/** The nearest edge under a finger at `x`, `y` it can be put on, or null: then it's the ground. */
-export const ledgeUnder = (x, y) => measureRoom().ledges.filter((one) => one.y > y - 8 && x > one.x0 - 6 && x < one.x1 + 6).at(-1) ?? null;

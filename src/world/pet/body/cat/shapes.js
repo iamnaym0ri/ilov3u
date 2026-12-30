@@ -119,6 +119,50 @@ export function torso(S, k, mid) {
   return { pts, at, n };
 }
 
+/**
+ * The same body while it turns: `bow` (turn.js) says where every part of its back is on the page. Seen from anywhere a round body is
+ * as wide as the balls it's made of, so its outline is the line round all of them; standing nearly straight it's its own again.
+ */
+export function turnedTorso(S, bow, mid) {
+  const n = S.length;
+  const flat = torso(S, 1, mid);
+  const balls = new Array(n), put = new Array(n);
+  let [ox, oy, fx, fy] = [0, 0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const [x, y, f, b, dx, dy] = S[i], off = (b - f) / 2;
+    const c = [x + dy * off, y - dx * off];
+    const [px, py] = bow.put(c);
+    balls[i] = [px, py, (f + b) / 2];
+    const way = bow.way(x - mid);
+    put[i] = [Math.cos(way), Math.sin(way)];
+    ox += px / n, oy += py / n, fx += c[0] / n, fy += c[1] / n;
+  }
+  const least = Math.min(Math.abs(put[0][0]), Math.abs(put[n - 1][0]));
+  const soft = (() => { const t = clamp((1 - least) / 0.1, 0, 1); return t * t * (3 - 2 * t); })();
+  const s = Math.cos(bow.way(0)) < 0 ? -1 : 1;
+  const pts = flat.pts.map((p) => {
+    const at = bow.put(p);
+    const dx = (p[0] - fx) * s, dy = p[1] - fy, l = Math.hypot(dx, dy) || 1, [ux, uy] = [dx / l, dy / l];
+    let far = 0;
+    for (const [bx, by, r] of balls) {
+      const [qx, qy] = [bx - ox, by - oy], along = qx * ux + qy * uy, in2 = r * r - qx * qx - qy * qy + along * along;
+      if (in2 > 0) far = Math.max(far, along + Math.sqrt(in2));
+    }
+    return [mix(at[0], ox + ux * far, soft), mix(at[1], oy + uy * far, soft)];
+  });
+  // (A place on its coat goes round it with the side it's on.)
+  const at = (t, out) => {
+    const f = clamp(t, 0, 1) * (n - 1), i = Math.min(n - 2, Math.floor(f)), e = f - i;
+    const p = S[i], q = S[i + 1];
+    const w = out > 0 ? mix(p[3], q[3], e) * out : mix(p[2], q[2], e) * out;
+    const [x, y] = bow.put([mix(p[0], q[0], e) + mix(p[5], q[5], e) * w, mix(p[1], q[1], e) - mix(p[4], q[4], e) * w]);
+    const cos = mix(put[i][0], put[i + 1][0], e), sin = mix(put[i][1], put[i + 1][1], e);
+    const deep = (mix(p[2], q[2], e) + mix(p[3], q[3], e)) / 2;
+    return [x - (cos < 0 ? -1 : 1) * sin * deep * Math.sqrt(Math.max(0, 1 - out * out)), y];
+  };
+  return { pts, at, n };
+}
+
 /** A limb round its line: `S` smooth samples [x, y, r, …way]. Its outline, down one side, round its end and up the other. */
 export function limb(S, { end = 1, start = 0.6 } = {}) {
   const n = S.length;

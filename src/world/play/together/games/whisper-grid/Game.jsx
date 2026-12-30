@@ -1,13 +1,15 @@
 import { useKept } from "../_kept/useKept.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FAIR, FORMS, PARTS } from "../../../../../../shared/duo/_words/nouns.js";
 import { CLUE_MAX, DEW, TOTAL_PAIRS, cleanClue, clueClash, clueShape } from "../../../../../../shared/duo/_words/whisper.js";
-import { haptic } from "../../../../../lib/native.js";
 import { sealPart } from "../../../../../lib/gameSeal.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { burst, hop, nope, squash, swing, word as rise } from "../../../games/_solo/motion.js";
+import { Roll } from "../../../games/_solo/show.jsx";
 import { Face, Mark, useFaces } from "../../Players.jsx";
 import { useDuoSignal } from "../../useDuo.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
-import { Bloom } from "../_words/Bloom.jsx";
+import { Bloom, Growth } from "../_words/Bloom.jsx";
 import { useSeen } from "../_tables/seen.js";
 import "./whisper.css";
 
@@ -71,7 +73,11 @@ function plantCheer(turn) {
   return turn.halves === 0 ? "neither of those…" : turn.halves === 1 ? "one of them’s right ♡" : "halves of two pairs!";
 }
 
-/** The dew (a drop for each whisper left) and the six flowers to grow. */
+/** What stands by the two cards for a moment. */
+const plantWord = (turn) => (turn.weeds ? (turn.weeds === 1 ? "a weed!" : "two weeds!") : turn.halves === 0 ? "no halves" : turn.halves === 1 ? "one half ♡" : "two halves");
+
+/** The six flowers to grow, and the dew: a drop on the blade of grass for each whisper left. One that's used falls. */
+const along = (t, a, b, c, d) => (a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3).toFixed(1); // (a point on the blade's lower edge)
 function Tally({ view }) {
   const { dew, bloomed } = view;
   const grown = ["a", "b"].flatMap((by) => Array(bloomed.filter((x) => x === by).length / 2).fill(by));
@@ -80,16 +86,26 @@ function Tally({ view }) {
       <span className="wg-tally__pairs">
         {Array.from({ length: TOTAL_PAIRS }, (_, i) => (
           <span key={i} data-grown={grown[i]}>
-            {grown[i] && <Bloom tone={grown[i] === "a" ? 0 : 1} />}
+            {grown[i] ? <Bloom tone={grown[i] === "a" ? 0 : 1} /> : <Growth level={1} />}
           </span>
         ))}
       </span>
-      <span className="wg-tally__dew">
-        {Array.from({ length: DEW }, (_, i) => (
-          <svg key={i} viewBox="0 0 12 16" className="wg-drop" data-dry={i >= dew || undefined}>
-            <path d="M6 1C4 5 1.5 7.5 1.5 10.5a4.5 4.5 0 0 0 9 0C10.5 7.5 8 5 6 1z" />
-          </svg>
-        ))}
+      <svg className="wg-tally__dew" viewBox="0 0 196 36">
+        <path className="wg-blade" d="M2 27.500C46-2 118-4 194 15.500 120 2 50 6 2 27.500Z" />
+        {Array.from({ length: DEW }, (_, i) => {
+          const t = (i + 0.7) / (DEW + 0.6);
+          return (
+            <g key={i} transform={`translate(${along(t, 2, 50, 120, 194)} ${along(t, 27, 5.500, 1.500, 15)})`}>
+              <g className="wg-drop" data-dry={i >= dew || undefined} style={{ "--late": `${(i % 5) * -0.7}s` }}>
+                <path d="M0 0C-1.500 4-5.200 6.800-5.200 11a5.200 5.200 0 0 0 10.400 0C5.200 6.800 1.500 4 0 0Z" />
+                <path className="wg-drop__light" d="M-2.500 11.500c0 1.500.8 2.500 2 2.800" />
+              </g>
+            </g>
+          );
+        })}
+      </svg>
+      <span className="wg-tally__left" data-few={dew <= 3 || undefined}>
+        <Roll value={dew} />
       </span>
     </div>
   );
@@ -98,8 +114,8 @@ function Tally({ view }) {
 function Weed({ className }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 21V11M12 14c-3-1-6-4-6-8 3 1 6 4 6 8zM12 12c3-1 6-4 6-8-3 1-6 4-6 8z" fill="#7d8f5a" stroke="#56653b" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M9 21h6" stroke="#56653b" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M12 21V11M12 14c-3-1-6-4-6-8 3 1 6 4 6 8zM12 12c3-1 6-4 6-8-3 1-6 4-6 8z" fill="#7d8f5a" stroke="#3f4d28" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M9 21h6" stroke="#3f4d28" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -135,8 +151,26 @@ export default function Game({ duo: sealed }) {
   const stamp = turns * 2 + (last?.at ? 1 : 0);
   const seen = useSeen("whisper-grid", duo.match?.id, "moves", 0);
   const cheer = useRef(null);
+  const garden = useRef(null);
+  // What the two cards do: a pair is tied with a ribbon, hops and blooms; otherwise they sway and settle, and a word says how near it was.
+  const act = (turn, at) => {
+    const cards = at.map((i) => garden.current?.children[i]);
+    if (!cards[0] || !cards[1]) return;
+    const spots = cards.map((card) => [card.offsetLeft + card.offsetWidth / 2, card.offsetTop + card.offsetHeight / 2]);
+    if (turn.bloom) {
+      feel("right", 2);
+      cards.forEach((card, i) => hop(card, { high: 13, delay: 60 + i * 130 }));
+      spots.forEach(([x, y], i) => burst(garden.current, x, y, { count: 7, kinds: ["petal", "petal", "heart"], far: 52, delay: 330 + i * 130 }));
+      return;
+    }
+    feel(turn.weeds ? "nope" : "slide");
+    cards.forEach((card, i) => (turn.weeds ? squash(card, { hard: 1, delay: i * 80 }) : swing(card, { far: 5, beats: 2, delay: i * 80 })));
+    const [x, y] = [(spots[0][0] + spots[1][0]) / 2, Math.min(spots[0][1], spots[1][1]) + Math.abs(spots[0][1] - spots[1][1]) / 2];
+    rise(garden.current, Math.min(garden.current.offsetWidth - 48, Math.max(48, x)), Math.max(18, y), plantWord(turn), { size: 27, delay: 160 });
+  };
   const show = (turn, at) => {
     setFresh({ at, bloom: turn.bloom, id: Date.now() });
+    act(turn, at);
     if (done || duo.match?.status !== "active") return;
     duo.say?.(plantCheer(turn));
     clearTimeout(cheer.current);
@@ -154,24 +188,36 @@ export default function Game({ duo: sealed }) {
     seen.mark(stamp);
     if (!last) return;
     if (!last.at && last.giver === them) {
-      haptic("light");
+      feel("step", 2);
       setSaid(`${names[them]} whispered ${last.word}`);
     } else if (last.at && last.giver === me) {
-      haptic(last.bloom ? "success" : "light");
       setSaid(`${names[them]} planted ${plantLine(last, view.cards)}`);
       show(last, last.at);
     }
   }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The last pair, just now: the whole garden hops, one flower after the other.
+  useEffect(() => {
+    if (!done || !fresh || !view?.bloomed) return undefined;
+    const timer = setTimeout(() => {
+      const all = [...(garden.current?.children ?? [])].filter((card) => card.dataset?.bloomed);
+      if (all.length) feel(duo.result?.won ? "win" : "set");
+      all.forEach((card, i) => hop(card, { high: duo.result?.won ? 14 : 5, delay: i * 55 }));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [done, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view?.cards) return null;
 
   const tap = (at) => {
     if (!iPlant || pending) return;
     if (view.bloomed[at] || view.pulled[at]) {
+      feel("nope");
+      nope(garden.current?.children[at], { far: 5 });
       duo.showError(view.bloomed[at] ? "that one’s already blooming ♡" : "that one was a weed ♡");
       return;
     }
-    haptic("light");
+    feel(lifted.includes(at) ? "set" : "lift");
     setLifted((now) => (now.includes(at) ? now.filter((x) => x !== at) : [...now, at].slice(-2)));
   };
   const plant = async () => {
@@ -183,8 +229,10 @@ export default function Game({ duo: sealed }) {
     const turn = next.view.turns[index];
     setLifted([]);
     if (next.view.turns.length && next.status !== "done" && turn) show({ ...turn, at: pair }, pair);
-    else setFresh({ at: pair, bloom: turn?.bloom, id: Date.now() });
-    haptic(turn?.bloom ? "success" : turn?.weeds ? "warning" : "light");
+    else {
+      setFresh({ at: pair, bloom: turn?.bloom, id: Date.now() });
+      if (turn) act({ ...turn, at: pair }, pair);
+    }
     setSaid(plantLine({ ...turn, at: pair }, view.cards));
   };
 
@@ -194,7 +242,7 @@ export default function Game({ duo: sealed }) {
         {said}
       </p>
       {done ? <Ending duo={duo} /> : <Header duo={duo} />}
-      <Grid duo={duo} lifted={iPlant ? lifted : theirLift} fresh={fresh} canTap={iPlant && !pending} onTap={tap} />
+      <Grid duo={duo} garden={garden} lifted={iPlant ? lifted : theirLift} fresh={fresh} canTap={iPlant && !pending} onTap={tap} />
       {!done && (
         <div className="wg-actions">
           {iWhisper && <Compose duo={duo} />}
@@ -239,10 +287,18 @@ function Header({ duo }) {
       <Tally view={view} />
       <div className="wg-say" data-owner={giver}>
         <Face owner={giver} picture={giver === me ? faces.mine : faces.theirs} />
-        <p className="wg-bubble" key={view.clue?.word ?? "thinking"}>
+        <p className="wg-bubble" data-word={view.phase === "plant" || undefined} key={view.clue?.word ?? "thinking"}>
           {view.phase === "plant" ? (
             <span className="wg-bubble__clue" style={{ "--letters": view.clue?.word?.length ?? 6 }}>
-              “{view.clue?.word ?? "…"}”
+              <span className="wg-sr">“{view.clue?.word ?? "…"}”</span>
+              {/* (Letter by letter, as one whispers.) */}
+              <span aria-hidden="true">
+                {[..."“", ...(view.clue?.word ?? "…"), ..."”"].map((letter, i) => (
+                  <i key={i} style={{ "--i": i }}>
+                    {letter}
+                  </i>
+                ))}
+              </span>
             </span>
           ) : (
             <span className="wg-dots" aria-label="thinking of a whisper">
@@ -255,7 +311,32 @@ function Header({ duo }) {
   );
 }
 
-function Grid({ duo, lifted, fresh, canTap, onTap }) {
+/** A ribbon from one card of the pair to the other, with a heart in its middle; it's gone after a moment. */
+function Ribbon({ garden, at }) {
+  const [line, setLine] = useState(null);
+  useLayoutEffect(() => {
+    const [a, b] = at.map((i) => garden.current?.children[i]).map((card) => card && [card.offsetLeft + card.offsetWidth / 2, card.offsetTop + card.offsetHeight / 2]);
+    if (!a || !b) return;
+    // It hangs through a little, to the side it has more room on.
+    const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const bow = Math.min(34, long * 0.2) * (b[0] >= a[0] ? 1 : -1);
+    const [px, py] = [mx - ((b[1] - a[1]) / long) * bow, my + ((b[0] - a[0]) / long) * bow];
+    setLine({ d: `M${a}Q${px} ${py} ${b}`, x: (mx + px) / 2, y: (my + py) / 2 });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!line) return null;
+  return (
+    <svg className="wg-ribbon" aria-hidden="true">
+      <path className="wg-ribbon__under" pathLength="1" d={line.d} />
+      <path className="wg-ribbon__top" pathLength="1" d={line.d} />
+      <g transform={`translate(${line.x} ${line.y})`}>
+        <path className="wg-ribbon__heart" d="M0 13C-9 6-14 1-14-5a7.500 7.500 0 0 1 14-3.700A7.500 7.500 0 0 1 14-5C14 1 9 6 0 13Z" />
+      </g>
+    </svg>
+  );
+}
+
+function Grid({ duo, garden, lifted, fresh, canTap, onTap }) {
   const { view, me, names } = duo;
   const them = other(me);
   const done = duo.done;
@@ -263,7 +344,7 @@ function Grid({ duo, lifted, fresh, canTap, onTap }) {
   // Planting for their key, mine only says which cards it can't be: it steps back.
   const quiet = view.phase === "plant" && view.giver === them && !done;
   return (
-    <div className="wg-grid" role="group" aria-label="the garden" data-quiet={quiet || undefined} style={{ "--columns": COLUMNS }}>
+    <div ref={garden} className="wg-grid" role="group" aria-label="the garden" data-quiet={quiet || undefined} style={{ "--columns": COLUMNS }}>
       {view.cards.map((word, at) => {
         const mine = view.mine[at];
         const bloomedBy = view.bloomed[at];
@@ -307,6 +388,7 @@ function Grid({ duo, lifted, fresh, canTap, onTap }) {
           </button>
         );
       })}
+      {fresh?.bloom && <Ribbon key={fresh.id} garden={garden} at={fresh.at} />}
     </div>
   );
 }
@@ -335,11 +417,11 @@ function Compose({ duo }) {
     rememberPart(item, { game: "whisper-grid", part: "word", text: clue });
     const next = await duo.move({ type: "clue", item }, { quiet: true, onFailure: (failure) => (why = failure) });
     if (next) {
-      haptic("success");
+      feel("step", 3);
       setText("");
       input.current?.blur();
     } else if (why?.sent) {
-      haptic("warning");
+      feel("nope");
       setRefused(why.message || `“${clue}” didn’t go through ♡ try again?`);
     }
   };

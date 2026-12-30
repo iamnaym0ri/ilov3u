@@ -97,7 +97,8 @@ test("the cases the owner saw: the feeling tiles, the numbers, the names, the si
     assert.ok(rules.some((rule) => rule.where.endsWith(` ${selector}`)), `${selector} is checked`);
 });
 
-test("#429: on a short screen (375 x 667, as on an iPad) the bouquet's card shrinks so its gift button shows", () => {
-  const css = readFileSync(new URL("../src/world/play/games/artsy/bouquet/bouquet.css", import.meta.url), "utf8");
-  assert.match(css, /@media \(max-height: 740px\) \{\s*\.bq-finish__card \{\s*width: min\(100%, 170px\);/);
+test("#429: on a short screen (375 x 667, as on an iPad) the card with what was made shrinks so its gift button shows", () => {
+  const css = readFileSync(new URL("../src/world/play/games/artsy/_kit/kit.css", import.meta.url), "utf8");
+  // (every making game's card, Keep.jsx: a tall picture is never higher than a third of the screen)
+  assert.match(css, /\.mk-keep__print\[data-shape="tall"\] \.mk-keep__picture \{ width: min\([^;]*\b25vh\); aspect-ratio: 3 \/ 4; \}/);
 });

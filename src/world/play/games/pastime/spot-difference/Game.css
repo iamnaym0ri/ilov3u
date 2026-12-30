@@ -1,26 +1,78 @@
-/* Look twice: two framed pictures as large as the phone allows, and nothing else in the way. */
-.solo-line__now .spot-found { margin-left: auto; }
-.spot-found { display: inline-flex; gap: 6px; }
-.spot-found i { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--k-ink) 22%, transparent); transition: transform 320ms var(--pop), border-color var(--t-small), background-color var(--t-small); }
-.spot-found i[data-on] { border-color: var(--accent-red); background: var(--accent-red); transform: scale(1.06); }
-.spot-stage { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
-.spot-pics { display: flex; flex-direction: column; }
-.spot-frame { position: relative; border-radius: 18px; background: #fff; box-shadow: 0 0 0 4px var(--k-card), 0 0 0 6px color-mix(in srgb, var(--k-wood-line) 62%, var(--k-wood)), 0 9px 0 color-mix(in srgb, var(--k-wood-line) 22%, transparent); animation: spot-in 340ms var(--go) backwards; }
-.spot-frame + .spot-frame { animation-delay: 60ms; }
-.spot-pic { position: absolute; inset: 0; touch-action: none; cursor: pointer; }
-.spot-pic img { display: block; width: 100%; height: 100%; border-radius: 18px; pointer-events: none; -webkit-user-drag: none; }
-:root[data-scheme="dark"] .spot-pic img { filter: brightness(0.92); }
-.spot-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.spot-ring path { fill: none; stroke: #fff; stroke-width: 7.5; stroke-linecap: round; stroke-dasharray: 100; animation: spot-draw 420ms var(--go) both; }
-.spot-ring path + path { stroke: #d9304f; stroke-width: 3.6; }
-.spot-hint { fill: rgb(255 236 150 / 0.42); stroke: #fff; stroke-width: 4; animation: spot-glow 900ms var(--move) infinite alternate; transform-box: fill-box; transform-origin: center; }
-.spot-miss { fill: none; stroke: #fff; stroke-width: 4; animation: spot-miss 560ms var(--go) forwards; transform-box: fill-box; transform-origin: center; }
-.spot-peek circle { fill: none; stroke: #46152a; stroke-width: 4.5; opacity: 0.35; }
-.spot-peek circle + circle { stroke: #fff; stroke-width: 2.6; opacity: 1; }
-.spot-peek:not([data-other]) { opacity: 0.55; }
+/* Look twice: an album on a desk of honey-coloured boards, two pictures in paper corners, as large as the phone allows. */
+.spot-place { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; background: #f3dfc0; pointer-events: none; }
+.spot-place path { fill: none; stroke: #e4c79d; stroke-width: 2.600; stroke-linecap: round; }
+.spot-place .spot-place__grain { stroke: #ecd3ae; stroke-width: 3; }
+:root[data-scheme="dark"] .spot-place { background: #392c28; }
+:root[data-scheme="dark"] .spot-place path { stroke: #2d221f; }
+:root[data-scheme="dark"] .spot-place .spot-place__grain { stroke: #43342f; }
 
-@keyframes spot-in { from { opacity: 0; transform: translateY(16px); } }
-@keyframes spot-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.solo-line__now .spot-found { margin-left: auto; }
+.spot-found { display: inline-flex; gap: 5px; }
+.spot-found i { width: 22px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z' fill='%2346152a18' stroke='%2346152a55' stroke-width='2'/%3E%3C/svg%3E") 50% / 24px no-repeat; }
+:root[data-scheme="dark"] .spot-found i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z' fill='%23ffffff18' stroke='%23ffffff66' stroke-width='2'/%3E%3C/svg%3E"); }
+.spot-found i[data-on], .spot-heart { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z' fill='%23dc2f51' stroke='%237f1231' stroke-width='2'/%3E%3Cpath d='M6.300 9.300c0-1.300.9-2.300 2.100-2.500' fill='none' stroke='%23ffc2cc' stroke-width='1.800' stroke-linecap='round'/%3E%3C/svg%3E") 50% / 24px no-repeat; }
+:root[data-scheme="dark"] .spot-found i[data-on] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z' fill='%23f0506e' stroke='%23ffb3c0' stroke-width='1.500'/%3E%3C/svg%3E"); }
+.spot-heart { position: absolute; z-index: 12; width: 26px; height: 26px; background-size: 100%; pointer-events: none; }
+
+/* ---------- the album ---------- */
+.spot-stage { position: relative; flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.spot-book { --paper: #fffaf0; --lines: #f1e5d0; position: relative; display: grid; grid-template-rows: auto auto; padding: 6px; border-radius: 15px; background: linear-gradient(180deg, #a45a78 0 4px, #8c4564 4px); box-shadow: 0 0 0 2.400px #4d1c33, 0 9px 0 0 #6d324d, 0 9px 0 2.400px #4d1c33, 0 18px 0 -2px rgb(90 50 20 / 0.17); perspective: 1500px; }
+:root[data-scheme="dark"] .spot-book { --paper: #eadfcf; --lines: #dccdb7; background: linear-gradient(180deg, #7f4560 0 4px, #6a344d 4px); box-shadow: 0 0 0 2.400px #2a0f1c, 0 9px 0 0 #4b2235, 0 9px 0 2.400px #2a0f1c, 0 18px 0 -2px rgb(0 0 0 / 0.3); }
+.spot-page { position: relative; box-sizing: border-box; padding: var(--edge); border: 2px solid #4d1c33; background: var(--paper); }
+/* (Every leaf keeps its half of the album: two of them lie on top of each other while one turns.) */
+.spot-page[data-side="top"] { grid-area: 1 / 1; padding-bottom: calc(var(--spine) / 2); border-bottom: 0; border-radius: 9px 9px 0 0; transform-origin: 50% 100%; }
+.spot-page[data-side="bottom"] { grid-area: 2 / 1; padding-top: calc(var(--spine) / 2); border-top: 0; border-radius: 0 0 9px 9px; transform-origin: 50% 0; }
+.spot-page[data-side="bottom"]::before, .spot-page[data-side="top"]::before { content: ""; position: absolute; left: 0; right: 0; height: 7px; background: var(--lines); }
+.spot-page[data-side="top"]::before { bottom: 0; }
+.spot-page[data-side="bottom"]::before { top: 0; }
+.spot-page[data-turn] { z-index: 3; }
+.spot-page[data-turn="up"] { animation: spot-up 210ms cubic-bezier(.55, .05, .85, .5) both; }
+.spot-page[data-turn="down"] { animation: spot-down 310ms 210ms cubic-bezier(.15, .55, .35, 1) both; }
+.spot-page[data-turn]::after { content: ""; position: absolute; inset: 0; background: #6b3a2a; opacity: 0; pointer-events: none; }
+.spot-page[data-turn="up"]::after { animation: spot-shade 210ms ease-in both; }
+.spot-page[data-turn="down"]::after { animation: spot-shade 310ms 210ms ease-in reverse both; }
+/* The cord it's bound with. */
+.spot-back { position: absolute; z-index: 4; left: 0; right: 0; top: 50%; height: 12px; margin-top: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='12'%3E%3Cpath d='M20 2.500v7M34 2.500v7' stroke='%237f1231' stroke-width='6.500' stroke-linecap='round'/%3E%3Cpath d='M20 2.500v7M34 2.500v7' stroke='%23dc2f51' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 50% 0 repeat-x; pointer-events: none; }
+
+.spot-pic { position: relative; margin: 0 auto; touch-action: none; cursor: pointer; }
+.spot-pic > img { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 4px; box-shadow: 0 0 0 2px #4d1c33, 0 4px 0 1px var(--lines); pointer-events: none; -webkit-user-drag: none; }
+.spot-corner { position: absolute; z-index: 1; width: 25px; height: 25px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 25'%3E%3Cpath d='M1.500 23V4C1.500 2.500 2.500 1.500 4 1.500H23Z' fill='%23f7b9c6' stroke='%237f1231' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M5 16V6.500C5 5.500 5.500 5 6.500 5H16' fill='none' stroke='%23fff' stroke-width='1.800' stroke-linecap='round'/%3E%3C/svg%3E"); pointer-events: none; }
+.spot-corner:nth-of-type(1) { left: -6px; top: -6px; }
+.spot-corner:nth-of-type(2) { right: -6px; top: -6px; transform: rotate(90deg); }
+.spot-corner:nth-of-type(3) { right: -6px; bottom: -6px; transform: rotate(180deg); }
+.spot-corner:nth-of-type(4) { left: -6px; bottom: -6px; transform: rotate(270deg); }
+.spot-marks { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.spot-ring path { fill: none; stroke: #fff; stroke-width: 7.500; stroke-linecap: round; stroke-dasharray: 100 200; }
+.spot-ring path + path { stroke: #d9304f; stroke-width: 3.800; }
+.spot-pencil { position: absolute; z-index: 7; left: 0; top: 0; width: 46px; height: 46px; transform-origin: 0 100%; pointer-events: none; }
+.spot-pencil svg { display: block; }
+.spot-hint { fill: rgb(255 236 150 / 0.42); stroke: #fff; stroke-width: 4; animation: spot-glow 900ms var(--move) infinite alternate; transform-box: fill-box; transform-origin: center; }
+.spot-miss { fill: none; stroke: #fff; stroke-width: 4.500; stroke-dasharray: 9 9; stroke-linecap: round; animation: spot-miss 560ms var(--go) forwards; transform-box: fill-box; transform-origin: center; }
+.spot-stamp { position: absolute; z-index: 5; right: 12px; bottom: 14px; }
+.spot-stamp b { display: block; padding: 5px 15px 8px; border: 4px solid #d9304f; border-radius: 13px; background: #fffaf0ee; box-shadow: inset 0 0 0 2px #fffaf0, inset 0 0 0 3.600px #d9304f; color: #c4203f; font: 700 30px/1 var(--font-hand); transform: rotate(-9deg); }
+
+/* ---------- the magnifying glass ---------- */
+.spot-glass { position: absolute; z-index: 8; width: 116px; height: 116px; pointer-events: none; transform-origin: 78% 78%; animation: spot-take 170ms cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.spot-glass[data-off] { animation: spot-put 150ms ease-in forwards; }
+.spot-glass > i { position: absolute; inset: 2px; overflow: hidden; border-radius: 50%; background: #fffaf0; }
+.spot-glass > i img { display: block; max-width: none; }
+.spot-glass > svg { max-width: none; position: absolute; left: 0; top: 0; overflow: visible; }
+.spot-glass circle { fill: none; stroke: #6d4610; stroke-width: 11; }
+.spot-glass circle + circle { stroke: #f0bf4c; stroke-width: 6.500; }
+.spot-glass path { fill: none; stroke-linecap: round; }
+.spot-glass__stick { stroke: #4d1c33; stroke-width: 19; }
+.spot-glass__stick + .spot-glass__stick { stroke: #a4506f; stroke-width: 14; }
+.spot-glass__neck { stroke: #6d4610; stroke-width: 11; }
+.spot-glass__shine { stroke: #fff; stroke-width: 6; opacity: 0.8; }
+
+.spot-friend { display: block; transform-origin: 50% 92%; }
+.spot-friend .cr { display: block; }
+
+@keyframes spot-up { to { transform: rotateX(90deg); } }
+@keyframes spot-down { from { transform: rotateX(-90deg); } }
+@keyframes spot-shade { to { opacity: 0.34; } }
+@keyframes spot-take { from { transform: scale(0.3) rotate(16deg); opacity: 0; } }
+@keyframes spot-put { to { transform: scale(0.5) rotate(10deg); opacity: 0; } }
 @keyframes spot-glow { from { opacity: 0.5; transform: scale(0.88); } to { opacity: 1; transform: scale(1.04); } }
-@keyframes spot-miss { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(1.25); } }
-@media (prefers-reduced-motion: reduce) { .spot-ring path { stroke-dasharray: none; } }
+@keyframes spot-miss { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .spot-glass, .spot-glass[data-off], .spot-hint { animation: none; } .spot-glass[data-off] { opacity: 0; } }

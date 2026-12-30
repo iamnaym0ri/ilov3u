@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { GRACE_MS, MAX_LETTERS, MIN_LETTERS, ROUND_MS, findPath, points, scoreOf, touching, wordOf } from "../../../../../../shared/duo/_words/garden.js";
 import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { burst, hop, nope, places, settle as settleDown, stillness, swell, word as rise } from "../../../games/_solo/motion.js";
+import { Roll } from "../../../games/_solo/show.jsx";
 import { Mark } from "../../DuoStage.jsx";
 import { duoKey } from "../../useDuo.js";
-import { Bloom, Growth } from "../_words/Bloom.jsx";
+import { Growth } from "../_words/Bloom.jsx";
 import "./garden.css";
 import { localStore } from "../../../../../lib/deviceUser.js";
 
@@ -36,7 +39,7 @@ const store = {
   },
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = stillness;
 const shownTile = (tile) => (tile === "qu" ? "Qu" : tile);
 const byPoints = (a, b) => points(b) - points(a) || a.localeCompare(b);
 const longestOf = (words) => words.reduce((best, word) => (!best || word.length > best.length || (word.length === best.length && word < best) ? word : best), null);
@@ -88,7 +91,7 @@ export default function Game({ duo }) {
 
 // ---------- the garden bed (every stage draws its plots with this) ----------
 
-export function Bed({ size, grid, path = [], result = null, glow = null, growth = null, blooms = [], small = false, enter = false, bedRef, handlers, label, interactive = false, onPlot = null, ghost = null }) {
+export function Bed({ size, grid, path = [], result = null, glow = null, growth = null, small = false, enter = false, bedRef, tipRef, handlers, label, interactive = false, onPlot = null, ghost = null }) {
   const on = new Map(path.map((at, index) => [at, index]));
   const centre = (at) => [(at % size) + 0.5, Math.floor(at / size) + 0.5];
   // While you play, each plot is also a button, so VoiceOver and keyboards can spell by tapping
@@ -111,14 +114,11 @@ export function Bed({ size, grid, path = [], result = null, glow = null, growth 
               data-glow={(index != null && glow) || undefined}
               data-result={(index != null && result) || undefined}
               data-first={index === 0 || undefined}
-              style={enter ? { "--enter": `${(Math.abs((at % size) - (size - 1) / 2) + Math.abs(Math.floor(at / size) - (size - 1) / 2)) * 70}ms` } : undefined}
+              data-enter={(grid && enter) || undefined}
+              style={enter ? { "--enter": `${(Math.abs((at % size) - (size - 1) / 2) + Math.abs(Math.floor(at / size) - (size - 1) / 2)) * 55}ms` } : undefined}
             >
-              {grid ? (
-                <b data-enter={enter || undefined}>{shownTile(grid[at])}</b>
-              ) : (
-                <Growth level={1} tone={at} className="garden-plot__seed" />
-              )}
-              {growth?.[at] > 0 && <Growth level={growth[at]} tone={at} className="garden-plot__growth" />}
+              {grid ? <b>{shownTile(grid[at])}</b> : <Growth level={1} tone={at} className="garden-plot__seed" style={{ animationDelay: `${-((at * 7) % 10) * 0.34}s` }} />}
+              {growth?.[at] > 0 && <Growth key={Math.min(3, growth[at])} level={growth[at]} tone={at} className="garden-plot__growth" style={result === "new" && index != null ? { animationDelay: `${index * 45}ms` } : undefined} />}
             </Plot>
           );
         })}
@@ -133,36 +133,40 @@ export function Bed({ size, grid, path = [], result = null, glow = null, growth 
           </svg>
         </div>
       )}
-      {(path.length > 1 || blooms.length > 0) && (
+      {/* The vine's loose end, from the last letter to the finger. */}
+      {tipRef && <i ref={tipRef} className="garden-bed__tip" data-glow={glow || undefined} aria-hidden="true" />}
+      {path.length > 0 && (result || path.length > 1 || interactive) && (
         <div className="garden-bed__over" aria-hidden="true">
-          {path.length > 1 && (
-            <svg className="garden-bed__vine" viewBox={`0 0 ${size * 100} ${size * 100}`} data-result={result || undefined} data-glow={glow || undefined}>
-              <polyline points={path.map((at) => centre(at).map((n) => n * 100).join(",")).join(" ")} />
-              {/* The letters sit on the vine like beads, so a word stays readable while you draw it. */}
-              {path.map((at) => {
-                const [x, y] = centre(at).map((n) => n * 100);
-                return (
-                  <g key={at}>
-                    <circle cx={x} cy={y} r="31" />
-                    <text x={x} y={y + 14}>
-                      {shownTile(grid[at])}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          )}
-          {blooms.map((bloom) =>
-            bloom.tiles.map((at, index) => {
-              const [x, y] = centre(at);
-              return <Bloom key={`${bloom.id}-${at}`} tone={bloom.id + index} className="garden-bed__pop" style={{ left: `${(x / size) * 100}%`, top: `${(y / size) * 100}%`, animationDelay: `${index * 45}ms` }} />;
-            }),
-          )}
+          <svg className="garden-bed__vine" viewBox={`0 0 ${size * 100} ${size * 100}`} data-result={result || undefined} data-glow={glow || undefined}>
+            <g className="garden-bed__under">{path.slice(1).map((at, i) => <Reach key={at} from={centre(path[i])} to={centre(at)} />)}</g>
+            <g className="garden-bed__stem">{path.slice(1).map((at, i) => <Reach key={at} from={centre(path[i])} to={centre(at)} />)}</g>
+            {path.slice(1).map((at, i) => {
+              // A leaf on every stretch, on this side and on that.
+              const [[x, y], [u, v]] = [centre(path[i]), centre(at)];
+              const turn = (Math.atan2(v - y, u - x) * 180) / Math.PI;
+              return <path key={at} className="garden-bed__leaf" d="M-7 0C-6-13 4-19 16-19 15-7 6 1-7 0Z" transform={`translate(${(x + u) * 50} ${(y + v) * 50}) rotate(${turn}) scale(1 ${i % 2 ? -1 : 1})`} />;
+            })}
+            {/* The letters sit on the vine like beads, so a word stays readable while you draw it. */}
+            {path.map((at) => {
+              const [x, y] = centre(at).map((n) => n * 100);
+              return (
+                <g key={at} className="garden-bed__bead">
+                  <circle cx={x} cy={y} r="31" />
+                  <text x={x} y={y + 14}>
+                    {shownTile(grid[at])}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
         </div>
       )}
     </div>
   );
 }
+
+/** One stretch of the vine; it grows out of the letter before it. */
+const Reach = ({ from: [x, y], to: [u, v] }) => <path pathLength="1" d={`M${x * 100} ${y * 100}L${u * 100} ${v * 100}`} />;
 
 /** How many of these words grow through each plot (a sprout, a bud, a flower). */
 function growthOf(grid, size, words, known) {
@@ -220,7 +224,7 @@ function Seedbed({ duo }) {
   const begin = async () => {
     if (starting || !lex) return;
     setStarting(true);
-    haptic("medium");
+    feel("right");
     // The server stamps the start; the frame learns the server's clock from the answer.
     const next = await duo.move({ type: "begin" });
     if (!next) setStarting(false);
@@ -380,8 +384,6 @@ function Round({ duo }) {
   const [path, setPath] = useState([]);
   const [settled, setSettled] = useState(null);
   const [flash, setFlash] = useState(null);
-  const [blooms, setBlooms] = useState([]);
-  const bloomId = useRef(0);
   const timers = useRef([]);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -394,7 +396,7 @@ function Round({ duo }) {
     trace.current = null;
     setPath([]);
     setOver(true);
-    haptic("medium");
+    feel("win");
     // A beat to take it in ("time's up ✿ · 24 words") while the last words go (inside the grace).
     duoRef.current.say?.("time’s up ✿");
     const beat = sleep(reducedMotion() ? 400 : 1200);
@@ -421,9 +423,13 @@ function Round({ duo }) {
       return undefined;
     }
     let warned = leftMs() <= 10_000;
+    let told = 6;
     const timer = setInterval(() => {
       const ms = leftMs();
-      setSeconds(Math.max(0, Math.ceil(ms / 1000)));
+      const whole = Math.max(0, Math.ceil(ms / 1000));
+      setSeconds(whole);
+      // The last five are counted, softly.
+      if (whole < told && whole > 0) (told = whole), feel("tap");
       if (ms <= 10_000 && !warned) {
         warned = true;
         haptic("light");
@@ -438,6 +444,24 @@ function Round({ duo }) {
 
   // ---------- tracing ----------
   const bedRef = useRef(null);
+  const [tip, stage, tipFrame] = [useRef(null), useRef(null), useRef(0)];
+  const plot = (at) => bedRef.current?.children[at];
+  // The loose end of the vine hangs on the finger, every frame.
+  const pull = () => {
+    tipFrame.current ||= requestAnimationFrame(() => {
+      tipFrame.current = 0;
+      const [t, node] = [trace.current, tip.current];
+      if (!node) return;
+      const at = t?.path.at(-1);
+      if (at == null || t.x0 == null) return void (node.style.opacity = 0);
+      const [x, y] = [t.x0 + (at % size) * t.pitch, t.y0 + Math.floor(at / size) * t.pitch];
+      const [dx, dy] = [t.last[0] - x, t.last[1] - y];
+      const long = Math.min(Math.hypot(dx, dy), t.pitch * 0.92);
+      node.style.opacity = long > t.pitch * 0.3 ? 1 : 0;
+      node.style.transform = `translate(${x - t.left}px, ${y - t.top}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${long / 100})`;
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(tipFrame.current), []);
   const tileAt = (x, y, reach) => {
     const t = trace.current;
     if (!t) return -1;
@@ -454,12 +478,13 @@ function Round({ duo }) {
     if (at === last) return false;
     if (p.length >= 2 && at === p[p.length - 2]) {
       p.pop();
-      haptic("light");
+      feel("slide");
       return true;
     }
     if (p.includes(at) || (p.length && !touching(size, last, at)) || wordOf(grid, [...p, at]).length > MAX_LETTERS) return false;
+    // (Every letter a note higher.)
     p.push(at);
-    haptic("light");
+    feel("step", p.length - 1);
     return true;
   };
   const canTrace = !over && Boolean(lex);
@@ -470,7 +495,8 @@ function Round({ duo }) {
     if (!plots?.length) return;
     const a = plots[0].getBoundingClientRect();
     const b = plots[1].getBoundingClientRect();
-    trace.current = { id: event.pointerId, x0: a.left + a.width / 2, y0: a.top + a.height / 2, pitch: b.left - a.left, path: [], last: [event.clientX, event.clientY] };
+    const box = stage.current.getBoundingClientRect();
+    trace.current = { id: event.pointerId, left: box.left, top: box.top, x0: a.left + a.width / 2, y0: a.top + a.height / 2, pitch: b.left - a.left, path: [], last: [event.clientX, event.clientY] };
     event.currentTarget.setPointerCapture?.(event.pointerId);
     if (visit(tileAt(event.clientX, event.clientY, 0.72))) setPath([...trace.current.path]);
     else trace.current = null;
@@ -484,6 +510,7 @@ function Round({ duo }) {
     for (let step = 1; step <= steps; step += 1) changed = visit(tileAt(px + ((event.clientX - px) * step) / steps, py + ((event.clientY - py) * step) / steps, 0.43)) || changed;
     t.last = [event.clientX, event.clientY];
     if (changed) setPath([...t.path]);
+    pull();
   };
   const say = (next) => {
     const id = Date.now();
@@ -502,25 +529,29 @@ function Round({ duo }) {
     const t = trace.current;
     if (!t || t.id !== event.pointerId) return;
     trace.current = null;
+    pull();
     setPath([]);
     const tiles = t.path;
     if (tiles.length < 2 || over) return;
     const word = wordOf(grid, tiles);
     if (word.length < MIN_LETTERS) {
       settle(tiles, "nope");
+      feel("slide");
       say({ kind: "short", word });
       return;
     }
     if (foundSet.has(word)) {
       settle(tiles, "have");
       say({ kind: "have", word });
-      haptic("light");
+      feel("tap");
+      tiles.forEach((at) => swell(plot(at), { much: 0.06 }));
       return;
     }
     if (!lex.has(word)) {
       settle(tiles, "nope");
       say({ kind: "nope", word });
-      haptic("warning");
+      feel("nope");
+      tiles.forEach((at) => nope(plot(at), { far: 4 }));
       return;
     }
     queue.current = [...queue.current, word];
@@ -529,16 +560,20 @@ function Round({ duo }) {
     setLocal((now) => [...now, word]);
     settle(tiles, "new");
     say({ kind: "new", word, points: points(word) });
-    haptic("success");
-    if (!reducedMotion()) {
-      const id = (bloomId.current += 1);
-      setBlooms((now) => [...now, { id, tiles }]);
-      later(() => setBlooms((now) => now.filter((bloom) => bloom.id !== id)), 900 + tiles.length * 45);
+    // It grows: the letters hop one after the other, something comes up beside each, and a long word throws petals.
+    feel("right", Math.min(6, tiles.length - 3));
+    tiles.forEach((at, i) => hop(plot(at), { high: 8, delay: i * 42 }));
+    const [end, box] = [plot(tiles.at(-1))?.getBoundingClientRect(), stage.current?.getBoundingClientRect()];
+    if (end) {
+      const [x, y] = [end.left - box.left + end.width / 2, end.top - box.top];
+      rise(stage.current, Math.min(box.width - 26, x), Math.max(10, y - 4), `+${points(word)}`, { size: 30 });
+      if (word.length > 4) burst(stage.current, x, y + end.height / 2, { count: Math.min(12, word.length + 2), kinds: ["petal", "petal", "heart"], far: 40 + word.length * 5, delay: tiles.length * 42 });
     }
     scheduleFlush();
   };
   const onPointerCancel = () => {
     trace.current = null;
+    pull();
     setPath([]);
   };
   // VoiceOver and keyboards: choose letters one by one, then "plant it".
@@ -578,20 +613,41 @@ function Round({ duo }) {
   const shownPath = path.length ? path : tapPath.length ? tapPath : (settled?.tiles ?? []);
   const score = scoreOf(found);
   const newest = [...found].reverse();
+  // The words already there make room for the new one.
+  const chips = useRef(null);
+  const stood = useRef(null);
+  useLayoutEffect(() => {
+    if (stood.current) settleDown(stood.current);
+    stood.current = null;
+    return () => void (stood.current = chips.current && places([...chips.current.children].slice(0, 16)));
+  }, [found.length]);
 
   return (
     <div className="garden garden--round" data-owner={me} data-over={over || undefined}>
       <div className="garden__clock" data-low={seconds <= 10 || undefined} role="timer" aria-label={`${seconds} seconds left`}>
         <span className="garden__bar" aria-hidden="true">
           <i key={deadline} style={{ animationDelay: `-${elapsed}ms`, animationPlayState: over ? "paused" : "running" }} />
+          {/* The sun goes along it. */}
+          <em key={`sun${deadline}`} style={{ animationDelay: `-${elapsed}ms`, animationPlayState: over ? "paused" : "running" }}>
+            <svg viewBox="0 0 40 40">
+              <path d="M20 2.500v5M20 32.500v5M2.500 20h5M32.500 20h5M7.600 7.600l3.600 3.600M28.800 28.800l3.600 3.600M7.600 32.400l3.600-3.600M28.800 11.200l3.600-3.600" />
+              <circle cx="20" cy="20" r="9.500" />
+            </svg>
+          </em>
         </span>
-        <span className="garden__seconds">{over ? "0" : seconds}</span>
+        <span className="garden__seconds" key={seconds <= 10 ? seconds : "calm"}>
+          {over ? "0" : seconds}
+        </span>
       </div>
 
       <div className="garden__word" aria-live="polite" data-kind={spelling.length ? liveState || "tracing" : flash?.kind}>
         {spelling.length ? (
           <>
-            <span className="garden__letters">{live}</span>
+            <span className="garden__letters">
+              {spelling.map((at) => (
+                <i key={at}>{grid[at]}</i>
+              ))}
+            </span>
             {liveState === "new" && <span className="garden__points">+{points(live)}</span>}
           </>
         ) : flash ? (
@@ -618,7 +674,7 @@ function Round({ duo }) {
         )}
       </div>
 
-      <div className="garden__stage">
+      <div className="garden__stage" ref={stage}>
         <Bed
           size={size}
           grid={grid}
@@ -629,14 +685,15 @@ function Round({ duo }) {
           onPlot={canTrace ? onPlot : null}
           ghost={ghost}
           growth={growth}
-          blooms={blooms}
           enter={enter}
           bedRef={bedRef}
+          tipRef={tip}
           label={`your garden: ${grid.map(shownTile).join(" ")}`}
           handlers={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture: onPointerCancel }}
         />
         {(over || !lex) && (
-          <div className="garden__veil" role="status">
+          <div className="garden__veil" data-over={over || undefined} role="status">
+            <div className="garden__sign">
             {over ? (
               <>
                 <strong>time’s up ✿</strong>
@@ -664,6 +721,7 @@ function Round({ duo }) {
             ) : (
               <span>one moment…</span>
             )}
+            </div>
           </div>
         )}
       </div>
@@ -680,9 +738,16 @@ function Round({ duo }) {
           </div>
         )}
         <p className="garden__tally">
-          <strong>{found.length}</strong> {found.length === 1 ? "word" : "words"} · <strong>{score}</strong> {score === 1 ? "point" : "points"}
+          <strong>
+            <Roll value={found.length} />
+          </strong>{" "}
+          {found.length === 1 ? "word" : "words"} ·{" "}
+          <strong>
+            <Roll value={score} />
+          </strong>{" "}
+          {score === 1 ? "point" : "points"}
         </p>
-        <ul className="garden__chips" aria-label="words you found">
+        <ul ref={chips} className="garden__chips" aria-label="words you found">
           {newest.map((word) => (
             <li key={word} className="garden-chip" data-owner={me}>
               {word}
@@ -809,11 +874,11 @@ function Reveal({ duo }) {
   return (
     <div className="garden garden--reveal" data-owner={me}>
       <div className="reveal-scores" data-winner={winner} ref={scoresRef}>
-        <RevealScore role={me} name="you" score={rounds[me].score} words={rounds[me].words.length} won={crowned === me} delay={150} />
+        <RevealScore role={me} name="you" of={Math.max(rounds[me].score, rounds[them].score, 1)} score={rounds[me].score} words={rounds[me].words.length} won={crowned === me} delay={250} />
         <span className="reveal-scores__vs" aria-hidden="true">
           {winner === "draw" ? "♡" : "vs"}
         </span>
-        <RevealScore role={them} name={nameOf(them)} score={rounds[them].score} words={rounds[them].words.length} won={crowned === them} delay={350} />
+        <RevealScore role={them} name={nameOf(them)} of={Math.max(rounds[me].score, rounds[them].score, 1)} score={rounds[them].score} words={rounds[them].words.length} won={crowned === them} delay={250} />
       </div>
 
       <div className="reveal-garden">
@@ -877,19 +942,47 @@ function Reveal({ duo }) {
   );
 }
 
-function RevealScore({ role, name, score, words, won, delay }) {
+/** Each one's points as a flower: it grows as high as the points go, in the pot with their name. */
+function RevealScore({ role, name, score, of, words, won, delay }) {
   const shown = useCountUp(score, delay);
   return (
-    <div className="reveal-score" data-owner={role} data-won={won || undefined}>
-      {won && <Bloom tone={role === "a" ? 0 : 1} className="reveal-score__crown" />}
+    <div className="reveal-score" data-owner={role} data-won={won || undefined} style={{ "--high": 0.34 + 0.66 * (score / of), "--wait": `${delay}ms` }}>
+      <strong className="reveal-score__points">{shown}</strong>
+      <div className="reveal-score__plant" aria-hidden="true">
+        <span className="reveal-score__stem">
+          <svg viewBox="0 0 60 100" preserveAspectRatio="none">
+            <path d="M30 100V0" />
+          </svg>
+        </span>
+        <span className="reveal-score__leaves">
+          <svg viewBox="0 0 80 40">
+            <path d="M40 34C24 35 12 26 9 10c17-1 29 8 31 24ZM40 28C42 13 53 5 69 6 67 20 56 29 40 28Z" />
+          </svg>
+        </span>
+        <span className="reveal-score__head">
+          <Head />
+        </span>
+      </div>
+      <svg className="reveal-score__pot" viewBox="0 0 150 62" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M17 18h116l-11 40c-.6 1.600-2 2.500-3.600 2.500H31.600c-1.600 0-3-.9-3.600-2.500Z" />
+        <path d="M9 5.500C9 3.600 10.600 2 12.500 2h125c1.900 0 3.500 1.600 3.500 3.500v11c0 1.900-1.600 3.500-3.500 3.500h-125C10.600 20 9 18.400 9 16.500Z" />
+      </svg>
       <span className="reveal-score__name">
         <Mark owner={role} />
         {name}
-      </span>
-      <strong className="reveal-score__points">{shown}</strong>
-      <span className="reveal-score__words">
-        {words} {words === 1 ? "word" : "words"}
+        <small>
+          {words} {words === 1 ? "word" : "words"}
+        </small>
       </span>
     </div>
   );
 }
+const Head = () => (
+  <svg viewBox="0 0 80 80">
+    {[0, 45, 90, 135, 180, 225, 270, 315].map((turn) => (
+      <path key={turn} d="M40 40C30 32 28 16 34 8c3-4 9-4 12 0 6 8 4 24-6 32Z" transform={`rotate(${turn} 40 40)`} />
+    ))}
+    <circle cx="40" cy="40" r="12.500" />
+    <path className="reveal-score__light" d="M33.500 38c1-3 3.200-4.800 6.200-5" />
+  </svg>
+);

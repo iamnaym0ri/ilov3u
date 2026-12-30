@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { isMuted, onMutedChange, setMuted } from "./sound.js";
 import { load, save } from "./storage.js";
 import "./pastime.css";
@@ -154,11 +154,11 @@ export function PausedCard({ onResume, line = "the game waited for you." }) {
 /** The size of an element (the space a board may use), kept current as the sheet resizes. */
 export function useSize(ref) {
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return undefined;
     const measure = () => {
-      const rect = node.getBoundingClientRect();
+      const rect = { width: node.offsetWidth, height: node.offsetHeight }; // (as laid out, also while the sheet is still coming up)
       setSize((old) => (Math.abs(old.width - rect.width) < 0.5 && Math.abs(old.height - rect.height) < 0.5 ? old : { width: rect.width, height: rect.height }));
     };
     measure();

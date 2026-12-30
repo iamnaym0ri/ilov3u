@@ -6,8 +6,9 @@ export default {
   mode: "turns",
   // The result waits for the last piece to land (Game.jsx calls duo.reveal).
   holdsReveal: true,
-  // Its natural height (the board is square-ish and width-bound): the headline sits right above it.
-  maxHeight: "calc(96vw + 48px)",
+  // At a stall of the fair (Place.jsx): the board stands on its counter, right above the line that speaks.
+  ground: "apricot",
+  place: () => import("./Place.jsx"),
   order: 40,
   title: "four in a row",
   blurb: "drop hearts and stars, line up four",

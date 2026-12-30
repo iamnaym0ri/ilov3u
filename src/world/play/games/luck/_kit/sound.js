@@ -1,36 +1,10 @@
-import { useCallback, useSyncExternalStore } from "react";
 import { audioContext, setZzfxVolume, zzfx } from "./zzfx.js";
+import { soundOn } from "../../_solo/sound.js";
 
-// The luck games' little sounds: soft, short and original (ZzFX parameter sets written for these
-// games). Sound is optional: one switch for the whole luck shelf, remembered on this phone. The
-// context is "ambient", so the silent switch mutes it and partner A's music keeps playing.
-const KEY = "ilov3u:luck-sound";
-const listeners = new Set();
-let enabled = readEnabled();
+// What only the luck games sound like: a crank's clack, a ball that rolls, paper, a cup's clink (ZzFX parameter sets written for
+// these games). Everything else they say with the kit's own `feel`. One switch for every game (_solo/sound.js). The context is
+// "ambient", so the silent switch mutes it and their music keeps playing.
 setZzfxVolume(0.22);
-
-function readEnabled() {
-  try {
-    return localStorage.getItem(KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-export function setSoundOn(on) {
-  enabled = on;
-  try {
-    localStorage.setItem(KEY, on ? "on" : "off");
-  } catch {
-    // Private mode: the choice lasts until the app closes.
-  }
-  listeners.forEach((listener) => listener());
-}
-
-const subscribe = (listener) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
 
 // [volume, randomness, frequency, attack, sustain, release, shape, shapeCurve, slide, deltaSlide,
 //  pitchJump, pitchJumpTime, repeatTime, noise, modulation, bitCrush, delay, sustainVolume, decay]
@@ -45,13 +19,9 @@ const SOUNDS = {
   whoosh: [0.25, 0.1, 260, 0.06, 0.08, 0.22, 4, 1, 5, 0, 0, 0, 0, 0.7],
   flip: [0.3, 0.05, 520, 0, 0.012, 0.05, 1, 1, 9],
   soft: [0.35, 0, 392, 0.02, 0.1, 0.25, 0, 1, -2.5],
+  clink: [0.32, 0.03, 2350, 0, 0.012, 0.16, 0, 1, 0, 0, 640, 0.02],
   lift: [0.3, 0, 330, 0.01, 0.06, 0.14, 0, 1, 6],
 };
-const MELODIES = {
-  yay: [[784, 0], [988, 90], [1319, 180]],
-  fanfare: [[659, 0], [784, 110], [988, 220], [1319, 360]],
-};
-
 // Ambient while a luck game is open: the silent switch mutes these sounds and they mix with partner A's
 // other music instead of stopping it. The session is the whole page's, so it goes back to "auto"
 // when the game closes, and it's left alone while the app's own song is playing (an ambient song
@@ -78,37 +48,21 @@ export function restoreAudioSession() {
 }
 
 export function unlockAudio() {
-  if (enabled) ambientSession();
-  const context = enabled ? audioContext() : null;
+  const on = soundOn();
+  if (on) ambientSession();
+  const context = on ? audioContext() : null;
   if (context?.state === "suspended") context.resume().catch(() => {});
 }
 
 export function play(name) {
-  if (!enabled) return;
+  if (!soundOn()) return;
   ambientSession();
   const context = audioContext();
   if (!context) return;
   if (context.state === "suspended") context.resume().catch(() => {});
   try {
-    if (MELODIES[name]) {
-      for (const [frequency, delay] of MELODIES[name]) {
-        setTimeout(() => zzfx(0.4, 0, frequency, 0.005, 0.08, 0.3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.6), delay);
-      }
-    } else if (SOUNDS[name]) zzfx(...SOUNDS[name]);
+    if (SOUNDS[name]) zzfx(...SOUNDS[name]);
   } catch {
     // A sound is never worth an error.
   }
-}
-
-/** [soundOn, toggle, play] for a game, re-rendering when any luck game flips the switch. */
-export function useSound() {
-  const on = useSyncExternalStore(subscribe, () => enabled, () => enabled);
-  const toggle = useCallback(() => {
-    setSoundOn(!enabled);
-    if (enabled) {
-      unlockAudio();
-      play("tick");
-    }
-  }, []);
-  return [on, toggle, play];
 }

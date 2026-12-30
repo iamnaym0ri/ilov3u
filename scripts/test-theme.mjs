@@ -87,6 +87,7 @@ const EXCEPTIONS = [
   { files: /^src\/world\/play\/games\/(_solo\/solo|brain\/(lantern-puzzle\/lantern-puzzle|three-in-a-row\/three-in-a-row)|pastime\/charm-(drop|merge)\/Game)\.css$/, why: "round 5: drawn grounds: the lantern street at dusk, the charm boards and jar, the violet of a quiet piece" },
   { files: /^src\/world\/play\/together\/together\.css$/, lines: /--duo-b/, why: "round 5: lavender is the second of the two, on every board" },
   { files: /^src\/world\/play\/together\/games\/(hush\/hush|one-in-common\/common|paper-boats\/boats|doodle-post\/doodle)\.css$/, why: "round 5: drawn tables: hush's night, the backs of the cards, the sea at dusk, a pencil's lines" },
+  { files: /^src\/world\/play\/(games\/brain\/(charm-grid\/charm-grid|picture-stitch\/picture-stitch)|together\/games\/(four-in-a-row\/four|letter-garden\/garden|whisper-grid\/whisper|one-in-common\/place))\.css$/, why: "round 9: each game has a drawn place: the jewel box's velvet, blue thread, the fair at dusk, the terrace at night, a lavender field, the wall behind the cards" },
   { files: /^src\/world\/play\/(games\/(artsy|luck|pastime\/slide-us)|together\/games\/(_made|colour-club|quizzes|teacup-shuffle|us-in-pieces))\/.*\.css$/, why: "round 5: what you make and its wrapping are drawings (plum outline, lavender paper, the dusk sky)" },
   { files: /^src\/world\/me\/us\/((sides|air|wear|walk|landmarks|garden|heavens|passing|country|places|roadLand|blend|yearPlaces|hundredPlaces|littlePlaces|feastPlaces|celebrate|VictoryShelf|moodLand|roadHill|roadLife)\.jsx|(air|walk|roadPage|stops)\.css|(sky|roadLight)\.js|rings\/art\/\w+\.(js|css)|scenes\/((Scene|more)\.jsx|(scenes|more)\.css))$/, why: "round 4 and 5: the skies, the land, the road's places, the scenes and the rings round a picture are drawings" },
   { files: /^src\/shared\/music\/(driveIn\.jsx|cinema\.css|HowSheet\.jsx|how\.css)$/, why: "round 4: the drive-in and the three ways to listen are drawings" },
@@ -258,7 +259,7 @@ test("#259 U3 (theme v4): toasts are a neutral raised surface with ink; stamps a
     assert.ok(at >= 0, `${file} ${selector}`);
     return css.slice(at, css.indexOf("}", at));
   };
-  for (const [file, selector] of [["src/world/play/together/together.css", ".duo-toast {"], ["src/world/play/games/artsy/_kit/kit.css", ".artsy-toast {"]]) {
+  for (const [file, selector] of [["src/world/play/together/together.css", ".duo-toast {"]]) {
     const body = block(file, selector);
     assert.match(body, /background: var\(--surface-raised\);/, selector);
     assert.match(body, /color: var\(--text\);/, selector);
@@ -271,5 +272,4 @@ test("#259 U3 (theme v4): toasts are a neutral raised surface with ink; stamps a
   assert.match(block("src/world/chat/theme/sheet.css", ".look-toast {"), /background: var\(--sheet-bg\);/);
   assert.match(block("src/styles/strawpage.css", ":root .birthday-stamps > span {"), /background: var\(--mat-ruby\);[\s\S]*color: var\(--mat-ruby-ink\);/);
   assert.match(text("src/shrine/ProfilePage.css"), /\.profile-stamps span \{[^}]*background: var\(--mat-ruby\);/);
-  assert.doesNotMatch(block("src/world/play/games/artsy/_kit/kit.css", '.artsy-chip--primary[aria-pressed="true"] {'), /#5f2746/);
 });

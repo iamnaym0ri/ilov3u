@@ -7,5 +7,5 @@ export default {
   blurb: "follow the little star under the cups",
   Icon,
   load: () => import("./Game.jsx"),
-  credit: "teacup shuffle drawn and built for this app; sounds made with ZzFX by Frank Force (MIT); confetti by canvas-confetti (ISC)",
+  credit: "teacup shuffle drawn and built for this app; sounds made with ZzFX by Frank Force (MIT)",
 };

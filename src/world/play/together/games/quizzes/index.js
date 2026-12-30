@@ -4,6 +4,8 @@ import Icon from "./Icon.jsx";
 export default madeCard({
   id: "quizzes",
   order: 16,
+  ground: "lilac",
+  place: () => import("./Place.jsx"),
   title: "quizzes",
   blurb: "how well do you know me? ♡",
   how: ["write one to five questions, with two to four answers each", "pick your own answers; they stay hidden", "they answer too, and you both see where you matched ♡"],

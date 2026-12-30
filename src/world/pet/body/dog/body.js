@@ -1,14 +1,18 @@
 // A dog from its neck to its tail: a body with a back, a chest and a belly of their own, legs with a thigh, a hock and a paw, and
 // a tail. How it's built says breeds.js; where it is at this moment rig.js.
 import { along } from "../bones.js";
+import { MIDDLE } from "../turn.js";
 import { RAD, clamp, cloud, curve, fill, hull, ink, made, mix, oval, pen, ribbon, sides, soft, tufts } from "./shapes.js";
 
-export const MIDDLE = 47; // what it turns round
+export { MIDDLE }; // what it turns round
 export const OUT = 4;
 
 /**
  * The body as a line of places along the spine, 0 (its rump) to 1 (its chest) to 1.35 (its nape), each with the way to its back.
- * `at(t, out)`: a place there, `out` 1: its back, -1: its belly. Turning round only the spine gets shorter, the body stays as thick.
+ * `at(t, out)`: a place there, `out` 1: its back, -1: its belly.
+ *
+ * Turning round its spine is a bow (turn.js) that every place goes round with; seen from anywhere a round body is as wide as the balls
+ * it's made of, so its outline is the line round all of them (`page`), and what's painted on it goes round with its side (`on`).
  */
 export function trunk(breed, b, k) {
   const s = k < 0 ? -1 : 1;
@@ -40,18 +44,59 @@ export function trunk(breed, b, k) {
     const ox = -Math.sin(a) * w + Math.cos(a) * ahead, oy = -Math.cos(a) * w - Math.sin(a) * ahead;
     return [MIDDLE + (p.x - MIDDLE) * k + s * ox, p.y + oy];
   };
-  return { at, s, k, flat, press, knots };
+  if (!b.turned) return { at, page: (p) => p, on: () => at, s, k, kc: k, flat, press, knots, seen: 1, rump: 1 };
+
+  const { bow, hips, chest } = b.turned;
+  const straight = (t, out, ahead = 0) => {
+    const p = at0(t);
+    const a = p.deg * RAD, w = out > 0 ? p.back * out : p.belly * out;
+    return [p.x - Math.sin(a) * w + Math.cos(a) * ahead, p.y - Math.cos(a) * w - Math.sin(a) * ahead];
+  };
+  // The balls it's made of: as it stands there, and on the page.
+  const n = 14, was = [], now = [];
+  for (let i = 0; i < n; i++) {
+    const p = at0((i / (n - 1)) * 1.35), a = p.deg * RAD, off = (p.back - p.belly) / 2, c = [p.x - Math.sin(a) * off, p.y - Math.cos(a) * off], r = (p.back + p.belly) / 2;
+    was.push([...c, r]);
+    now.push([...bow.put(c), r]);
+  }
+  const middle = (balls) => [balls.reduce((v, q) => v + q[0], 0) / n, balls.reduce((v, q) => v + q[1], 0) / n];
+  const [m0, m1] = [middle(was), middle(now)];
+  /** How far the skin of these balls is from `m`, this way. */
+  const skin = (balls, m, ux, uy) => {
+    let far = 0;
+    for (const [x, y, r] of balls) {
+      const [qx, qy] = [x - m[0], y - m[1]], along2 = qx * ux + qy * uy, in2 = r * r - qx * qx - qy * qy + along2 * along2;
+      if (in2 > 0) far = Math.max(far, along2 + Math.sqrt(in2));
+    }
+    return far;
+  };
+  const mid = Math.cos(bow.way(0)), s1 = mid < 0 ? -1 : 1;
+  const own = soft(0.25, 0.95, Math.abs(mid)); // (its tufts and its tuck belong to its side: halfway round it's simply round)
+  const page = ([x, y, sharp]) => {
+    const dx = x - m0[0], dy = y - m0[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    const r = skin(now, m1, ux * s1, uy) + (l - skin(was, m0, ux, uy)) * own;
+    return [m1[0] + ux * s1 * r, m1[1] + uy * r, sharp];
+  };
+  /** A place on one side of its coat: `side` 1: the one that's seen when it looks right, -1: the other. */
+  const on = (side) => (t, out, ahead = 0) => {
+    const q = straight(t, out, ahead), [x, y] = bow.put(q), p = at0(t), sin = Math.sin(bow.way(q[0] - MIDDLE));
+    // (What lies ahead of its chest is in the middle of it.)
+    const wide = ahead > 2 ? -2 : ((p.belly + p.back) / 2) * Math.sqrt(Math.max(0, 1 - out * out));
+    return [x - side * sin * wide, y];
+  };
+  return { at: (t, out, ahead) => bow.put(straight(t, out, ahead)), straight, page, on, s: s1, k, kc: chest, flat, press, knots, seen: clamp(Math.abs(mid) * 1.8 - 0.7, 0, 1), rump: clamp(Math.abs(hips) * 2.4 - 1, 0, 1) };
 }
 
 /** Its outline, from the root of the tail over the back, the neck, down the chest and along the belly. */
 function trunkPath(breed, tr, b) {
-  const T = breed.trunk, { at } = tr;
+  const T = breed.trunk, at = tr.straight ?? tr.at;
+  const [s, k] = tr.straight ? [1, 1] : [tr.s, tr.k];
   const p = new Path2D();
   const puff = b.fluff ?? 0;
   if (T.curls) {
     // Curls all round: one soft line in bows.
     const line = [];
-    for (const [t, out, ahead = 0] of T.ring) line.push(at(t, out, ahead));
+    for (const [t, out, ahead = 0] of T.ring) line.push(tr.page(at(t, out, ahead)));
     bows(p, line, T.curls + puff);
     return p;
   }
@@ -71,22 +116,23 @@ function trunkPath(breed, tr, b) {
   if (T.belly && tr.flat > 0.5) {
     const [n, long] = T.belly;
     const [a, z] = [at(0.86, -1), at(0.3, -tuck)];
-    pts.push([...a, 1], ...tufts(a, z, n, tr.s * (long + puff), 0.25), [...z, 1]);
+    pts.push([...a, 1], ...tufts(a, z, n, s * (long + puff), 0.25), [...z, 1]);
   } else pts.push(at(0.76, -1), at(0.5, -(1 + tuck) / 2), at(0.28, -tuck));
   pts.push(at(0.02, -0.94));
   // Round its bottom.
   const back = (deg, k2) => {
     const q = tr.knots[0], a = (q.deg + deg) * RAD, r = mix(q.belly, q.back, (deg - 90) / 180 < 0.5 ? 1 : 0) * k2;
-    return [MIDDLE + (q.x - MIDDLE) * tr.k + tr.s * Math.cos(a) * r, q.y - Math.sin(a) * r];
+    return [MIDDLE + (q.x - MIDDLE) * k + s * Math.cos(a) * r, q.y - Math.sin(a) * r];
   };
   if (T.breeches) {
     const [n, long] = T.breeches;
     const [a, z] = [back(232, rump[0]), back(150, rump[1])];
-    pts.push([...a, 1], ...tufts(a, z, n, tr.s * (long + puff), 0.1), [...z, 1]);
+    pts.push([...a, 1], ...tufts(a, z, n, s * (long + puff), 0.1), [...z, 1]);
   } else pts.push(back(226, rump[0]), back(180, rump[1]));
   pts.push(back(128, rump[1]));
-  for (const q of pts) q[1] = Math.min(q[1], 86.4); // (nothing of it is under the ground)
-  curve(p, pts);
+  const line = tr.straight ? pts.map(tr.page) : pts;
+  for (const q of line) q[1] = Math.min(q[1], 86.4); // (nothing of it is under the ground)
+  curve(p, line);
   return p;
 }
 /** Round bows along a closed line of points. */
@@ -128,16 +174,18 @@ function pawPath(w, long, high, round) {
 
 /** Everything of a leg that's drawn, worked out once: the ink comes first for all, the colours after it. */
 export function legOf(l, bone, hind, k) {
-  const w = l.w / 2, s = bone.size;
+  const w = l.w / 2, s = bone.size, turns = bone.on != null;
   if (s < 0.1) return null;
-  const { from, joint, wrist } = bone;
+  const [from, joint, wrist] = bone.on ?? [bone.from, bone.joint, bone.wrist];
   const top = (hind ? l.thigh ?? w * 2 : l.arm ?? w * 1.42) * mix(1, s, 0.5);
   const knee = (hind ? l.knee ?? w * 1.36 : l.elbow ?? w * 1.1) * s;
   const low = (hind ? l.hock ?? w * 0.86 : l.wrist ?? w * 0.98) * s;
-  const sx = Math.abs(k) < 0.4 ? 0.4 * (k < 0 ? -1 : 1) : k;
+  // (Coming towards you a paw is as wide as its leg, and its toes are in the middle of it.)
+  const front = turns ? clamp(1.25 - Math.abs(k) * 1.5, 0, 1) : 0;
+  const sx = turns ? (k < 0 ? -1 : 1) * mix(Math.max(Math.abs(k), 0.6), 0.84, front) : Math.abs(k) < 0.4 ? 0.4 * (k < 0 ? -1 : 1) : k;
   const high = bone.high * s;
   const long = (hind ? mix(w * 1.7, w * 2.3, bone.heel) : w * 1.74) * s;
-  const g = { l, s, w: w * s, a: [from[0], Math.min(from[1], 86.2 - top), top], m: [joint[0], Math.min(joint[1], 86.3 - knee), knee], z: [wrist[0], wrist[1], low], sx, high, long, turn: bone.paw * RAD * (sx < 0 ? -1 : 1), paw: pawPath(w * s, long, high, Math.min(w * 0.98, l.toe ?? 4) * s), hind, bone };
+  const g = { l, s, w: w * s, a: [from[0], Math.min(from[1], 86.2 - top), top], m: [joint[0], Math.min(joint[1], 86.3 - knee), knee], z: [wrist[0], wrist[1], low], sx, high, long, front, push: front * (long - w * s * 0.98) * -0.5, turn: bone.paw * RAD * (turns ? k : sx < 0 ? -1 : 1), turns, paw: pawPath(w * s, long, high, Math.min(w * 0.98, l.toe ?? 4) * s), hind, bone };
   g.shape = made((p) => (hull(p, g.a, g.m), hull(p, g.m, g.z)));
   if (l.cuff) g.cuff = made((p) => cloud(p, mix(g.m[0], g.z[0], 0.72), mix(g.m[1], g.z[1], 0.72) + 0.5, l.cuff * s, l.cuff * s * 0.92, 7, 12, 1.36));
   return g;
@@ -147,6 +195,7 @@ const atPaw = (ctx, g, draw) => {
   ctx.translate(g.z[0], g.z[1]);
   ctx.rotate(g.turn);
   ctx.scale(g.sx, 1);
+  if (g.push) ctx.translate(g.push, 0);
   draw();
   ctx.restore();
 };
@@ -196,9 +245,11 @@ export function legInk(ctx, g, c) {
   });
   if (g.cuff) ink(ctx, OUT, c.ink, g.cuff);
 }
+/** `near`: in the light, with its line on the body; "plain": in the light, without. */
 export function legFill(ctx, g, c, { near }) {
   if (!g) return;
   const { l, m, z } = g;
+  const all = ctx.globalAlpha; // (it may be on its way behind the body)
   const skin = near ? c.leg ?? c.coat : c.far;
   const sock = near ? c.sock : c.sockFar;
   fill(ctx, skin, g.shape);
@@ -221,7 +272,8 @@ export function legFill(ctx, g, c, { near }) {
     if (Math.abs(g.sx) > 0.5 && s > 0.6) {
       // Toes.
       ctx.beginPath();
-      for (const back of [1.900, 4.500]) {
+      const half = (long + g.w * 0.98) / 2;
+      for (const back of [mix(1.900, half - 1.700, g.front), mix(4.500, half + 1.900, g.front)]) {
         ctx.moveTo(long - back, high - 0.300);
         ctx.quadraticCurveTo(long - back - 0.500, high - 1.500, long - back + 0.100, high - 2.600);
       }
@@ -229,28 +281,33 @@ export function legFill(ctx, g, c, { near }) {
     }
     const beans = g.bone.beans ?? 0;
     if (beans > 0.02) {
-      ctx.globalAlpha = beans;
+      ctx.globalAlpha = all * beans;
       ctx.fillStyle = c.bean;
       ctx.beginPath();
       ctx.ellipse(-0.200, high - 1.900, 2.500, 1.650, 0, 0, 6.28319);
       for (const [x, y] of [[long - 5.300, 2.200], [long - 3, 2], [long - 0.900, 2.800]]) ctx.ellipse(x, high - y, 1, 1.150, 0, 0, 6.28319);
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = all;
     }
   });
   if (g.cuff) {
     fill(ctx, near ? c.curlFill ?? c.coat : c.far, g.cuff);
     if (near && pen.k === 1) curls(ctx, [[mix(m[0], z[0], 0.72), mix(m[1], z[1], 0.72) + 0.5, l.cuff * g.s * 0.5]], c.line);
   }
-  if (near) {
+  if (near === true) {
     // Where it lies on the body only a fine line, in the colour of its coat: the front of the thigh, the back of the arm.
     const ahead = g.sx > 0 ? 1 : -1;
-    ctx.beginPath();
-    if (g.hind) edge(ctx, g, ahead, 0.02, mix(0.25, 0.7, g.bone.heel));
-    else edge(ctx, g, -ahead, l.back ?? 0.45, 0.35);
-    ctx.lineCap = "round";
-    ink(ctx, 1.500, c.line);
-    if (c.fur && pen.k === 1 && g.s > 0.9) {
+    // (Turned to you it has one on either side.)
+    for (const s of g.front ? [1, -1] : [1]) {
+      ctx.globalAlpha = s > 0 ? all : all * g.front;
+      ctx.beginPath();
+      if (g.hind) edge(ctx, g, ahead * s, 0.02, mix(0.25, 0.7, g.bone.heel));
+      else edge(ctx, g, -ahead * s, l.back ?? 0.45, 0.35);
+      ctx.lineCap = "round";
+      ink(ctx, 1.500, c.line);
+    }
+    ctx.globalAlpha = all;
+    if (c.fur && pen.k === 1 && g.s > 0.9 && g.front < 0.5) {
       // A few strokes of fur: at the back of its thigh, at its elbow.
       const back = g.hind ? 0.62 : 0.5, at = g.hind ? 0.5 : 0.86;
       const [x, y] = [mix(g.a[0], g.m[0], at) - ahead * (g.hind ? g.a[2] * back : g.m[2] * back), mix(g.a[1], g.m[1], at) + (g.hind ? g.a[2] * 0.2 : 0)];
@@ -267,16 +324,19 @@ export function legFill(ctx, g, c, { near }) {
 // ---------- the tail ----------
 export function tailOf(ctx, breed, b, c, map, part) {
   const T = breed.tail;
-  const pts = along(b.tail.map((p, i) => [...map(p), T.round[i]]), 3);
-  const s = b.turn < 0 ? -1 : 1;
+  const { turned } = b;
+  const pts = along((turned?.tail ?? b.tail.map(map)).map((p, i) => [...p, T.round[i]]), 3);
+  const s = (turned?.tailK ?? b.turn) < 0 ? -1 : 1;
+  const seen = turned ? soft(0.05, 0.85, Math.abs(turned.tailK)) : 1; // (edge on neither side of it is the lower one)
   const shape = new Path2D();
-  if (T.plume) {
+  // (Pointing at you or away from you its hair is all round it: a short round end.)
+  if (T.plume && seen > 0.34) {
     // Long hair hangs from it: `hang`: how far, at each joint; `locks`: how many show at its edge, `long`: how far they stand out.
-    const { hang, locks, long, from = 2, lean = 0.3 } = T.plume;
+    const { hang, locks, from = 2, lean = 0.3 } = T.plume, long = T.plume.long * mix(0.2, 1, seen);
     const n = pts.length;
     const wide = pts.map(([x, y, r], i) => {
       const f = (i / (n - 1)) * (hang.length - 1), j = Math.min(hang.length - 2, Math.floor(f));
-      const h = r + mix(hang[j], hang[j + 1], f - j);
+      const h = r + mix(hang[j], hang[j + 1], f - j) * mix(0.1, 1, seen);
       return s > 0 ? [x, y, h, r] : [x, y, r, h];
     });
     const [left, right] = sides(wide);
@@ -325,7 +385,9 @@ export function tailOf(ctx, breed, b, c, map, part) {
       ctx.lineTo(tip[0] + (tip[0] - pts.at(-2)[0]) * 4, tip[1] + (tip[1] - pts.at(-2)[1]) * 4);
       for (const p of out.slice(Math.max(0, from - 1)).reverse()) ctx.lineTo(p[0], p[1]);
       ctx.closePath();
+      ctx.globalAlpha = seen;
       fill(ctx, c[T.under]);
+      ctx.globalAlpha = 1;
     }
     if (T.tip) {
       const [i, color] = T.tip;
@@ -356,7 +418,9 @@ export function tailOf(ctx, breed, b, c, map, part) {
     const [left, right] = sides(pts);
     curve(ctx, (s > 0 ? left : right).slice(T.roll), { open: true });
     ctx.lineCap = "round";
+    ctx.globalAlpha = seen;
     ink(ctx, 1.500, c.line);
+    ctx.globalAlpha = 1;
   }
 }
 /** Small bows: [x, y, half as wide]. */
@@ -383,17 +447,24 @@ function ruffPath(p, breed, tr, b, much) {
   // (Near the ground it lies down, softly.)
   const low = (y) => (y > 78 ? 78 + 7 * (1 - Math.exp((78 - y) / 7)) : y);
   // `down`: along the neck to the chest; `out`: to its front (before zero: to its back).
-  const q = (down, out, sharp) => [n[0] + ux * long * down - uy * -out * s + sway * down, low(n[1] + uy * long * down + ux * -out * s), sharp];
+  const q0 = (down, out, sharp) => [n[0] + ux * long * down - uy * -out * s + sway * down, low(n[1] + uy * long * down + ux * -out * s), sharp];
+  // Turning, its front comes to the middle and goes to the other side: from one into its mirror, and halfway both sides are alike.
+  const [q, turns] = tr.straight ? [(down, out, sharp) => [down, out, sharp], (1 + clamp(tr.kc, -1, 1)) / 2] : [q0, null];
+  const both = (pts) => (turns == null ? pts : pts.map(([down, out, sharp], i) => {
+    const [down2, out2, sharp2] = pts[(pts.length + 1 - i) % pts.length], [x, y] = q1(mix(down2, down, turns), mix(-out2, out, turns));
+    return [x, y, sharp && sharp2];
+  }));
+  const q1 = (down, out) => [n[0] + ux * long * down + uy * out + sway * down, low(n[1] + uy * long * down - ux * out)];
   if (R.curl) {
     const pts = [q(0.02, -w0), q(0, w0), q(0.3, w * 1.06), q(0.62, w * 1.02), q(0.9, w * 0.5), q(0.94, -w * 0.3), q(0.66, -w * 0.9), q(0.32, -w)];
-    return bows(p, pts, R.curl);
+    return bows(p, both(pts), R.curl);
   }
-  if (R.smooth) return curve(p, [q(0.02, -w0), q(0, w0), q(0.4, w), q(0.78, w * 0.76), q(1, w * 0.1), q(0.84, -w * 0.62), q(0.4, -w * 0.94)]);
+  if (R.smooth) return curve(p, both([q(0.02, -w0), q(0, w0), q(0.4, w), q(0.78, w * 0.76), q(1, w * 0.1), q(0.84, -w * 0.62), q(0.4, -w * 0.94)]));
   // Three big locks in front, two behind; each hangs down and out, its outer side round.
-  curve(p, [
+  curve(p, both([
     q(0.02, -w0), q(0, w0), q(0.2, w * 1.06), q(0.38, w * 1.2), q(0.56, w * 1.16, 1), q(0.57, w * 0.98, 1), q(0.72, w * 0.92), q(0.84, w * 0.66, 1), q(0.8, w * 0.46, 1),
     q(0.94, w * 0.22), q(1.04, -w * 0.12, 1), q(0.86, -w * 0.34, 1), q(0.86, -w * 0.62), q(0.8, -w * 0.9, 1), q(0.6, -w * 0.8, 1), q(0.5, -w), q(0.3, -w * 0.98),
-  ]);
+  ]));
 }
 export function ruffInk(ctx, breed, b, c, tr) {
   // (Lying on its side it falls to the ground behind it.)
@@ -421,7 +492,9 @@ export function ruffFill(ctx, breed, b, c, tr) {
       ctx.quadraticCurveTo(px + a - 0.2 * tr.s, py + z + 2.4, px + a - 1.3 * tr.s, py + z + 3.8);
     }
     ctx.lineCap = "round";
+    ctx.globalAlpha = clamp(Math.abs(tr.kc) * 2 - 0.4, 0, 1);
     ink(ctx, 1.1, c[R.line ?? "furLine"] ?? c.line);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -438,14 +511,24 @@ export function trunkFill(ctx, breed, b, c, tr) {
   ctx.save();
   ctx.clip(tr.path);
   const { at } = tr;
-  breed.coat?.({ ctx, at, c, tr, b, k: tr.k, pen });
+  if (!tr.straight) breed.coat?.({ ctx, at, c, tr, b, k: tr.k, pen });
+  else {
+    // (The side that comes into sight as it looks at you, and the one that goes.)
+    const side = tr.kc < 0 ? -1 : 1, other = clamp((0.75 - Math.abs(tr.kc)) / 0.4, 0, 1);
+    for (const [one, much] of [[-side, other], [side, 1]]) {
+      if (much < 0.01) continue;
+      ctx.globalAlpha = much;
+      breed.coat?.({ ctx, at: tr.on(one), c, tr: { ...tr, s: one, seen: one === side ? tr.seen : 0 }, b, k: tr.k, pen });
+    }
+    ctx.globalAlpha = 1;
+  }
   if (tr.flat > 0.6) {
     // Light along its back, and the shade its head throws.
     if (breed.trunk.shine !== 0) {
       ctx.beginPath();
       curve(ctx, [at(0, 0.78), at(0.3, 0.8), at(0.62, 0.8), at(0.94, 0.76)], { open: true });
       ctx.lineCap = "round";
-      ctx.globalAlpha = 0.6;
+      ctx.globalAlpha = 0.6 * tr.seen;
       ink(ctx, 2.300, c.hi);
       ctx.globalAlpha = 1;
     }

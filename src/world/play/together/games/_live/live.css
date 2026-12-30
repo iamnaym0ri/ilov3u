@@ -1,4 +1,4 @@
-/* Shared by the live games (one in common, hush): the "waiting for them" panel, banners. */
+/* Shared by the live games (one in common, hush): the "waiting for them" panel (Waiting.jsx). */
 
 .live-wait {
   display: grid;
@@ -18,147 +18,67 @@
 .live-wait__card {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 9px;
   max-width: 300px;
   text-align: center;
 }
 .live-wait[data-overlay] .live-wait__card {
   --theme-ink: var(--text);
   --theme-muted: var(--text-muted);
-  padding: 24px 26px 22px;
-  border-radius: 26px;
-  background: var(--surface-raised);
-  box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--text) 45%, transparent);
-  animation: duo-pop 380ms var(--pop) backwards;
-}
-:where(:root[data-scheme="dark"]) .live-wait[data-overlay] .live-wait__card {
-  box-shadow: 0 14px 34px -10px rgb(0 0 0 / .60);
-}
-.live-wait__pair {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-.live-wait__pair {
-  --face: 56px;
-}
-.live-wait .duo-face[data-away] {
-  animation: live-breathe 2.8s ease-in-out infinite;
-}
-/* Stepping stones between you, and a heart hopping over them. */
-.live-wait__path {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 92px;
-  height: 24px;
-}
-.live-wait__path i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--text-muted) 38%, transparent);
-}
-.live-wait__heart {
-  position: absolute;
-  top: 1px;
-  left: 0;
-  width: 22px;
-  height: 22px;
-  animation: live-travel 3s linear infinite;
-}
-.live-wait__heart .duo-mark {
-  width: 100%;
-  height: 100%;
-  fill: var(--duo-a);
-}
-.live-wait__pair[data-here] .live-wait__heart {
-  left: 35px;
-  animation: live-beat 1.1s ease-in-out infinite;
+  padding: 18px 26px 22px;
+  border-radius: 28px;
+  background: var(--k-card);
+  box-shadow: 0 0 0 1px var(--k-line), 0 4px 0 var(--k-lip);
+  animation: solo-card var(--t-panel) var(--go) backwards;
 }
 .live-wait__title {
   margin: 0;
   color: var(--theme-ink);
-  font: 700 24px/1.15 var(--font-hand);
+  font: 700 25px/1.15 var(--font-hand);
+  text-wrap: balance;
 }
 .live-wait__line {
   margin: 0;
   color: var(--theme-muted);
-  font: 400 14px/1.4 var(--font-ui);
+  font: 500 14.5px/1.4 var(--font-ui);
+  text-wrap: balance;
 }
-.live-wait__nudge {
-  min-height: 44px;
-  margin-top: 4px;
-}
+.live-wait__nudge { margin-top: 4px; }
 
-.live-heart {
-  font-family: var(--font-ui);
-  font-size: 0.66em;
-  font-weight: 700;
-  vertical-align: 0.12em;
+/* the tray with the two cups */
+.bo-tea { display: block; width: min(220px, 62vw); height: auto; overflow: visible; }
+.bo-tray { fill: var(--k-wood); stroke: var(--k-wood-line); stroke-width: 2.400; }
+.bo-tray--under { fill: var(--k-wood-deep); }
+.bo-tray--in { fill: color-mix(in srgb, var(--k-wood) 82%, #fff); stroke: var(--k-wood-deep); stroke-width: 1.600; }
+:root[data-scheme="dark"] .bo-tray--in { fill: color-mix(in srgb, var(--k-wood) 92%, #fff); }
+.bo-cup path, .bo-lid path { stroke-linecap: round; stroke-linejoin: round; }
+:is(.bo-cup, .bo-lid, .bo-cup__mark)[data-owner="a"] { --cup: #fbd3d9; --cup-deep: #f0a6b3; --cup-line: #8d2545; --cup-mark: #e0475f; }
+:is(.bo-cup, .bo-lid, .bo-cup__mark)[data-owner="b"] { --cup: color-mix(in srgb, var(--owner-pale) 38%, #fff); --cup-deep: var(--owner-pale); --cup-line: var(--owner-edge); --cup-mark: var(--owner-fill); }
+.bo-cup__body { fill: var(--cup); stroke: var(--cup-line); stroke-width: 2.400; }
+.bo-cup__shade { fill: var(--cup-deep); opacity: .7; }
+.bo-cup__line { fill: none; stroke: var(--cup-line); }
+.bo-cup__grip { fill: none; stroke: var(--cup); stroke-width: 4; }
+.bo-cup__shine { fill: none; stroke: #fff; stroke-width: 2.800; opacity: .85; }
+.bo-cup__tea { fill: #a8643f; stroke: var(--cup-line); stroke-width: 2.200; }
+.bo-cup__mark { fill: var(--cup-mark); stroke: none; }
+.bo-lid { transition: transform 620ms var(--pop); }
+.bo-lid__dish { fill: var(--cup); stroke: var(--cup-line); stroke-width: 2.400; }
+.bo-lid__foot { fill: var(--cup-deep); stroke: var(--cup-line); stroke-width: 2.200; }
+.bo-steam path { fill: none; stroke: color-mix(in srgb, var(--k-ink) 34%, transparent); stroke-width: 2.600; stroke-linecap: round; opacity: 0; animation: bo-steam 4.6s ease-in-out infinite; }
+.bo-steam path + path { animation-delay: 1.1s; }
+.bo-lid + .bo-steam, .bo-tea:not([data-here]) .bo-steam:has(+ .bo-lid) { visibility: hidden; }
+/* They're here: the saucer comes off, and lies down beside the cup. */
+.bo-tea[data-here] .bo-lid { transform: translate(38px, 38px) rotate(9deg) scale(.86); }
+.bo-tea__thread { fill: none; stroke: #c8284a; stroke-width: 2.200; stroke-linecap: round; }
+.bo-tea__knot { fill: #ee3f5c; stroke: #8d1f3a; stroke-width: 1.800; stroke-linejoin: round; transform-box: fill-box; }
+@keyframes bo-steam {
+  0% { opacity: 0; transform: translateY(7px); }
+  28% { opacity: 1; transform: none; }
+  60%, 100% { opacity: 0; transform: translateY(-9px); }
 }
 
 @keyframes live-fade {
   from {
     opacity: 0;
-  }
-}
-@keyframes live-breathe {
-  50% {
-    transform: scale(0.95);
-  }
-}
-@keyframes live-travel {
-  0%,
-  4% {
-    transform: translate(0, 0) scale(0.4);
-    opacity: 0;
-  }
-  12% {
-    transform: translate(0, 0) scale(1);
-    opacity: 1;
-  }
-  22% {
-    transform: translate(12px, -12px) rotate(8deg);
-  }
-  32% {
-    transform: translate(23px, 0) scale(1.08, 0.9);
-  }
-  42% {
-    transform: translate(35px, -12px) rotate(-6deg);
-  }
-  52% {
-    transform: translate(47px, 0) scale(1.08, 0.9);
-  }
-  62% {
-    transform: translate(58px, -12px) rotate(8deg);
-  }
-  74% {
-    transform: translate(70px, 0) scale(1);
-    opacity: 1;
-  }
-  84%,
-  100% {
-    transform: translate(70px, 0) scale(0.4);
-    opacity: 0;
-  }
-}
-@keyframes live-beat {
-  50% {
-    transform: scale(1.25);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-wait[data-overlay],
-  .live-wait__card,
-  .live-wait .duo-face[data-away],
-  .live-wait__heart,
-  .live-wait__pair[data-here] .live-wait__heart {
-    animation: none;
-  }
-  .live-wait__heart {
-    left: 35px;
   }
 }

@@ -1,184 +1,276 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { haptic } from "../../../../../lib/native.js";
-import { celebrate } from "../../../../../shared/effects.js";
-import PastimeShell, { PastimeSheet, PausedCard, prefersLessMotion, usePause } from "../_shared/PastimeShell.jsx";
-import { play } from "../_shared/sound.js";
+import Solo, { Choice, EndCard, Hand, Little, Quiet, Say, Tool } from "../../_solo/Solo.jsx";
+import { feel } from "../../_solo/feel.js";
+import { burst, clear, hop, spring, stillness, sway } from "../../_solo/motion.js";
+import { Roll, useShow } from "../../_solo/show.jsx";
+import { usePageHidden, useSize } from "../_shared/PastimeShell.jsx";
 import { load, save } from "../_shared/storage.js";
 import { scenePicture, svgUrl } from "../spot-difference/scenes.js";
 import { SIZES, canSlide, isPuzzle, isSolved, newPuzzle, slide } from "./engine.js";
 import { PeekButton, PieceBoard } from "./Pieces.jsx";
 import "./Game.css";
 
+// Us, in pieces: a picture in its frame on the hallway wall, and under it the sideboard. On it stands the little print it's put
+// together from; its drawer holds the other pictures, the sizes and the two small tools.
+
 const GAME = "slide-us";
 
 // Our own drawn pictures. A photo of the two of you goes as a puzzle for your partner (phase 7b):
 // "us, in pieces" in play together (shared/duo/us-in-pieces.js), sealed, caption and all.
-const DRAWN = [0, 1, 2, 3].map((i) => {
+const PICTURES = [0, 1, 2, 3].map((i) => {
   const picture = scenePicture(i, 11 + i * 7);
-  return { id: picture.id, url: svgUrl(picture.svg), caption: picture.title, drawn: true };
+  return { id: picture.id, url: svgUrl(picture.svg), caption: picture.title };
 });
-
-// The puzzle explains itself: how to play waits behind the "?" and never opens on its own.
-const seen = load("seen-help", {});
-if (!seen[GAME]) save("seen-help", { ...seen, [GAME]: 1 });
+const SIZE_WORDS = SIZES.map((n) => [n, `${n}×${n}`, { 3: "gentle", 4: "a while", 5: "an evening" }[n]]);
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+const moves = (n) => `${n} ${n === 1 ? "move" : "moves"}`;
 
 function restore() {
   const saved = load(GAME) ?? {};
-  return {
-    pictureId: saved.pictureId ?? null,
-    n: SIZES.includes(saved.n) ? saved.n : 3,
-    puzzle: isPuzzle(saved.puzzle) ? saved.puzzle : null,
-    seconds: Number.isInteger(saved.seconds) ? saved.seconds : 0,
-    solved: saved.solved ?? 0,
-    best: saved.best ?? {},
-  };
+  const n = SIZES.includes(saved.n) ? saved.n : 3;
+  const picture = PICTURES.find((each) => each.id === saved.pictureId) ?? PICTURES[0];
+  const kept = isPuzzle(saved.puzzle) && saved.puzzle.n === n && saved.pictureId === picture.id ? saved.puzzle : null;
+  return { pictureId: picture.id, n, puzzle: kept ?? newPuzzle(n), seconds: kept && Number.isInteger(saved.seconds) ? saved.seconds : 0, solved: saved.solved ?? 0, best: saved.best ?? {}, taught: saved.taught ?? Boolean(saved.solved) };
 }
 
-const HELP = (
-  <>
-    <p>the picture is cut into squares and mixed up. slide them back home.</p>
-    <ul>
-      <li>slide or tap a square in line with the gap; the ones between go along.</li>
-      <li>hold <b>peek</b> to see the whole picture. <b>123</b> puts a number on every square.</li>
-      <li>3×3 is a gentle start, 5×5 takes a while. your puzzle waits for you.</li>
-    </ul>
-  </>
+/** What there is to say about the pieces as they lie now. */
+function said({ n, tiles, moves: made }, title) {
+  const home = tiles.filter((tile, i) => tile === i && i < n * n - 1).length;
+  if (home === n * n - 1) return "all in one piece";
+  if (!made) return "slide the pieces home";
+  if (home >= n * n - 4) return "nearly there";
+  if (tiles.slice(0, n).every((tile, i) => tile === i)) return "the first row is home";
+  return title;
+}
+
+const WELL = 186; // how far the drawer comes out, px
+
+/** The wall: a quiet paper with sprigs, and the rail the frame hangs from. */
+const Wall = () => (
+  <svg className="slide-wall" aria-hidden="true">
+    <defs>
+      <pattern id="slide-paper" width="58" height="92" patternUnits="userSpaceOnUse">
+        <path className="slide-wall__stripe" d="M0 0h29v92H0z" />
+        <g className="slide-wall__sprig">
+          <path d="M14.500 30v-13M14.500 25c-4 0-6-2-6.500-5 4-.500 6 1.500 6.500 5ZM14.500 21c4 0 6-2 6.500-5-4-.500-6 1.500-6.500 5ZM43.500 76v-13M43.500 71c-4 0-6-2-6.500-5 4-.500 6 1.500 6.500 5ZM43.500 67c4 0 6-2 6.500-5-4-.500-6 1.500-6.500 5Z" />
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#slide-paper)" />
+  </svg>
+);
+const Cord = () => (
+  <svg className="slide-cord" viewBox="0 0 200 52" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M18 52 100 5 182 52" vectorEffect="non-scaling-stroke" />
+    <path d="M18 52 100 5 182 52" vectorEffect="non-scaling-stroke" />
+  </svg>
+);
+const Hook = () => (
+  <svg className="slide-hook" viewBox="0 0 30 40" aria-hidden="true">
+    <path className="slide-hook__back" d="M10 2h10l3 6-3 16H10L7 8Z" />
+    <path className="slide-hook__bow" d="M15 14v11c0 6 8 6 8 .5" />
+    <circle cx="15" cy="9.500" r="2.400" />
+  </svg>
 );
 
 export default function SlideUs({ onFinish }) {
-  const initial = useMemo(restore, []);
-  const pictures = DRAWN;
   const navigate = useNavigate();
-  const [state, setState] = useState(initial);
+  const [state, setState] = useState(restore);
   const [peek, setPeek] = useState(false);
   const [numbers, setNumbers] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const { paused, resume } = usePause();
-  const board = useRef(null);
-  const calm = prefersLessMotion();
+  const [help, setHelp] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [away, setAway] = useState(false); // (left the app: the clock waits for the next touch)
+  const hidden = usePageHidden();
+  useEffect(() => void (hidden && setAway(true)), [hidden]);
+  const [wall, frame, mine, print, stage] = [useRef(null), useRef(null), useRef(null), useRef(null), useRef(null)];
+  const show = useShow();
 
-  const picture = pictures.find((each) => each.id === state.pictureId) ?? pictures[0];
-  const n = state.n;
-  const puzzle = state.puzzle && state.puzzle.n === n && state.pictureId === picture.id ? state.puzzle : null;
-  const solvedNow = puzzle ? isSolved(puzzle) : false;
-
-  // A fresh mix when the picture or size changes (or nothing was saved).
-  useEffect(() => {
-    if (!picture || puzzle) return;
-    setState((old) => ({ ...old, pictureId: picture.id, puzzle: newPuzzle(old.n), seconds: 0 }));
-  }, [picture?.id, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { n, puzzle, seconds, taught } = state;
+  const at = PICTURES.findIndex((each) => each.id === state.pictureId);
+  const picture = PICTURES[at];
+  const best = state.best[`${picture.id}:${n}`];
+  const solved = isSolved(puzzle);
+  const running = !solved && !peek && !help && !hidden && !away && puzzle.moves > 0;
 
   useEffect(() => save(GAME, state), [state]);
-
-  // The clock runs only while partner A is playing.
+  // The clock runs from the first slide on, and only while somebody is playing.
   useEffect(() => {
-    if (paused || helpOpen || !puzzle || solvedNow || peek) return undefined;
+    if (!running) return undefined;
     const id = setInterval(() => setState((old) => ({ ...old, seconds: old.seconds + 1 })), 1000);
     return () => clearInterval(id);
-  }, [paused, helpOpen, puzzle, solvedNow, peek]);
+  }, [running]);
 
-  function choose(id, size = n) {
-    if (id === picture.id && size === n) return;
-    play("tap");
-    setFinished(false);
-    setState((old) => ({ ...old, pictureId: id, n: size, puzzle: newPuzzle(size), seconds: 0 }));
-  }
-  function remix() {
-    setFinished(false);
-    setState((old) => ({ ...old, puzzle: newPuzzle(old.n), seconds: 0 }));
-    play("swap");
-  }
+  // The drawer takes room: the sideboard comes up as far as it must, and the frame draws back from it.
+  const size = useSize(stage);
+  const shut = size.height < 620 ? 112 : 150;
+  const rise = Math.max(0, WELL + 72 - shut);
+  const room = Math.max(1, size.height - shut - 12 - 88);
+  const back = open ? Math.max(0.5, (room - rise) / room) : 1;
 
-  function tap(index) {
-    if (!puzzle || solvedNow || paused) return;
-    if (!canSlide(puzzle, index)) {
-      play("nope");
-      return;
-    }
+  /** The next one: the frame is taken off its hook and another hung there; the same frame with a new cut stays. */
+  function begin(id, count) {
+    const other = id !== picture.id;
+    const next = () => {
+      setFinished(false);
+      setState((old) => ({ ...old, pictureId: id, n: count, puzzle: newPuzzle(count), seconds: 0 }));
+    };
+    feel(other ? "gone" : "slide");
+    if (!other || stillness()) return next();
+    show(async () => {
+      const high = frame.current.getBoundingClientRect().height / back + 70;
+      await clear([frame.current], { to: { y: -high, rotate: -5, opacity: 1 }, ms: 240 });
+      next();
+      feel("set");
+      await spring(frame.current, { y: -high, rotate: 4 }, {}, { kind: [210, 25] });
+      sway(frame.current, 1.3);
+    });
+  }
+  const choose = (id, count = n) => (id !== picture.id || count !== n) && begin(id, count);
+
+  function go(index) {
+    if (solved || !canSlide(puzzle, index)) return;
+    setAway(false);
+    if (open) setOpen(false);
     const next = slide(puzzle, index);
-    play("tap");
-    haptic("light");
-    setState((old) => ({ ...old, puzzle: next }));
-    if (isSolved(next)) {
-      const key = `${picture.id}:${n}`;
-      setState((old) => {
-        const best = old.best[key];
-        const record = !best || next.moves < best.moves ? { moves: next.moves, seconds: old.seconds } : best;
-        return { ...old, puzzle: next, solved: old.solved + 1, best: { ...old.best, [key]: record } };
-      });
-      play("win", 3);
-      haptic("success");
-      setTimeout(() => {
-        const rect = board.current?.getBoundingClientRect();
-        if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight }, 0.9);
-        setFinished(true);
-      }, calm ? 100 : 650);
-      // The server gives the stickers (the first picture, a first five by five) from the report.
-      onFinish?.({ size: n });
-    }
+    if (!isSolved(next)) return setState((old) => ({ ...old, puzzle: next, taught: true }));
+    const key = `${picture.id}:${n}`;
+    setState((old) => {
+      const kept = old.best[key];
+      const record = !kept || next.moves < kept.moves ? { moves: next.moves, seconds: old.seconds } : kept;
+      return { ...old, puzzle: next, taught: true, solved: old.solved + 1, best: { ...old.best, [key]: record } };
+    });
+    show(async (rest) => {
+      await rest(620);
+      feel("win", 0);
+      sway(frame.current, 1.8);
+      const [a, b] = [frame.current.getBoundingClientRect(), stage.current.getBoundingClientRect()];
+      burst(stage.current, a.left - b.left + a.width / 2, a.top - b.top + a.height * 0.46, { count: 9, kinds: ["heart", "petal"], far: a.width * 0.5, size: 19 });
+      hop(mine.current, { high: 20 });
+      await rest(1050);
+      setFinished(true);
+    });
+    // The server gives the stickers (the first picture, a first five by five) from the report.
+    onFinish?.({ size: n });
   }
+  // (Something in the tray came to a stop: the frame feels it.)
+  const knock = useCallback((x, y) => {
+    if (x) sway(frame.current, -0.55 * x, { beat: 420, beats: 2 });
+    else spring(frame.current, { y: 2.500 * y }, {}, { kind: "lively" });
+  }, []);
 
-  const best = state.best[`${picture?.id}:${n}`];
-
+  const words = said(puzzle, picture.caption);
+  const record = best && best.moves === puzzle.moves;
   return (
-    <PastimeShell game={GAME} kicker={picture?.caption ?? "slide them home"} help={HELP} onHelp={setHelpOpen}>
-      <div className="slide">
-        <div className="slide-room">
-          <div ref={board} className="slide-frame" data-solved={solvedNow || undefined}>
-            {puzzle && <PieceBoard src={picture.url} puzzle={puzzle} solved={solvedNow} onSlide={solvedNow || paused ? undefined : tap} numbers={numbers} peek={peek} label={`a sliding puzzle, ${n} by ${n}`} />}
+    <Solo
+      game={GAME}
+      ground="sky"
+      bests={false}
+      onHelp={setHelp}
+      status={
+        <>
+          <span className="slide-count">
+            <Roll value={puzzle.moves} /> <small>{puzzle.moves === 1 ? "move" : "moves"}</small>
+          </span>
+          <span className="slide-count">
+            <b>{clock(seconds)}</b>
+          </span>
+          {best && (
+            <span className="slide-count slide-count--best">
+              <small>best</small> <b>{best.moves}</b>
+            </span>
+          )}
+        </>
+      }
+      rules={
+        <ul>
+          <li>
+            pull or tap a piece in line with the gap. the ones between go along.
+          </li>
+          <li>
+            hold the little <b>print</b> to see the whole picture.
+          </li>
+          <li>
+            the <b>drawer</b> has more pictures, other sizes and numbers for the pieces.
+          </li>
+        </ul>
+      }
+    >
+      <Wall />
+      <div ref={stage} className="slide" style={{ "--shut": `${shut}px`, "--rise": `${open ? -rise : 0}px`, "--back": back }}>
+        <div className="slide-room" ref={wall}>
+          <span className="slide-rail" aria-hidden="true" />
+          <div className="slide-back">
+            <Hook />
+            <div className="slide-hang" ref={frame}>
+              <Cord />
+              <div className="slide-frame" data-solved={solved || undefined}>
+                <PieceBoard src={picture.url} puzzle={puzzle} solved={solved} onSlide={solved ? undefined : go} onKnock={knock} numbers={numbers} peek={peek} peekFrom={print} opens="whole" label={`a sliding puzzle, ${n} by ${n}`}>
+                  {!taught && !puzzle.moves && <Hand move="right" x={`${((n - 1.500) / n) * 100}%`} y={`${((n - 0.500) / n) * 100}%`} />}
+                </PieceBoard>
+              </div>
+            </div>
           </div>
         </div>
-        <p className="slide-count">
-          {puzzle?.moves ?? 0} {puzzle?.moves === 1 ? "move" : "moves"}, {clock(state.seconds)}
-          {best && <span>best {best.moves}</span>}
-        </p>
-        <div className="slide-tools">
-          <PeekButton src={picture.url} onPeek={setPeek} />
-          <button type="button" className="slide-round" aria-pressed={numbers} aria-label="numbers on the squares" onClick={() => (setNumbers((on) => !on), haptic("light"))}>
-            123
-          </button>
-          <button type="button" className="slide-round" onClick={remix} aria-label="mix them again">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h3.5c5 0 5 10 10 10H20M4 17h3.5c1.7 0 2.8-1.1 3.7-2.6M13.4 9.3C14.3 7.9 15.5 7 17.5 7H20M17.5 4.3 20.2 7l-2.7 2.7M17.5 14.3l2.7 2.7-2.7 2.7" />
-            </svg>
-          </button>
-        </div>
-        <div className="slide-choose">
-          <div className="slide-pictures" role="radiogroup" aria-label="the pictures">
-            {pictures.map((each) => (
-              <button key={each.id} type="button" role="radio" aria-checked={each.id === picture?.id} className="slide-thumb" onClick={() => choose(each.id)} aria-label={each.caption || "a drawn picture"}>
-                <img src={each.url} alt="" draggable="false" />
+        <div className="slide-side">
+          <div className="slide-top">
+            <PeekButton src={picture.url} onPeek={setPeek} up={peek} from={print} />
+            <Say at={words}>{words}</Say>
+            <i ref={mine}>
+              <Little who="them" size={78} mood={solved ? "happy" : "awake"} sit={!solved} flip />
+            </i>
+          </div>
+          <div className="slide-body">
+            <div className="slide-drawer" data-open={open || undefined}>
+              <div className="slide-tray" inert={!open || undefined}>
+                <div className="slide-pictures" role="radiogroup" aria-label="the pictures">
+                  {PICTURES.map((each) => (
+                    <button key={each.id} type="button" role="radio" aria-checked={each.id === picture.id} className="slide-thumb solo-touch" onClick={() => choose(each.id)} aria-label={each.caption || "a drawn picture"}>
+                      <img src={each.url} alt="" draggable="false" />
+                    </button>
+                  ))}
+                </div>
+                <Choice label="how many pieces" value={n} options={SIZE_WORDS} onChange={(count) => choose(picture.id, count)} />
+                <div className="slide-tools">
+                  <Tool icon={<b className="slide-123">123</b>} aria-pressed={numbers} onClick={() => (setNumbers((on) => !on), feel("tap"))}>
+                    numbers
+                  </Tool>
+                  <Tool icon="again" onClick={() => begin(picture.id, n)}>
+                    mix again
+                  </Tool>
+                </div>
+              </div>
+              <button type="button" className="slide-front" aria-expanded={open} aria-label={open ? "close the drawer" : `the drawer: ${picture.caption}, ${n} by ${n}. pictures and sizes`} onClick={() => (feel(open ? "gone" : "slide"), setOpen(!open))}>
+                <i aria-hidden="true" />
+                <span aria-hidden="true">{open ? "close" : `pictures & sizes`}</span>
+                <i aria-hidden="true" />
               </button>
-            ))}
-          </div>
-          <div className="slide-sizes" role="radiogroup" aria-label="how many pieces">
-            {SIZES.map((size) => (
-              <button key={size} type="button" role="radio" aria-checked={size === n} aria-label={`${size} by ${size}`} onClick={() => choose(picture.id, size)}>
-                {size}×{size}
-              </button>
-            ))}
+            </div>
+            <button type="button" className="slide-front slide-front--send" onClick={() => (haptic("light"), navigate("/world/play?duo=us-in-pieces"))}>
+              <span>cut up a photo of us for them</span>
+            </button>
           </div>
         </div>
-        <button type="button" className="slide-send" onClick={() => navigate("/world/play?duo=us-in-pieces")}>
-          cut up a photo of us for them ♡
-        </button>
       </div>
-      {paused && puzzle && !solvedNow && <PausedCard onResume={resume} line="the pieces stayed right where you left them." />}
-      <PastimeSheet open={finished} title="all in one piece ♡" closeLabel={null}>
-        {picture?.caption && <p className="slide-caption">{picture.caption}</p>}
-        <p>{n}×{n} in {puzzle?.moves} moves and {clock(state.seconds)}{best && best.moves < (puzzle?.moves ?? 0) ? `. your best is ${best.moves}.` : best ? ", your best yet." : "."}</p>
-        <div className="slide-done-actions">
-          <button type="button" className="pastime-button" onClick={() => setFinished(false)}>look at it</button>
-          <button type="button" className="pastime-button pastime-button--primary" onClick={() => {
-            const i = pictures.findIndex((each) => each.id === picture.id);
-            choose(pictures[(i + 1) % pictures.length].id);
-          }}>next picture</button>
-        </div>
-      </PastimeSheet>
-    </PastimeShell>
+      <EndCard
+        open={finished}
+        title="all in one piece"
+        line={`${n}×${n} in ${moves(puzzle.moves)} and ${clock(seconds)}${record ? ", your best yet" : best ? `. your best is ${best.moves}` : ""}`}
+        again="next picture"
+        onAgain={() => begin(PICTURES[(at + 1) % PICTURES.length].id, n)}
+        more={
+          <>
+            <Quiet onClick={() => setFinished(false)}>look at it</Quiet>
+            <Quiet icon="again" onClick={() => begin(picture.id, n)}>
+              mix it again
+            </Quiet>
+          </>
+        }
+      />
+    </Solo>
   );
 }

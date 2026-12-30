@@ -1,17 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FREEZE_MS, GRACE_MS, SYMBOLS } from "../../../../../../shared/duo/one-in-common.js";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { burst } from "../../../games/_solo/motion.js";
+import { play, unlockAudio } from "../../../games/luck/_kit/sound.js";
 import { Face, Mark, useFaces } from "../../Players.jsx";
 import Waiting from "../_live/Waiting.jsx";
 import { reducedMotion, useMoveQueue, useNow, useReached, useToLocal } from "../_live/live.js";
-import { Countdown } from "./Bits.jsx";
+import { Countdown, Link } from "./Bits.jsx";
 import Card from "./Card.jsx";
 import Results from "./Results.jsx";
 
 // The race (both here, live). Each of you holds a card; one sits in the middle. The first right tap
 // the server sees takes the middle card, unless the other one, a moment behind on the network, saw it
 // and tapped sooner on their own phone (each tap says how long the card had been showing; the server
-// keeps a short grace window). Then a "who got it" moment: the picture glows, the card flies to
+// keeps a short grace window). Then a "who got it" moment: the picture glows (a red thread ties it to mine), the plate goes to
 // whoever got it, and the next card turns over for both at the same server moment. A wrong tap is a
 // one-second freeze (timed by the server). If one of you drops away, the race pauses on both phones,
 // and the card turns over afresh when you're both back.
@@ -84,8 +86,10 @@ export default function Race({ duo }) {
   const open = useReached(goAt) && playing && !paused;
   const firstCard = view.round === 1 && !view.log.length;
   useEffect(() => {
-    if (open && firstCard) haptic("medium");
-  }, [open, firstCard]);
+    if (!open) return;
+    play("flip");
+    if (firstCard) feel("set");
+  }, [open, firstCard, view.round]);
 
   // The last card's grace window: then either phone settles it, trying again every half second
   // (a refusal, a dropped answer) until the race is over.
@@ -119,6 +123,10 @@ export default function Race({ duo }) {
   // When this phone actually showed the current card (each tap says how long it had been up).
   const shown = useRef({ key: "", at: 0 });
 
+  const got = (mine) => {
+    feel(mine ? "right" : "gone", view.taken?.[me] ?? 0, { quiet: !mine });
+    if (!mine) play("whoosh");
+  };
   // "Who got it": a new entry in the log since last time (or the same card changing hands within
   // the grace window, when the other one was quicker on their own phone).
   const [moment, setMoment] = useState(null);
@@ -146,13 +154,13 @@ export default function Race({ duo }) {
     const hold = mine && !swapped && settled > 0;
     setMoment({ ...last, card: view.hands[last.by], before: heldBefore.current, close, swapped, stage: hold ? "hold" : quick ? "flash" : "glow", holdMs: Math.min(GRACE_MS, Math.max(0, settled)) });
     heldBefore.current = view.hands[me];
-    if (!hold) haptic(mine ? "success" : "light");
+    if (!hold) got(mine);
   }, [view.last?.round, view.last?.by]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!moment) return undefined;
     if (moment.stage === "hold") {
       const timer = setTimeout(() => {
-        haptic("success");
+        got(true);
         setMoment((now) => (now && now.stage === "hold" ? { ...now, stage: "glow" } : now));
       }, moment.holdMs + 20);
       return () => clearTimeout(timer);
@@ -174,6 +182,7 @@ export default function Race({ duo }) {
   }, [moment?.round, moment?.by]); // eslint-disable-line react-hooks/exhaustive-deps
   // The finish: the frame holds the result (holdsReveal) until the last card has flown, then pops
   // it and celebrates on the winner's phone from their card.
+  const faces = useFaces();
   const mineSlot = useRef(null);
   const origin = useRef(null);
   useLayoutEffect(() => {
@@ -189,16 +198,14 @@ export default function Race({ duo }) {
     if (tapped && tapped.round !== view.round) setTapped(null);
   }, [view.round]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Where their card flies to: their avatar in the players bar.
-  const faces = useFaces();
-  const middleSlot = useRef(null);
-  const [flight, setFlight] = useState(undefined);
-  useLayoutEffect(() => {
-    if (moment?.stage !== "glow" || moment.by === me) return;
-    const from = middleSlot.current?.getBoundingClientRect();
-    const to = middleSlot.current?.closest(".duo")?.querySelector('.duo-seat[data-side="them"] .duo-seat__face')?.getBoundingClientRect();
-    if (!from || !to) return setFlight(undefined);
-    setFlight({ "--fx": `${Math.round(to.left + to.width / 2 - (from.left + from.width / 2))}px`, "--fy": `${Math.round(to.top + to.height / 2 - (from.top + from.height / 2))}px` });
+  // Mine: hearts at the picture they share, and the plate that lands in front of me is a new one.
+  const table = useRef(null);
+  const took = useRef(null);
+  if (moment && moment.by === me) took.current = view.hands[me]?.id ?? null;
+  useEffect(() => {
+    if (moment?.stage !== "glow" || moment.by !== me) return;
+    const box = table.current?.getBoundingClientRect(), mark = table.current?.querySelector('[data-slot="middle"] .oic-sym[data-glow]')?.getBoundingClientRect();
+    if (box && mark) burst(table.current, mark.left + mark.width / 2 - box.left, mark.top + mark.height / 2 - box.top, { count: 7, kinds: [me === "a" ? "heart" : "star", "spark"], far: 62, size: 16 });
   }, [moment?.stage, moment?.round]); // eslint-disable-line react-hooks/exhaustive-deps
   // Just picked up again after a pause: a 3 · 2 · 1 and "back together ♡" before the fresh card.
   const resumedNow = view.resumed === view.round && !open;
@@ -245,12 +252,13 @@ export default function Race({ duo }) {
       // Frozen from now; the server's stamp (in its answer) sets the exact end.
       setFrozenUntil(Date.now() + FREEZE_MS);
       setTapped({ round, symbol, right: false });
-      haptic("warning");
+      feel("nope");
       send({ type: "tap", round, symbol, seen }, { quiet: true });
       return;
     }
     setTapped({ round, symbol, right: true });
-    haptic("light");
+    feel("tap");
+    play("tick");
     // (A wrong tap still on its way: this one waits for it, then goes.)
     const next = await send({ type: "tap", round, symbol, seen }, { quiet: true });
     // Turned away but the card is still there (a hiccup): let them tap again.
@@ -270,7 +278,7 @@ export default function Race({ duo }) {
     else banner = moment.by === me ? `you got it ${emoji(moment.symbol)} ✨` : moment.close ? `${themName}, by a hair ♡` : `${themName} got it ${emoji(moment.symbol)}`;
   } else if (frozen) {
     tone = "cold";
-    banner = "brr ❄ not that one";
+    banner = "brr, not that one";
   } else if (view.phase === "final") banner = "that was the last card ✨";
   else if (!open) banner = resumedNow ? "back together ♡" : firstCard ? "first tap wins it ♡" : view.round === view.cards ? "last card! ✨" : "next card…";
   else if (firstCard) banner = "go! find it ♡";
@@ -293,14 +301,13 @@ export default function Race({ duo }) {
           picked={cheering ? null : moment.symbol}
           glowBy={moment.by}
           state={moment.stage === "fly" ? `fly-${moment.by === me ? "me" : "them"}` : "won"}
-          style={moment.by !== me ? flight : undefined}
         />
       </>
     );
   } else if (!open || !middle) {
     centre = (
       <div className="oic__deal">
-        <Card card={null} label={middle ? "the next card, face down" : "no more cards"} state={middle ? "waiting" : "empty"} />
+        <Card card={null} className={firstCard ? "bo-oic-dealt" : ""} label={middle ? "the next card, face down" : "no more cards"} state={middle ? "waiting" : "empty"} />
         {playing && (firstCard || resumedNow) && !paused && <Countdown at={goAt} />}
       </div>
     );
@@ -334,15 +341,16 @@ export default function Race({ duo }) {
         disabled={!canTap}
         picked={picked}
         wrong={wrongSymbol}
-        state={frozen ? "frozen" : undefined}
+        state={frozen ? "frozen" : hand.id === took.current ? "landed" : firstCard && !open ? "dealt" : undefined}
       />
     );
   }
 
   return (
-    <div className="oic" data-me={me} data-mode="race">
-      <div className="oic__table">
-        <div className="oic__slot" data-slot="middle" ref={middleSlot}>
+    <div className="oic" data-me={me} data-mode="race" onPointerDownCapture={unlockAudio}>
+      <div className="oic__table" ref={table}>
+        {inMoment && cheering && moment.by === me && moment.before && <Link key={moment.round} host={table} pull={moment.stage === "fly"} />}
+        <div className="oic__slot" data-slot="middle">
           {centre}
         </div>
         <Pile owner={me} count={(view.taken?.[me] ?? 0) - (inMoment && moment.by === me ? 1 : 0)} side="me" />
@@ -372,10 +380,20 @@ export default function Race({ duo }) {
   );
 }
 
-/** The cards each of you has won, either side of the line: it hops when one lands. */
+/** The plates each of you has won, stacked on either side of the line: the last one drops onto the others. */
 function Pile({ owner, count, side }) {
+  const many = Math.min(5, count);
   return (
-    <span className="oic__pile" data-owner={owner} data-side={side} aria-hidden="true">
+    <span className="oic__pile" data-owner={owner} data-side={side} style={{ "--n": many }} aria-hidden="true">
+      <svg viewBox="0 0 56 44">
+        <ellipse className="bo-oic-pile__spot" cx="28" cy="36" rx="25" ry="7" />
+        {Array.from({ length: many }, (_, i) => (
+          <g key={i === many - 1 ? `top${count}` : i} data-top={i === many - 1 || undefined}>
+            <ellipse className="bo-oic-pile__plate" cx="28" cy={34 - i * 4.5} rx="22" ry="6.500" />
+            <ellipse className="bo-oic-pile__in" cx="28" cy={33 - i * 4.5} rx="13" ry="3.200" />
+          </g>
+        ))}
+      </svg>
       <b key={count}>{count}</b>
     </span>
   );

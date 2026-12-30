@@ -1,750 +1,187 @@
-/* one in common (Race.jsx, Trial.jsx, Results.jsx). Two round picture cards fill the board, sized
-   with container units so they fit any phone; the line between them says what just happened. */
+/* One in common (Race.jsx, Trial.jsx, Results.jsx): two plates of pictures on a picnic blanket, sized with container units so they
+   fit any phone; the paper label between them says what just happened, and a red thread ties the same picture to itself. */
+.oic { container-type: size; position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; padding: 2px 0 8px; box-sizing: border-box; --plate: #fffdf8; --plate-line: #9a7b52; --oic-paper: #fffbf2; --oic-paper-line: #a08355; --oic-paper-ink: #46152a; --shade: rgb(70 36 14 / .2); }
+:root[data-scheme="dark"] :is(.oic, .oic-end, .oic-intro, .oic-finish, .oic-show) { --plate: #efe6da; --oic-paper: #f0e5d5; --shade: rgb(0 0 0 / .34); }
+.oic[data-mode="race"] { grid-template-rows: minmax(0, 1fr); padding-top: 12px; }
 
-.oic {
-  container-type: size;
-  position: relative;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
-  min-height: 0;
-  padding: 2px 0 8px;
-  box-sizing: border-box;
-}
+/* ---------- the run's clock, and how far along the thread the two of them are ---------- */
+.oic__score { position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 46px; margin: 6px 14px 4px; padding: 0 16px 1px; border: 2.200px solid var(--oic-paper-line); border-radius: 12px; background: var(--oic-paper); box-shadow: 1px 4px 0 var(--shade); color: var(--oic-paper-ink); }
+.oic__clock { position: relative; min-width: 82px; color: var(--oic-paper-ink); font: 700 30px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
+.oic__plus { position: absolute; left: 100%; top: -2px; margin-left: 2px; color: #a8324c; font: 700 20px/1 var(--font-hand); white-space: nowrap; animation: oic-float 900ms ease-out forwards; }
+.oic__progress { display: inline-flex; align-items: center; gap: 14px; }
+.oic__progress b { min-width: 44px; font: 700 21px/1 var(--font-hand); font-variant-numeric: tabular-nums; text-align: right; }
+.oic__bar { --bar: min(142px, 34cqw); position: relative; width: var(--bar); height: 24px; }
+.oic__bar::before, .oic__bar > span:first-child { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 3px; border-radius: 2px; background: #e3cfa9; }
+.oic__bar > span:first-child { background: #c8284a; transform-origin: 0 50%; transition: transform 260ms var(--go); }
+.bo-oic-bead, .oic__ghost { position: absolute; left: -11px; top: 1px; width: 22px; height: 22px; transition: transform 300ms var(--pop); }
+.oic__ghost { opacity: .75; scale: .8; }
+:is(.bo-oic-bead, .oic__ghost) .duo-mark { display: block; width: 100%; height: 100%; fill: var(--owner); stroke: var(--oic-paper); stroke-width: 1.500; overflow: visible; }
 
-/* ---------- the score row ---------- */
-.oic__score {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-}
-.oic__score--trial {
-  gap: 14px;
-}
-.oic__clock {
-  position: relative;
-  min-width: 84px;
-  color: var(--theme-ink);
-  font: 700 30px/1 var(--font-hand);
-  font-variant-numeric: tabular-nums;
-}
-.oic__plus {
-  position: absolute;
-  left: 100%;
-  top: -4px;
-  margin-left: 4px;
-  color: var(--primary-ink);
-  font: 700 15px/1 var(--font-ui);
-  white-space: nowrap;
-  animation: oic-float 900ms ease-out forwards;
-}
-.oic__progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--theme-muted);
-  font: 600 13px/1 var(--font-ui);
-}
-.oic__progress b {
-  min-width: 38px;
-  color: var(--theme-ink);
-  font: 800 15px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.oic__bar {
-  --bar: min(130px, 32cqw);
-  position: relative;
-  width: var(--bar);
-  height: 10px;
-  border-radius: 99px;
-  background: var(--surface-sunken);
-}
-.oic__bar > span:first-child {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--duo-a);
-  transform-origin: 0 50%;
-  transition: transform 220ms ease;
-}
-.oic[data-me="b"] .oic__bar > span:first-child {
-  background: var(--duo-b);
-}
-.oic__ghost {
-  position: absolute;
-  left: -8px;
-  top: -3px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--owner);
-  transition: transform 300ms ease;
-}
+/* ---------- the two plates ---------- */
+.oic__table { --S: min(86cqw, calc((100cqh - 56px - 50px - 26px) / 2)); --gap: 4px; position: relative; display: grid; grid-template-rows: var(--S) 48px var(--S); grid-template-columns: 74px minmax(0, 1fr) 74px; row-gap: var(--gap); justify-items: center; align-content: center; min-height: 0; }
+.oic[data-mode="race"] .oic__table { --S: min(86cqw, calc((100cqh - 48px - 24px) / 2)); }
+.oic__slot { grid-column: 1 / -1; justify-self: center; position: relative; display: grid; place-items: center; width: var(--S); height: var(--S); }
+.oic__slot > * { grid-area: 1 / 1; }
+/* a time trial has no stacks: its line has the whole width */
+.oic__table:not(:has(.oic__pile)) .oic__banner { grid-column: 1 / -1; }
 
-/* ---------- the two cards ---------- */
-.oic[data-mode="race"] {
-  grid-template-rows: minmax(0, 1fr);
-}
-.oic__table {
-  --S: min(86cqw, calc((100cqh - 40px - 44px - 26px) / 2));
-  --gap: 4px;
-  display: grid;
-  grid-template-rows: var(--S) 44px var(--S);
-  grid-template-columns: 62px minmax(0, 1fr) 62px;
-  row-gap: var(--gap);
-  justify-items: center;
-  align-content: center;
-  min-height: 0;
-}
-.oic[data-mode="race"] .oic__table {
-  --S: min(86cqw, calc((100cqh - 44px - 22px) / 2));
-}
-.oic__slot {
-  grid-column: 1 / -1;
-  justify-self: center;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--S);
-  height: var(--S);
-}
-.oic__slot > * {
-  grid-area: 1 / 1;
-}
-/* a time trial has no piles: its line has the whole width */
-.oic__table:not(:has(.oic__pile)) .oic__banner {
-  grid-column: 1 / -1;
-}
-.oic__pile {
-  align-self: center;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--owner);
-  box-shadow: inset 0 0 0 3px var(--owner-soft), 0 0 0 1.5px var(--owner);
-  color: #fff;
-  font: 700 23px/1 var(--font-hand);
-}
-.oic__pile b {
-  animation: oic-hop 460ms var(--pop) backwards;
-}
-@keyframes oic-hop {
-  from {
-    transform: scale(1.9) translateY(-4px);
-  }
-}
-/* whose card the lower one is: your own face on its edge */
-.oic__slot > .oic__mine {
-  --face: calc(var(--S) * 0.13);
-  z-index: 6;
-  place-self: end start;
-  margin: 0 0 calc(var(--S) * 0.035) calc(var(--S) * 0.035);
-  pointer-events: none;
-}
-.oic__banner {
-  position: relative;
-  z-index: 5;
-  align-self: center;
-  max-width: 100%;
-  margin: 0;
-  overflow: hidden;
-  color: var(--text);
-  font: 700 clamp(17px, 5.2cqw, 22px) / 1.1 var(--font-hand);
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  animation: oic-banner 240ms ease backwards;
-}
-.oic[data-me="a"] .oic__banner[data-tone="me"],
-.oic[data-me="b"] .oic__banner[data-tone="them"] {
-  color: var(--duo-a-ink);
-}
-.oic[data-me="b"] .oic__banner[data-tone="me"],
-.oic[data-me="a"] .oic__banner[data-tone="them"] {
-  color: var(--duo-b-ink);
-}
-/* "who got it" sits on a soft pill, so the card flying past never muddles the words. */
-.oic__banner[data-tone="me"],
-.oic__banner[data-tone="them"],
-.oic__banner[data-tone="cold"] {
-  padding: 6px 12px 8px;
-  border-radius: 99px;
-  background: var(--surface-raised);
-  box-shadow: 0 3px 10px rgb(70 21 42 / 0.16);
-}
-.oic__who {
-  display: inline-grid;
-  place-items: center;
-  width: 1.05em;
-  height: 1.05em;
-  margin-right: 0.3em;
-  vertical-align: -0.12em;
-}
-.oic__who .duo-mark {
-  width: 100%;
-  height: 100%;
-  fill: var(--owner);
-}
-.oic__banner[data-tone="cold"] {
-  background: #e4f1fb;
-  color: #2f5f8f;
-}
+/* What each of them has won: plates on plates, the last one on top. */
+.oic__pile { position: relative; z-index: 3; align-self: center; display: grid; place-items: center; width: 60px; height: 48px; }
+.oic__pile svg { position: absolute; left: 0; bottom: -4px; width: 60px; height: 47px; overflow: visible; }
+.bo-oic-pile__spot { fill: var(--shade); }
+.bo-oic-pile__plate { fill: var(--owner-soft); stroke: color-mix(in srgb, var(--owner) 80%, #2a0d18); stroke-width: 2; } .bo-oic-pile__in { fill: var(--plate); stroke: color-mix(in srgb, var(--owner) 45%, var(--owner-soft)); stroke-width: 1.200; }
+.oic__pile [data-top] { animation: bo-oic-stack 380ms var(--pop); }
+@keyframes bo-oic-stack { from { transform: translateY(-22px); } }
+.oic__pile b { position: absolute; z-index: 1; left: 50%; bottom: calc(7px + var(--n) * 4.700px); min-width: 25px; height: 25px; margin-left: -14px; padding: 0 5px 1px; box-sizing: border-box; border: 2px solid var(--oic-paper-line); border-radius: 8px; background: var(--oic-paper); color: var(--oic-paper-ink); font: 700 19px/20px var(--font-hand); text-align: center; animation: oic-hop 460ms var(--pop) backwards; }
+@keyframes oic-hop { from { transform: scale(1.7) translateY(-5px); } }
+/* whose plate the lower one is: your own face on its edge */
+.oic__slot > .oic__mine { --face: calc(var(--S) * 0.13); z-index: 6; place-self: end start; margin: 0 0 calc(var(--S) * 0.035) calc(var(--S) * 0.035); pointer-events: none; }
 
-.oic-card {
-  --rim: #f7e6c4;
-  --rim-line: #e3bf7c;
-  container-type: size;
-  position: relative;
-  width: var(--S);
-  height: var(--S);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 38%, #fffefd 0%, #fffaf6 58%, #fcf1ee 100%);
-  box-shadow:
-    inset 0 0 0 calc(var(--S) * 0.028) var(--rim),
-    inset 0 0 0 calc(var(--S) * 0.034) var(--rim-line),
-    0 9px 20px rgb(70 21 42 / 0.15),
-    0 2px 0 rgb(70 21 42 / 0.07);
-  touch-action: manipulation;
-}
-:where(:root[data-scheme="dark"]) .oic-card { background: radial-gradient(circle at 50% 38%, #eae4dd 0%, var(--dk-paper) 58%, #d9d1c9 100%); }
-.oic-card[data-owner] {
-  --rim: var(--owner-soft);
-  --rim-line: color-mix(in srgb, var(--owner) 55%, var(--owner-soft));
-}
-.oic-card::before {
-  content: "";
-  position: absolute;
-  inset: 5.2%;
-  border: 1.5px dashed color-mix(in srgb, var(--rim-line) 70%, transparent);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.oic-sym {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: max(44px, calc(var(--s) * 1cqw));
-  height: max(44px, calc(var(--s) * 1cqw));
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  transform: translate(-50%, -50%);
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  cursor: pointer;
-}
-span.oic-sym {
-  cursor: default;
-}
-.oic-sym__glyph {
-  display: block;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  font-size: calc(var(--s) * 0.76cqw);
-  line-height: 1;
-  transform: rotate(var(--r));
-  transition: transform 120ms ease;
-  pointer-events: none;
-}
-/* Touch is resolved on the card (Card.jsx: the nearest picture), so the buttons only take
-   keyboard and VoiceOver activation. */
-button.oic-sym {
-  pointer-events: none;
-}
-.oic-card[data-live] {
-  cursor: pointer;
-}
-.oic-sym:focus-visible {
-  outline: 3px solid var(--theme-accent);
-  outline-offset: -2px;
-}
-.oic-sym[data-picked]::before,
-.oic-sym[data-glow]::before {
-  content: "";
-  position: absolute;
-  inset: 2%;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--glow, #ffd36b) 26%, transparent);
-  box-shadow: 0 0 0 3px var(--glow, #ffd36b), 0 0 18px 4px color-mix(in srgb, var(--glow, #ffd36b) 55%, transparent);
-}
-.oic-card[data-owner] .oic-sym[data-picked],
-.oic[data-me] .oic-sym[data-picked] {
-  --glow: #ffcf5a;
-}
-.oic-sym[data-picked] .oic-sym__glyph {
-  animation: oic-pop 360ms cubic-bezier(0.3, 1.7, 0.5, 1) forwards;
-}
-.oic-card[data-glow-by="a"] {
-  --glow: var(--duo-a);
-}
-.oic-card[data-glow-by="b"] {
-  --glow: var(--duo-b);
-}
-.oic-sym[data-glow] {
-  z-index: 2;
-}
-.oic-sym[data-glow] .oic-sym__glyph {
-  animation: oic-glow 600ms cubic-bezier(0.3, 1.7, 0.5, 1) forwards;
-}
-.oic-sym[data-wrong] .oic-sym__glyph {
-  animation: oic-wobble 420ms ease;
-}
+/* The label in the middle: a strip of paper, so the words are never lost on the blanket or under a plate that goes by. */
+.oic__banner { position: relative; z-index: 5; align-self: center; max-width: 100%; margin: 0; padding: 6px 14px 8px; box-sizing: border-box; overflow: hidden; border: 2.200px solid var(--oic-paper-line); border-radius: 7px; background: var(--oic-paper); box-shadow: 1px 3px 0 var(--shade); color: var(--oic-paper-ink); font: 700 clamp(17px, 5.200cqw, 22px) / 1.1 var(--font-hand); text-align: center; text-overflow: ellipsis; white-space: nowrap; animation: oic-banner 340ms var(--pop) backwards; }
+.oic[data-me="a"] .oic__banner[data-tone="me"], .oic[data-me="b"] .oic__banner[data-tone="them"] { border-color: #ab2440; background: #ffe9e6; color: #8e1f38; }
+.oic[data-me="b"] .oic__banner[data-tone="me"], .oic[data-me="a"] .oic__banner[data-tone="them"] { border-color: #6a55a8; background: #eee7fd; color: #4b3a85; }
+.oic__banner[data-tone="cold"] { border-color: #5f8fb8; background: #e4f1fb; color: #2b5580; }
+.oic__who { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-right: 0.3em; vertical-align: -0.12em; }
+.oic__who .duo-mark { width: 100%; height: 100%; fill: var(--owner); }
 
-/* states */
-.oic-card[data-state="in"] {
-  animation: oic-turn 340ms cubic-bezier(0.25, 0.9, 0.3, 1.15) backwards;
-}
-.oic-card[data-state="down"] {
-  animation: oic-down 260ms cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
-}
-.oic-card[data-state="fly-me"] {
-  z-index: 4;
-  animation: oic-fly-me 420ms cubic-bezier(0.55, 0, 0.35, 1) forwards;
-}
-.oic-card[data-state="fly-them"] {
-  z-index: 4;
-  animation: oic-fly-them 420ms cubic-bezier(0.55, 0, 0.6, 1) forwards;
-}
-.oic-card[data-state="won"] {
-  animation: oic-won 600ms ease;
-}
-.oic-card[data-state="leave"] {
-  animation: oic-leave 300ms ease forwards;
-}
-.oic-card[data-state="frozen"] {
-  animation: oic-shake 380ms ease;
-}
-.oic-card[data-state="frozen"]::after {
-  content: "❄";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(226 241 255 / 0.55), rgb(196 224 252 / 0.72));
-  color: #fff;
-  font: 400 calc(var(--S) * 0.26) / 1 var(--font-ui);
-  text-shadow: 0 2px 12px rgb(79 127 176 / 0.6);
-  animation: oic-frost 1000ms ease forwards;
-  pointer-events: none;
-}
+/* The thread, from my picture (its left end) up to the same one on the plate I took. When that plate comes to me it pulls in. */
+.bo-oic-link { position: absolute; z-index: 4; height: 0; transform-origin: 0 0; pointer-events: none; }
+.bo-oic-link svg { position: absolute; left: 0; top: -10px; width: 100%; height: 20px; overflow: visible; transform-origin: 0 50%; animation: bo-oic-link 260ms 60ms var(--go) both; transition: transform 400ms cubic-bezier(.55, 0, .35, 1), opacity 120ms linear 300ms; }
+.bo-oic-link path { fill: none; stroke: #c8284a; stroke-width: 3.400; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.bo-oic-link[data-pull] svg { animation: none; transform: scaleX(0); opacity: 0; }
+@keyframes bo-oic-link { from { transform: scaleX(0); } }
 
-.oic-card[data-state="under"] {
-  animation: oic-fade 300ms ease 200ms backwards;
-}
+/* ---------- a plate ---------- */
+.oic-card { --rim: #f6dfae; --rim-line: #c39a4c; container-type: size; position: relative; width: var(--S); height: var(--S); border-radius: 50%; background: var(--plate, #fffdf8); box-shadow: inset 0 0 0 calc(var(--S) * 0.007) color-mix(in srgb, var(--rim-line) 80%, #3a1a0c), inset 0 0 0 calc(var(--S) * 0.036) var(--rim), inset 0 0 0 calc(var(--S) * 0.042) var(--rim-line), calc(var(--S) * 0.008) calc(var(--S) * 0.022) 0 var(--shade, rgb(70 36 14 / .2)); touch-action: manipulation; }
+.oic-card[data-owner] { --rim: var(--owner-soft); --rim-line: var(--owner); }
+:root[data-scheme="dark"] .oic-card[data-owner="a"] { --rim: #f3c3c6; } :root[data-scheme="dark"] .oic-card[data-owner="b"] { --rim: #d2c4f2; }
+/* the hollow of the plate */
+.oic-card::before { content: ""; position: absolute; inset: 8.500%; border-radius: 50%; box-shadow: inset 2px 4px 0 rgb(120 84 40 / .09), inset -1px -2px 0 #fff; pointer-events: none; }
+.oic-sym { position: absolute; display: grid; place-items: center; width: max(44px, calc(var(--s) * 1cqw)); height: max(44px, calc(var(--s) * 1cqw)); padding: 0; border: 0; border-radius: 50%; background: none; transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+span.oic-sym { cursor: default; }
+.oic-sym__glyph { display: block; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: calc(var(--s) * 0.76cqw); line-height: 1; transform: rotate(var(--r)); transition: transform 160ms var(--pop); pointer-events: none; }
+/* Touch is resolved on the plate (Card.jsx: the nearest picture), so the buttons only take keyboard and VoiceOver activation. */
+button.oic-sym { pointer-events: none; }
+.oic-card[data-live] { cursor: pointer; }
+.oic-sym:focus-visible { outline: 3px solid var(--theme-accent); outline-offset: -2px; }
+.oic-sym:is([data-picked], [data-glow])::before { content: ""; position: absolute; inset: 1%; border: 3px solid var(--glow, #e0a92e); border-radius: 50%; box-sizing: border-box; background: color-mix(in srgb, var(--glow, #ffd36b) 20%, transparent); animation: bo-oic-ring 300ms var(--pop) backwards; }
+@keyframes bo-oic-ring { from { transform: scale(0.5); opacity: 0; } }
+.oic-card .oic-sym[data-picked] { --glow: #e0a92e; }
+.oic-sym[data-picked] .oic-sym__glyph { animation: oic-pop 360ms var(--pop) forwards; }
+.oic-card[data-glow-by="a"] { --glow: #e0475f; } .oic-card[data-glow-by="b"] { --glow: #8b74d2; }
+.oic-sym[data-glow] { z-index: 2; }
+.oic-sym[data-glow] .oic-sym__glyph { animation: oic-glow 600ms var(--pop) forwards; }
+.oic-sym[data-wrong] .oic-sym__glyph { animation: oic-wobble 420ms ease; }
 
-/* the back of a card (the next one, face down) */
-.oic-card--back {
-  background:
-    radial-gradient(circle, rgb(255 255 255 / 0.5) 1.4px, transparent 1.9px) 0 0 / 16px 16px,
-    #8596cf;
-  box-shadow:
-    inset 0 0 0 calc(var(--S) * 0.03) #fffaf2,
-    0 9px 20px rgb(70 21 42 / 0.15),
-    0 2px 0 rgb(70 21 42 / 0.07);
+/* ---------- how they come and go ---------- */
+.oic-card[data-state="in"] { animation: oic-turn 340ms backwards; }
+.oic-card[data-state="down"] { z-index: 2; animation: oic-down 330ms backwards; }
+.oic-card[data-state="fly-me"] { z-index: 4; animation: oic-fly-me 420ms cubic-bezier(0.5, 0, 0.4, 1) forwards; }
+.oic-card[data-state="landed"] { animation: bo-oic-landed 420ms ease-out; }
+.oic-card[data-state="fly-them"] { z-index: 4; animation: oic-fly-them 420ms cubic-bezier(0.55, 0, 0.5, 1) forwards; }
+.oic-card[data-state="won"] { animation: oic-won 600ms ease; }
+.oic-card[data-state="leave"] { animation: oic-leave 400ms cubic-bezier(0.55, 0, 0.5, 1) forwards; }
+.oic-card[data-state="covered"] { animation: bo-oic-covered 10ms 230ms linear forwards; }
+.oic-card[data-state="frozen"] { animation: oic-shake 380ms ease; }
+.oic-card[data-state="under"] { animation: oic-fade 200ms ease backwards; }
+/* Dealt from the shelf: it spins in and settles. */
+.oic-card[data-state="dealt"], .oic-card.bo-oic-dealt { animation: bo-oic-deal 520ms backwards; --from: 46px; --spin: -150deg; }
+.oic-card[data-state="dealt"], [data-slot="mine"] .oic-card.bo-oic-dealt { --from: -60px; --spin: 170deg; animation-delay: 110ms; }
+@keyframes bo-oic-deal {
+  0% { transform: translate(var(--from), calc(-130cqh)) rotate(var(--spin)); animation-timing-function: cubic-bezier(.2, .7, .35, 1); }
+  72% { transform: translate(0, 5px) rotate(4deg); animation-timing-function: ease-in-out; }
+  88% { transform: rotate(-1.200deg); }
+  100% { transform: none; }
 }
-.oic-card--back[data-state="empty"] {
-  opacity: 0.25;
-}
-.oic-card--back[data-state="empty"] .oic-card__back {
-  opacity: 0;
-}
-.oic-card--back::before {
-  border-color: rgb(255 255 255 / 0.65);
-}
-.oic-card__back {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: rgb(255 255 255 / 0.9);
-  font: 700 calc(var(--S) * 0.26) / 1 var(--font-hand);
-}
-.oic-card--back[data-state="waiting"] .oic-card__back > span {
-  animation: oic-breathe 2.4s ease-in-out infinite;
-}
-.oic__deal {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.oic__count {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font: 700 calc(var(--S) * 0.42) / 1 var(--font-hand);
-  text-shadow: 0 3px 0 rgb(52 62 112 / 0.45), 0 0 24px rgb(52 62 112 / 0.45);
-  animation: oic-count 900ms ease-out forwards;
-  pointer-events: none;
-}
-.oic__deal .oic-card--back:has(+ .oic__count) .oic-card__back {
-  opacity: 0;
-}
+.bo-oic-frost { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: oic-frost 1000ms ease forwards; }
+.bo-oic-frost circle { fill: #d3e8fa; opacity: .8; }
+.bo-oic-frost path { fill: none; stroke: #6fa3cf; stroke-width: 2.600; stroke-linecap: round; stroke-linejoin: round; } .bo-oic-frost .bo-oic-frost__shine { stroke: #fff; stroke-width: 3; }
 
-/* ---------- a run just finished: the stopped clock, big ---------- */
-.oic-finish {
-  align-self: center;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  animation: oic-rise 360ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
-}
-.oic-finish__count {
-  color: var(--duo-a-ink);
-  font: 700 26px/1 var(--font-hand);
-}
-.oic[data-me="b"] .oic-finish__count,
-.duo[data-me="b"] .oic-finish__count {
-  color: var(--duo-b-ink);
-}
-.oic-finish .oic__clock {
-  font-size: 64px;
-}
-.oic-finish__line {
-  color: var(--theme-muted);
-  font: 600 15px/1.2 var(--font-ui);
-}
+/* the underside of a plate (the next one, face down) */
+.oic-card--back { background: #8fa9dd; box-shadow: inset 0 0 0 calc(var(--S) * 0.007) #3f4f80, inset 0 0 0 calc(var(--S) * 0.036) #a9bfea, inset 0 0 0 calc(var(--S) * 0.042) #6d87c4, calc(var(--S) * 0.008) calc(var(--S) * 0.022) 0 var(--shade, rgb(70 36 14 / .2)); }
+:root[data-scheme="dark"] .oic-card--back { background: #6379ad; }
+.oic-card--back::before { inset: 22%; border: calc(var(--S) * 0.02) solid #a9bfea; box-shadow: 0 0 0 calc(var(--S) * 0.006) #6d87c4, inset 0 0 0 calc(var(--S) * 0.006) #6d87c4; }
+:root[data-scheme="dark"] .oic-card--back::before { border-color: #7c93c9; }
+.oic-card--back[data-state="empty"] { opacity: 0.25; } .oic-card--back[data-state="empty"] .oic-card__back { opacity: 0; }
+.oic-card__back { position: absolute; inset: 0; display: grid; place-items: center; }
+.oic-card__back svg { width: 22%; height: 22%; fill: #dfe8fb; stroke: #6d87c4; stroke-width: 1.600; stroke-linejoin: round; }
+.oic-card--back[data-state="waiting"] .oic-card__back > svg { animation: oic-breathe 2.4s ease-in-out infinite; }
+.oic__deal { position: relative; display: grid; place-items: center; }
+.oic__count { position: absolute; inset: 0; display: grid; place-items: center; color: #fffdf8; font: 700 calc(var(--S) * 0.42) / 1 var(--font-hand); text-shadow: 0 0 0 #3f4f80, 2px 0 0 #3f4f80, -2px 0 0 #3f4f80, 0 2px 0 #3f4f80, 0 -2px 0 #3f4f80, 0 6px 0 #3f4f80; animation: oic-count 900ms ease-out forwards; pointer-events: none; }
+.oic__deal .oic-card--back:has(+ .oic__count) .oic-card__back { opacity: 0; }
 
-/* ---------- before a time-trial run ---------- */
-.oic-intro {
-  align-self: center;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 12px 26px 20px;
-  text-align: center;
-}
-.oic-intro__art {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 38%, #fffefd, #fcf1ee),
-    #fff;
-  box-shadow: inset 0 0 0 4px var(--duo-a-soft), 0 8px 18px rgb(70 21 42 / 0.14);
-}
-:where(:root[data-scheme="dark"]) .oic-intro__art { background: var(--dk-paper); }
-.oic-intro__art > svg {
-  width: 64px;
-  height: 64px;
-}
-.oic-intro__title {
-  margin: 0;
-  font: 700 30px/1.05 var(--font-hand);
-}
-.oic-intro__how {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-  color: var(--theme-muted);
-  font: 400 14.5px/1.4 var(--font-ui);
-}
-.oic-intro__how li::before {
-  content: "✦ ";
-  color: var(--theme-accent);
-  opacity: 0.6;
-}
-.oic-intro__them {
-  margin: 4px 0 0;
-  color: var(--theme-muted);
-  font: 500 13px/1.4 var(--font-ui);
-}
-.oic-intro__them[data-live]::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: #34c759;
-  vertical-align: 1px;
-  animation: oic-breathe 1.6s ease-in-out infinite;
-}
+/* ---------- before a run, just after it, and the end: a sheet of paper on the blanket ---------- */
+.oic-finish, .oic-intro, .oic-end { --oic-paper: #fffbf2; --oic-paper-line: #a08355; --oic-paper-ink: #46152a; --plate: #fffdf8; --shade: rgb(70 36 14 / .2); align-self: center; display: grid; justify-items: center; width: min(100% - 44px, 372px); margin-inline: auto; box-sizing: border-box; border: 2.200px solid var(--oic-paper-line); border-radius: 14px; background: var(--oic-paper); box-shadow: 2px 6px 0 var(--shade); color: var(--oic-paper-ink); text-align: center; animation: oic-rise 460ms var(--pop) backwards; }
+.oic-finish { gap: 8px; padding: 26px 20px 24px; }
+.oic-finish__count { color: #8e1f38; font: 700 25px/1 var(--font-hand); }
+.oic-finish .oic__clock { font-size: 68px; animation: bo-oic-stop 520ms 80ms var(--pop) backwards; }
+@keyframes bo-oic-stop { from { transform: scale(0.6); } }
+.oic-finish__line { font: 700 22px/1.2 var(--font-hand); }
+.oic-intro { gap: 10px; padding: 18px 22px 18px; }
+.oic-intro__art { display: block; height: 104px; } .oic-intro__art > svg { width: 128px; height: 104px; }
+.oic-intro__title { margin: 0; font: 700 32px/1.05 var(--font-hand); }
+.oic-intro__how { display: grid; gap: 5px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--oic-paper-ink); font: 500 15px/1.4 var(--font-ui); }
+.oic-intro__them { margin: 4px 0 0; color: #7c5866; font: 500 13px/1.4 var(--font-ui); }
+.oic-intro__them[data-live]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #34c759; vertical-align: 1px; animation: oic-breathe 1.6s ease-in-out infinite; }
 
-/* ---------- the end ---------- */
-.oic-end {
-  align-self: center;
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  padding: 10px 20px 20px;
-  text-align: center;
-  animation: oic-rise 420ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
-}
-.oic-end__kicker {
-  margin: 0;
-  color: var(--theme-muted);
-  font: 600 12.5px/1.2 var(--font-ui);
-  letter-spacing: 0.03em;
-}
-.oic-end__columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
-  width: min(330px, 100%);
-}
-.oic-end__vs {
-  padding-top: 18px;
-  color: var(--theme-muted);
-  font: 700 28px/1 var(--font-hand);
-}
-.oic-end__side {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 14px 8px 12px;
-  border-radius: 22px;
-  background: var(--owner-soft);
-}
-.oic-end__side[data-won] {
-  box-shadow: 0 0 0 2.5px var(--owner), 0 8px 18px color-mix(in srgb, var(--owner) 25%, transparent);
-}
-.oic-end__count {
-  color: var(--owner-ink);
-  font: 700 52px/1 var(--font-hand);
-  font-variant-numeric: tabular-nums;
-}
-.oic-end__who {
-  color: var(--owner-ink);
-  font: 700 15px/1.1 var(--font-ui);
-}
-.oic-end__found {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px;
-  min-height: 22px;
-  font: 400 19px/1.15 "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
-}
-.oic-end__note {
-  margin: 0;
-  color: var(--theme-muted);
-  font: 500 13.5px/1.4 var(--font-ui);
-}
-.oic-end__rows {
-  display: grid;
-  gap: 12px;
-  width: min(330px, 100%);
-}
-.oic-end__row {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding: 12px 14px;
-  border-radius: 20px;
-  background: var(--owner-soft);
-  text-align: left;
-}
-.oic-end__row[data-won] {
-  box-shadow: 0 0 0 2.5px var(--owner);
-}
-.oic-end__bar {
-  height: 12px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.7);
-  overflow: hidden;
-}
-.oic-end__bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--owner);
-  animation: oic-grow 700ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards 150ms;
-  transform-origin: left;
-}
-.oic-end__time {
-  color: var(--owner-ink);
-  font: 800 18px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
-}
-.oic-end__slips {
-  grid-column: 2 / 4;
-  color: var(--theme-muted);
-  font: 500 12px/1.2 var(--font-ui);
-}
+.oic-end { gap: 16px; padding: 16px 14px 18px; }
+.oic-end__kicker { margin: 0; font: 700 23px/1.1 var(--font-hand); }
+.oic-end__columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 6px; width: 100%; }
+.oic-end__vs { display: none; }
+.oic-end__side { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.oic-end__count { --S: 116px; display: grid; place-items: center; width: var(--S); height: var(--S); padding-bottom: 4px; box-sizing: border-box; border-radius: 50%; background: var(--plate); box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--owner) 80%, #3a1a0c), inset 0 0 0 8px var(--owner-soft), inset 0 0 0 9.500px var(--owner), 2px 4px 0 var(--shade); color: #46152a; font: 700 56px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
+:root[data-scheme="dark"] .oic-end [data-owner="a"] { --owner-soft: #f3c3c6; --owner-ink: #ab2440; } :root[data-scheme="dark"] .oic-end [data-owner="b"] { --owner-soft: #d2c4f2; --owner-ink: #5a459c; }
+.oic-end__side:not([data-won]) .oic-end__count { scale: 0.86; }
+.oic-end__side[data-won] .oic-end__count { animation: bo-oic-landed 520ms 260ms ease-out; }
+.oic-end__who { color: var(--owner-ink); font: 700 21px/1.1 var(--font-hand); overflow-wrap: anywhere; }
+.oic-end__found { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 24px; font: 400 19px/1.2 "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.oic-end__note { margin: 0; color: #7c5866; font: 500 13.5px/1.4 var(--font-ui); }
+.oic-end__rows { display: grid; gap: 16px; width: 100%; padding: 0 4px; box-sizing: border-box; }
+.oic-end__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 10px; text-align: left; }
+.oic-end__row .oic-end__time { color: var(--owner-ink); font: 700 30px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
+.oic-end__row[data-won] .oic-end__time { font-size: 36px; }
+.oic-end__bar { grid-row: 2; grid-column: 1 / -1; position: relative; height: 16px; }
+.oic-end__bar::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: #ead9b8; }
+.oic-end__bar > span { position: absolute; left: 0; top: 0; height: 16px; border-radius: 8px; border: 2px solid color-mix(in srgb, var(--owner) 80%, #3a1a0c); box-sizing: border-box; background: var(--owner); animation: oic-grow 700ms var(--go) backwards 150ms; transform-origin: left; }
+.oic-end__slips { grid-row: 3; grid-column: 1 / -1; color: #7c5866; font: 500 13px/1.2 var(--font-ui); }
+
+/* What stands on the blanket itself keeps off its hem; waiting is said on a sheet of paper, not over the stripes. */
+[data-game="one-in-common"] .duo-foot { padding-inline: 26px; }
+[data-game="one-in-common"] .live-wait:not([data-overlay]) .live-wait__card { padding: 18px 20px 20px; border: 2.200px solid #a08355; border-radius: 14px; background: var(--k-tile); box-shadow: 2px 6px 0 rgb(70 36 14 / .2); }
 
 /* ---------- motion ---------- */
-@keyframes oic-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes oic-banner {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.96);
-  }
-}
-@keyframes oic-pop {
-  to {
-    transform: rotate(var(--r)) scale(1.22);
-  }
-}
-@keyframes oic-glow {
-  0% {
-    transform: rotate(var(--r)) scale(1);
-  }
-  60% {
-    transform: rotate(0deg) scale(1.42);
-  }
-  100% {
-    transform: rotate(0deg) scale(1.3);
-  }
-}
-@keyframes oic-wobble {
-  20% {
-    transform: rotate(calc(var(--r) - 16deg));
-  }
-  45% {
-    transform: rotate(calc(var(--r) + 12deg));
-  }
-  70% {
-    transform: rotate(calc(var(--r) - 6deg));
-  }
-}
-@keyframes oic-turn {
-  from {
-    transform: perspective(600px) rotateY(80deg) scale(0.92);
-    opacity: 0.3;
-  }
-}
-@keyframes oic-down {
-  from {
-    transform: translateY(calc(-1 * (var(--S) + 44px + 2 * var(--gap))));
-  }
-}
-@keyframes oic-fly-me {
-  to {
-    transform: translateY(calc(var(--S) + 44px + 2 * var(--gap)));
-  }
-}
-@keyframes oic-fly-them {
-  to {
-    /* Into their avatar at the top (Race.jsx measures it), or up and away if it can't. */
-    transform: translate(var(--fx, calc(var(--S) * 0.62)), var(--fy, calc(var(--S) * -0.66))) scale(0.12);
-    opacity: 0;
-  }
-}
-@keyframes oic-won {
-  50% {
-    transform: scale(1.03);
-  }
-}
-@keyframes oic-leave {
-  to {
-    transform: scale(0.94);
-    opacity: 0;
-  }
-}
-@keyframes oic-shake {
-  20% {
-    transform: translateX(-7px);
-  }
-  45% {
-    transform: translateX(6px);
-  }
-  70% {
-    transform: translateX(-3px);
-  }
-}
-@keyframes oic-frost {
-  0% {
-    opacity: 0;
-  }
-  15%,
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes oic-breathe {
-  50% {
-    opacity: 0.55;
-    transform: scale(0.94);
-  }
-}
-@keyframes oic-count {
-  0% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-  25% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.92);
-    opacity: 0.85;
-  }
-}
-@keyframes oic-float {
-  to {
-    transform: translateY(-14px);
-    opacity: 0;
-  }
-}
-@keyframes oic-rise {
-  from {
-    transform: translateY(18px);
-    opacity: 0;
-  }
-}
-@keyframes oic-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
+@keyframes oic-fade { from { opacity: 0; } }
+@keyframes oic-banner { from { transform: translateY(5px) scale(0.9) rotate(-2deg); opacity: 0; } }
+@keyframes oic-pop { to { transform: rotate(var(--r)) scale(1.18); } }
+@keyframes oic-glow { from { transform: rotate(var(--r)) scale(1); } to { transform: rotate(0deg) scale(1.28); } }
+@keyframes oic-wobble { 20% { transform: rotate(calc(var(--r) - 16deg)); } 45% { transform: rotate(calc(var(--r) + 12deg)); } 70% { transform: rotate(calc(var(--r) - 6deg)); } }
+/* Turned over towards you: already half round in the first frame, so nobody waits for it. */
+@keyframes oic-turn { 0% { transform: perspective(900px) translateY(-10px) rotateX(-72deg) scale(1.05); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 62% { transform: perspective(900px) rotateX(9deg) scale(1.01); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+@keyframes oic-down { 0% { transform: translateY(calc(-1 * (var(--S) + 48px + 2 * var(--gap)))); animation-timing-function: cubic-bezier(.35, .1, .35, 1); } 70% { transform: translateY(4px) rotate(1.600deg) scale(1.015); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+@keyframes oic-fly-me { 18% { transform: translateY(-6px) scale(1.045) rotate(-1.500deg); } 100% { transform: translateY(calc(var(--S) + 48px + 2 * var(--gap))) scale(1.015) rotate(2deg); } }
+@keyframes bo-oic-landed { 0% { transform: scale(1.015) rotate(2deg); } 30% { transform: scale(0.985) rotate(-1.300deg); } 62% { transform: scale(1.004) rotate(0.600deg); } 100% { transform: none; } }
+/* Onto their stack, right of the line; mine goes onto the one on the left. */
+@keyframes oic-fly-them { 16% { transform: translateY(-6px) scale(1.03); } 86% { opacity: 1; } 100% { transform: translate(calc(50cqw - 37px), calc(var(--S) / 2 + 24px)) scale(0.15, 0.06); opacity: 0; } }
+@keyframes oic-leave { 86% { opacity: 1; } 100% { transform: translate(calc(-50cqw + 37px), calc(var(--S) / -2 - 24px)) scale(0.15, 0.06); opacity: 0; } }
+@keyframes oic-won { 40% { transform: scale(1.03); } }
+@keyframes bo-oic-covered { to { opacity: 0; } }
+@keyframes oic-shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+@keyframes oic-frost { 0% { opacity: 0; } 12%, 76% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes oic-breathe { 50% { opacity: 0.7; transform: scale(0.92); } }
+@keyframes oic-count { 0% { transform: scale(1.5); opacity: 0; } 22% { transform: scale(0.94); opacity: 1; } 34% { transform: scale(1); } 100% { transform: scale(0.96); opacity: 0.9; } }
+@keyframes oic-float { to { transform: translateY(-14px); opacity: 0; } }
+@keyframes oic-rise { from { transform: translateY(24px) scale(0.96); opacity: 0; } }
+@keyframes oic-grow { from { transform: scaleX(0); } }
+@media (max-height: 700px) { .oic__score { min-height: 40px; } }
 @media (prefers-reduced-motion: reduce) {
-  .oic__banner,
-  .oic__pile b,
-  .oic-sym[data-picked] .oic-sym__glyph,
-  .oic-sym[data-glow] .oic-sym__glyph,
-  .oic-sym[data-wrong] .oic-sym__glyph,
-  .oic-card[data-state],
-  .oic-card--back[data-state="waiting"] .oic-card__back > span,
-  .oic__count,
-  .oic__plus,
-  .oic-end,
-  .oic-end__bar > span,
-  .oic-intro__them[data-live]::before,
-  .oic-finish {
-    animation: none;
-  }
-  .oic-card[data-state="frozen"]::after {
-    animation: none;
-    opacity: 0.8;
-  }
-  .oic-sym[data-glow] .oic-sym__glyph {
-    transform: scale(1.3);
-  }
+  .oic__banner, .oic__pile :is(b, [data-top]), .oic-sym[data-state] .oic-sym__glyph, .oic-sym .oic-sym__glyph, .oic-sym::before, .oic-card[data-state], .oic-card.bo-oic-dealt, .oic-card__back > svg, .oic__count, .oic__plus, .oic-end, .oic-end *, .oic-intro, .oic-intro__them[data-live]::before, .oic-finish, .oic-finish *, .bo-oic-link svg { animation: none !important; }
+  .oic-card[data-state="covered"] { opacity: 0; }
+  .bo-oic-frost { animation: none; opacity: 0.8; }
+  .oic-sym[data-glow] .oic-sym__glyph { transform: scale(1.28); }
 }
+html[data-little-motion="off"] :is(.oic__banner, .oic__pile b, .oic__pile [data-top], .oic-card[data-state], .oic-card.bo-oic-dealt, .oic-card__back > svg, .oic-end, .oic-end *, .oic-intro, .oic-finish, .oic-finish *) { animation: none !important; }
 
 /* ---------- on the start page (Demo.jsx) ---------- */
-.oic-show {
-  --S: calc(150 * var(--u));
-}
-.oic-show .oic-sym {
-  width: calc(var(--s) * 1cqw);
-  height: calc(var(--s) * 1cqw);
-}
+.oic-show { --S: calc(150 * var(--u)); }
+.oic-show .oic-sym { width: calc(var(--s) * 1cqw); height: calc(var(--s) * 1cqw); }

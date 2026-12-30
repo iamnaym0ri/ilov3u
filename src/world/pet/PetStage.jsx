@@ -91,8 +91,16 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
     const r = box.current.getBoundingClientRect();
     return [event.clientX - r.left, event.clientY - r.top];
   };
+  /** Beside it, on its ground: it looks there at once, and comes when that was a tap. */
+  const beside = (event) => {
+    const { life, view } = kept.current ?? {};
+    if (!life || hit.current.contains(event.target) || enter === "leaves") return;
+    const [x, y] = at(event);
+    if (event.type === "pointerdown") return void (life.sees(x, y, true), view.wake());
+    if (enter !== "basket" && !life.low && !life.calmly && life.job !== "eat") life.come(x);
+  };
   return (
-    <div ref={box} className={`pt-stage ${className}`.trim()} style={{ height: tall }} data-sheet-no-drag="">
+    <div ref={box} className={`pt-stage ${className}`.trim()} style={{ height: tall }} data-sheet-no-drag="" onPointerDown={beside} onClick={beside}>
       <div ref={back} className="pt-toys" aria-hidden="true" />
       <canvas ref={canvas} className="pt-body" aria-hidden="true" />
       <div ref={front} className="pt-toys" aria-hidden="true" />
@@ -107,6 +115,11 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture?.(event.pointerId);
           from.current = { at: [event.clientX, event.clientY], moved: false };
+          const { life, view } = kept.current ?? {};
+          if (!life) return;
+          life.touch(...at(event));
+          view.wake();
+          haptic("selection");
         }}
         onPointerMove={(event) => {
           const f = from.current;
@@ -114,8 +127,14 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
           f.moved = true;
           kept.current?.life.stroke(...at(event));
         }}
-        onPointerUp={() => (from.current = from.current?.moved ? { done: performance.now() } : null)}
-        onPointerCancel={() => (from.current = null)}
+        onPointerUp={() => {
+          kept.current?.life.untouch();
+          from.current = from.current?.moved ? { done: performance.now() } : null;
+        }}
+        onPointerCancel={() => {
+          kept.current?.life.untouch();
+          from.current = null;
+        }}
         onClick={() => {
           if (from.current?.done && performance.now() - from.current.done < 400) return;
           haptic("light");

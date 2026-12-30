@@ -1,10 +1,15 @@
 import { useRef, useState } from "react";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { spring } from "../../../games/_solo/motion.js";
+import { Quiet } from "../../../games/_solo/Solo.jsx";
+import { play, unlockAudio } from "../../../games/luck/_kit/sound.js";
 import { useSealedParts } from "../../sealedParts.js";
 import FortuneGift from "../_made/FortuneGift.jsx";
 import { Loved, Making, OnItsWay, Unwrap } from "../_made/Gift.jsx";
 import { useDraft } from "../_made/draft.js";
 import { sealMade } from "../_made/send.js";
+import "../_live/sign.css";
+import "./fortune-send.css";
 
 // A fortune for you (phase 7b): write it straight on the slip (or send today's slip from the fortune
 // tin, which starts this game itself); it's folded into a cookie and the other one cracks it. A
@@ -24,6 +29,11 @@ const IDEAS = [
 ];
 const TAG = [57, 69];
 const OPEN_MS = 1300;
+/** In the middle of the slip: that's where the hearts come out. */
+function middle() {
+  const box = document.querySelector('[data-game="fortune-send"] .ftg__slip')?.getBoundingClientRect();
+  return box?.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : undefined;
+}
 
 export default function Game({ duo }) {
   const { view, done } = duo;
@@ -37,14 +47,19 @@ export default function Game({ duo }) {
     <Unwrap
       duo={duo}
       what="a fortune cookie"
-      label="crack it open ♡"
+      label="crack it open"
       draw={draw}
       tag={TAG}
       openMs={OPEN_MS}
       ready={Boolean(fortune)}
       start={done && duo.revealed}
-      onOpen={() => duo.move({ type: "open" })}
-      onOpened={() => duo.reveal?.()}
+      onOpen={() => {
+        unlockAudio();
+        play("clack");
+        setTimeout(() => play("paper"), 640);
+        return duo.move({ type: "open" });
+      }}
+      onOpened={() => duo.reveal?.(middle())}
       foot={<Loved id={duo.match?.id} words="i hope it comes true ♡" />}
     />
   );
@@ -55,16 +70,19 @@ function Write({ duo }) {
   const [text, setText, sent] = useDraft("fortune-send", "");
   const [idea, setIdea] = useState(() => Math.floor(Math.random() * IDEAS.length));
   const field = useRef(null);
+  const slip = useRef(null);
   const clean = text.replace(/\s+/g, " ").trim().slice(0, FORTUNE_MAX);
   return (
     <Making
       duo={duo}
+      className="bo-fortunes bo-sign"
       title={`write ${duo.names?.[duo.them] ?? "their"}${duo.names?.[duo.them] ? "’s" : ""} fortune`}
       canSend={clean.length > 0}
       why="only the two of you can read it"
-      sendLabel="fold it in the cookie ♡"
+      sendLabel="fold it in the cookie"
       onSend={async () => {
         field.current?.blur();
+        play("paper");
         const item = await sealMade("fortune-send", "fortune", { text: clean });
         const match = await duo.start({ item });
         if (match) sent();
@@ -76,7 +94,7 @@ function Write({ duo }) {
           <div className="gift__thing">
             <span className="gift__object">
               <FortuneGift open fortune={{ text }}>
-                <label className="ftg__write">
+                <label ref={slip} className="ftg__write">
                   <span className="ftg__ghost" aria-hidden="true">{`${text || "you will…"} `}</span>
                   <textarea
                     ref={field}
@@ -95,17 +113,21 @@ function Write({ duo }) {
           </div>
         </div>
       </div>
-      <button
-        type="button"
-        className="gift__idea"
+      <Quiet
+        icon="again"
+        onPointerDown={unlockAudio}
         onClick={() => {
           setText(IDEAS[idea % IDEAS.length]);
           setIdea((n) => n + 1);
-          haptic("light");
+          feel("set");
+          play("paper");
+          // Another slip of paper, laid over the last one.
+          spring(slip.current?.closest(".ftg__slip"), { y: -16, rotate: idea % 2 ? 2.4 : -2.4, scale: 1.03 }, {}, { kind: "lively" });
+          spring(slip.current, { y: 10, opacity: 0 }, {}, { kind: "set", delay: 40 });
         }}
       >
         give me an idea
-      </button>
+      </Quiet>
     </Making>
   );
 }

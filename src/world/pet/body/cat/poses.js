@@ -28,6 +28,8 @@ export const POSES = {
   // --- on its way
   /** Up from sitting: the weight goes over the front feet, then the back comes. */
   rise: { hip: [2, 5.4], back: [8, 14], neck: [-20, 2], head: 4, feet: { fn: -4, ff: -4, bn: 3, bf: 5 }, tail: [6, 24, 40, 50, 48, 40], ears: 4 },
+  /** Up from lying, at once: its chest and its elbows first, its back is already coming. */
+  spring: { hip: [1.4, 6.6], back: [15, 16], neck: [-6, 1.6], head: -2, feet: { fn: 3, ff: 6, bn: 4, bf: 7 }, tail: [2, 20, 38, 50, 50, 44], ears: -5 },
   /** Down to sit: the hips go first, the back feet come under. */
   sink: { hip: [-3, 5], back: [18, 20], neck: [6, 0], head: -3, feet: { fn: -2, ff: -2, bn: 5, bf: 8 }, tail: [10, 26, 34, 36, 36, 40], ears: -4 },
   /** From sitting to lying: the elbows. */
@@ -99,19 +101,29 @@ const EDGES = {
   "side>back": [],
   "back>side": [],
 };
+// Somebody wants something: up without a stop, its weight over its front feet and the back after them.
+const HURRY = {
+  stand: { sit: [["rise", 90]], lie: [["spring", 120]], loaf: [["spring", 120]], chin: [["spring", 130]], curl: [["spring", 140]], side: [["chin", 90], ["spring", 110]], back: [["side", 90], ["spring", 110]] },
+  sit: { stand: [["sink", 100]], lie: [["fold", 110]], loaf: [["fold", 110]], chin: [["fold", 120]], curl: [["fold", 130]] },
+};
+const LIE = new Set(["lie", "chin", "loaf", "curl", "side", "back"]);
 const NEXT = {};
 for (const key of Object.keys(EDGES)) {
   const [a, b] = key.split(">");
   (NEXT[a] ??= []).push(b);
 }
 /** Where a pose belongs when it's left or reached: a thing done sitting starts and ends sitting. */
-const HOME = { wash: "sit", scratch: "sit", flank: "sit", bib: "sit", paw: "sit", beg: "sit", rise: "stand", sink: "stand", fold: "sit" };
+const HOME = { wash: "sit", scratch: "sit", flank: "sit", bib: "sit", paw: "sit", beg: "sit", rise: "stand", sink: "stand", spring: "stand", fold: "sit" };
 export const homeOf = (name) => (NEXT[name] ? name : (HOME[name] ?? "stand"));
 
-/** The way from one pose to another: `[[name, ms], …]`, the last one without an end. */
-export function wayTo(from, to) {
+/** The way from one pose to another: `[[name, ms], …]`, the last one without an end. `hurry`: the short one, if there is one. */
+export function wayTo(from, to, hurry = false, straight = false) {
   if (from === to) return [[to, 0]];
   const [a, b] = [homeOf(from), homeOf(to)];
+  const short = hurry && HURRY[b]?.[a];
+  if (short) return [...short.map((one) => [...one]), [to, 0]];
+  // (Down it goes over sitting, or straight onto all fours, like a sphinx.)
+  if (straight && a === "stand" && LIE.has(b)) return [["crouch", 250], ...(b === "lie" ? [] : [["lie", 260]]), ...wayTo("lie", b)];
   const seen = { [a]: null };
   const line = [a];
   while (line.length && !(b in seen)) {

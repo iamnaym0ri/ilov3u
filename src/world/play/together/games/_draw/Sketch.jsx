@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { INKS, decodeStroke } from "../../../../../../shared/duo/drawing.js";
-import { fitCanvas, paintAll, paintStroke, strokeAt, timeline } from "./ink.js";
+import { Pen, inkTones } from "./Pens.jsx";
+import { fitCanvas, paintAll, paintStroke, reducedMotion, strokeAt, timeline, wideOf } from "./ink.js";
 import "./draw.css";
 
 /**
  * A drawing on its paper, three ways:
  * - `mode="still"`: the finished drawing;
- * - `mode="replay"`: drawn again stroke by stroke at the speed it was made, a little pen dot at the
- *   tip; a tap skips to the end (`onEnd` either way). A new `playKey` plays it again;
+ * - `mode="replay"`: drawn again stroke by stroke at the speed it was made, with the pen it was drawn
+ *   with (`kind`); a tap skips to the end (`onEnd` either way). A new `playKey` plays it again;
  * - `mode="live"`: `strokes` plus the stroke in progress (`live`, a compact stroke), as it streams in;
  * - `mode="blank"`: just the paper (before a replay begins, so nothing is given away).
  * `height` is the page's height in units (the width is always 1000).
  */
-export default function Sketch({ strokes, height = 1000, mode = "still", live = null, playKey = 0, onEnd, label = "a drawing", className = "", children }) {
+export default function Sketch({ strokes, height = 1000, mode = "still", live = null, playKey = 0, onEnd, kind = "felt", label = "a drawing", className = "", children }) {
   const wrap = useRef(null);
   const canvas = useRef(null);
   const scale = useRef(0);
@@ -22,7 +23,7 @@ export default function Sketch({ strokes, height = 1000, mode = "still", live = 
   useLayoutEffect(() => {
     const node = wrap.current;
     if (!node) return undefined;
-    const measure = () => setSize(node.getBoundingClientRect().width);
+    const measure = () => setSize(wideOf(node));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -45,7 +46,7 @@ export default function Sketch({ strokes, height = 1000, mode = "still", live = 
   return (
     <div ref={wrap} className={`ink-page ${className}`.trim()} style={{ aspectRatio: `1000 / ${height}`, "--dots-h": `${5000 / height}%` }}>
       <canvas ref={canvas} className="ink-page__canvas" role="img" aria-label={label} />
-      {mode === "replay" && size > 0 && <Replay canvas={canvas} strokes={list} size={size} height={height} playKey={playKey} onEnd={onEnd} />}
+      {mode === "replay" && size > 0 && <Replay canvas={canvas} strokes={list} size={size} height={height} playKey={playKey} onEnd={onEnd} kind={kind} />}
       {children}
     </div>
   );
@@ -56,9 +57,10 @@ export default function Sketch({ strokes, height = 1000, mode = "still", live = 
  * Sketch's own canvas once each; the stroke being drawn (and the pen) on a wet layer on top, cleared
  * each frame. An eraser being drawn rubs the page itself (rubbing a spot twice changes nothing).
  */
-function Replay({ canvas, strokes, size, height, playKey, onEnd }) {
+function Replay({ canvas, strokes, size, height, playKey, onEnd, kind }) {
   const plan = useMemo(() => timeline(strokes), [strokes]);
   const bar = useRef(null);
+  const pen = useRef(null);
   const wet = useRef(null);
   const state = useRef({ started: 0, count: 0, width: 0, done: false, frame: 0 });
   const endRef = useRef(onEnd);
@@ -102,9 +104,10 @@ function Replay({ canvas, strokes, size, height, playKey, onEnd }) {
           const eraser = item.stroke.eraser;
           tctx.setTransform(scale, 0, 0, scale, 0, 0);
           paintStroke(eraser ? ctx : tctx, item.stroke, count, tail);
-          penAt(tctx, tip, item.stroke);
+          if (eraser) penAt(tctx, tip, item.stroke);
         }
       }
+      if (pen.current) hold(pen.current, handAt(items, done, t, height), size / 1000);
       if (bar.current) bar.current.style.transform = `scaleX(${plan.total ? Math.min(1, t / plan.total) : 1})`;
     },
     [canvas, size, height, plan],
@@ -116,6 +119,7 @@ function Replay({ canvas, strokes, size, height, playKey, onEnd }) {
     run.done = true;
     cancelAnimationFrame(run.frame);
     paintAt(Infinity);
+    leave(pen.current);
     setFinished(true);
     endRef.current?.();
   }, [paintAt]);
@@ -146,20 +150,74 @@ function Replay({ canvas, strokes, size, height, playKey, onEnd }) {
     if (state.current.done) paintAt(Infinity);
   }, [size, paintAt]);
 
-  if (finished) return null;
+  const hand = (
+    <span ref={pen} className="ink-tip" data-kind={kind} aria-hidden="true">
+      <i className="ink-tip__shade" />
+      <span className="ink-tip__pen">
+        <Pen kind={kind} />
+        <Pen rubber />
+      </span>
+    </span>
+  );
   return (
     <>
-      <canvas ref={wet} className="ink-page__canvas ink-page__wet" aria-hidden="true" />
-      <button type="button" className="ink-page__skip" onClick={finish} aria-label="skip to the finished drawing">
-        <span className="ink-page__bar" aria-hidden="true">
-          <span ref={bar} />
-        </span>
-        <span className="ink-page__hint" aria-hidden="true">
-          tap to see it all ♡
-        </span>
-      </button>
+      {hand}
+      {!finished && (
+        <>
+          <canvas ref={wet} className="ink-page__canvas ink-page__wet" aria-hidden="true" />
+          <button type="button" className="ink-page__skip" onClick={finish} aria-label="skip to the finished drawing">
+            <span className="ink-page__bar" aria-hidden="true">
+              <span ref={bar} />
+            </span>
+            <span className="ink-page__hint" aria-hidden="true">
+              tap to see it all ♡
+            </span>
+          </button>
+        </>
+      )}
     </>
   );
+}
+
+/**
+ * Where the pen is at `t`: on the paper while a stroke is drawn, in the air on its way to the next one (it comes in from the
+ * lower right). `{ x, y, up }` in page units, `up` 0 on the paper to 1 high above it, and the stroke it's about.
+ */
+function handAt(items, done, t, height) {
+  const item = items[done];
+  if (!item) return null;
+  if (item.start <= t) {
+    const [x, y] = strokeAt(item, t).tip;
+    return { x, y, up: 0, stroke: item.stroke };
+  }
+  const last = items[done - 1];
+  const from = last ? last.stroke.points.at(-1) : [1120, height * 0.96];
+  const begun = last ? last.end : 0;
+  const f = Math.min(1, Math.max(0, (t - begun) / Math.max(1, item.start - begun)));
+  const go = f * f * (3 - 2 * f);
+  const to = item.stroke.points[0];
+  return { x: from[0] + (to[0] - from[0]) * go, y: from[1] + (to[1] - from[1]) * go, up: last ? Math.sin(Math.PI * f) : 1 - go, stroke: f < 0.5 && last ? last.stroke : item.stroke };
+}
+/** Puts the pen there: only transforms, and its colour when it's another one. */
+function hold(node, at, scale) {
+  if (!at) return;
+  if (node.leaving) (node.leaving.cancel(), (node.leaving = null));
+  const { x, y, up, stroke } = at;
+  node.style.opacity = "1";
+  node.style.transform = `translate3d(${(x * scale).toFixed(1)}px, ${(y * scale).toFixed(1)}px, 0)`;
+  node.lastElementChild.style.transform = `translate(${(up * 5).toFixed(1)}px, ${(-up * 13).toFixed(1)}px) rotate(${(217 + up * 5).toFixed(1)}deg)`;
+  const which = stroke.eraser ? "rubber" : String(stroke.ink);
+  if (node.dataset.ink === which) return;
+  node.dataset.ink = which;
+  if (!stroke.eraser) for (const [name, value] of Object.entries(inkTones(stroke.ink))) node.style.setProperty(name, value);
+}
+/** Done: the pen goes off the way it came. */
+function leave(node) {
+  if (!node || node.style.opacity !== "1") return;
+  const from = node.style.transform;
+  node.style.opacity = "0";
+  if (reducedMotion()) return;
+  node.leaving = node.animate([{ transform: from, opacity: 1 }, { transform: `${from} translate(60px, 34px)`, opacity: 0 }], { duration: 300, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" });
 }
 
 /** The pen: a soft glow in the ink's colour at the tip, so it feels like someone is drawing right now. */

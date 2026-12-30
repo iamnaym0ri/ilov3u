@@ -175,51 +175,83 @@ const LOOP_R = "M150 302C166 286 192 280 196 292C200 304 174 312 150 304Z";
 const TAIL_L = "M146 306C140 322 132 336 124 352L134 350L138 360C142 344 148 324 152 308Z";
 const TAIL_R = "M154 306C160 322 168 336 176 352L166 350L162 360C158 344 152 324 148 308Z";
 
-export function Ribbon({ ribbon }) {
+/** One part of a bow, so tying it can put them on one after the other (bouquet.css). */
+const part = (name) => ({ className: `bq-rib bq-rib--${name}` });
+/** How wide the ribbon is when it isn't tied yet. */
+const loose = (kind) => (kind === "twine" ? 2.4 : kind === "pearls" ? 4 : 7);
+
+/** `open`: only laid round the stems, its ends hanging down: it's still to be tied. */
+export function Ribbon({ ribbon, open = false }) {
   const kind = ribbonById(ribbon?.id).id;
   const c = ribbonById(kind).colors[ribbon?.c ?? 0] ?? ribbonById(kind).colors[0];
   const d = deep(c, 0.3), l = light(c, 0.55);
+  if (open) {
+    const w = loose(kind);
+    const ways = ["M129 301C142 307 158 307 171 301", "M160 304C166 318 184 320 186 338 187 350 178 354 180 366", "M141 304C134 316 118 318 115 334 113 346 122 350 119 361"];
+    return (
+      <g {...part("open")}>
+        {ways.map((way) => <path key={way} d={way} fill="none" stroke={INK} strokeWidth={w + 2.6} strokeLinecap={kind === "twine" ? "round" : "butt"} />)}
+        {ways.map((way, i) => <path key={`c${way}`} d={way} fill="none" stroke={i === 2 && kind !== "pearls" ? mix(c, d, 0.25) : c} strokeWidth={w} strokeLinecap={kind === "twine" ? "round" : "butt"} strokeDasharray={kind === "pearls" ? "0.1 5.4" : undefined} {...(kind === "pearls" ? { strokeLinecap: "round" } : null)} />)}
+      </g>
+    );
+  }
   // A band around the bundle first, then the bow.
-  const band = <path d="M130 296C142 302 158 302 170 296L171 306C158 312 142 312 129 306Z" fill={c} {...ink} />;
+  const band = <path {...part("band")} d="M130 296C142 302 158 302 170 296L171 306C158 312 142 312 129 306Z" fill={c} {...ink} />;
   if (kind === "twine")
     return (
       <g>
-        {[296, 300, 304, 308].map((y, i) => <path key={y} d={`M${129 - i * 0.2} ${y}C142 ${y + 5} 158 ${y + 5} ${171 + i * 0.2} ${y}`} fill="none" stroke={INK} strokeWidth="3.6" strokeLinecap="round" />)}
-        {[296, 300, 304, 308].map((y, i) => <path key={`t${y}`} d={`M${129 - i * 0.2} ${y}C142 ${y + 5} 158 ${y + 5} ${171 + i * 0.2} ${y}`} fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" />)}
-        <path d="M150 306C142 296 130 296 132 304C134 310 144 308 150 306ZM150 306C158 296 170 296 168 304C166 310 156 308 150 306Z" fill="none" stroke={INK} strokeWidth="3.4" />
-        <path d="M150 306C142 296 130 296 132 304C134 310 144 308 150 306ZM150 306C158 296 170 296 168 304C166 310 156 308 150 306Z" fill="none" stroke={c} strokeWidth="1.8" />
-        <path d="M150 306C146 318 140 328 136 338M150 306C154 318 160 330 164 336" fill="none" stroke={INK} strokeWidth="3.4" strokeLinecap="round" />
-        <path d="M150 306C146 318 140 328 136 338M150 306C154 318 160 330 164 336" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" />
+        <g {...part("band")}>
+          {[296, 300, 304, 308].map((y, i) => <path key={y} d={`M${129 - i * 0.2} ${y}C142 ${y + 5} 158 ${y + 5} ${171 + i * 0.2} ${y}`} fill="none" stroke={INK} strokeWidth="3.6" strokeLinecap="round" />)}
+          {[296, 300, 304, 308].map((y, i) => <path key={`t${y}`} d={`M${129 - i * 0.2} ${y}C142 ${y + 5} 158 ${y + 5} ${171 + i * 0.2} ${y}`} fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" />)}
+        </g>
+        <g {...part("left")}>
+          <path d="M150 306C142 296 130 296 132 304C134 310 144 308 150 306Z" fill="none" stroke={INK} strokeWidth="3.4" />
+          <path d="M150 306C142 296 130 296 132 304C134 310 144 308 150 306Z" fill="none" stroke={c} strokeWidth="1.8" />
+        </g>
+        <g {...part("right")}>
+          <path d="M150 306C158 296 170 296 168 304C166 310 156 308 150 306Z" fill="none" stroke={INK} strokeWidth="3.4" />
+          <path d="M150 306C158 296 170 296 168 304C166 310 156 308 150 306Z" fill="none" stroke={c} strokeWidth="1.8" />
+        </g>
+        <g {...part("tails")}>
+          <path d="M150 306C146 318 140 328 136 338M150 306C154 318 160 330 164 336" fill="none" stroke={INK} strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M150 306C146 318 140 328 136 338M150 306C154 318 160 330 164 336" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" />
+        </g>
       </g>
     );
   if (kind === "pearls")
     return (
       <g>
         {band}
-        {Array.from({ length: 9 }, (_, i) => {
-          const t = i / 8;
-          const x = 131 + 38 * t, y = 300 + Math.sin(t * Math.PI) * 5;
-          return <circle key={i} cx={x} cy={y} r="3.4" fill={l} stroke={INK} strokeWidth="0.9" />;
-        })}
-        {Array.from({ length: 7 }, (_, i) => (
-          <g key={`d${i}`}>
-            <circle cx={150 - i * 1.6} cy={310 + i * 6} r="3" fill={c} stroke={INK} strokeWidth="0.9" />
-            <circle cx={150 + i * 2.2} cy={310 + i * 5.4} r="3" fill={c} stroke={INK} strokeWidth="0.9" />
-          </g>
-        ))}
-        <circle cx="150" cy="303" r="5.6" fill={c} stroke={INK} strokeWidth="1.2" />
-        <circle cx="148.4" cy="301.4" r="1.6" fill="#fff" />
+        <g {...part("left")}>
+          {Array.from({ length: 9 }, (_, i) => {
+            const t = i / 8;
+            const x = 131 + 38 * t, y = 300 + Math.sin(t * Math.PI) * 5;
+            return <circle key={i} cx={x} cy={y} r="3.4" fill={l} stroke={INK} strokeWidth="0.9" />;
+          })}
+        </g>
+        <g {...part("tails")}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <g key={`d${i}`}>
+              <circle cx={150 - i * 1.6} cy={310 + i * 6} r="3" fill={c} stroke={INK} strokeWidth="0.9" />
+              <circle cx={150 + i * 2.2} cy={310 + i * 5.4} r="3" fill={c} stroke={INK} strokeWidth="0.9" />
+            </g>
+          ))}
+        </g>
+        <g {...part("knot")}>
+          <circle cx="150" cy="303" r="5.6" fill={c} stroke={INK} strokeWidth="1.2" />
+          <circle cx="148.4" cy="301.4" r="1.6" fill="#fff" />
+        </g>
       </g>
     );
   const big = kind === "velvet" ? 1.15 : 1;
   const tails =
     kind === "tails" ? (
-      <g>
+      <g {...part("tails")}>
         <path d="M146 306C136 330 150 346 138 368C130 382 140 392 134 398L142 396C150 386 140 378 148 366C160 346 146 330 154 308Z" fill={c} {...ink} />
         <path d="M154 306C166 328 152 344 164 362C172 376 162 388 170 396L162 396C154 386 164 376 156 364C144 346 158 330 148 308Z" fill={mix(c, d, 0.25)} {...ink} />
       </g>
     ) : (
-      <g>
+      <g {...part("tails")}>
         <path d={TAIL_L} fill={c} {...ink} />
         <path d={TAIL_R} fill={mix(c, d, 0.25)} {...ink} />
       </g>
@@ -229,19 +261,37 @@ export function Ribbon({ ribbon }) {
       {band}
       {tails}
       <g transform={`translate(150 302) scale(${big}) translate(-150 -302)`}>
-        <path d={LOOP_L} fill={c} {...ink} />
-        <path d={LOOP_R} fill={c} {...ink} />
-        <path d="M150 303C138 298 120 292 112 294C120 298 136 302 150 304Z" fill={d} opacity="0.35" />
-        <path d="M150 303C162 298 180 292 188 294C180 298 164 302 150 304Z" fill={d} opacity="0.35" />
-        {kind !== "velvet" && <path d="M112 290C118 286 128 286 136 290M164 290C172 286 182 286 188 290" fill="none" stroke={l} strokeWidth="2" strokeLinecap="round" />}
-        {kind === "lace-bow" && (
-          <g fill="none" stroke={deep(c, 0.2)} strokeWidth="1" strokeDasharray="1.4 2.6">
-            <path d="M107 292C112 284 128 286 140 294M193 292C188 284 172 286 160 294" />
-          </g>
-        )}
-        <ellipse cx="150" cy="303" rx="7" ry="6.4" fill={kind === "velvet" ? c : mix(c, d, 0.15)} {...ink} />
-        <path d="M147 300C149 299 151 299 153 300" stroke={l} strokeWidth="1.4" strokeLinecap="round" fill="none" />
+        <g {...part("left")}>
+          <path d={LOOP_L} fill={c} {...ink} />
+          <path d="M150 303C138 298 120 292 112 294C120 298 136 302 150 304Z" fill={d} opacity="0.35" />
+          {kind !== "velvet" && <path d="M112 290C118 286 128 286 136 290" fill="none" stroke={l} strokeWidth="2" strokeLinecap="round" />}
+          {kind === "lace-bow" && <path d="M107 292C112 284 128 286 140 294" fill="none" stroke={deep(c, 0.2)} strokeWidth="1" strokeDasharray="1.4 2.6" />}
+        </g>
+        <g {...part("right")}>
+          <path d={LOOP_R} fill={c} {...ink} />
+          <path d="M150 303C162 298 180 292 188 294C180 298 164 302 150 304Z" fill={d} opacity="0.35" />
+          {kind !== "velvet" && <path d="M164 290C172 286 182 286 188 290" fill="none" stroke={l} strokeWidth="2" strokeLinecap="round" />}
+          {kind === "lace-bow" && <path d="M193 292C188 284 172 286 160 294" fill="none" stroke={deep(c, 0.2)} strokeWidth="1" strokeDasharray="1.4 2.6" />}
+        </g>
+        <g {...part("knot")}>
+          <ellipse cx="150" cy="303" rx="7" ry="6.4" fill={kind === "velvet" ? c : mix(c, d, 0.15)} {...ink} />
+          <path d="M147 300C149 299 151 299 153 300" stroke={l} strokeWidth="1.4" strokeLinecap="round" fill="none" />
+        </g>
       </g>
+    </g>
+  );
+}
+
+/** The ribbon as it's drawn round the stems, twice, the moment it's tied (only then). */
+export function RibbonFlies({ ribbon }) {
+  const kind = ribbonById(ribbon?.id).id;
+  const c = ribbonById(kind).colors[ribbon?.c ?? 0] ?? ribbonById(kind).colors[0];
+  const w = Math.max(3, loose(kind) + 1);
+  const way = "M352 356C300 392 262 330 206 316 190 311 180 304 171 300 158 307 142 307 129 300 120 292 96 300 92 316 90 330 124 318 131 308 144 312 158 312 170 306 182 298 204 290 210 276";
+  return (
+    <g className="bq-flies" fill="none">
+      <path d={way} pathLength="100" stroke={INK} strokeWidth={w + 2.6} />
+      <path d={way} pathLength="100" stroke={c} strokeWidth={w} />
     </g>
   );
 }

@@ -42,17 +42,21 @@ export default function Demo({ duo }) {
   const me = duo?.me ?? "a";
   const them = me === "a" ? "b" : "a";
   return (
-    <Scene beats={[2900, 700, 2300, 420]} rest={2}>
+    <Scene beats={[3100, 700, 2300, 420]} rest={2}>
       {(beat) => (
         <>
           <At x={160} y={120} w={92} h={207} className="fold-show">
             <Paper />
           </At>
           <At x={62} y={beat >= 1 ? 76 : 90} r={-5} s={beat >= 1 ? 1 : 0.3} o={beat >= 1 ? 1 : 0} ms={480} ease="var(--pop)">
-            <span className="fold-show__name" data-owner={me}>sir noodle</span>
+            <span className="fold-tag fold-tag--show" data-owner={me}>
+              <strong>sir noodle</strong>
+            </span>
           </At>
           <At x={262} y={beat >= 2 ? 158 : 172} r={4} s={beat >= 2 ? 1 : 0.3} o={beat >= 2 ? 1 : 0} ms={480} ease="var(--pop)">
-            <span className="fold-show__name" data-owner={them}>big toes</span>
+            <span className="fold-tag fold-tag--show" data-owner={them}>
+              <strong>big toes</strong>
+            </span>
           </At>
         </>
       )}
@@ -63,5 +67,5 @@ export default function Demo({ duo }) {
 /** It unfolds once a round, then lies still. */
 function Paper() {
   const [play, setPlay] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
-  return <Unfold parts={PARTS} play={play} onSettled={() => setPlay(false)} />;
+  return <Unfold parts={PARTS} play={play} onSettled={() => setPlay(false)} quiet />;
 }

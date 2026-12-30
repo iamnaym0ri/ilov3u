@@ -1,20 +1,27 @@
-// Two round picture cards overlapping, the one picture they share (a heart) lit on both.
+// Two plates, and a red thread from the heart on one to the heart on the other.
+const HEART = "M0 5C-5 1.7-6.5-.6-6.5-3.2-6.5-5.3-4.9-6.9-3-6.9-1.7-6.9-.6-6.2 0-5.1.6-6.2 1.7-6.9 3-6.900c1.9 0 3.5 1.6 3.5 3.700C6.5-.6 5 1.7 0 5Z";
 export default function Icon() {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="24" cy="38" r="19" fill="#fff8fb" stroke="#f3b6cd" strokeWidth="3" />
-      <circle cx="41" cy="25" r="18" fill="#f8f6ff" stroke="#c4c5f1" strokeWidth="3" />
-      <circle cx="33" cy="20" r="4" fill="#ffd36b" />
-      <path d="M47 33.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#8fd3b6" transform="translate(-2 -14)" />
-      <circle cx="43" cy="35" r="3.2" fill="#9ec9f5" />
-      <circle cx="15" cy="34" r="3.6" fill="#ffb38a" />
-      <path d="M22 50l2 2.4 2-2.4a2.2 2.2 0 1 0-4 0z" fill="#b9a3e3" transform="translate(0 -2)" />
-      <g fill="#ec5f95">
-        <path d="M27.5 42.5c-3.6-2.5-5.6-4.5-5.6-6.9 0-1.6 1.2-2.9 2.8-2.9 1.1 0 2.1.6 2.8 1.6.7-1 1.7-1.6 2.8-1.6 1.6 0 2.8 1.3 2.8 2.9 0 2.4-2 4.4-5.6 6.9z" />
-        <path d="M44.5 26c-2.9-2-4.5-3.6-4.5-5.5 0-1.3 1-2.3 2.2-2.3.9 0 1.7.5 2.3 1.3.6-.8 1.4-1.3 2.3-1.3 1.2 0 2.2 1 2.2 2.3 0 1.9-1.6 3.5-4.5 5.5z" transform="translate(4 -2)" />
+      <g stroke="#9a6b2f" strokeWidth="2">
+        <circle cx="42" cy="22" r="18" fill="#f6dfae" />
+        <circle cx="42" cy="22" r="13.5" fill="#fffdf8" strokeWidth="1.4" />
       </g>
-      <circle cx="27.5" cy="37.5" r="9" fill="none" stroke="#ec5f95" strokeOpacity="0.35" strokeWidth="1.6" strokeDasharray="2 2.6" />
-      <circle cx="48.5" cy="21.5" r="7.4" fill="none" stroke="#ec5f95" strokeOpacity="0.35" strokeWidth="1.6" strokeDasharray="2 2.6" />
+      <circle cx="37" cy="15" r="3.6" fill="#8cc08a" />
+      <circle cx="49" cy="17" r="3.4" fill="#f3b84e" />
+      <path d="M46 31l4-6 3 6.500Z" fill="#7fa3dc" />
+      <g stroke="#ab2440" strokeWidth="2">
+        <circle cx="22" cy="42" r="18" fill="#ffd3d2" />
+        <circle cx="22" cy="42" r="13.5" fill="#fffdf8" strokeWidth="1.4" />
+      </g>
+      <circle cx="15" cy="37" r="3.4" fill="#8b74d2" />
+      <circle cx="16" cy="48" r="3.2" fill="#f0956a" />
+      <path d="M26 49l3.5-5.5 3 6Z" fill="#8cc08a" />
+      <path d="M25 38C30 37 34 32 39 26" fill="none" stroke="#c8284a" strokeWidth="2.2" strokeLinecap="round" />
+      <g fill="#e0475f" stroke="#8e1f38" strokeWidth="1.3" strokeLinejoin="round">
+        <path d={HEART} transform="translate(24.5 38.5)" />
+        <path d={HEART} transform="translate(39.5 25.5) scale(.9)" />
+      </g>
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 import { buzz } from "../_kit/feel.js";
+import { createCamera, out, part, springy } from "../_kit/moves.js";
 import { createParticles } from "../_kit/particles.js";
-import { ease } from "../_kit/random.js";
 import { packState, unpackState } from "../_kit/round.js";
 import { audioContext, makeSounds, pentatonicRate } from "../_kit/sound.js";
 import { drawSprite, handFont, paintedCanvas, paintedField, svgSprites } from "../_kit/sprites.js";
@@ -14,6 +14,8 @@ const TRAIL = 30;
 const OUCH = { house: "bonk!", lantern: "boing!", cat: "got you!", pigeon: "coo!", roof: "oof!" };
 const GLAD = { them: ["for me?", "you wrote!", "aww", "again, again!"], me: ["a letter!", "they wrote back!", "hihi", "one more!"] };
 const PUFFS = 7;
+const COUNTER = [28, -15]; // where the number of stamps stands
+const FLIGHT = 0.42; // seconds a stamp takes to get there
 
 export function createEngine({ ctx, hud, end, scene }) {
   let width = 414;
@@ -26,9 +28,17 @@ export function createEngine({ ctx, hud, end, scene }) {
   let state = createFlight({ width, height });
   let preview = true;
   let clock = 0;
-  let shake = 0;
   let pitch = 0;
-  let squash = 0;
+  // Paper: its nose swings past where it wants to point, its wings give when the wind turns, and it crumples a little at a bump.
+  const nose = springy(0, 210, 15);
+  const wing = springy(0, 300, 11);
+  const crumple = springy(0, 520, 13);
+  const view = createCamera();
+  const sways = Array.from({ length: 10 }, () => ({ of: 0, swing: springy(0, 30, 1.5), dip: springy(0, 320, 13) })); // one for each gate
+  const mail = Array.from({ length: 10 }, () => ({ t: 9, x: 0, y: 0, kind: "stamp", look: 0, value: 0 })); // stamps on their way to the number
+  let mailAt = 0;
+  let lastVy = 0;
+  let lastX = 0;
   let music = 0;
   let endIn = -1;
   let guest = -1; // seconds since the pigeon set off for the plane that came down
@@ -96,7 +106,10 @@ export function createEngine({ ctx, hud, end, scene }) {
   }
 
   function updateHud() {
-    if (state.score !== lastScore) hud("score", String((lastScore = state.score)));
+    // The number grows when the stamp gets there, not before.
+    let score = state.score;
+    for (const each of mail) if (each.t < FLIGHT) score -= each.value;
+    if (score !== lastScore) hud("score", String((lastScore = score)));
     if (state.lives !== lastLives) hud("lives", HEARTS[Math.max(0, (lastLives = state.lives))]);
     if (state.letters !== lastLetters) hud("letters", (lastLetters = state.letters) ? String(state.letters) : "");
   }
@@ -113,7 +126,9 @@ export function createEngine({ ctx, hud, end, scene }) {
         if (gold) sounds.play("gold");
         else sounds.play("stamp", { rate: pentatonicRate(music++), volume: 0.8 });
         buzz(gold ? "medium" : "light");
-        squash = 1;
+        crumple.v -= gold ? 7 : 4;
+        const thing = state.stampPool.find((one) => one.x === event.x && one.y === event.y);
+        Object.assign(mail[mailAt++ % mail.length], { t: 0, x, y, kind: event.kind, look: thing?.look ?? 0, value: event.value });
       } else if (event.type === "heart") {
         particles.burst(x, y, sprites.mini, { count: 6, speed: 130, life: 0.6, gravity: 160 });
         particles.label(x, y - 34, "good as new", 0.9);
@@ -127,7 +142,19 @@ export function createEngine({ ctx, hud, end, scene }) {
         if (event.kind === "cat") sounds.play("mew");
         buzz("warning");
         music = 0;
-        if (!state.calm) shake = 0.3;
+        // It stops dead for a breath, crumples and tumbles once; whatever it flew into feels it too.
+        crumple.v += 20;
+        nose.v += event.kind === "lantern" || event.kind === "roof" ? -9 : 9;
+        wing.v += 16;
+        if (!state.calm) {
+          view.knock(-70, event.kind === "roof" ? 80 : 30);
+          view.breath(0.05);
+        }
+        const at = state.gates.findIndex((gate) => gate.active && Math.abs(gate.x - state.x) < 80);
+        if (at >= 0) {
+          sways[at].swing.v += 2.6;
+          if (event.kind === "house" || event.kind === "cat") sways[at].dip.v += 120;
+        }
         if (state.over) sounds.play("over");
       } else if (event.type === "wiggle") sounds.play("mew", { rate: 0.8, volume: 0.5 });
       else if (event.type === "swipe") sounds.play("swipe");
@@ -161,9 +188,21 @@ export function createEngine({ ctx, hud, end, scene }) {
   function drift(dt) {
     clock += dt;
     if (fade > 0) fade = Math.max(0, fade - dt / 1.3);
-    if (shake > 0) shake = Math.max(0, shake - dt);
-    if (squash > 0) squash = Math.max(0, squash - dt * 4);
     if (waved > 0) waved -= dt;
+    for (const each of mail) if (each.t < FLIGHT) each.t += dt;
+    for (let i = 0; i < sways.length; i++) {
+      const gate = state.gates[i], one = sways[i];
+      if (one.of !== gate.x) {
+        one.of = gate.x;
+        one.swing.set(0);
+        one.dip.set(0);
+      }
+      // The wind it makes as it goes by.
+      if (gate.active && lastX < gate.x && state.x >= gate.x) one.swing.v += 0.55;
+      one.swing.step(dt);
+      one.dip.step(dt);
+    }
+    lastX = state.x;
   }
 
   // ---------- painting ----------
@@ -205,6 +244,13 @@ export function createEngine({ ctx, hud, end, scene }) {
       ctx.lineTo(x - camera + 13, WIRE - 2);
     }
     ctx.stroke();
+    // (The last street's colour goes from the poles as slowly as from the sky.)
+    if (fade > 0 && before) {
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = before.look.far;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = field.dark ? "#120c22" : "#7a4a52";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -214,12 +260,12 @@ export function createEngine({ ctx, hud, end, scene }) {
     }
     ctx.stroke();
   }
-  function lanterns(gate, x) {
+  function lanterns(gate, x, one) {
     const from = wireAt(gate.x);
     const n = Math.max(1, Math.floor((gate.high - from - 4) / 48));
     ctx.save();
     ctx.translate(x, from);
-    ctx.rotate(state.calm ? 0 : Math.sin(clock * 1.5 + gate.look * 2) * 0.022);
+    ctx.rotate(state.calm ? 0 : Math.sin(clock * 1.5 + gate.look * 2) * 0.022 + one.x * 0.5);
     const first = gate.high - from - n * 48 + 2;
     ctx.strokeStyle = field.dark ? "#120c22" : "#46152a";
     ctx.lineWidth = 2.2;
@@ -228,6 +274,12 @@ export function createEngine({ ctx, hud, end, scene }) {
     ctx.lineTo(0, first + 4);
     ctx.stroke();
     for (let i = 0; i < n; i++) {
+      // Each one swings a little further than the one it hangs from.
+      if (i && !state.calm) {
+        ctx.translate(0, first + i * 48);
+        ctx.rotate(one.x * 0.12 + Math.sin(clock * 1.5 + gate.look * 2 - i * 0.7) * 0.012);
+        ctx.translate(0, -first - i * 48);
+      }
       const y = first + i * 48;
       if (field.dark) ctx.drawImage(glow, -46, y - 22, 92, 92);
       ctx.drawImage(sprites[LANTERNS[(gate.look + i) % 3]], -21, y, 42, 46);
@@ -236,14 +288,28 @@ export function createEngine({ ctx, hud, end, scene }) {
   }
   function cat(gate, x) {
     const t = gate.catTime, y = gate.low + 2;
-    if (t < 0) ctx.drawImage(sprites.catSits, x - 28, y - 54, 60, 56);
-    else if (t < CAT_AT) ctx.drawImage(sprites.catLow, x - 33 + Math.sin(t * 46) * 2.4, y - 44, 66, 45);
-    else {
+    if (t < 0) {
+      // It breathes, and now and then looks a little to the side.
+      const breath = Math.sin(clock * 2.2 + gate.x) * 0.018;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1 - breath, 1 + breath);
+      ctx.drawImage(sprites.catSits, -28, -54, 60, 56);
+      ctx.restore();
+    } else if (t < CAT_AT) {
+      // Down it goes, flatter and flatter, with its behind wiggling.
+      const low = out(part(t, 0, 0.2)), last = part(t, CAT_AT - 0.1, 0.1);
+      ctx.save();
+      ctx.translate(x + Math.sin(t * 46) * 3 * low, y);
+      ctx.scale(1 + 0.05 * low + 0.05 * last, 1.12 - 0.12 * low - 0.16 * last);
+      ctx.drawImage(sprites.catLow, -33, -44, 66, 45);
+      ctx.restore();
+    } else {
       const up = catReach(gate);
       if (up > 0) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(1.08 - 0.1 * up, 0.62 + 0.36 * up);
+        ctx.scale(1.1 - 0.16 * up, 0.6 + 0.4 * up + (t - CAT_AT < 0.16 ? 0.09 * up : 0));
         ctx.drawImage(sprites.catSwipe, -30, -92, 62, 95);
         ctx.restore();
       } else ctx.drawImage(sprites.catSits, x - 28, y - 54, 60, 56);
@@ -327,7 +393,11 @@ export function createEngine({ ctx, hud, end, scene }) {
       preview = !!settings.preview;
       state = createFlight({ width, height, calm: settings.calm });
       particles.clear();
-      shake = squash = pitch = waved = music = 0;
+      pitch = waved = music = lastVy = 0;
+      for (const each of [nose, wing, crumple]) each.set(0);
+      for (const each of mail) each.t = 9;
+      view.still();
+      lastX = state.x;
       trailCount = 0;
       guest = endIn = -1;
       finger = null;
@@ -353,11 +423,18 @@ export function createEngine({ ctx, hud, end, scene }) {
     },
     update(dt) {
       drift(dt);
+      dt = view.step(dt);
       if (state.mode === "hold" && state.modeTime > 0.6) throwPlane(state);
       stepFlight(state, dt);
       react();
       const lean = state.mode === "down" ? Math.sin(state.modeTime * 5) * 0.5 : state.mode === "done" ? 0.1 : Math.atan2(state.vy, 210) * 0.86;
-      pitch += (lean - pitch) * ease(state.mode === "down" ? 8 : 14, dt);
+      nose.to = lean;
+      pitch = nose.step(dt);
+      // Its wings feel every change of the wind: down as it's lifted, up as it drops.
+      wing.v += Math.max(-60, Math.min(60, (state.vy - lastVy) * 0.12));
+      lastVy = state.vy;
+      wing.step(dt);
+      crumple.step(dt);
       particles.update(dt);
       if (guest >= 0) {
         const was = guest;
@@ -365,7 +442,7 @@ export function createEngine({ ctx, hud, end, scene }) {
         if (was < 0.95 && guest >= 0.95) {
           sounds.play("coo");
           buzz("light");
-          squash = 1;
+          crumple.v += 12;
         }
       }
       updateHud();
@@ -380,7 +457,7 @@ export function createEngine({ ctx, hud, end, scene }) {
       backdrop(now, camera, 1);
       if (fade > 0 && before) backdrop(before, camera, fade);
       ctx.save();
-      if (shake > 0) ctx.translate(Math.sin(shake * 70) * shake * 14, 0);
+      ctx.translate(view.x, view.y);
       wire(camera);
 
       // chimneys with warm air over them
@@ -396,16 +473,20 @@ export function createEngine({ ctx, hud, end, scene }) {
       }
       homeAt(state.homeX, state.homeY, state.leg % 2, camera);
       homeAt(state.goalX, state.goalY, (state.leg + 1) % 2, camera);
-      for (const gate of state.gates) {
-        const x = gate.x - camera;
+      for (let i = 0; i < state.gates.length; i++) {
+        const gate = state.gates[i], x = gate.x - camera;
         if (!gate.active || !gate.low || x < -70 || x > width + 70) continue;
+        const dip = sways[i].dip.x;
+        ctx.save();
+        ctx.translate(0, dip);
         ctx.drawImage(town[HOUSES[gate.look]], x - 52, gate.low - 14, 104, 640);
         if (gate.cat) cat(gate, x);
+        ctx.restore();
       }
       strip(town.lows, camera, 1, LOW_WIDE, floor - 34, LOW_WIDE + 6);
-      for (const gate of state.gates) {
-        const x = gate.x - camera;
-        if (gate.active && gate.high && x > -60 && x < width + 60) lanterns(gate, x);
+      for (let i = 0; i < state.gates.length; i++) {
+        const gate = state.gates[i], x = gate.x - camera;
+        if (gate.active && gate.high && x > -60 && x < width + 60) lanterns(gate, x, sways[i].swing);
       }
 
       for (const thing of state.stampPool) {
@@ -425,16 +506,23 @@ export function createEngine({ ctx, hud, end, scene }) {
       trail(camera);
       if (state.mode === "fly" || state.mode === "land" || state.mode === "down" || state.mode === "done") {
         const worn = Math.min(2, LIVES - state.lives), sprite = sprites[`plane${state.leg % PAPERS.length}${worn}`];
-        const blink = state.hurt > 0 && !state.over && Math.floor(state.hurt * 9) % 2 === 0;
         const spin = state.loop > 0 ? -(1 - state.loop) * Math.PI * 2 : 0;
-        const pop = 1 + Math.sin(squash * Math.PI) * 0.12;
-        drawSprite(ctx, sprite, ship, state.y + (state.mode === "fly" ? Math.sin(clock * 4) * 1.2 : 0), pitch + spin, 0.92 * pop, 0.92 * (state.mode === "done" && guest > 0.95 ? 0.9 : 1) * (2 - pop), blink ? 0.45 : 1);
+        const flat = Math.max(-0.6, Math.min(1, crumple.x)), flap = Math.max(-0.5, Math.min(0.5, wing.x * 0.35));
+        // Still shaken from the bump: its wings flutter until it has caught itself.
+        const flutter = state.hurt > 0 && !state.over ? Math.sin(clock * 34) * 0.13 * Math.min(1, state.hurt) : 0;
+        drawSprite(ctx, sprite, ship, state.y + (state.mode === "fly" ? Math.sin(clock * 4) * 1.2 : 0), pitch + spin, 0.92 * (1 - flat * 0.26), 0.92 * (state.mode === "done" && guest > 0.95 ? 0.9 : 1) * (1 + flat * 0.2 - flap + flutter));
       }
       if (guest > 0.3) {
         // Somebody comes to see what's become of it, and sits down.
         const t = Math.min(1, (guest - 0.3) / 0.65), left = (1 - t) * (1 - t);
         if (t < 1) drawSprite(ctx, Math.sin(clock * 26) > 0 ? sprites.birdUp : sprites.birdDown, ship + left * 190, state.y - 32 - left * 170, -0.12, 0.92, 0.92);
         else drawSprite(ctx, sprites.birdSits, ship + 2, state.y - 31 + (guest < 1.1 ? 3 : 0), 0, 1, 1);
+      }
+      // A stamp it has picked up goes to be counted: a hop, and off to the number.
+      for (const each of mail) {
+        if (each.t >= FLIGHT) continue;
+        const t = each.t / FLIGHT, on = t * t * (1.6 * t - 0.6), size = (each.kind === "gold" ? 1.04 : 0.88) * (1 - Math.max(0, on) * 0.5);
+        drawSprite(ctx, each.kind === "gold" ? sprites.gold : sprites[STAMPS[each.look]], each.x + (COUNTER[0] - each.x) * on, each.y + (COUNTER[1] - each.y) * on - Math.sin(t * Math.PI) * 26, t * -1.2, size, size);
       }
       particles.draw(ctx, font, field.dark ? "#fff1ee" : "#46152a", field.dark ? "#2a1822" : "#fffaf7");
       ctx.restore();

@@ -1,0 +1,16 @@
+/* The blanket on the grass (Place.jsx). `--bo-under`: where the two of them's shelf ends, from the top of the screen. */
+.bo-pic { --bo-under: calc(env(safe-area-inset-top, 0px) + 129px); --grass: #b7dba0; --meadow: #dcefd0; --tuft: #8fc07b; --rug: #fff3dd; --rug-warm: #fde6c6; --rug-line: #edb596; --rug-cool: #c3dccf; --rug-edge: #a8643f; --end: 168px; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--bo-under) - 6px); overflow: hidden; background: linear-gradient(rgb(40 80 30 / .16) 0 14px, transparent 14px), var(--meadow); }
+:root[data-scheme="dark"] .bo-pic { --grass: #2f4a35; --meadow: #2b4031; --tuft: #416248; --rug: #424a5e; --rug-warm: #44546a; --rug-line: #96645f; --rug-cool: #53726c; --rug-edge: #161a24; }
+.bo-pic__grass { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bo-pic:not([data-out]) .bo-pic__grass { opacity: .35; }
+.bo-pic__grass, .bo-pic__daisies { transition: opacity 260ms linear; }
+.bo-pic-lawn { fill: var(--grass); }
+.bo-pic-tuft { fill: none; stroke: var(--tuft); stroke-width: 2.200; stroke-linecap: round; }
+.bo-pic:not([data-out]) :is(.bo-pic__blanket, .bo-pic__daisies) { opacity: 0; }
+.bo-pic__blanket { transition: opacity 260ms linear; position: absolute; left: 12px; right: 12px; top: 26px; bottom: -20px; border: 2.500px solid var(--rug-edge); border-radius: 6px; background: linear-gradient(transparent calc(100% - var(--end) - 3px), var(--rug-line) calc(100% - var(--end) - 3px) calc(100% - var(--end)), var(--rug) calc(100% - var(--end))), repeating-linear-gradient(var(--rug) 0 58px, var(--rug-line) 58px 61px, var(--rug-warm) 61px 98px, var(--rug-line) 98px 101px, var(--rug) 101px 111px, var(--rug-cool) 111px 118px, var(--rug) 118px 128px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--grass) 70%, #234016); }
+.bo-pic__fringe { position: absolute; left: 2px; right: 2px; top: -10px; height: 9px; background: repeating-linear-gradient(90deg, var(--rug-edge) 0 2px, var(--rug) 2px 5px, transparent 5px 9px); }
+.bo-pic__daisies { position: absolute; width: 26px; } .bo-pic__daisies--l { left: -9px; top: 27%; } .bo-pic__daisies--r { right: -7px; top: 48%; }
+.bo-pic-petals { fill: #fffdf8; stroke: #7d9a6d; stroke-width: 1.100; } .bo-pic-eye { fill: #ffd05c; stroke: #a87414; stroke-width: 1.100; }
+:root[data-scheme="dark"] .bo-pic__daisies { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .bo-pic__blanket { transition: none; } }
+@media (max-height: 700px) { .bo-pic { --bo-under: calc(env(safe-area-inset-top, 0px) + 114px); } .bo-pic__blanket { --end: 122px; top: 18px; left: 8px; right: 8px; } }

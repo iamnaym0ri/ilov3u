@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../../../../lib/native.js";
 import { prefersLessMotion } from "../../../../../shared/effects.js";
 import Solo, { EndCard, Hand, Quiet, Say } from "../../_solo/Solo.jsx";
-import { feel } from "../common/feel.js";
+import { feel } from "../../_solo/feel.js";
+import { burst, clear, deal, squash, swing } from "../../_solo/motion.js";
+import { useShow } from "../../_solo/show.jsx";
 import { readStore, useBoxSize, writeStore } from "../common/hooks.js";
 import Loom from "./Loom.jsx";
 import { noteFor, pluck, wakeStrings } from "./harp.js";
@@ -98,6 +100,8 @@ export default function RedThread({ onFinish }) {
   const [showDone, setShowDone] = useState(game.done);
   const loom = useRef(null);
   const wall = useRef(null);
+  const [stage, shelf] = [useRef(null), useRef(null)];
+  const show = useShow();
   const room = useBoxSize(wall);
   const timers = useRef([]);
   const threads = useMemo(() => (hand && hand.path.length > (hand.moved ? 0 : 1) ? lay(board, game.threads, hand) : game.threads), [board, game.threads, hand]);
@@ -139,6 +143,10 @@ export default function RedThread({ onFinish }) {
       setGlad(true);
       hop(0);
       feel("win");
+      // (the heart has come to the other one of us)
+      const [end, all] = [stage.current?.querySelectorAll(".rth-end[data-us]")[1], stage.current].map((node) => node?.getBoundingClientRect());
+      if (end) burst(stage.current, end.left - all.left, end.top - all.top - 8, { count: 9, kinds: ["heart"], far: 64 });
+      [...shelf.current.children].forEach((ball, i) => squash(ball, { hard: 1.3, delay: i * 60 }));
     });
     later(calm ? 700 : ours + 1750, () => setShowDone(true));
     return at;
@@ -275,17 +283,17 @@ export default function RedThread({ onFinish }) {
   };
 
   const wind = () => {
-    feel("tap");
+    feel("gone");
     setPicked(null);
     setHint(null);
     game.threads.forEach((path, p) => loom.current?.drop(p, path));
     setGame({ threads: noThreads(board), pulls: 0 });
     say("");
   };
-  const show = () => {
+  const pointOut = () => {
     const next = nextHint(board, game.threads);
     if (!next) return;
-    feel("good");
+    feel("lift");
     setPicked(null);
     setHint({ ...next, key: (hint?.key ?? 0) + 1 });
     setGame({ hints: game.hints + 1 });
@@ -296,15 +304,27 @@ export default function RedThread({ onFinish }) {
   const go = (to) => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    feel("tap");
+    feel("gone");
     setShowDone(false);
-    setGlad(false);
-    setHops({});
-    setHint(null);
-    setPicked(null);
-    say("");
-    setState((s) => ({ ...s, level: to, game: fresh(boardOf(to)) }));
+    // The board comes off its nail and goes, and the next one is hung up.
+    show(async () => {
+      const hung = wall.current.querySelector(".rth-hang");
+      await Promise.all([clear([hung], { to: { x: -wall.current.clientWidth, y: -26, rotate: -9, opacity: 1 }, ms: 260 }), clear(shelf.current.children, { to: { y: 6, scale: 0.5, opacity: 0 }, step: 18, ms: 150 })]);
+      setGlad(false);
+      setHops({});
+      setHint(null);
+      setPicked(null);
+      say("");
+      setState((s) => ({ ...s, level: to, game: fresh(boardOf(to)) }));
+    });
   };
+  // A new board swings on its nail until it hangs still, and its yarn comes rolling along the shelf.
+  const ready = room.width > 0;
+  useLayoutEffect(() => {
+    if (!ready) return;
+    swing(wall.current.querySelector(".rth-hang"), { far: 2.600, beat: 0.9, beats: 2.500 });
+    deal(shelf.current.children, { from: { x: 60, rotate: 200, opacity: 0 }, step: 40, delay: 60 });
+  }, [level, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // As big as the wall allows: a frame round it, and a nail with its cord above.
   const cell = Math.floor(Math.min((room.width - 44) / (size + 0.24), (room.height - 62) / (size + 0.24), 84));
@@ -354,8 +374,8 @@ export default function RedThread({ onFinish }) {
         </ul>
       }
     >
-      <div className="solo-col rth" data-done={game.done || undefined}>
-        <span className="solo-light" aria-hidden="true" />
+      <div ref={stage} className="solo-col rth" data-done={game.done || undefined}>
+        <div className="rth-den" aria-hidden="true" />
         <div className="rth-wall" ref={wall}>
           {room.width > 0 && (
             <div className="rth-hang" key={level} style={{ "--cord": `${cord}px` }}>
@@ -374,7 +394,7 @@ export default function RedThread({ onFinish }) {
           )}
         </div>
         <Say at={`${level}-${said.key}`}>{words}</Say>
-        <div className="rth-shelf" style={{ "--count": paths.length }}>
+        <div ref={shelf} className="rth-shelf" style={{ "--count": paths.length }}>
           {paths.map((path, p) => (
             <Ball key={p} pair={PAIRS[kinds[p]]} whole={path.length} used={threads[p].length} longest={longest} tied={isTied(board, p, threads[p])} onTap={() => (feel("tap"), hop(p))} />
           ))}
@@ -383,7 +403,7 @@ export default function RedThread({ onFinish }) {
           <Quiet icon="again" onClick={wind} disabled={game.done || !touched}>
             start over
           </Quiet>
-          <Quiet icon="hint" onClick={show} disabled={game.done}>
+          <Quiet icon="hint" onClick={pointOut} disabled={game.done}>
             hint
           </Quiet>
         </div>

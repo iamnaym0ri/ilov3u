@@ -1,25 +1,27 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { places, settle, spring, squash, stillness } from "../../_solo/motion.js";
 import "./table.css";
 
 // The teacups on their tray, shared by the game alone and the one for two. The cups are all painted
-// alike, so only the eye can follow the one with the star. A swap is a real one: one cup passes in
-// front, the other behind.
+// alike, so only the eye can follow the one with the star. A swap is a real one: both go round each other in a bow, one passes in
+// front, the other behind, and each leans into its way as something pushed over a table does.
 
+const BODY = "M10 84C10 52 20 30 35 25H65C80 30 90 52 90 84C90 92 10 92 10 84Z";
 export function Teacup({ x, y, size }) {
   const art = (
     <>
-      <path d="M82 50C99 41 109 58 99 70C95 75 89 76 85 73" fill="none" stroke="#5b4569" strokeWidth="9" strokeLinecap="round" />
-      <path d="M82 50C99 41 109 58 99 70C95 75 89 76 85 73" fill="none" stroke="#fffdf8" strokeWidth="5" strokeLinecap="round" />
-      <path d="M10 84C10 52 20 30 35 25H65C80 30 90 52 90 84C90 92 10 92 10 84Z" fill="#fffdf8" stroke="#5b4569" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M72 29C83 40 88 60 88 84C88 87 78 89 66 90C74 70 77 48 72 29Z" fill="#dfe5f1" />
-      <path d="M12.5 74C32 82 68 82 87.5 74L88.6 81C68 89 32 89 11.4 81Z" fill="#7d97cf" />
-      <path d="M13.5 69C34 77 66 77 86.5 69" fill="none" stroke="#e0b25c" strokeWidth="1.8" />
-      <path d="M34 25C34 18 37 15 41 15H59C63 15 66 18 66 25C59 29 41 29 34 25Z" fill="#eef1f8" stroke="#5b4569" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M44 58C40 63 36 64 32 63M52 60C57 65 62 65 66 62M48 58C48 63 47 66 45 69" fill="none" stroke="#7fa98a" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M48 44C51 38 57 40 56 45C62 45 62 52 56.5 53C58 59 51 60 48.5 55.5C46 60 39 59 40.5 53C35 52 35 45 41 45C40 40 46 38 48 44Z" fill="#7d97cf" stroke="#5b4569" strokeWidth="1.3" strokeLinejoin="round" />
-      <circle cx="48.5" cy="49.5" r="2.8" fill="#f3cd7f" />
+      <path d="M82 50C99 41 109 58 99 70C95 75 89 76 85 73" fill="none" stroke="#3f4f80" strokeWidth="9" strokeLinecap="round" />
+      <path d="M82 50C99 41 109 58 99 70C95 75 89 76 85 73" fill="none" stroke="#fffdf8" strokeWidth="4.600" strokeLinecap="round" />
+      <path d={BODY} fill="#fffdf8" stroke="#3f4f80" strokeWidth="2.400" strokeLinejoin="round" />
+      <path d="M72 29C83 40 88 60 88 84C88 87 78 89 66 90C74 70 77 48 72 29Z" fill="#dbe4f6" />
+      <path d="M12.500 74C32 82 68 82 87.500 74L88.600 81C68 89 32 89 11.400 81Z" fill="#7f9bdc" />
+      <path d="M13.500 69C34 77 66 77 86.500 69" fill="none" stroke="#e8b95c" strokeWidth="1.900" />
+      <path d="M34 25C34 18 37 15 41 15H59C63 15 66 18 66 25C59 29 41 29 34 25Z" fill="#edf2fc" stroke="#3f4f80" strokeWidth="2.400" strokeLinejoin="round" />
+      <path d="M44 58C40 63 36 64 32 63M52 60C57 65 62 65 66 62M48 58C48 63 47 66 45 69" fill="none" stroke="#7bb08a" strokeWidth="2.400" strokeLinecap="round" />
+      <path d="M48 44C51 38 57 40 56 45C62 45 62 52 56.500 53C58 59 51 60 48.500 55.500C46 60 39 59 40.500 53C35 52 35 45 41 45C40 40 46 38 48 44Z" fill="#7f9bdc" stroke="#3f4f80" strokeWidth="1.600" strokeLinejoin="round" />
+      <circle cx="48.500" cy="49.500" r="3" fill="#ffd879" />
       <path d="M22 68C22 54 26 41 34 34" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      <path d="M10 84C10 52 20 30 35 25H65C80 30 90 52 90 84C90 92 10 92 10 84Z" fill="none" stroke="#5b4569" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d={BODY} fill="none" stroke="#3f4f80" strokeWidth="2.400" strokeLinejoin="round" />
     </>
   );
   return x === undefined ? (
@@ -36,21 +38,21 @@ export function Teacup({ x, y, size }) {
 export function StarCharm({ className = "" }) {
   return (
     <svg className={`starcharm ${className}`} viewBox="0 0 60 60" aria-hidden="true">
-      <path d="M30 6l7 15 16 2-12 11 3 16-14-8-14 8 3-16L7 23l16-2z" fill="#ffd166" stroke="#5b4569" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M30 6l7 15 16 2-12 11 3 16-14-8z" fill="#f3b63f" opacity="0.55" />
-      <circle cx="25" cy="29" r="2" fill="#5b4569" />
-      <circle cx="35" cy="29" r="2" fill="#5b4569" />
-      <path d="M27 34q3 2.4 6 0" stroke="#5b4569" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M30 5.500c1.800 0 5.600 12.500 7.900 14.200s15.300 1.500 15.900 3.200-10 9.600-10.900 12.300 3.500 14.900 2 16S33 44.500 30 44.500 16.500 52.300 15 51.200s2.900-13.200 2-16S5.600 24.700 6.200 22.900s13.700-1.500 15.900-3.200S28.200 5.500 30 5.500Z" fill="#ffd368" stroke="#94610c" strokeWidth="2.800" strokeLinejoin="round" />
+      <path d="M43 22.500c4 .3 7 .4 8 1-2 3-7.500 8-9 11-.7 3 2 11 1.700 14-3-.8-7-4-10.700-5.500 5-6 8.500-13 10-20.500Z" fill="#f3b63f" opacity="0.7" />
+      <circle cx="25" cy="29" r="2.200" fill="#5b3208" />
+      <circle cx="35" cy="29" r="2.200" fill="#5b3208" />
+      <path d="M27 33.500q3 3 6 0" stroke="#5b3208" strokeWidth="2.200" strokeLinecap="round" fill="none" />
+      <path d="M19.500 33.500h3M37.500 33.500h3" stroke="#f08a6a" strokeWidth="2.600" strokeLinecap="round" />
     </svg>
   );
 }
-
-const calm = () => typeof matchMedia === "function" && (matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.littleMotion === "off");
 
 /**
  * The tray. `slotOf[cup]` is where each cup stands, `charm` the cup the star is under, `lifted` the
  * cups held up. `onPick(cup)`: they can be tapped; `onDrag(cup, slot)`: and dragged onto another.
  * `ref.swap(a, b, ms, slotOf)` moves the cups in slots a and b past each other; it settles when done.
+ * `ref.cup(cup)`: its body, for a wiggle.
  */
 export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lifted = [], held = null, onPick, onDrag, marks = {}, label = "teacups" }, ref) {
   const cups = slotOf.length;
@@ -59,8 +61,21 @@ export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lif
   const running = useRef([]);
   const drag = useRef(null);
   const skipTap = useRef(false);
-  const step = 100 / cups; // one place, in % of the row
-  const at = (slot) => `translateX(${slot * 100}%)`;
+  const at = (slot) => `${(slot * 100) / cups}%`;
+  const body = (cup) => nodes.current[cup]?.querySelector(".cuptable__body");
+
+  // Another cup joins: those that are there move over, the new one is slid on from the side.
+  const count = useRef(cups);
+  const was = useRef(null);
+  if (count.current !== cups) was.current ??= places(nodes.current);
+  useLayoutEffect(() => {
+    if (count.current === cups) return;
+    const before = count.current;
+    count.current = cups;
+    if (was.current) settle(was.current, { kind: "soft" });
+    was.current = null;
+    for (let cup = before; cup < cups; cup++) spring(nodes.current[cup], { x: 130, rotate: 9, opacity: 0 }, {}, { kind: "soft", delay: 120 });
+  }, [cups]);
 
   // A shuffle waits while the app is away, and goes on exactly where it was.
   useEffect(() => {
@@ -73,29 +88,42 @@ export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lif
   }, []);
 
   useImperativeHandle(ref, () => ({
+    cup: body,
     async swap(a, b, ms, now = slotOf) {
       const front = now.indexOf(a), back = now.indexOf(b);
-      const flat = calm();
+      const flat = stillness();
+      const wide = row.current.clientWidth / cups;
+      const deep = wide * (0.15 + 0.045 * Math.abs(a - b));
       const go = (cup, from, to, way) => {
         const node = nodes.current[cup];
         if (!node) return null;
-        const start = cup === drag.current?.cup && drag.current.left ? drag.current.left : at(from);
-        const middle = `translate(${((from + to) / 2) * 100}%, ${flat ? 0 : way * (10 + Math.abs(a - b) * 5)}%) scale(${flat ? 1 : 1 + way * 0.09})`;
-        node.style.transform = at(to);
-        const animation = node.animate(
-          [
-            { transform: start, zIndex: 3 + way },
-            { transform: middle, zIndex: 3 + way },
-            { transform: at(to), zIndex: 3 + way },
-          ],
-          { duration: ms, easing: "cubic-bezier(.45, .05, .55, .95)" },
-        );
-        return animation;
+        const mine = cup === drag.current?.cup && drag.current.left ? drag.current : null;
+        const n = Math.max(10, Math.round(ms / 16.67));
+        const frames = [];
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          const e = t < 0.5 ? 2 * t * t * 0.86 + t * 0.14 : 1 - (2 * (1 - t) * (1 - t) * 0.86 + (1 - t) * 0.14);
+          const turn = Math.PI * e;
+          const bow = Math.sin(turn);
+          const x = ((from - to) * (1 + Math.cos(turn)) * wide) / 2;
+          // (Dragged there by a finger: from where the finger left it.)
+          const [px, py] = mine ? [(mine.at.x) * (1 - e), mine.at.y * (1 - e)] : [0, 0];
+          frames.push({
+            translate: `${(x + px).toFixed(2)}px ${(way * deep * bow + py).toFixed(2)}px`,
+            scale: flat ? "1" : (1 + way * 0.085 * bow).toFixed(4),
+            rotate: flat ? "0deg" : `${(-Math.sign(to - from) * 5.500 * Math.sin(2 * Math.PI * t)).toFixed(2)}deg`,
+            zIndex: way > 0 ? 6 : 1,
+          });
+        }
+        Object.assign(node.style, { left: at(to), translate: "", scale: "" });
+        return node.animate(frames, { duration: ms });
       };
       running.current = [go(front, a, b, 1), go(back, b, a, -1)].filter(Boolean);
       if (document.visibilityState === "hidden") running.current.forEach((animation) => animation.pause());
       await Promise.all(running.current.map((animation) => animation.finished.catch(() => {})));
       running.current = [];
+      squash(body(front), { hard: 0.32 });
+      squash(body(back), { hard: 0.32 });
       const next = [...now];
       next[front] = b;
       next[back] = a;
@@ -115,12 +143,13 @@ export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lif
     const dx = event.clientX - now.x, dy = event.clientY - now.y;
     if (!now.moved && Math.hypot(dx, dy) < 8) return;
     now.moved = true;
-    const width = row.current.getBoundingClientRect().width / cups;
+    const width = row.current.clientWidth / cups;
     const x = Math.max(-0.35, Math.min(cups - 0.65, slotOf[now.cup] + dx / width));
     now.over = Math.round(Math.max(0, Math.min(cups - 1, x)));
-    now.left = `translate(${x * 100}%, ${Math.max(-26, Math.min(16, (dy / width) * 60))}%) scale(1.06)`;
+    now.left = true;
+    now.at = { x: (x - slotOf[now.cup]) * width, y: Math.max(-width * 0.3, Math.min(width * 0.2, dy * 0.6)) };
     const node = nodes.current[now.cup];
-    node.style.transform = now.left;
+    Object.assign(node.style, { translate: `${now.at.x}px ${now.at.y}px`, scale: "1.06" });
     node.dataset.dragged = "";
   }
   function up(event) {
@@ -132,8 +161,8 @@ export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lif
       skipTap.current = true;
       if (event.type === "pointerup" && now.over !== slotOf[now.cup]) onDrag(now.cup, now.over);
       else {
-        node.animate([{ transform: now.left }, { transform: at(slotOf[now.cup]) }], { duration: 220, easing: "ease-out" });
-        node.style.transform = at(slotOf[now.cup]);
+        Object.assign(node.style, { translate: "", scale: "" });
+        spring(node, { ...now.at, scale: 1.06 }, {});
       }
     }
     drag.current = null;
@@ -141,17 +170,24 @@ export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lif
 
   return (
     <div className="cuptable">
-      <span className="cuptable__tray" aria-hidden="true" />
-      <div className="cuptable__row" ref={row} role="group" aria-label={label} style={{ "--cups": cups, "--step": `${step}%` }}>
+      <svg className="cuptable__tray" viewBox="0 0 400 118" preserveAspectRatio="none" aria-hidden="true">
+        <path className="ct-grip" d="M14 40C-14 40-14 84 14 84M386 40c28 0 28 44 0 44" />
+        <path className="ct-grip ct-grip--in" d="M14 40C-14 40-14 84 14 84M386 40c28 0 28 44 0 44" />
+        <ellipse className="ct-edge" cx="200" cy="64" rx="194" ry="50" />
+        <ellipse className="ct-wood" cx="200" cy="54" rx="194" ry="50" />
+        <ellipse className="ct-in" cx="200" cy="55" rx="178" ry="41" />
+        <path className="ct-grain" d="M70 47c60-9 110-9 150-6M190 72c50 2 90 0 130-8M96 78c22 3 40 4 58 4" />
+      </svg>
+      <div className="cuptable__row" ref={row} role="group" aria-label={label} style={{ "--cups": cups, "--step": `${100 / cups}%` }}>
         {slotOf.map((slot, cup) => (
           <button
-            key={`${cups}-${cup}`}
+            key={cup}
             ref={(node) => {
               nodes.current[cup] = node;
             }}
             type="button"
             className="cuptable__cup"
-            style={{ transform: at(slot) }}
+            style={{ left: at(slot) }}
             data-lifted={lifted.includes(cup) || undefined}
             data-held={held === cup || undefined}
             data-ready={(Boolean(onPick) && !onDrag) || undefined}
@@ -168,8 +204,10 @@ export const CupTable = forwardRef(function CupTable({ slotOf, charm = null, lif
           >
             <span className="cuptable__shade" aria-hidden="true" />
             {cup === charm && <StarCharm />}
-            <span className="cuptable__body">
-              <Teacup />
+            <span className="cuptable__lift">
+              <span className="cuptable__body">
+                <Teacup />
+              </span>
             </span>
             {marks[cup] && <span className="cuptable__mark">{marks[cup]}</span>}
           </button>

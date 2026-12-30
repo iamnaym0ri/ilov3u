@@ -105,3 +105,13 @@ export function strokeColour({ turns, colour }, palette, strokes) {
   const drawn = visibleStrokes(strokes).filter((stroke) => stroke.tool !== "eraser").length;
   return colours[drawn % colours.length];
 }
+
+/**
+ * The ring was turned by `angle` (radians): what lies in the glass turns with it, the mirrors stand still. So a stroke's own
+ * points go round, its mirrored copies go the other way, and the picture folds through itself. It stays an ordinary drawing.
+ */
+export function turned(strokes, angle, centre = SIZE / 2) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const tenth = (v) => Math.round(v * 10) / 10;
+  return strokes.map((stroke) => (stroke.points ? { ...stroke, points: stroke.points.map(([x, y, p]) => [tenth(centre + (x - centre) * c - (y - centre) * s), tenth(centre + (x - centre) * s + (y - centre) * c), p]) } : stroke));
+}

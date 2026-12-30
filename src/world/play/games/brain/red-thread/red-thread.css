@@ -1,14 +1,18 @@
 /* Red thread: a pin board in a birch frame that hangs from a nail, its yarn on a shelf below. The felt is
    the same deep pond green in light and dark, so the threads keep their colours. */
-.rth-room { --rth-felt: #265660; --rth-felt-deep: #1b434c; --rth-birch: #efd3a6; --rth-birch-deep: #d9b27c; --rth-birch-line: #7d5439; --rth-twine: #d8b487; --rth-twine-edge: #8a6140; --tint: #dcecef; --ground: linear-gradient(180deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 40%, var(--bg)) 46%, var(--bg) 88%); }
-:root[data-scheme="dark"] .rth-room { --rth-felt: #1f4750; --rth-felt-deep: #14353d; --rth-birch: #8a6549; --rth-birch-deep: #6a4a35; --rth-birch-line: #2b1a13; --rth-twine: #a98662; --rth-twine-edge: #4a3222; --tint: #22363c; }
-.rth { padding: 0 0 6px; }
+.rth-room { --rth-felt: #265660; --rth-felt-deep: #1b434c; --rth-birch: #efd3a6; --rth-birch-deep: #d9b27c; --rth-birch-line: #7d5439; --rth-twine: #d8b487; --rth-twine-edge: #8a6140; --ground: #e3e9f2; --rth-paper: #e3e9f2; --rth-mould: #cdd7e5; --rth-low: #f6f1e8; --rth-low-line: #ddd2c1; }
+:root[data-scheme="dark"] .rth-room { --rth-felt: #1f4750; --rth-felt-deep: #14353d; --rth-birch: #8a6549; --rth-birch-deep: #6a4a35; --rth-birch-line: #2b1a13; --rth-twine: #a98662; --rth-twine-edge: #4a3222; --ground: #252b38; --rth-paper: #252b38; --rth-mould: #30384a; --rth-low: #332f35; --rth-low-line: #221f24; }
+.rth { position: relative; padding: 0 0 6px; isolation: isolate; }
+/* A papered wall with a moulding round the board; below it white boards, where the words and the yarn are. */
+.rth-den { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 104px) 0 0; pointer-events: none; border-top: 5px solid var(--rth-mould); background: var(--rth-paper); }
+.rth-den::before { content: ""; position: absolute; inset: 14px 12px 232px; border: 3px solid var(--rth-mould); border-radius: 4px; box-shadow: inset 0 0 0 5px var(--rth-paper), inset 0 0 0 6.500px var(--rth-mould); }
+.rth-den::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 188px); border-top: 9px solid var(--rth-low); background: linear-gradient(var(--rth-low-line) 0 2.500px, transparent 2.500px), linear-gradient(90deg, transparent calc(100% - 2px), var(--rth-low-line) calc(100% - 2px)) 22px 0 / 69px 100%, var(--rth-low); }
 .rth-bows { display: inline-flex; align-items: center; gap: 5px; }
 .rth-bow path { stroke: #8f1330; stroke-width: 2.4; }
 .rth-bow path[fill="none"] { stroke: #ffb3bd; stroke-width: 2; }
 .rth-wall { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
 /* it hangs: everything turns about the nail */
-.rth-hang { display: grid; justify-items: center; transform-origin: 50% 9px; animation: rth-hang 1100ms var(--go) backwards; }
+.rth-hang { display: grid; justify-items: center; transform-origin: 50% 9px; }
 .rth-cord { display: block; margin-bottom: -10px; overflow: visible; }
 .rth-frame { position: relative; padding: 11px; border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--rth-birch) 74%, #fff) 0 3px, var(--rth-birch) 3px); box-shadow: inset 0 0 0 2.4px var(--rth-birch-line), inset 0 -7px 0 0 var(--rth-birch-deep), 0 10px 0 -5px color-mix(in srgb, var(--rth-birch-line) 26%, transparent); }
 .rth-felt { position: relative; border-radius: 15px; background-color: var(--rth-felt); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke-linecap='round' stroke-width='1.1'%3E%3Cpath d='M5 9l4 1M27 4l-2 4M39 15l4-2M13 24l3 3M31 27l4 1M8 39l3-3M24 38l1 4M41 36l-3 3' stroke='%23fff' stroke-opacity='.075'/%3E%3Cpath d='M17 12l-3 2M34 9l2 3M5 28l2-3M22 18l4 1M41 26l1 3M18 44l3-2M33 41l2 3' stroke='%23000' stroke-opacity='.13'/%3E%3C/g%3E%3C/svg%3E"); box-shadow: 0 0 0 2.4px var(--rth-birch-line), inset 0 5px 0 0 var(--rth-felt-deep); touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
@@ -43,7 +47,11 @@
 .rth-tools { flex: none; padding-top: 10px; }
 .rth-prize { display: block; animation: solo-pop 460ms 380ms var(--pop) backwards; }
 .rth[data-done] .rth-hang { animation: rth-sway 2.4s 0.9s ease-in-out; }
-@keyframes rth-hang { 0% { opacity: 0; transform: translateY(-34px) rotate(-1.6deg); } 40% { opacity: 1; transform: rotate(1.1deg); } 70% { transform: rotate(-0.5deg); } }
 @keyframes rth-sway { 20% { transform: rotate(0.9deg); } 48% { transform: rotate(-0.7deg); } 74% { transform: rotate(0.35deg); } }
 @keyframes rth-hop { 0% { transform: scale(0.9); } 30% { transform: translateY(-13%) scale(1.14); } 62% { transform: scale(1.05, 0.93); } }
 @keyframes rth-wait { 50% { transform: scale(1.1); } }
+@media (max-height: 700px) {
+  .rth-den { inset: calc(env(safe-area-inset-top, 0px) + 94px) 0 0; }
+  .rth-den::before { inset: 9px 7px 186px; }
+  .rth-den::after { height: 172px; border-top-width: 6px; }
+}

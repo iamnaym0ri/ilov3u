@@ -2,27 +2,27 @@
 // habit nobody else has. rig.js moves it, draw.js and face.js draw it. All on one sheet, 100 by 92, looking right, the ground at 86.
 //   hip: where the hips are; long: both parts of the back; back: their angles; round: [belly, back] at hips, middle, chest, neck
 //   legs: [from the hip or chest, where the foot stands, both bones, r: how thick at the top, the joint, the wrist]
+//   quick: how fast it is, 1 like most; soft: how much of you it likes, 0 to 1 (feel.js)
 //   stride: how far a round of steps takes it; poses: where this one lies or sits a little differently (poses.js)
 import { clamp, mix } from "../bones.js";
 import { dot, fill, line, still } from "./pen.js";
 import { closed } from "./shapes.js";
 
-const MIDDLE = 47;
 const deepOf = (k) => Math.sqrt(Math.max(0, 1 - Math.min(1, k * k)));
 const three = (a, b, c, t) => (t < 1 ? mix(a, b, t) : mix(b, c, t - 1));
 
 // ---------- what's on a body ----------
 /** A light underside: from `from` along the belly, up its chest, all the way to its throat; from the front a shirt. */
-const under = (color, { from = 0.16, high = -0.55, chest = -0.05, wide = 7 } = {}) => (ctx, { at, c, roll, k }) => {
+const under = (color, { from = 0.16, high = -0.55, chest = -0.05, wide = 7 } = {}) => (ctx, { at, c, roll, kc, front }) => {
   const top = three(0, 1.02, 1.95, roll), low = three(-1.6, -0.75, 0.05, roll);
   const pts = [];
   for (let i = 0; i <= 6; i++) pts.push(at(mix(from, 1, i / 6), mix(high, chest, (i / 6) ** 2) + top - 0.06 * Math.sin(i * 2.6)));
   pts.push(at(1, low), at(0.7, low), at(0.35, low), at(from - 0.03, low - 0.1));
   fill(ctx, closed(pts), c[color]);
-  const deep = deepOf(k);
+  const deep = deepOf(kc);
   if (deep > 0.15) {
-    const [, y] = at(0.8, 0);
-    dot(ctx, MIDDLE, y + 6, wide * deep * 1.05, 15 * deep, c[color]);
+    const [x, y] = front;
+    dot(ctx, x, y + 6, wide * deep * 1.05, 15 * deep, c[color]);
   }
 };
 /** One stripe from the back down, thick where it begins. */
@@ -204,7 +204,7 @@ const make = (more) => ({
 export const BREEDS = {
   // Cheeky and greedy: broad tomcat cheeks, a round belly, a tiger's coat with an M on its forehead.
   tabby: make({
-    habit: "blep",
+    habit: "blep", quick: 1, soft: 0.65,
     round: [[12, 11.700], [12.800, 10.700], [12.800, 11], [10.200, 9.600]],
     colors: { ink: "#4c1d1f", skin: "#f7a850", light: "#fff2dc", sock: "#fff2dc", mark: "#dc7a2b", line: "#c56a2e", dusk: "rgba(188,54,56,.19)", far: "rgba(150,40,80,.22)", shine: "#fcc57f", toe: "#c98f62", tuft: "#ffe6bf" },
     tail: { rings: [3, 5, 7, 9], tip: "light", tipFrom: 10 },
@@ -220,7 +220,7 @@ export const BREEDS = {
   }),
   // A gentleman: slim, upright, a white shirt, four gloves, the tip of his tail dipped in milk.
   tuxedo: make({
-    habit: "nod",
+    habit: "nod", quick: 0.92, soft: 0.5,
     hip: [30.5, 61], round: [[11, 11], [10.4, 10.200], [11.800, 10.300], [9.200, 8.800]],
     colors: { ink: "#241532", skin: "#483c58", light: "#fffaf6", sock: "#fffaf6", line: "#8a7898", dusk: "rgba(44,6,58,.25)", far: "rgba(52,12,70,.27)", shine: "#66597a", toe: "#b3a0b8", inner: "#f0a7a6", innerDeep: "#cf7f88", tuft: "#dccfe4", lip: "#46152a", whisk: "#a99bb4", brow: "#cfc2dc", shut: "#c3b2d2", nose: "#ee8590" },
     tail: { tip: "light", tipFrom: 9, stand: [44, 68, 86, 94, 82, 44] },
@@ -235,7 +235,7 @@ export const BREEDS = {
   // Slim and talkative: a wedge of a face on a long neck, ears like sails, legs like a dancer, sapphire eyes in a dark mask.
   siamese: make({
     poses: { sip: { neck: [-66, 11] } },
-    habit: "chat",
+    habit: "chat", quick: 1.18, soft: 0.85,
     hip: [31, 58.500], long: [14, 14], round: [[9.400, 9.400], [8.400, 8.400], [9.800, 8.800], [7, 6.800]], stride: 33, blade: 1.3, paw: 0.88, apart: 5.4,
     neck: { long: 12.4, at: 68, from: [2, -4.400] },
     colors: { ink: "#3d1d24", skin: "#fdf3e4", light: "#fffaf0", sock: "#70504e", half: "#c9a593", mark: "#70504e", ear: "#70504e", tail: "#70504e", line: "#c3a08d", dusk: "rgba(150,72,100,.16)", far: "rgba(110,40,84,.2)", toe: "#3f2529", inner: "#d99f94", innerDeep: "#b57a72", mask: "#7a5752", veil: "#c9a594", saddle: "#f1dcc6", shine: "#fffcf6", nose: "#4a2a2e", lip: "#341a22", whisk: "#a48c86", bean: "#a8706c", brow: "#4a2a2e", tuft: "#c9a593", nap: "#fffdf8", chest: "#fffaf2" },
@@ -256,7 +256,7 @@ export const BREEDS = {
   }),
   // Moody and sweet: small and fine, a heart of a face, one orange ear, one dark one, and a heart on her thigh.
   calico: make({
-    habit: "sulk",
+    habit: "sulk", quick: 1.05, soft: 0.2,
     hip: [30.5, 62.500], long: [12.600, 12.600], round: [[11, 11.200], [10.600, 10.200], [11.400, 10.200], [9.200, 8.800]],
     colors: { ink: "#4f2433", skin: "#fffaf4", light: "#fffaf4", sock: null, mark: "#f5a552", dark: "#5a4a60", line: "#d3aba6", dusk: "rgba(168,76,124,.15)", far: "rgba(146,62,128,.19)", toe: "#cba3a4", earLeft: "#f5a552", earRight: "#5a4a60", tuft: "#fff3e8", whisk: "rgba(120,84,96,.7)", nap: "rgba(255,255,255,.7)" },
     tail: { tip: "dark", tipFrom: 8 },
@@ -283,7 +283,7 @@ export const BREEDS = {
   }),
   // A cloud, and she knows it: a flat round face, tiny ears deep in her fur, a ruff, trousers, a plume, one eye of ice, one of honey.
   longhair: make({
-    habit: "fluff",
+    habit: "fluff", quick: 0.88, soft: 0.6,
     hip: [30.500, 63], long: [12.800, 12.800], round: [[13.600, 13.400], [14.200, 12.400], [15.400, 13], [13, 11.500]], stride: 28, apart: 7,
     neck: { long: 8.6 },
     colors: { ink: "#4a2a55", skin: "#fffdfb", light: "#ffffff", sock: null, line: "#c9b4d6", dusk: "rgba(156,96,190,.17)", far: "rgba(146,84,180,.2)", toe: "#c8aecb", toe2: "#c8aecb", inner: "#ffcabf", innerDeep: "#f7a9a6", tuft: "#ffffff", whisk: "rgba(130,96,144,.75)", curl: "#d9c6e2" },
@@ -309,7 +309,7 @@ export const BREEDS = {
   }),
   // Round, slow and content: hardly a neck, cheeks like a bun, copper eyes that are never quite open.
   british: make({
-    habit: "nodOff",
+    habit: "nodOff", quick: 0.8, soft: 1,
     hip: [30.5, 63], long: [12.600, 12.600], round: [[13.400, 13.200], [14, 12.500], [14.400, 12.800], [13, 12]], stride: 28, blade: 0.5, paw: 1.14, apart: 7.4,
     neck: { long: 7.4 },
     colors: { ink: "#2a2348", skin: "#9cadc9", light: "#bccae0", sock: null, line: "#687597", dusk: "rgba(84,38,130,.19)", far: "rgba(74,34,120,.23)", shine: "#b7c5dd", toe: "#606c8e", toe2: "#606c8e", inner: "#eeb4b8", innerDeep: "#cf8f9c", tuft: "#cbd6e8", nose: "#6c6180", lip: "#46152a", whisk: "rgba(70,62,108,.7)", bean: "#a07f97", brow: "#606c8e" },
@@ -329,7 +329,7 @@ export const BREEDS = {
   // Velvet: long and sleek, a line of moonlight down its back, and two full moons for eyes.
   black: make({
     poses: { sip: { neck: [-60, 10] } },
-    habit: "moon",
+    habit: "moon", quick: 1.12, soft: 0.45,
     hip: [30.5, 60], long: [14, 14], round: [[10.400, 10.400], [9.200, 9.400], [11, 9.600], [8.200, 7.800]], stride: 32, blade: 1.4, paw: 0.96, apart: 5.8,
     neck: { long: 10, at: 64 },
     colors: { ink: "#170d24", skin: "#3e3452", light: "#4b4064", sock: null, line: "#22172f", dusk: "rgba(28,2,48,.34)", far: "rgba(32,4,56,.34)", shine: "#5b4f78", rim: "rgba(160,142,214,.55)", toe: "#8070a0", toe2: "#8070a0", inner: "#c58f9f", innerDeep: "#935f78", tuft: "#594b72", nose: "#1f1430", lip: "#c0aed8", whisk: "#a598bf", bean: "#b07f9e", brow: "#a598bf", shut: "#b3a2d0", blush: "#a45a86", nap: "rgba(150,130,200,.5)" },

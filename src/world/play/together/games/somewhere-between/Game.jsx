@@ -1,20 +1,25 @@
-import { useEffect, useRef, useState } from "react";
-import { BANDS, CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, SIDE_MAX, cardProblem, clueProblem, tidyLine } from "../../../../../../shared/duo/somewhere-between.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, SIDE_MAX, cardProblem, clueProblem, tidyLine } from "../../../../../../shared/duo/somewhere-between.js";
 import { sealPart } from "../../../../../lib/gameSeal.js";
 import { useKept } from "../_kept/useKept.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { burst, nope } from "../../../games/_solo/motion.js";
+import { Go, Hand, Quiet } from "../../../games/_solo/Solo.jsx";
+import { play } from "../../../games/luck/_kit/sound.js";
 import { useDuoSignal } from "../../useDuo.js";
 import { Face, useFaces } from "../../Players.jsx";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
-import Dial from "./Dial.jsx";
+import Dial, { ASLEEP, LittleDial } from "./Dial.jsx";
 import "./between.css";
 
 // somewhere between: one of you sees where the target sits between the
-// two ends of the card and writes a little clue; the other drags the needle there. Then the target
-// swings in and the points pop. Six rounds, one shared score. While you're both here, the clue-giver
+// two ends of the card and writes a little clue; the other drags the needle there. Then the paper fan
+// folds away from the spot and a lamp lights with the points. Six rounds, one shared score. While you're both here, the clue-giver
 // watches the guesser's needle wander (a live signal; the game never needs it).
 
+/** How long the fan takes to fold away. */
+const FOLD = 520;
 /**
  * Buttons beside a text field don't take the focus when pressed: the field keeps it until the move
  * is in, so the frame's strip (hidden while typing) doesn't pop back and shift the button mid-tap.
@@ -33,18 +38,20 @@ const VERDICT = { 4: "bullseye! ✨", 3: "so close ♡", 2: "nearly ♡", 0: "a 
 /** Names as written (partner A, partner B). */
 const nameOf = (name) => name ?? "";
 
-function Progress({ view, popping, round }) {
+/** Six little lamps along the foot of the wireless, one a round, and what's been scored together. */
+function Lamps({ view, popping, round }) {
   const done = view.history.length;
-  // While the newest round is still swinging in, its points aren't in the total yet.
+  // While the newest round is still being shown, its points aren't in the total yet.
   const score = popping != null && popping === done - 1 ? view.score - view.history[popping].points : view.score;
   return (
-    <div className="sb-progress" aria-label={`round ${round} of ${view.rounds}, ${score} points together`}>
+    <div className="sb-progress" role="img" aria-label={`round ${round} of ${view.rounds}, ${score} points together`}>
       <span className="sb-progress__dots" aria-hidden="true">
         {Array.from({ length: view.rounds }, (_, i) => {
           const entry = view.history[i];
+          const lit = entry && popping !== i;
           return (
-            <span key={i} className="sb-dot" data-state={entry ? (popping === i ? "pop" : "done") : i === round - 1 ? "now" : "later"} data-points={entry?.points}>
-              {entry && popping !== i ? entry.points : ""}
+            <span key={i} className="sb-dot" data-state={lit ? "done" : i === round - 1 ? "now" : "later"} data-points={lit ? entry.points : undefined}>
+              {lit ? entry.points : ""}
             </span>
           );
         })}
@@ -56,30 +63,23 @@ function Progress({ view, popping, round }) {
   );
 }
 
-/** An end's words, each kept whole ("couple-y" never breaks at its hyphen), unless one is wider than the room. */
-const whole = (text) => String(text ?? "").split(" ").flatMap((word, i) => (i ? [" ", <b key={i}>{word}</b>] : [<b key={i}>{word}</b>]));
-
-function Ends({ card }) {
+/** What hangs on the red thread above the wireless: a slip of paper, pegged. `still`: it hung there already. */
+function Slip({ owner, picture, still, children, ...rest }) {
   return (
-    <div className="sb-ends">
-      <span className="sb-end" data-side="left">
-        <i aria-hidden="true">‹</i>
-        <span>{whole(card.left)}</span>
-      </span>
-      <span className="sb-end" data-side="right">
-        <span>{whole(card.right)}</span>
-        <i aria-hidden="true">›</i>
-      </span>
+    <div className="sb-say" data-owner={owner} data-still={still || undefined}>
+      <div className="sb-clue" {...rest}>
+        <i className="bo-sb-peg" aria-hidden="true" />
+        {owner && <Face owner={owner} picture={picture} />}
+        {children}
+      </div>
     </div>
   );
 }
 
-function ClueBubble({ clue, from, owner, waiting }) {
+function ClueSlip({ clue, from, owner, waiting, still }) {
   const faces = useFaces();
   return (
-    <div className="sb-say" data-owner={owner}>
-      <Face owner={owner} picture={from === "you" ? faces.mine : faces.theirs} />
-      <div className="sb-clue" data-waiting={waiting || undefined}>
+    <Slip key={waiting ? "waiting" : "clue"} owner={owner} picture={from === "you" ? faces.mine : faces.theirs} still={still} data-waiting={waiting || undefined} data-long={String(clue ?? "").length > 17 || undefined}>
       {waiting ? (
         <span className="sb-clue__dots" aria-label={`${from} is thinking of a clue`}>
           <i />
@@ -90,20 +90,42 @@ function ClueBubble({ clue, from, owner, waiting }) {
         <q className="sb-clue__text">{clue}</q>
       )}
       <span className="sr-only">{waiting ? `${from}’s clue` : `a clue from ${from}`}</span>
-    </div>
-    </div>
+    </Slip>
   );
 }
+
+/**
+ * The room: the slip on its thread, the wireless on its shelf, and under it what there is to do. All three keep their
+ * places from the first clue to the last round, so nothing jumps between one step and the next.
+ */
+const Room = ({ top, dial, bottom, host, ...rest }) => (
+  <div className="sb" {...rest}>
+    <div className="sb-stage" ref={host}>
+      <i className="bo-sb-thread" aria-hidden="true" />
+      <div className="sb-top">{top}</div>
+      <div className="sb-dialbox">
+        {dial}
+        <i className="bo-sb-shelf" aria-hidden="true" />
+      </div>
+      <div className="sb-bottom">{bottom}</div>
+    </div>
+  </div>
+);
 
 /** The clue-giver's corner: write the clue, or change the card (twice a round). */
 function ClueWriter({ duo, view, own, setOwn }) {
   const [text, setText] = useState("");
+  const field = useRef(null);
   const left = CHANGES - view.changes;
   const send = async (event) => {
     event.preventDefault();
     // Checked here (the server can't read it), then sealed; the move names the item (phase 7a).
     const problem = clueProblem(text);
-    if (problem) return duo.showError(problem);
+    if (problem) {
+      nope(field.current);
+      feel("nope");
+      return duo.showError(problem);
+    }
     const clue = tidyLine(text);
     const item = await sealPart("somewhere-between", "clue", { text: clue }).catch(() => null);
     if (!item) return duo.showError("that clue didn’t go, try again? ♡");
@@ -111,48 +133,55 @@ function ClueWriter({ duo, view, own, setOwn }) {
     const next = await duo.move({ type: "clue", item });
     if (next) {
       setText("");
-      haptic("success");
+      feel("right", 2);
       document.activeElement?.blur?.();
     }
   };
   const swap = async () => {
-    if (await duo.move({ type: "swap" })) haptic("light");
+    if (await duo.move({ type: "swap" })) {
+      feel("tap", 0, { quiet: true });
+      play("flip");
+    }
   };
   const useOwn = async (event) => {
     event.preventDefault();
     const problem = cardProblem(own.left, own.right);
-    if (problem) return duo.showError(problem);
+    if (problem) {
+      nope(field.current);
+      feel("nope");
+      return duo.showError(problem);
+    }
     const ends = { left: tidyLine(own.left), right: tidyLine(own.right) };
     const item = await sealPart("somewhere-between", "word", ends).catch(() => null);
     if (!item) return duo.showError("that card didn’t go, try again? ♡");
     rememberPart(item, { game: "somewhere-between", part: "word", ...ends });
     if (await duo.move({ type: "card", item })) {
       setOwn(null);
-      haptic("success");
+      feel("right", 2);
     }
   };
   if (own) {
     return (
       <form className="sb-own" onSubmit={useOwn}>
-        <div className="sb-own__row">
+        <div className="sb-own__row" ref={field}>
           <input className="sb-field" value={own.left} maxLength={SIDE_MAX} onChange={(e) => setOwn({ ...own, left: e.target.value })} placeholder="one end" aria-label="one end of our card" autoCapitalize="none" autoComplete="off" enterKeyHint="next" />
           <span aria-hidden="true">↔</span>
           <input className="sb-field" value={own.right} maxLength={SIDE_MAX} onChange={(e) => setOwn({ ...own, right: e.target.value })} placeholder="the other" aria-label="the other end" autoCapitalize="none" autoComplete="off" enterKeyHint="done" />
         </div>
         <div className="sb-own__row">
-          <button type="button" className="duo-button duo-button--soft sb-small" onMouseDown={keepFocus} onClick={() => setOwn(null)}>
+          <Quiet className="sb-small" onMouseDown={keepFocus} onClick={() => setOwn(null)}>
             cancel
-          </button>
-          <button type="submit" className="duo-button sb-small" onMouseDown={keepFocus} disabled={duo.pending}>
+          </Quiet>
+          <Go type="submit" className="sb-small" onMouseDown={keepFocus} disabled={duo.pending}>
             use our card ♡
-          </button>
+          </Go>
         </div>
       </form>
     );
   }
   return (
     <div className="sb-write">
-      <form className="sb-write__row" onSubmit={send}>
+      <form className="sb-write__row" onSubmit={send} ref={field}>
         <input
           className="sb-field"
           value={text}
@@ -164,25 +193,25 @@ function ClueWriter({ duo, view, own, setOwn }) {
           autoComplete="off"
           enterKeyHint="send"
         />
-        <button type="submit" className="duo-button sb-send" onMouseDown={keepFocus} disabled={!text.trim() || duo.pending}>
+        <Go type="submit" className="sb-send" onMouseDown={keepFocus} disabled={!text.trim() || duo.pending}>
           send ♡
-        </button>
+        </Go>
       </form>
       <div className="sb-tools">
-        <button type="button" className="sb-link" onClick={swap} disabled={left <= 0 || duo.pending}>
-          another card ↻
-        </button>
-        <button type="button" className="sb-link" onClick={() => setOwn({ left: "", right: "" })} disabled={left <= 0 || duo.pending}>
-          write our own ✎
-        </button>
+        <Quiet icon="again" onClick={swap} disabled={left <= 0 || duo.pending}>
+          another card
+        </Quiet>
+        <Quiet icon="pencil" onClick={() => setOwn({ left: "", right: "" })} disabled={left <= 0 || duo.pending}>
+          write our own
+        </Quiet>
         <span className="sb-tools__left">{left > 0 ? `${left} change${left === 1 ? "" : "s"} left` : "no changes left"}</span>
       </div>
     </div>
   );
 }
 
-/** One round in play: writing, waiting, guessing or watching. */
-function Round({ duo, view }) {
+/** One round in play: writing, waiting, guessing or watching. `before`: the round this phone just showed, still lying on the dial. */
+function Round({ duo, view, before }) {
   const { me, them, names } = duo;
   const giving = view.giver === me;
   const giverName = giving ? "you" : nameOf(names[view.giver]);
@@ -197,6 +226,18 @@ function Round({ duo, view }) {
 
   // Live: the guesser's needle, on the clue-giver's dial.
   useDuoSignal(duo, "dial", (value) => giving && view.phase === "guess" && Number.isFinite(value) && setGhost(Math.max(0, Math.min(100, value))));
+  // The fan comes over the new card first; then, for whoever writes the clue, it folds away from the spot.
+  const [shown, setShown] = useState(false);
+  const knows = giving && !own;
+  useEffect(() => {
+    setShown(false);
+    if (!knows) return undefined;
+    const timer = setTimeout(() => {
+      setShown(true);
+      play("whoosh");
+    }, reducedMotion() ? 0 : 760);
+    return () => clearTimeout(timer);
+  }, [knows, view.changes]);
   const [touched, setTouched] = useState(needle !== 50);
   const move = (value) => {
     setTouched(true);
@@ -206,7 +247,8 @@ function Round({ duo, view }) {
   };
   const lock = async () => {
     duo.signal("dial", needle);
-    haptic("medium");
+    feel("set");
+    play("clack");
     await duo.move({ type: "guess", value: needle });
   };
 
@@ -214,97 +256,111 @@ function Round({ duo, view }) {
   let bottom;
   if (view.phase === "clue" && giving) {
     top = (
-      <p className="sb-ask">
-        {own ? "your own card ♡ the spot moves once it’s set" : <span>say something that sits on the <b>4</b></span>}
-      </p>
+      <Slip key={own ? "own" : "ask"}>
+        <p className="sb-ask">{own ? "your own card ♡ the spot moves once it’s set" : <>say something that sits on the <b>4</b></>}</p>
+      </Slip>
     );
     bottom = <ClueWriter duo={duo} view={view} own={own} setOwn={setOwn} />;
   } else if (view.phase === "clue") {
-    top = <ClueBubble from={nameOf(names[view.giver])} owner={view.giver} waiting />;
+    top = <ClueSlip from={nameOf(names[view.giver])} owner={view.giver} waiting />;
     bottom = <p className="sb-note">the needle is yours once the clue lands ♡</p>;
   } else if (giving) {
-    top = <ClueBubble clue={view.clue} from="you" owner={me} />;
+    top = <ClueSlip clue={view.clue} from="you" owner={me} />;
     bottom = <p className="sb-note">{ghost != null ? `that’s ${guesserName}’s needle, wandering ♡` : `the dial swings once ${guesserName} locks in ♡`}</p>;
   } else {
-    top = <ClueBubble clue={view.clue} from={giverName} owner={view.giver} />;
+    top = <ClueSlip clue={view.clue} from={giverName} owner={view.giver} />;
     bottom = (
       <div className="sb-lock">
-        <button type="button" className="duo-button duo-button--big" onClick={lock} disabled={duo.pending}>
+        <Go onClick={lock} disabled={duo.pending}>
           lock it in ♡
-        </button>
+        </Go>
       </div>
     );
   }
 
   const guessing = view.phase === "guess" && !giving;
+  const card = own ? { left: own.left.trim() || "one end…", right: own.right.trim() || "the other…" } : view.card;
   return (
-    <div className="sb" data-phase={view.phase} data-giving={giving || undefined}>
-      <Progress view={view} round={view.round + 1} />
-      <div className="sb-stage">
-        <div className="sb-top">{top}</div>
-        <div className="sb-dialbox">
-          <Dial
-            colors={colors}
-            target={giving && !own ? view.target : null}
-            value={guessing ? needle : null}
-            ghost={giving ? ghost : null}
-            ghostOwner={them}
-            owner={me}
-            interactive={guessing && !duo.pending}
-            onChange={move}
-            label={guessing ? `the needle, between ${view.card.left} and ${view.card.right}` : `${view.card.left} to ${view.card.right}`}
-          />
-          {guessing && !touched && (
-            <span className="sb-drag" aria-hidden="true">
-              ‹ drag me ›
-            </span>
-          )}
-          <Ends card={own ? { left: own.left.trim() || "one end…", right: own.right.trim() || "the other…" } : view.card} />
-        </div>
-        <div className="sb-bottom">{bottom}</div>
-      </div>
-    </div>
+    <Room
+      data-phase={view.phase}
+      data-giving={giving || undefined}
+      data-own={own ? true : undefined}
+      top={top}
+      bottom={bottom}
+      dial={
+        <Dial
+          colors={colors}
+          target={knows ? view.target : null}
+          was={before?.target}
+          spread
+          open={shown}
+          value={guessing ? needle : giving && ghost != null ? ghost : ASLEEP}
+          faint={giving}
+          owner={giving ? them : me}
+          interactive={guessing && !duo.pending}
+          onChange={move}
+          ends={card}
+          label={guessing ? `the needle, between ${view.card.left} and ${view.card.right}` : `${view.card.left} to ${view.card.right}`}
+        >
+          <Lamps view={view} round={view.round + 1} />
+          {guessing && !touched && <Hand move="right" x="50%" y="calc(var(--w) * -0.6)" />}
+        </Dial>
+      }
+    />
   );
 }
 
-/** A round being shown: the needle where it was locked, the target swinging in, the points. */
+/** A round being shown: the needle where it was locked, the fan folding away from the spot, the points. */
 function Reveal({ duo, view, index, onNext, nextLabel, onLanded }) {
   const entry = view.history[index];
   const guesser = entry.giver === "a" ? "b" : "a";
+  const [open, setOpen] = useState(false);
   const [popped, setPopped] = useState(false);
-  const pop = useRef(null);
+  const stage = useRef(null);
   useEffect(() => {
     let live = true;
+    const still = reducedMotion();
+    setOpen(false);
     setPopped(false);
     (async () => {
-      await wait(reducedMotion() ? 150 : 1150);
+      await wait(still ? 60 : 380);
+      if (!live) return;
+      setOpen(true);
+      play("whoosh");
+      await wait(still ? 90 : FOLD + 180);
       if (!live) return;
       setPopped(true);
+      const box = stage.current?.getBoundingClientRect();
+      const tip = stage.current?.querySelector(".sb-needle__tip")?.getBoundingClientRect();
+      if (entry.points) {
+        feel("right", entry.points, { quiet: !!onLanded });
+        if (box && tip && !onLanded) burst(stage.current, tip.left + tip.width / 2 - box.left, tip.top + tip.height / 2 - box.top, { count: entry.points * 2, kinds: entry.points === 4 ? ["heart", "spark"] : ["spark"], far: 26 + entry.points * 9 });
+      } else feel("gone");
       // The last round's landing is the frame's moment (it taps the phone itself).
-      if (onLanded) {
-        await wait(260);
-        const box = pop.current?.getBoundingClientRect();
-        if (live) onLanded(box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null);
-      } else haptic(entry.points >= 4 ? "success" : entry.points >= 3 ? "medium" : "light");
+      if (!onLanded) return;
+      await wait(260);
+      if (live) onLanded(tip ? { x: tip.left + tip.width / 2, y: tip.top + tip.height / 2 } : null);
     })();
     return () => {
       live = false;
     };
   }, [index, entry.points]); // eslint-disable-line react-hooks/exhaustive-deps
   const who = (role) => (role === duo.me ? "you" : nameOf(duo.names[role]));
+  const Next = duo.done ? Quiet : Go;
   return (
-    <div className="sb sb--reveal" data-points={entry.points}>
-      <Progress view={view} popping={popped ? null : index} round={index + 1} />
-      <div className="sb-stage">
-        <div className="sb-top">
-          <ClueBubble clue={entry.clue} from={who(entry.giver)} owner={entry.giver} />
-        </div>
-        <div className="sb-dialbox">
-          <Dial colors={colorsFor(entry.round)} target={entry.target} value={entry.guess} owner={guesser} swing={`${index}`} label={`${entry.card.left} to ${entry.card.right}: the guess and the target`} />
-          <Ends card={entry.card} />
-        </div>
-        <div className="sb-bottom sb-result">
-          <div className="sb-result__slot" aria-live="polite" ref={pop}>
+    <Room
+      host={stage}
+      data-phase="shown"
+      data-points={entry.points}
+      top={<ClueSlip clue={entry.clue} from={who(entry.giver)} owner={entry.giver} still />}
+      dial={
+        <Dial colors={colorsFor(entry.round)} target={entry.target} open={open} value={entry.guess} owner={guesser} landed={popped ? entry.points : undefined} ends={entry.card} label={`${entry.card.left} to ${entry.card.right}: the guess and the target`}>
+          <Lamps view={view} popping={popped ? null : index} round={index + 1} />
+        </Dial>
+      }
+      bottom={
+        <div className="sb-result">
+          <div className="sb-result__slot" aria-live="polite">
             {popped && (
               <span className="sb-pop" data-points={entry.points}>
                 <strong>+{entry.points}</strong>
@@ -313,12 +369,12 @@ function Reveal({ duo, view, index, onNext, nextLabel, onLanded }) {
             )}
           </div>
           {/* Once it's over the frame's "again ♡" is the one main button; this one steps back. */}
-          <button type="button" className={`duo-button duo-button--big sb-next${duo.done ? " duo-button--soft" : ""}`} data-shown={popped || undefined} onClick={onNext}>
+          <Next className="sb-next" data-shown={popped || undefined} onClick={onNext}>
             {nextLabel}
-          </button>
+          </Next>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }
 
@@ -337,7 +393,9 @@ function Summary({ duo, view, onReplay }) {
   const stopped = duo.result?.ended === "stopped";
   return (
     <div className="sb sb--summary">
+      <i className="bo-sb-thread" aria-hidden="true" />
       <div className="sb-total" data-won={score >= IN_SYNC || undefined}>
+        <i className="bo-sb-peg" aria-hidden="true" />
         <span className="sb-total__n">
           <strong>{score}</strong>
           <span>/ {MAX_POINTS}</span>
@@ -346,22 +404,15 @@ function Summary({ duo, view, onReplay }) {
       </div>
       <ol className="sb-rounds">
         {view.history.map((entry, i) => (
-          <li key={i}>
+          <li key={i} style={{ "--i": i }}>
             <button type="button" className="sb-row" onClick={() => onReplay(i)} aria-label={`round ${i + 1}: ${entry.card.left} to ${entry.card.right}, clue ${entry.clue}, ${entry.points} points. show it again`}>
+              <LittleDial target={entry.target} guess={entry.guess} owner={entry.giver === "a" ? "b" : "a"} colors={colorsFor(entry.round)} />
+              <span className="sb-row__clue">“{entry.clue}”</span>
               <span className="sb-row__card">
                 {entry.card.left} <i>↔</i> {entry.card.right}
               </span>
-              <span className="sb-row__clue">
-                “{entry.clue}” <em>· {who(entry.giver)}</em>
-              </span>
-              <span className="sb-row__bar" aria-hidden="true" style={{ "--l": colorsFor(entry.round)[0], "--r": colorsFor(entry.round)[1] }}>
-                {[...BANDS].reverse().map((band) => (
-                  <i key={band.points} className="sb-row__band" data-points={band.points} style={{ left: `${Math.max(0, entry.target - band.within)}%`, right: `${Math.max(0, 100 - entry.target - band.within)}%` }} />
-                ))}
-                <b className="sb-row__guess" data-owner={entry.giver === "a" ? "b" : "a"} style={{ left: `${entry.guess}%` }} />
-              </span>
-              <span className="sb-row__points" data-points={entry.points}>
-                +{entry.points}
+              <span className="sb-dot" data-state="done" data-points={entry.points}>
+                {entry.points}
               </span>
             </button>
           </li>
@@ -435,7 +486,8 @@ function Screens({ duo }) {
   const [replay, setReplay] = useState(false);
   const showing = useRef(reveal != null);
 
-  useEffect(() => {
+  // (Before the screen is painted, or the next round would show for a moment.)
+  useLayoutEffect(() => {
     if (count > seen.value) {
       seen.mark(count);
       showing.current = true;
@@ -467,7 +519,7 @@ function Screens({ duo }) {
           showing.current = false;
           setReveal(null);
           setReplay(false);
-          haptic("light");
+          feel("tap");
         }}
       />
     );
@@ -484,5 +536,5 @@ function Screens({ duo }) {
       />
     );
   }
-  return <Round key={`${matchId}-${view.round}`} duo={duo} view={view} />;
+  return <Round key={`${matchId}-${view.round}`} duo={duo} view={view} before={count && seen.value >= count ? view.history[count - 1] : null} />;
 }

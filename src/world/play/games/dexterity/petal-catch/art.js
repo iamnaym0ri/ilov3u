@@ -69,8 +69,8 @@ export const SOUNDS = {
 };
 
 const LOOK = {
-  light: { sky: ["#dcebf6", "#eee9f7", "#fff0ea"], far: "#ddd3f0", mid: "#cfe4cb", near: "#bcd9b4", grass: "#a9cca1", tuft: "#8fb98a", tree: "#a9cda6", trunk: "#a47a5c", bloom: "#f7b9c8", bloomDeep: "#ec97ac", white: "#fffdfb", gold: "#f3c357", bough: "#8d6450" },
-  dark: { sky: ["#25273b", "#30273a", "#3d2a33"], far: "#3b3149", mid: "#33413f", near: "#2c3b36", grass: "#24322d", tuft: "#3f5a4b", tree: "#294038", trunk: "#4a342c", bloom: "#b3677f", bloomDeep: "#8c4a62", white: "#d9c6cc", gold: "#c99a3f", bough: "#5a3f36" },
+  light: { glow: "#fdf3ec", sun: "#fff6d3", sky: ["#dcebf6", "#eee9f7", "#fff0ea"], far: "#ddd3f0", mid: "#cfe4cb", near: "#bcd9b4", grass: "#a9cca1", tuft: "#8fb98a", tree: "#a9cda6", trunk: "#a47a5c", bloom: "#f7b9c8", bloomDeep: "#ec97ac", white: "#fffdfb", gold: "#f3c357", bough: "#a5785c", boughLine: "#6b4334", bloomLine: "#c65f7c", leaf: "#9cc79a", leafLine: "#4f8463" },
+  dark: { glow: "#33314a", sun: "#f1e4c4", sky: ["#25273b", "#30273a", "#3d2a33"], far: "#3b3149", mid: "#33413f", near: "#2c3b36", grass: "#24322d", tuft: "#3f5a4b", tree: "#294038", trunk: "#4a342c", bloom: "#b3677f", bloomDeep: "#8c4a62", white: "#d9c6cc", gold: "#c99a3f", bough: "#6b4b3f", boughLine: "#241612", bloomLine: "#54273a", leaf: "#48705c", leafLine: "#16261f" },
 };
 // A five-petalled blossom as one line.
 const BLOSSOM = "M0-2C-4.5-5-4-10.5 0-11.5 4-10.5 4.5-5 0-2 2.4-6.8 7.8-7.6 10-4.2 10.4 0 5.3 2.4 0-2 5.4-1.3 8 3.5 6.4 7.2 2.6 9.3-1.6 5.6 0-2 .1 3.5-3.8 7.3-7.6 6.2-9.4 2.4-5.4-1.5 0-2-5 .8-9.6-1.4-9.9-5.4-7.6-8.8-2.2-7.2 0-2z";
@@ -86,6 +86,14 @@ export function paintMeadow(ctx, width, height, { top, bottom, dark }) {
   const ground = height - Math.min(140, Math.max(98, height * 0.17)); // where the basket is
   const w = width / 414;
 
+  // The light comes from above left: a low sun behind the boughs, in two flat rounds.
+  const sun = [width * 0.2, Math.min(210, height * 0.27)];
+  for (const [r, colour] of [[92, c.glow], [54, c.sun]]) {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.arc(sun[0], sun[1], r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const at = (x, y, sx, sy, draw) => {
     ctx.save();
     ctx.translate(x, y);
@@ -127,35 +135,27 @@ export function paintMeadow(ctx, width, height, { top, bottom, dark }) {
   }
 }
 
-/** Two boughs in bloom reach in under the numbers: that's where the petals come from. */
-export function paintBoughs(ctx, width, height, dark) {
+/** One bough in bloom; it hangs from the corner at (8, 26) and reaches 124 px in. Two of them are where the petals come from. */
+export const BOUGH = { w: 136, h: 84, x: 8, y: 26 };
+export function paintBough(ctx, dark) {
   const c = LOOK[dark ? "dark" : "light"];
-  const side = (flip) => {
+  ctx.translate(BOUGH.x, 4);
+  shape(ctx, "M-12 22C14 20 40 28 62 24 82 21 96 28 118 23 100 33 84 30 66 33 59 35 55 41 51 50 50 42 51 37 54 34 36 37 16 33-12 37z", c.bough, c.boughLine, 1.8);
+  for (const [x, y, r] of [[28, 24, -0.6], [72, 40, 0.9], [94, 34, 0.4], [112, 28, 0.2], [44, 46, 2.2]]) {
     ctx.save();
-    if (flip) {
-      ctx.translate(width, 0);
-      ctx.scale(-0.86, 0.86);
-    }
-    shape(ctx, "M-6 24C18 22 40 30 62 26 82 23 96 30 116 25 98 34 84 31 66 34 58 36 54 42 50 50 50 43 51 38 54 35 36 38 18 33-6 36z", c.bough);
-    const blossoms = [[16, 20, 1.05, 0], [38, 38, 0.95, 1], [60, 22, 1.1, 1], [82, 36, 0.85, 0], [50, 54, 0.8, 0], [104, 24, 0.75, 1], [4, 42, 0.9, 1]];
-    for (const [x, y, s, deep] of blossoms) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(x * 0.4);
-      ctx.scale(s, s);
-      shape(ctx, BLOSSOM, deep ? c.bloomDeep : c.bloom);
-      shape(ctx, "M-2.5-2C-2.5-5.2 2.5-5.2 2.5-2S-2.5 1.2-2.5-2z", c.gold);
-      ctx.restore();
-    }
-    for (const [x, y, r] of [[28, 24, -0.6], [72, 40, 0.9], [94, 34, 0.4], [112, 30, 0.2]]) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(r);
-      shape(ctx, "M0 0C5-6 12-6 17-1 12 4 5 4 0 0z", c.tree);
-      ctx.restore();
-    }
+    ctx.translate(x, y);
+    ctx.rotate(r);
+    shape(ctx, "M0 0C5-7 13-7 19-1 13 5 5 5 0 0z", c.leaf, c.leafLine, 1.5);
     ctx.restore();
-  };
-  side(false);
-  side(true);
+  }
+  const blossoms = [[16, 20, 1.15, 0], [38, 40, 1, 1], [60, 20, 1.2, 1], [82, 36, 0.95, 0], [51, 58, 0.85, 0], [105, 23, 0.85, 1], [2, 42, 1, 1]];
+  for (const [x, y, s, deep] of blossoms) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(x * 0.4);
+    ctx.scale(s, s);
+    shape(ctx, BLOSSOM, deep ? c.bloomDeep : c.bloom, c.bloomLine, 1.5);
+    shape(ctx, "M-2.8-2C-2.8-5.6 2.8-5.6 2.8-2S-2.8 1.6-2.8-2z", c.gold);
+    ctx.restore();
+  }
 }

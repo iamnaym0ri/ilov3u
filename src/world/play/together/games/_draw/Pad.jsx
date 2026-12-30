@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { MARGIN, WIDTH, decodeStroke, encodeStroke, inkUsed, isEraser, simplify, widthOf } from "../../../../../../shared/duo/drawing.js";
-import { fitCanvas, paintAll, paintStroke } from "./ink.js";
+import { fitCanvas, paintAll, paintStroke, wideOf } from "./ink.js";
 import "./draw.css";
 
 /** Points closer than this (page units, ~1 pt on a phone) to the last one kept are skipped. */
@@ -79,7 +79,7 @@ export default function Pad({ height = 1000, ink = 0, size = 0, eraser = false, 
   useLayoutEffect(() => {
     const node = wrap.current;
     const fit = () => {
-      const width = node.getBoundingClientRect().width;
+      const width = wideOf(node);
       if (!width || !canvas.current || !wet.current) return;
       scale.current = fitCanvas(canvas.current, width, height);
       fitCanvas(wet.current, width, height);

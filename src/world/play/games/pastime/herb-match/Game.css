@@ -1,60 +1,89 @@
-/* Herb patch: a wooden bed. What falls lands with a little weight, what's gathered flies up to its count. */
-.herb { padding: 0 12px; }
+/* Herb patch: the kitchen garden. A fence with a basket for every herb, a raised bed of earth on the grass. */
+.herb { --grass: #cde7bd; --blade: #a9d096; --earth-a: #ecd8bb; --earth-b: #e4cba8; --hill: #d3b48b; padding: 0 12px; }
+:root[data-scheme="dark"] .herb { --grass: #2d4536; --blade: #3f5f49; --earth-a: #4b3a32; --earth-b: #42322b; --hill: #35271f; }
+.herb-place { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; background: #e6f6f1; pointer-events: none; }
+.herb-place__far { fill: #c9e8d0; }
+.herb-place__grass { fill: #cde7bd; }
+:root[data-scheme="dark"] .herb-place { background: #1f2f36; }
+:root[data-scheme="dark"] .herb-place__far { fill: #263d38; }
+:root[data-scheme="dark"] .herb-place__grass { fill: #2d4536; }
+
 .herb-count { display: inline-flex; align-items: center; gap: 7px; }
 .herb-flowers { display: inline-flex; gap: 2px; }
-.herb-star__petals { fill: color-mix(in srgb, var(--k-ink) 10%, transparent); stroke: color-mix(in srgb, var(--k-ink) 22%, transparent); }
-.herb-star__eye { fill: none; stroke: color-mix(in srgb, var(--k-ink) 22%, transparent); }
-.herb-flowers svg { --flower: 0; transition: transform var(--t-small) var(--go), opacity var(--t-small); opacity: 0.42; transform: scale(0.84); filter: grayscale(1); }
-:where(:root[data-scheme="dark"]) .herb-flowers svg { opacity: .7; }
-.herb-flowers svg .herb-star__petals { fill: #f58aa8; }
-.herb-flowers [data-on] { opacity: 1; transform: none; filter: none; }
 .herb-star__petals { fill: #f58aa8; stroke: #a3234a; }
 .herb-star__eye { fill: #fde08f; stroke: #a3234a; }
+.herb-flowers svg { transition: transform var(--t-small) var(--go), opacity var(--t-small); opacity: 0.3; transform: scale(0.84); }
+.herb-flowers [data-on] { opacity: 1; transform: none; }
 .solo-end .herb-flowers { gap: 6px; }
 .solo-end .herb-flowers [data-on] { animation: solo-pop 400ms calc(320ms + var(--i) * 140ms) var(--pop) backwards; }
 
-.herb-goals { flex: none; display: flex; justify-content: center; gap: 8px; padding: 2px 0 10px; }
-.herb-goal { display: inline-flex; align-items: center; gap: 5px; min-width: 76px; height: 50px; padding: 0 12px 0 7px; border-radius: 17px; background: var(--k-tile); box-shadow: 0 3px 0 color-mix(in srgb, var(--k-leaf) 34%, var(--k-lip)); }
-.herb-goal i { display: grid; }
-.herb-goal i[data-bump] { animation: herb-bump 340ms 330ms var(--go); }
-.herb-goal b { font: 700 27px/1 var(--font-hand); font-variant-numeric: tabular-nums; min-width: 1.1em; text-align: center; }
-.herb-goal[data-done] { background: var(--k-leaf-soft); }
-.herb-goal[data-done] b { color: var(--k-leaf); }
-.herb-goal[data-done] b svg { display: block; margin: 0 auto; animation: solo-pop 320ms 300ms var(--pop) backwards; }
+/* ---------- the fence and its baskets ---------- */
+.herb-goals { position: relative; flex: none; display: flex; justify-content: center; gap: 12px; height: 104px; padding-top: 6px; }
+.herb-fence { position: absolute; left: -12px; right: -12px; top: 2px; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='110'%3E%3Cpath d='M0 26h46v11H0zM0 74h46v11H0z' fill='%23f3fbef' stroke='%23b4d3ab' stroke-width='2'/%3E%3Cpath d='M8 112V18L23 4l15 14v94z' fill='%23fbfff8' stroke='%23b4d3ab' stroke-width='2.200' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 0 repeat-x; }
+:root[data-scheme="dark"] .herb-fence { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='110'%3E%3Cpath d='M0 26h46v11H0zM0 74h46v11H0z' fill='%23384f47' stroke='%2325382f' stroke-width='2'/%3E%3Cpath d='M8 112V18L23 4l15 14v94z' fill='%23405a50' stroke='%2325382f' stroke-width='2.200' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.herb-basket { position: relative; width: 108px; height: 88px; transform-origin: 50% 4px; }
+.herb-basket__art { display: block; width: 100%; height: 100%; overflow: visible; }
+.herb-basket__art path { fill: none; stroke: #85552f; stroke-width: 2.400; stroke-linecap: round; stroke-linejoin: round; }
+.herb-basket__art .herb-basket__nail { stroke: #7d8f86; stroke-width: 5; }
+.herb-basket__art .herb-basket__handle { stroke: #85552f; stroke-width: 7; }
+.herb-basket__art .herb-basket__in { fill: #9a6a3f; }
+.herb-basket__art .herb-basket__body { fill: #e2b478; }
+.herb-basket__art .herb-basket__weave { stroke: #c08e52; stroke-width: 2.200; }
+.herb-basket__art .herb-basket__rim { fill: #edc68f; }
+.herb-basket__art .herb-basket__mouth { stroke: none; }
+.herb-basket__heap { transition: transform 420ms cubic-bezier(.3, 1.5, .5, 1); }
+.herb-basket__heap[data-empty] { visibility: hidden; }
+.herb-basket b { position: absolute; left: 50%; top: 49px; display: flex; align-items: center; justify-content: center; gap: 3px; width: 72px; height: 32px; margin-left: -36px; box-sizing: border-box; border: 2px solid #85552f; border-radius: 9px; background: #fffaf0; color: #43201f; font: 700 25px/1 var(--font-hand); font-variant-numeric: tabular-nums; }
+.herb-basket b > svg:first-child { flex: none; width: 25px; height: 25px; }
+.herb-basket[data-done] b { background: #dff2d2; color: #2f7d4b; }
+.herb-basket[data-done] b > svg:last-child { animation: solo-pop 320ms var(--pop) backwards; }
+.herb-goals[data-many] { gap: 4px; }
+.herb-goals[data-many] .herb-basket { width: 88px; }
 
+/* ---------- the bed ---------- */
+.herb-yard { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0 -12px; padding: 0 12px; background: var(--grass); }
+/* (Grass that stands up against the fence.) */
+.herb-yard::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='10'%3E%3Cpath d='M0 10C2 5 3 4 4 1 5 5 6 6 8 10 10 5 12 3 14 0 14 5 16 7 18 10 20 6 21 5 23 3 24 6 25 7 27 10 29 5 31 3 32 1 33 5 35 7 38 10z' fill='%23cde7bd'/%3E%3C/svg%3E") 0 0 repeat-x; }
+:root[data-scheme="dark"] .herb-yard::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='10'%3E%3Cpath d='M0 10C2 5 3 4 4 1 5 5 6 6 8 10 10 5 12 3 14 0 14 5 16 7 18 10 20 6 21 5 23 3 24 6 25 7 27 10 29 5 31 3 32 1 33 5 35 7 38 10z' fill='%232d4536'/%3E%3C/svg%3E"); }
 .herb-stage { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
-.herb-frame { padding: 8px; border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 5px, var(--k-wood) 5px); box-shadow: 0 0 0 2.200px var(--k-wood-line), 0 11px 0 -4px color-mix(in srgb, var(--k-wood-line) 26%, transparent); }
-.herb-board { --one: #eef8e6; --two: #dff0d6; position: relative; touch-action: none; border-radius: 12px; background: conic-gradient(var(--two) 25%, var(--one) 0 50%, var(--two) 0 75%, var(--one) 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2); box-shadow: 0 0 0 2px var(--k-wood-line); overflow: hidden; cursor: pointer; }
-:root[data-scheme="dark"] .herb-board { --one: #33473b; --two: #2c3e34; }
-.herb-vine { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; }
-.herb-tile { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); display: grid; place-items: center; transition: transform var(--t-fall) cubic-bezier(0.42, 0, 0.78, 0.72); pointer-events: none; }
-.herb-tile__art { width: 84%; height: 84%; overflow: visible; transform-origin: 50% 88%; }
-.herb-tile[data-state="new"] { animation: herb-drop var(--t-fall) cubic-bezier(0.42, 0, 0.78, 0.72) both; }
-.herb-tile[data-land] .herb-tile__art { animation: herb-land 210ms calc(var(--t-fall) - 20ms) var(--go); }
-.herb-tile[data-state="pop"] .herb-tile__art { animation: herb-pop var(--t-clear) ease-in forwards; }
-.herb-tile[data-state="grow"] .herb-tile__art { animation: herb-grow 300ms var(--pop) both; }
-.herb-tile[data-selected] { z-index: 2; }
-.herb-tile[data-selected]::before { content: ""; position: absolute; inset: 2px; border-radius: 26%; background: var(--k-tile); box-shadow: 0 0 0 3px var(--k-accent); }
-.herb-tile[data-selected] .herb-tile__art { position: relative; transform: scale(1.1); transition: transform var(--t-tap) var(--go); }
-.herb-tile[data-hint] { z-index: 2; }
+.herb-frame { position: relative; padding: 9px; border-radius: 11px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 70%, #fff) 0 4px, var(--k-wood) 4px); box-shadow: 0 0 0 2.200px var(--k-wood-line), 0 11px 0 -2px color-mix(in srgb, var(--k-wood) 74%, var(--k-wood-line)), 0 11px 0 0.200px var(--k-wood-line), 0 20px 0 -4px color-mix(in srgb, var(--blade) 80%, transparent); }
+.herb-frame > i { position: absolute; z-index: 1; width: 17px; height: 17px; box-sizing: border-box; border: 2.200px solid var(--k-wood-line); border-radius: 6px; background: color-mix(in srgb, var(--k-wood) 82%, #fff); }
+.herb-frame > i:nth-of-type(1) { left: -5px; top: -5px; }
+.herb-frame > i:nth-of-type(2) { right: -5px; top: -5px; }
+.herb-frame > i:nth-of-type(3) { left: -5px; bottom: -5px; height: 24px; }
+.herb-frame > i:nth-of-type(4) { right: -5px; bottom: -5px; height: 24px; }
+.herb-board { position: relative; touch-action: none; border-radius: 4px; background: radial-gradient(ellipse 31% 9% at 50% 88%, var(--hill) 96%, transparent) 0 0 / var(--cell) var(--cell), conic-gradient(var(--earth-b) 25%, var(--earth-a) 0 50%, var(--earth-b) 0 75%, var(--earth-a) 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2); box-shadow: 0 0 0 2.200px var(--k-wood-line), inset 0 5px 0 color-mix(in srgb, var(--hill) 70%, transparent); cursor: pointer; }
+.herb-tile { position: absolute; z-index: 1; width: var(--cell); height: var(--cell); pointer-events: none; }
+.herb-tile > i { display: grid; place-items: center; width: 100%; height: 100%; transform-origin: 50% 90%; }
+.herb-tile__art { width: 84%; height: 84%; overflow: visible; }
+.herb-tile[data-gone] { z-index: 6; }
+.herb-tile[data-selected], .herb-tile[data-hint] { z-index: 2; }
+.herb-tile[data-selected]::before { content: ""; position: absolute; inset: 1px; border-radius: 26%; background: #fffaf0; box-shadow: 0 0 0 3px var(--k-accent); }
+:root[data-scheme="dark"] .herb-tile[data-selected]::before { background: #6b5347; }
+.herb-tile > i { position: relative; }
 .herb-tile[data-hint] .herb-tile__art { animation: herb-lean 1s var(--move) 3; }
-.herb-tile[data-special="honey"]::before, .herb-tile[data-special="row"]::before, .herb-tile[data-special="col"]::before { content: ""; position: absolute; inset: 3px; border-radius: 28%; background: color-mix(in srgb, var(--mat-gold) 46%, transparent); }
-.herb-tile[data-special] .herb-tile__art { position: relative; }
-.herb-bird { position: absolute; z-index: 6; display: grid; place-items: center; pointer-events: none; animation: herb-across 520ms calc(var(--i) * 26ms) cubic-bezier(0.5, 0.1, 0.7, 1) both; }
-.herb-bird i { display: grid; animation: herb-up 520ms calc(var(--i) * 26ms) cubic-bezier(0.3, 0, 0.9, 0.7) both; }
+.herb-tile[data-special="honey"]::before, .herb-tile[data-special="row"]::before, .herb-tile[data-special="col"]::before { content: ""; position: absolute; inset: 3px; border-radius: 28%; background: color-mix(in srgb, var(--mat-gold) 62%, transparent); }
+.herb-tile[data-gone]::before { display: none; }
+.herb-vine { position: absolute; z-index: 3; width: var(--cell); height: var(--cell); pointer-events: none; transform-origin: 20% 10%; animation: herb-creep 340ms 380ms var(--go) backwards; }
+.herb-vine[data-free] { animation: herb-loose 420ms ease-in both; }
+.herb-crumb { position: absolute; z-index: 5; width: 5px; height: 5px; margin: -2px; border-radius: 50%; background: #9a7048; pointer-events: none; }
+.herb-gust { position: absolute; z-index: 5; border-radius: 9px; background: var(--accent-red); box-shadow: inset 0 0 0 3px #fff6; pointer-events: none; }
+.herb-gust[data-way="can"] { border: 7px solid #9fd0f0; border-radius: 50%; background: #dff1ff88; box-shadow: none; box-sizing: border-box; }
+
+.herb-friend { display: block; transform-origin: 50% 92%; }
+.herb-friend .cr { display: block; }
 .herb-tools { display: flex; }
 .herb-tools .solo-quiet { padding: 0 8px; }
 .herb-tools .solo-quiet:last-child { padding-right: 12px; }
 .herb .solo-foot { padding: 0 2px; }
 
-@keyframes herb-drop { from { translate: 0 calc(var(--drop) * -100%); } }
-@keyframes herb-land { 30% { transform: scale(1.13, 0.84); } 68% { transform: scale(0.96, 1.05); } }
-@keyframes herb-pop { 35% { transform: scale(1.16); opacity: 1; } 100% { transform: scale(0.5); opacity: 0; } }
-@keyframes herb-grow { from { transform: scale(0.3); } }
 @keyframes herb-lean { 45%, 60% { transform: translate(calc(var(--lx) * 24%), calc(var(--ly) * 24%)) scale(1.05); } }
-@keyframes herb-bump { 40% { transform: scale(1.24) rotate(-6deg); } }
-@keyframes herb-across { to { transform: translateX(var(--dx)); } }
-@keyframes herb-up { 0% { transform: none; opacity: 1; } 88% { opacity: 1; } to { transform: translateY(var(--dy)) scale(0.55); opacity: 0; } }
-@media (max-height: 700px) { .herb-goals { padding-bottom: 6px; } .herb-goal { height: 42px; } .herb-goal i svg { width: 30px; height: 30px; } }
-@media (prefers-reduced-motion: reduce) { .herb-tile { transition-duration: 60ms; } .herb-tile[data-hint] .herb-tile__art { animation: none; outline: 3px solid var(--k-accent); border-radius: 26%; } }
-html[data-little-motion="off"] .herb-tile { transition-duration: 60ms; }
+@keyframes herb-creep { from { transform: scale(0.2) rotate(-30deg); opacity: 0; } }
+@keyframes herb-loose { 30% { transform: rotate(-9deg) scale(1.05); opacity: 1; } 100% { transform: translateY(70%) rotate(34deg) scale(0.8); opacity: 0; } }
+@media (max-height: 700px) {
+  .herb-goals { height: 76px; padding-top: 2px; gap: 8px; }
+  .herb-basket, .herb-goals[data-many] .herb-basket { width: 84px; height: 69px; }
+  .herb-basket b { top: 36px; width: 62px; height: 27px; margin-left: -31px; font-size: 22px; }
+  .herb-basket b > svg:first-child { width: 21px; height: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .herb-tile[data-hint] .herb-tile__art { animation: none; outline: 3px solid var(--k-accent); border-radius: 26%; } .herb-vine { animation: none; } .herb-vine[data-free] { animation: none; opacity: 0; } .herb-basket__heap { transition: none; } }

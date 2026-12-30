@@ -1,15 +1,16 @@
 // Puts the bones of a moment (rig.js) on a canvas: the cat's body, its legs, its tail, its collar; its head is face.js, what's on
 // its coat breeds.js. One canvas for the whole pet, so the page has one thing to move. No state in here.
 //
-// Turning round isn't a mirror: every point goes round the middle of the body (`turn` 1 to -1) while its thickness stays, so
-// halfway it stands there round and short, looking at you. The head is a ball its face lies on, and turns by itself.
+// Turning round isn't a mirror: seen from above its back is a bow (turn.js), its chest is round before its hips are, and halfway it
+// stands there round and short, looking at you. The head is a ball its face lies on, and turns by itself.
 import { clamp, mix } from "../bones.js";
 import { drawCollar } from "../collar.js";
 import { headOf } from "./face.js";
 import { INK, dot, dulled, edge, fill, inner, line, pen } from "./pen.js";
-import { closed, limb, onPaw, open, pawPoints, smooth, torso } from "./shapes.js";
+import { closed, limb, onPaw, open, pawPoints, smooth, torso, turnedTorso } from "./shapes.js";
+import { MIDDLE } from "../turn.js";
 
-export const MIDDLE = 47; // what it turns round
+export { MIDDLE }; // what it turns round
 
 const colours = new Map();
 /** Its colours, greyer by `dull`. */
@@ -21,17 +22,18 @@ function coloursOf(breed, dull) {
 
 // ---------- legs ----------
 /** A leg's outline and its paw's, with everything the painting needs. */
-function legOf(breed, key, bone, m, k) {
+function legOf(breed, key, bone, k) {
   const l = breed.legs[key];
+  const [from, joint, wrist, foot] = bone.on ?? [bone.from, bone.joint, bone.wrist, bone.foot].map(([x, y]) => [MIDDLE + (x - MIDDLE) * k, y]);
   const s = bone.size;
   if (s < 0.1) return null;
   const hind = key[0] === "b";
   const seated = hind ? clamp(bone.heel, 0, 1) : 0;
   const [a, b, c] = seated ? l.r.map((v, i) => mix(v, (l.seat ?? [v * 1.08, v * 1.34, v * 1.2])[i], seated)) : l.r;
   const thin = mix(1, s, 0.6);
-  const S = smooth([[...m(bone.from), a * thin], [...m(bone.joint), b * s], [...m(bone.wrist), c * s]], 4, 3);
+  const S = smooth([[...from, a * thin], [...joint, b * s], [...wrist, c * s]], 4, 3);
   const shape = limb(S, { end: 0.5, start: 0.8 });
-  const paw = { at: m(bone.foot), deg: bone.paw, k, size: (breed.paw ?? 1) * s, long: hind ? Math.max(0.3, bone.heel) : 0 };
+  const paw = { at: foot, deg: bone.paw, k, size: (breed.paw ?? 1) * s, long: hind ? Math.max(0.3, bone.heel) : 0 };
   const paws = pawPoints(paw);
   return { l, S, ...shape, hind, k, bone, on: onPaw(paw), path: closed(shape.pts), paw: closed(paws), paws, size: s };
 }
@@ -74,15 +76,15 @@ function legInk(ctx, leg) {
 }
 function legFill(ctx, breed, leg, c, near, sit) {
   const { l, hind, on, bone } = leg;
+  const all = ctx.globalAlpha; // (it may be on its way behind the body)
   if (near) {
     // Where it lies over the body: a thin line that begins below its shoulder.
     const lines = new Path2D();
     open(lines, leg.k < 0 ? leg.right : leg.left, 2);
     open(lines, leg.k < 0 ? leg.left : leg.right, hind ? 4 : 3);
-    const was = ctx.globalAlpha;
-    if (hind) ctx.globalAlpha = 1 - sit; // (sitting it's the haunch that has the line)
+    if (hind) ctx.globalAlpha = all * (1 - sit); // (sitting it's the haunch that has the line)
     if (!hind || sit < 1) inner(ctx, lines, c.line);
-    ctx.globalAlpha = was;
+    ctx.globalAlpha = all;
     inner(ctx, leg.paw, c.line);
   }
   fill(ctx, leg.path, l.skin ? c[l.skin] : c.skin);
@@ -95,10 +97,10 @@ function legFill(ctx, breed, leg, c, near, sit) {
     ctx.restore();
   }
   if (ham) {
-    ctx.globalAlpha = sit;
+    ctx.globalAlpha = all * sit;
     line(ctx, ham.edge, c.line, 1.3);
     if (c.shine && !breed.thigh) fill(ctx, ham.light, c.shine);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = all;
   }
   const own = l.sock === null ? null : c[l.sock ?? "sock"];
   if (own) {
@@ -120,7 +122,12 @@ function legFill(ctx, breed, leg, c, near, sit) {
       }
       fill(ctx, dark, c.dusk);
     }
-  } else for (const path of [leg.path, leg.paw]) fill(ctx, path, c.far);
+  } else {
+    // (Turning, the one behind comes into the light, and the other one leaves it.)
+    if (bone.on) ctx.globalAlpha = all * clamp(Math.abs(leg.k) * 1.5 - 0.2, 0, 1);
+    for (const path of [leg.path, leg.paw]) fill(ctx, path, c.far);
+    ctx.globalAlpha = all;
+  }
   if (Math.abs(leg.size) < 0.5) return;
   // Toes.
   const f = clamp(1.3 - Math.abs(leg.k) * 1.6, 0, 1);
@@ -135,7 +142,7 @@ function legFill(ctx, breed, leg, c, near, sit) {
   // And from below, when it comes up: pink.
   const seen = clamp((Math.abs(bone.paw) - 24) / 22, 0, 1) * clamp((86 - bone.foot[1] - 5) / 5, 0, 1);
   if (seen > 0.05) {
-    ctx.globalAlpha = seen;
+    ctx.globalAlpha = all * seen;
     const put = (x, y, rx, ry) => {
       const [px, py] = on(x, y);
       dot(ctx, px, py, rx, ry, c.bean, (bone.paw * 0.0174533) * (leg.k < 0 ? -1 : 1));
@@ -143,14 +150,15 @@ function legFill(ctx, breed, leg, c, near, sit) {
     put(-0.2 + long * 0.4, -1.5, 2.1, 1.25);
     put(3.2 + long, -1.1, 1, 0.8);
     put(5.1 + long, -2.2, 0.95, 0.85);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = all;
   }
 }
 
 // ---------- the tail ----------
-function tailOf(breed, b, map) {
+function tailOf(breed, b, k) {
   const T = breed.tail;
-  const S = smooth(b.tail.map((p, i) => [...map(p), T.round[i] * (i ? 1 : 1 - 0.8 * b.under)]), T.per ?? 2, 3);
+  const on = b.turned?.tail ?? b.tail.map(([x, y]) => [MIDDLE + (x - MIDDLE) * k, y]);
+  const S = smooth(on.map((p, i) => [...p, T.round[i] * (i ? 1 : 1 - 0.8 * b.under)]), T.per ?? 2, 3);
   const shape = limb(S, { end: T.end ?? 1, start: 0.4 });
   let locks = null;
   if (T.fur) {
@@ -221,13 +229,12 @@ function sheen(ctx, at, color, much) {
   ctx.globalAlpha = 1;
 }
 /** Where its collar goes at this moment; what it looks like is collar.js. `part`: "band", "tag", or both. */
-function collarOf(ctx, breed, b, look, map, part) {
+function collarOf(ctx, breed, b, look, map, k, part) {
   const L = b.line;
   const [cx, cy] = map(L[2]);
   const [nx, ny] = map(L[3]);
   const B = breed.band;
   const x = mix(cx, nx, B.at), y = Math.min(mix(cy, ny, B.at) + B.down, 68.8); // (its tag never hangs below the ground)
-  const k = b.turn;
   const deg = clamp(-(b.upDeg - breed.back[1]) * 0.35 * k, -24, 24) + 8 * k;
   drawCollar(ctx, { x, y, w: B.w, deg, k, swing: b.tag, pen: pen.k }, look, part);
 }
@@ -242,20 +249,21 @@ export function drawPet(ctx, breed, bones, look) {
   b.fine = look.fine;
   pen.k = look.fine ? 0.86 : 1;
   b.holds = look.holds;
-  const k = Math.abs(b.turn) < 0.04 ? 0.04 * (b.turn < 0 ? -1 : 1) : clamp(b.turn, -1.05, 1.05);
-  const deep = Math.sqrt(Math.max(0, 1 - Math.min(1, k * k)));
-  const map = ([x, y]) => [MIDDLE + (x - MIDDLE) * k, y];
-  const side = (near) => ([x, y]) => [MIDDLE + (x - MIDDLE) * k + (near === k > 0 ? -1 : 1) * (breed.apart ?? 6.4) * deep, y];
+  // How far round it is: all of it, or, while it turns, its middle (k), its hips and its chest each for itself.
+  const { turned } = b;
+  const some = (v) => (Math.abs(v) < 0.04 ? 0.04 * (v < 0 ? -1 : 1) : clamp(v, -1, 1));
+  const k = some(b.turn), kh = turned ? some(turned.hips) : k, kc = turned ? some(turned.chest) : k;
+  const map = turned ? (p) => turned.bow.put(p) : ([x, y]) => [MIDDLE + (x - MIDDLE) * k, y];
   const c = coloursOf(breed, b.dull);
   pen.ink = c.ink ?? INK;
   ctx.lineCap = ctx.lineJoin = "round";
 
   const S = smooth(b.line, 3, 4);
-  const T = torso(S, k, MIDDLE);
+  const T = turned ? turnedTorso(S, turned.bow, MIDDLE) : torso(S, k, MIDDLE);
   const body = closed(breed.keep ? breed.keep.map((i) => T.pts[i]) : T.pts, breed.locks?.(b, k) ?? null, k < 0 ? -1 : 1);
   const legs = {};
-  for (const key of ["bf", "ff", "bn", "fn"]) legs[key] = legOf(breed, key, b.legs[key], side(key[1] === "n"), k);
-  const tail = tailOf(breed, b, map);
+  for (const key of ["bf", "ff", "bn", "fn"]) legs[key] = legOf(breed, key, b.legs[key], key[0] === "b" ? kh : kc);
+  const tail = tailOf(breed, b, k);
   const wrapped = b.wrap > 0.5 && b.roll < 0.5;
   const lying = b.roll > 0.5; // on its side: its legs lie before it, all four towards you
   const sit = b.legs.bn.heel;
@@ -263,22 +271,26 @@ export function drawPet(ctx, breed, bones, look) {
 
   // --- behind it: its tail, the legs on the far side
   if (!wrapped) edge(ctx, tail.path), tailFill(ctx, breed, tail, c);
-  const behind = lying ? [] : ["bf", "ff"];
+  // (Looking at you both hind legs are behind it, and both front ones before it: from one to the other softly.)
+  const hindBack = turned && !lying ? clamp((0.62 - Math.abs(kh)) / 0.3, 0, 1) : 0, farBefore = turned && !lying ? clamp((0.6 - Math.abs(kc)) / 0.3, 0, 1) : 0;
+  const behind = lying ? [] : hindBack ? ["bf", "bn", "ff"] : ["bf", "ff"];
   for (const key of behind) if (legs[key]) legInk(ctx, legs[key]);
-  for (const key of behind) if (legs[key]) legFill(ctx, breed, legs[key], c, false, sit);
+  for (const key of behind) if (legs[key]) legFill(ctx, breed, legs[key], c, false, key === "bn" ? 0 : sit);
   if (tuck > 0.02 && legs.fn && !lying) legInk(ctx, legs.fn), legFill(ctx, breed, legs.fn, c, false, sit);
 
   // --- one animal, one line round it
-  const before = (lying ? ["bf", "ff", "bn", "fn"] : ["bn", "fn"]).filter((key) => legs[key] && key !== b.front && !(key[0] === "f" && tuck > 0.98));
+  const before = (lying ? ["bf", "ff", "bn", "fn"] : farBefore ? ["bn", "ff", "fn"] : ["bn", "fn"]).filter((key) => legs[key] && key !== b.front && !(key[0] === "f" && tuck > 0.98));
   edge(ctx, body);
-  for (const key of before) if (!(key[0] === "f" && tuck > 0.02)) legInk(ctx, legs[key]);
+  const much = (key) => (key === "bn" ? 1 - hindBack : key === "ff" && !lying ? farBefore : 1);
+  // (One that's drawn behind as well has its line from there.)
+  for (const key of before) if (!(key[0] === "f" && tuck > 0.02) && !(key === "bn" && hindBack) && !(key === "ff" && !lying)) legInk(ctx, legs[key]);
   if (wrapped) edge(ctx, tail.path);
-  const ruff = breed.ruff?.(b, map(b.line[3]), k);
+  const ruff = breed.ruff?.(b, map(b.line[3]), kc);
   if (ruff) edge(ctx, ruff.path);
   fill(ctx, body, c.skin);
   ctx.save();
   ctx.clip(body);
-  breed.coat?.(ctx, { at: T.at, k, c, roll: b.roll, sit, S });
+  breed.coat?.(ctx, { at: T.at, k, kc, front: turned ? map([MIDDLE + turned.bow.n, T.at(0.8, 0)[1]]) : [MIDDLE, T.at(0.8, 0)[1]], c, roll: b.roll, sit, S });
   const [nx, ny] = map(b.line[3]);
   ctx.translate(-1.3 * k, -2.7);
   line(ctx, body, c.dusk, 6.6 / pen.k);
@@ -289,19 +301,19 @@ export function drawPet(ctx, breed, bones, look) {
   dot(ctx, nx + 2.5 * k, ny + 5.4, (breed.band.w ?? 13) + 1.5, 7.6, c.dusk); // (under its chin)
   ctx.restore();
   for (const key of before) {
-    if (key[0] === "f" && tuck > 0.02) ctx.globalAlpha = 1 - tuck;
-    legFill(ctx, breed, legs[key], c, true, sit);
+    ctx.globalAlpha = much(key) * (key[0] === "f" && tuck > 0.02 ? 1 - tuck : 1);
+    if (ctx.globalAlpha > 0.01) legFill(ctx, breed, legs[key], c, true, sit);
     ctx.globalAlpha = 1;
   }
   if (ruff) inner(ctx, ruff.path, c.line), fill(ctx, ruff.path, c.chest ?? c.light), fill(ctx, ruff.shade, c.dusk), line(ctx, ruff.lines, c.curl ?? c.line, 1);
   if (wrapped) tailFill(ctx, breed, tail, c, true);
 
-  collarOf(ctx, breed, b, look, map, b.front ? "band" : null);
+  collarOf(ctx, breed, b, look, map, turned ? clamp(turned.chest, -1, 1) : b.turn, b.front ? "band" : null);
   headOf(ctx, breed, b, c, map(b.line[3]));
   if (b.front && legs[b.front]) {
     // The paw before its face, and its name is never behind it.
     legInk(ctx, legs[b.front]);
     legFill(ctx, breed, legs[b.front], c, true, sit);
-    collarOf(ctx, breed, b, look, map, "tag");
+    collarOf(ctx, breed, b, look, map, turned ? clamp(turned.chest, -1, 1) : b.turn, "tag");
   }
 }

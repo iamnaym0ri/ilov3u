@@ -138,6 +138,42 @@ export const Quiet = ({ icon, children, className = "", ...rest }) => (
   </button>
 );
 
+/**
+ * A tool: undo, surprise, colours, keep. With words it's a small key, without any a round one (`label` says what it is). `main`: the
+ * one that matters most in the row, in red.
+ */
+export const Tool = ({ icon, label, main = false, children, className = "", ...rest }) => (
+  <button type="button" className={`solo-tool ${className}`.trim()} aria-label={label} data-main={main || undefined} data-round={!children || undefined} {...rest}>
+    {typeof icon === "string" ? <Icon name={icon} size={20} /> : icon}
+    {children && <span>{children}</span>}
+  </button>
+);
+/** The row they stand in: `left` what takes back, `children` what goes on. */
+export const Tools = ({ left, children, className = "" }) => (
+  <div className={`solo-tools ${className}`.trim()}>
+    <span>{left}</span>
+    <span>{children}</span>
+  </div>
+);
+/** Drawers to pull out, by name; the open one has the ground of what's in it. `tabs`: [[id, name, dot?]]. */
+export function Tabs({ label, value, tabs, onChange, className = "" }) {
+  const row = useRef(null);
+  useEffect(() => {
+    const on = row.current?.querySelector("[aria-selected=true]");
+    if (on) row.current.scrollTo({ left: on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2, behavior: prefersLessMotion() ? "auto" : "smooth" });
+  }, [value]);
+  return (
+    <div ref={row} className={`solo-tabs ${className}`.trim()} role="tablist" aria-label={label}>
+      {tabs.map(([id, name, dot]) => (
+        <button key={id} type="button" role="tab" aria-selected={id === value} onClick={() => id !== value && onChange(id)}>
+          {name}
+          {dot && <i aria-hidden="true" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A few choices in a row (sizes, tempo). `options`: [[value, label, small?]]. */
 export function Choice({ label, value, options, onChange, className = "" }) {
   const at = Math.max(0, options.findIndex(([key]) => key === value));

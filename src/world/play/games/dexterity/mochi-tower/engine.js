@@ -1,16 +1,18 @@
 import { buzz } from "../_kit/feel.js";
+import { createCamera, out, part, pop, springy } from "../_kit/moves.js";
 import { createParticles } from "../_kit/particles.js";
 import { ease } from "../_kit/random.js";
 import { makeSounds, pentatonicRate } from "../_kit/sound.js";
 import { packState, unpackState } from "../_kit/round.js";
 import { drawSprite, handFont, paintedCanvas, paintedField, svgSprites } from "../_kit/sprites.js";
-import { FLAVOUR_FILLS, SOUNDS, SPRITES, paintLand, paintSky, paintTable } from "./art.js";
-import { cameraHeight, createTower, dropPiece, hangPosition, layoutTower, plateGap, stepTower, swayOffset } from "./logic.js";
+import { FLAVOUR_FILLS, LAND, SOUNDS, SPRITES, paintLand, paintSky, paintTable } from "./art.js";
+import { cameraHeight, createTower, dropPiece, hangBase, hangPosition, layoutTower, plateGap, stepTower, swayOffset } from "./logic.js";
 
 const HEARTS = ["0", "1", "2", "3"];
 const COMBO_LABELS = ["perfect!", "perfect!", "two in a row!", "three in a row!", "four in a row!", "five in a row!", "so steady ♡"];
 const TALL = Array.from({ length: 400 }, (_, n) => String(n));
-const LAND = 170; // how far the hills reach up behind the table
+const SOFT = 10; // how many of the top floors still move like jelly
+const TABLE = -22; // the table's height, under the plate
 
 export function createEngine({ ctx, hud, end, scene }) {
   let width = 414;
@@ -26,7 +28,24 @@ export function createEngine({ ctx, hud, end, scene }) {
   let state = createTower({});
   let cam = 0;
   let overIn = -1;
-  let shake = 0;
+  // What only moves for the eye (where things really are is in logic.js): jelly on springs, one set for each of the top floors.
+  const soft = Array.from({ length: SOFT }, () => ({ flat: springy(0, 430, 9.5), lean: springy(0, 260, 8), slip: springy(0, 400, 24) }));
+  const softAt = (k) => soft[((k % SOFT) + SOFT) % SOFT];
+  const hang = springy(0, 130, 7); // how the hanging one swings after its thread
+  const holder = springy(0, 230, 9); // the cloud: up when it lets go, down when it takes the next
+  const view = createCamera();
+  let high = 0; // the cloud's own height, easing after the tower
+  let gone = 9; // since the last one was let go: the thread runs back up
+  let threadX = 0;
+  let wave = 9;
+  let waved = 9;
+  let wavePower = 1;
+  let blinkAt = -1;
+  let blinkFor = 0;
+  let overFrom = 0;
+  let overLong = 1;
+  // one that fell off, once it's down on the table: it bounces, rolls and goes
+  const down = { t: 9, x: 0, y: 0, vx: 0, vy: 0, rot: 0, flavour: 0, flat: springy(0, 520, 11) };
   let glow = 0; // the soft ring a perfect landing leaves
   let glowAt = { x: 0, h: 0 };
   let marks = null; // a ref with both bests, for the lines in the sky
@@ -40,7 +59,7 @@ export function createEngine({ ctx, hud, end, scene }) {
 
   const ready = svgSprites(SPRITES).then((loaded) => {
     sprites = loaded;
-    looks = FLAVOUR_FILLS.map((_, f) => ({ open: loaded[`mochi${f}.open`], happy: loaded[`mochi${f}.happy`], oops: loaded[`mochi${f}.oops`] }));
+    looks = FLAVOUR_FILLS.map((_, f) => ({ open: loaded[`mochi${f}.open`], up: loaded[`mochi${f}.up`], blink: loaded[`mochi${f}.blink`], happy: loaded[`mochi${f}.happy`], oops: loaded[`mochi${f}.oops`] }));
   });
 
   // screen y of a height above the plate
@@ -69,6 +88,23 @@ export function createEngine({ ctx, hud, end, scene }) {
         particles.burst(x + state.w * 0.4, y - 2, sprites.crumb, { count: 3, speed: 80, life: 0.42, gravity: 240, spread: 1, angle: -0.5 });
         sounds.play("plop", { rate: 0.9 + Math.min(state.floors, 30) * 0.012 });
         buzz("light");
+        // It lands with its whole weight and gives like jelly; the ones under it feel it one after another.
+        const k = state.floors - 1;
+        const it = softAt(k);
+        const below = k ? state.xs[k - 1] + swayOffset(state, k - 1) : 0;
+        it.flat.set(0);
+        it.flat.v = 25;
+        it.lean.set(0);
+        it.lean.v = Math.max(-1, Math.min(1, (state.piece.x - below) / (state.w * 0.5))) * 5;
+        it.slip.set(state.piece.x - state.xs[k] - swayOffset(state, k));
+        it.slip.to = 0;
+        wave = 0;
+        waved = 1;
+        wavePower = event.type === "perfect" ? 1.35 : 1;
+        if (!state.calm) {
+          view.knock(0, 70);
+          view.breath(0.035);
+        }
         const theirs = marks?.current?.theirs;
         const passed = theirs && state.floors === theirs + 1;
         if (event.type === "perfect") {
@@ -90,19 +126,96 @@ export function createEngine({ ctx, hud, end, scene }) {
         particles.label(x, Math.min(height - 140, y) - 34, event.value > 0 ? "whoops!" : "oh…", 0.9);
         sounds.play("drop");
         buzz("warning");
-        if (!state.calm) shake = 0.3;
+        const top = softAt(state.floors - 1);
+        top.lean.v += Math.sign(state.tumble.vx || 1) * 5;
+        top.flat.v += 9;
+        if (!state.calm) view.knock(Math.sign(state.tumble.vx || 1) * 60, 0);
       } else if (event.type === "over") {
         sounds.play("over");
-        overIn = 0.35;
+        // The view goes down the whole of what the two of them have built, and then says how tall it is.
+        overFrom = cam;
+        overLong = overIn = cam > 4 ? 0.6 + Math.min(0.8, cam / 1600) : 0.55;
+        wave = 0;
+        waved = 0;
+        wavePower = 0.8;
       }
     }
   }
 
-  // A squash that ends in one small stretch, never a wobble.
-  const squashNow = () => (state.squash > 0 ? Math.cos((1 - state.squash) * 4.4) * state.squash : 0);
+  /** One mochi, standing on its own bottom: `flat` 1 is as flat as it gets, below 0 it's long; `lean` pushes its top aside. */
+  function drawMochi(sprite, x, bottom, flat = 0, lean = 0, rot = 0, size = 1) {
+    ctx.save();
+    ctx.translate(x, bottom);
+    if (rot) {
+      ctx.translate(0, -state.h / 2);
+      ctx.rotate(rot);
+      ctx.translate(0, state.h / 2);
+    }
+    if (lean) ctx.transform(1, 0, -lean, 1, 0, 0);
+    ctx.scale((state.w / 116) * (1 + flat * 0.12) * size, (state.w / 102) * (1 - flat * 0.2) * size);
+    ctx.drawImage(sprite, -60, -67, 120, 70);
+    ctx.restore();
+  }
 
-  function drawMochi(sprite, x, y, rot = 0, sx = 1, sy2 = 1) {
-    drawSprite(ctx, sprite, x, y, rot, (state.w / 116) * sx, (state.w / 102) * sy2);
+  function swing(dt) {
+    for (const it of soft) {
+      it.flat.step(dt);
+      it.lean.step(dt);
+      it.slip.step(dt);
+    }
+    wave += dt;
+    while (waved < 7 && wave > waved * 0.042) {
+      if (waved < state.floors) softAt(state.floors - 1 - waved).flat.v += 15 * wavePower * 0.74 ** waved;
+      waved += 1;
+    }
+    hang.to = state.piece.mode === "hang" ? state.piece.angle * 0.95 : 0;
+    hang.step(dt);
+    holder.step(dt);
+    gone += dt;
+    high += (hangBase(state) + state.h + state.rope - high) * ease(8, dt);
+    if (blinkFor > 0) blinkFor -= dt;
+    else if (Math.random() < dt * 0.6) {
+      blinkFor = 0.12;
+      blinkAt = state.floors - 1 - Math.floor(Math.random() * 4);
+    }
+    // One that tumbled as far as the table bounces there.
+    const t = state.tumble;
+    if (down.t > 5 && t.active && t.y <= TABLE && t.vy < 0) {
+      Object.assign(down, { t: 0, x: t.x, y: TABLE, vx: t.vx * 0.9 + t.side * 40, vy: Math.min(420, -t.vy * 0.4), rot: t.rot, flavour: t.flavour });
+      down.flat.set(0);
+      down.flat.v = 26;
+    }
+    if (down.t < 5) {
+      down.t += dt;
+      down.vy -= 1700 * dt;
+      down.x += down.vx * dt;
+      down.y += down.vy * dt;
+      down.rot += (down.vx / 34) * dt;
+      down.flat.step(dt);
+      if (down.y < TABLE) {
+        down.y = TABLE;
+        if (down.vy < -60) down.flat.v += -down.vy * 0.045;
+        down.vy *= -0.36;
+        down.vx *= 0.8;
+      }
+      if (down.t > 1.5) down.t = 9;
+    }
+  }
+
+  /** While the view goes down a tall tower, its top melts into the sky under the title. */
+  function skyOver(base, mix) {
+    const strip = (y, tall, alpha) => {
+      for (const [which, share] of [[base, 1], [base + 1, mix]]) {
+        const sky = skies[which];
+        if (!sky || share <= 0) continue;
+        const scale = sky.width / width;
+        ctx.globalAlpha = alpha * share;
+        ctx.drawImage(sky, 0, (y + field.top) * scale, sky.width, tall * scale, 0, y, width, tall);
+      }
+    };
+    strip(-field.top, field.top + 2, 1);
+    for (let i = 0; i < 14; i++) strip(2 + i * 4, 4, 1 - (i + 1) / 15);
+    ctx.globalAlpha = 1;
   }
 
   /** What lies beside the canvas (the two of them, the two best lines) follows the tower. */
@@ -124,6 +237,7 @@ export function createEngine({ ctx, hud, end, scene }) {
       unpackState(state, kept);
       layoutTower(state, width, height);
       cam = cameraHeight(state);
+      high = hangBase(state) + state.h + state.rope;
       state.eventCount = 0;
       updateHud();
     },
@@ -146,7 +260,14 @@ export function createEngine({ ctx, hud, end, scene }) {
       marks = settings.marks ?? marks;
       cam = 0;
       overIn = -1;
-      shake = glow = gladFor = 0;
+      glow = gladFor = 0;
+      high = hangBase(state) + state.h + state.rope;
+      gone = down.t = 9;
+      wave = waved = 9;
+      for (const it of soft) for (const each of [it.flat, it.lean, it.slip]) each.set(0);
+      hang.set(0);
+      holder.set(0);
+      view.still();
       scene("mood", "awake");
       particles.clear();
       lastScore = lastLives = lastCombo = -1;
@@ -158,20 +279,34 @@ export function createEngine({ ctx, hud, end, scene }) {
     },
     idle(dt) {
       clock += dt;
+      hang.step(dt);
+      holder.step(dt);
     },
     update(dt) {
       clock += dt;
       glow = Math.max(0, glow - dt * 2.4);
-      shake = Math.max(0, shake - dt);
+      dt = view.step(dt);
       if (gladFor > 0 && (gladFor -= dt) <= 0) scene("mood", "awake");
       if (overIn >= 0) {
         overIn -= dt;
+        swing(dt);
+        if (!state.calm) {
+          const t = 1 - Math.max(0, overIn - 0.2) / Math.max(0.01, overLong - 0.2);
+          cam = overFrom * (1 - t * t * (3 - 2 * t));
+        }
         particles.update(dt);
         if (overIn < 0) end({ score: state.score, floors: state.floors, perfects: state.perfects, bestCombo: state.bestCombo });
         return;
       }
+      const was = state.piece.mode;
       stepTower(state, dt);
       react();
+      // The cloud feels the next one's weight.
+      if (was !== "hang" && state.piece.mode === "hang") {
+        holder.v += 70;
+        hang.set(0);
+      }
+      swing(dt);
       const step = (cameraHeight(state) - cam) * ease(5, dt);
       cam += step;
       particles.shift(step);
@@ -200,10 +335,10 @@ export function createEngine({ ctx, hud, end, scene }) {
       }
       ctx.globalAlpha = 1;
       const plateY = sy(0);
-      const landY = height - gap - LAND + 28 + cam * 0.7;
+      const landY = height - gap - LAND + 40 + cam * 0.7;
       if (landY < height + field.bottom) ctx.drawImage(land, 0, landY, width, LAND + 40);
       ctx.save();
-      if (shake > 0) ctx.translate(Math.sin(shake * 60) * shake * 12, 0);
+      ctx.translate(view.x, view.y);
       if (plateY < height + field.bottom + 40) {
         ctx.drawImage(table, 0, plateY - 14, width, gap + field.bottom + 20);
         // a little blur of shade where the plate stands
@@ -213,21 +348,25 @@ export function createEngine({ ctx, hud, end, scene }) {
         ctx.fill();
         drawSprite(ctx, sprites.plate, cx(), plateY + 10);
       }
-      // The stack: the newest floor gives as it lands, and passes a little of it on to the two below.
+      // The stack, from below: what one floor gives, all the ones over it sink by.
       const { h } = state;
-      const give = squashNow();
+      const piece = state.piece;
       const first = Math.max(0, Math.floor((cam - gap - field.bottom) / h) - 1);
+      const over = state.over;
       let sunk = 0;
       for (let k = first; k < state.floors; k++) {
         const under = state.floors - 1 - k;
-        const squish = under > 2 ? 0 : give * (under === 0 ? 1 : under === 1 ? 0.45 : 0.2);
-        const low = squish * h * 0.2;
-        const y = sy((k + 0.5) * h) + sunk + low / 2;
-        sunk += low;
+        const it = under < SOFT ? softAt(k) : null;
+        const flat = it ? Math.max(-0.8, Math.min(1.3, it.flat.x)) : 0;
         const look = looks[state.flavours[k]];
-        const face = (under === 0 && state.perfect[k]) || (gladFor > 0 && under < 4) ? look.happy : look.open;
-        drawMochi(face, cx() + state.xs[k] + swayOffset(state, k), y + 1, 0, 1 + squish * 0.13, 1 - squish * 0.2);
+        const happy = over || (under === 0 && state.perfect[k]) || (gladFor > 0 && under < 5);
+        const face = happy ? look.happy : under === 0 && piece.mode === "fall" ? look.up : blinkFor > 0 && k === blinkAt ? look.blink : look.open;
+        // (The whole tower bends as it sways, so each floor leans a little into it.)
+        const bend = k ? (swayOffset(state, k) - swayOffset(state, k - 1)) / h : 0;
+        drawMochi(face, cx() + state.xs[k] + swayOffset(state, k) + (it?.slip.x ?? 0), sy(k * h) + sunk + 1, flat, (it?.lean.x ?? 0) * 0.5 + bend, 0);
+        sunk += flat * h * 0.19;
       }
+      if (over && sy(state.floors * h) < 14) skyOver(base, climb - base);
       if (glow > 0) {
         const wide = 1 + (1 - glow) * 0.5;
         ctx.strokeStyle = field.dark ? "#f3cf7a" : "#e0a43a";
@@ -238,45 +377,73 @@ export function createEngine({ ctx, hud, end, scene }) {
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
-      // the hanging or falling piece, on its thread
-      const piece = state.piece;
+      // The next one hangs from its cloud on a red thread; let go, the thread runs back up and the cloud bobs.
       const pieceLook = looks[piece.flavour];
-      if (piece.mode === "hang") {
-        // A new one is let down on its thread, it doesn't just appear.
-        const arrive = piece.wait > 0 ? piece.wait / 0.35 : 0;
-        const up = arrive * arrive * state.rope * 0.7;
-        const px = cx() + piece.x;
-        const py = sy(piece.y + h / 2) - up;
-        const anchorY = sy(piece.y + h + state.rope * Math.cos(piece.angle));
-        ctx.strokeStyle = "#c81f3e";
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = "round";
+      const anchorY = sy(high) + holder.x;
+      ctx.strokeStyle = "#c81f3e";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      if (piece.mode === "hang" && !over) {
+        // A new one is let down out of the cloud, it doesn't just appear.
+        const come = piece.wait > 0 ? 1 - piece.wait / 0.35 : 1;
+        const lower = come < 1 ? pop(come) : 1;
+        const long = state.rope * (0.12 + 0.88 * lower);
+        const px = cx() + Math.sin(piece.angle) * long;
+        const top = anchorY + Math.cos(piece.angle) * long;
+        const size = 0.45 + 0.55 * out(part(come, 0, 0.8));
+        const rot = -hang.x;
+        const knot = 9 * size;
         ctx.beginPath();
         ctx.moveTo(cx(), anchorY);
-        ctx.lineTo(px + Math.sin(piece.angle) * (h / 2), py - Math.cos(piece.angle) * (h / 2) + 3);
+        // the thread bows a little behind the swing
+        ctx.quadraticCurveTo((cx() + px) / 2 - (hang.x - piece.angle * 0.95) * 60, (anchorY + top) / 2, px, top + knot);
         ctx.stroke();
-        const s = 1 - arrive * 0.35;
-        drawMochi(pieceLook.open, px, py, piece.angle * 0.6, s, s);
-        drawSprite(ctx, sprites.anchor, cx(), anchorY - 14);
+        threadX = px;
+        // its own weight pulls it long
+        ctx.save();
+        ctx.translate(px, top);
+        ctx.rotate(rot * 0.7);
+        drawMochi(blinkFor > 0 && blinkAt < 0 ? pieceLook.blink : pieceLook.open, 0, h * size, -0.16 + (come < 1 ? (1 - come) * 0.5 : 0) + Math.sin(clock * 2.1) * 0.04, 0, 0, size);
+        ctx.restore();
       } else {
-        // the thread draws back up into its cloud
-        const anchorY = sy(piece.y > 0 && piece.mode === "fall" ? Math.max(piece.y, state.startHeight) + h + state.rope : cam + state.startHeight + h + state.rope);
-        drawSprite(ctx, sprites.anchor, cx(), anchorY - 14);
-        if (piece.mode === "fall") drawMochi(pieceLook.open, cx() + piece.x, sy(piece.y + h / 2), 0, 0.95, 1.07);
+        const left = 1 - part(gone, 0, 0.2);
+        if (left > 0) {
+          const long = state.rope * left;
+          ctx.beginPath();
+          ctx.moveTo(cx(), anchorY);
+          ctx.quadraticCurveTo(cx() + Math.sin(gone * 60) * 12, anchorY + long * 0.5, cx() + (threadX - cx()) * left, anchorY + long);
+          ctx.stroke();
+        }
+        if (piece.mode === "fall") drawMochi(pieceLook.happy, cx() + piece.x, sy(piece.y), -Math.min(1, piece.vy / 900) * 0.85, 0, -hang.x * 0.7);
       }
+      const holding = holder.x * 0.004;
+      if (!over || anchorY > 70) drawSprite(ctx, sprites.anchor, cx(), anchorY - 14, 0, 1 + holding, 1 - holding);
       const t = state.tumble;
-      if (t.active) drawMochi(looks[t.flavour].oops, cx() + t.x, sy(t.y + h / 2), t.rot);
+      if (t.active && down.t > 5) drawMochi(looks[t.flavour].oops, cx() + t.x, sy(t.y), -0.15, 0, t.rot);
+      if (down.t < 5) {
+        ctx.globalAlpha = 1 - part(down.t, 1.15, 0.35);
+        // (Lying on its side or its head it stands as wide as it is high.)
+        drawMochi(looks[down.flavour].oops, cx() + down.x, sy(down.y) + Math.abs(Math.sin(down.rot)) * -h * 0.3, Math.max(-0.6, Math.min(1.2, down.flat.x)) * Math.abs(Math.cos(down.rot)), 0, down.rot);
+        ctx.globalAlpha = 1;
+      }
       particles.draw(ctx, font, field.dark ? "#fff1ee" : "#46152a", field.dark ? "#2a1822" : "#fffaf7");
       ctx.restore();
       place();
     },
     pointer(kind) {
-      if (kind === "down") dropPiece(state);
+      if (kind === "down") letGo();
     },
     key(code, down) {
       if (code !== "Space" && code !== "Enter") return false;
-      if (down) dropPiece(state);
+      if (down) letGo();
       return true;
     },
   };
+
+  function letGo() {
+    if (!dropPiece(state)) return;
+    gone = 0;
+    holder.v -= 130;
+    buzz("light");
+  }
 }

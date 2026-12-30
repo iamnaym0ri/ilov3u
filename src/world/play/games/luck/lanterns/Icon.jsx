@@ -1,20 +1,28 @@
-// The wishing lanterns' little picture on the luck shelf.
-export default function LanternsIcon({ size = 48 }) {
-  const lantern = (x, y, s, fill) => (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <circle cx="10" cy="14" r="11" fill={fill} opacity=".3" />
-      <rect x="6" y="0" width="8" height="3" rx="1.5" fill="#7e5a92" />
-      <path d="M2 9c0-4 3-6 8-6s8 2 8 6v8c0 5-3 8-8 8s-8-3-8-8z" fill={fill} stroke="#4a2f57" strokeWidth="1.8" />
-      <rect x="6" y="24" width="8" height="3" rx="1.5" fill="#7e5a92" />
-    </g>
-  );
+// Three wishing lanterns over the hills at dusk.
+export default function Icon({ size = 48 }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
-      <rect x="1" y="1" width="46" height="46" rx="12" fill="#5d4386" />
-      <circle cx="9" cy="10" r="1" fill="#fff" /><circle cx="38" cy="7" r="1" fill="#fff" /><circle cx="42" cy="22" r=".8" fill="#fff" />
-      {lantern(5, 18, 0.85, "#ffcf8a")}
-      {lantern(19, 6, 1, "#ffd166")}
-      {lantern(32, 20, 0.7, "#ff9fc6")}
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+      <rect x="2" y="2" width="60" height="60" rx="15" fill="#c9c8f5" />
+      <path d="M2 36h60v11a15 15 0 0 1-15 15H17A15 15 0 0 1 2 47Z" fill="#f7d3d6" />
+      <path d="M2 50C14 42 26 52 38 46s18-2 24 0v1a15 15 0 0 1-15 15H17A15 15 0 0 1 2 48Z" fill="#9d8fd0" />
+      <g transform="translate(34 27) scale(1.05)">
+        <path d="M0-19v4M0 14v6" stroke="#a3541f" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M-11-6C-11-11-7-13 0-13S11-11 11-6V5C11 10 7 12 0 12S-11 10-11 5Z" fill="#f7a85a" stroke="#a3541f" strokeWidth="2" />
+        <ellipse cx="0" cy="0" rx="5" ry="8" fill="#ffe7ad" />
+        <path d="M-6-14H6M-6 13H6" stroke="#a3541f" strokeWidth="3.4" strokeLinecap="round" />
+      </g>
+      <g transform="translate(14 20) scale(0.62)">
+        <path d="M0-19v4M0 14v6" stroke="#a3324a" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M-11-6C-11-11-7-13 0-13S11-11 11-6V5C11 10 7 12 0 12S-11 10-11 5Z" fill="#f28a9b" stroke="#a3324a" strokeWidth="2" />
+        <ellipse cx="0" cy="0" rx="5" ry="8" fill="#ffdbd6" />
+        <path d="M-6-14H6M-6 13H6" stroke="#a3324a" strokeWidth="3.4" strokeLinecap="round" />
+      </g>
+      <g transform="translate(53 40) scale(0.6)">
+        <path d="M0-19v4M0 14v6" stroke="#5f48a6" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M-11-6C-11-11-7-13 0-13S11-11 11-6V5C11 10 7 12 0 12S-11 10-11 5Z" fill="#a992e6" stroke="#5f48a6" strokeWidth="2" />
+        <ellipse cx="0" cy="0" rx="5" ry="8" fill="#ece2ff" />
+        <path d="M-6-14H6M-6 13H6" stroke="#5f48a6" strokeWidth="3.4" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }

@@ -33,6 +33,8 @@ export function createParticles(size = 64) {
     },
     /** A floating label ("+1", "perfect!") that drifts up and fades. */
     label(x, y, text, life = 0.8) {
+      // A word that's still standing there makes room for the new one.
+      for (let i = 0; i < size; i++) if (items[i].text && items[i].life > 0.1 && Math.abs(items[i].x - x) < 70 && Math.abs(items[i].y - y) < 34) items[i].life = 0.1;
       const p = next();
       p.life = p.max = life;
       p.x = x;

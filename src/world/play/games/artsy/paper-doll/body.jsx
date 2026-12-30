@@ -159,8 +159,10 @@ export function DollHead({ skin, eyes, eyeStyle = "round", mouth = "smile", brow
       <path d={HEAD} fill={skin} {...ink} />
       <path d="M78 128C88 142 104 147 120 147C136 147 152 142 162 128C150 138 136 142 120 142C104 142 90 138 78 128Z" fill={shade} opacity="0.35" />
       <path d="M92 90Q100 86 108 89M132 89Q140 86 148 90" fill="none" stroke={brow} strokeWidth="2" strokeLinecap="round" />
-      <Eye x={101} side="left" colour={eyes} style={eyeStyle} lash={lash} skin={skin} />
-      <Eye x={139} side="right" colour={eyes} style={eyeStyle} lash={lash} skin={skin} />
+      <g data-eyes>
+        <Eye x={101} side="left" colour={eyes} style={eyeStyle} lash={lash} skin={skin} />
+        <Eye x={139} side="right" colour={eyes} style={eyeStyle} lash={lash} skin={skin} />
+      </g>
       <ellipse cx="90" cy="123" rx="9" ry="5" fill="#ff8fb4" opacity="0.4" />
       <ellipse cx="150" cy="123" rx="9" ry="5" fill="#ff8fb4" opacity="0.4" />
       <path d="M86 122l2-3M90 123l2-3M94 122l2-3M146 122l2-3M150 123l2-3M154 122l2-3" stroke="#f27aa0" strokeOpacity="0.55" strokeWidth="1.1" strokeLinecap="round" />

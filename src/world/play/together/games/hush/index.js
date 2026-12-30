@@ -8,6 +8,8 @@ export default {
   mode: "live",
   order: 20,
   title: "hush",
+  ground: "sky",
+  place: () => import("./Place.jsx"),
   blurb: "lowest first, without a word",
   short: ["you each hold secret numbers", "lay them all down, lowest first", "without a word ♡ feel when it’s yours"],
   demo: () => import("./Demo.jsx"),

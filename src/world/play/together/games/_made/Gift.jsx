@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { haptic } from "../../../../../lib/native.js";
-import { prefersLessMotion } from "../../../../../shared/effects.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { burst, squash, stillness } from "../../../games/_solo/motion.js";
 import { newClientId, useSendMessage } from "../../../../../lib/chat.js";
 import { useSession } from "../../../../../lib/session.js";
 import { failureText } from "../../useDuo.js";
 import Doorstep from "./Doorstep.jsx";
 import Tag from "./Tag.jsx";
+import { useEdge } from "./edge.js";
 import { givenJustNow } from "./send.js";
 import { clockText } from "../../../../../../shared/phoneUnits.js";
 import "./gift.css";
@@ -25,14 +26,22 @@ export function Unwrap({ duo, what, draw, tag, openMs = 1500, ready = true, labe
   const [shown, setShown] = useState(start);
   const [error, setError] = useState(null);
   const timers = useRef([]);
+  const stage = useRef(null);
+  useEdge(stage);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   async function unwrap() {
     if (open || !ready) return;
     setError(null);
     setOpen(true);
-    haptic("light");
-    const calm = prefersLessMotion();
-    timers.current = [setTimeout(() => haptic("medium"), calm ? 0 : openMs * 0.4)];
+    feel("lift");
+    const calm = stillness();
+    timers.current = [
+      setTimeout(() => {
+        feel("win");
+        const box = stage.current;
+        if (box) burst(box, box.clientWidth / 2, box.clientHeight * 0.42, { count: 12, kinds: ["heart", "petal", "star"], far: 150, up: 0.5, size: 19 });
+      }, calm ? 0 : openMs * 0.42),
+    ];
     const landed = new Promise((resolve) => timers.current.push(setTimeout(resolve, calm ? 0 : openMs)));
     try {
       const [answer] = await Promise.all([onOpen?.(), landed]);
@@ -49,7 +58,7 @@ export function Unwrap({ duo, what, draw, tag, openMs = 1500, ready = true, labe
   return (
     <div className="gift" data-mode="get" data-open={open || undefined} data-shown={shown || undefined}>
       <div className="gift__room">
-        <div className="gift__stage">
+        <div className="gift__stage" ref={stage}>
           <button type="button" className="gift__thing" onClick={unwrap} disabled={open || !ready} aria-label={open ? what : `open ${what} from ${from}`}>
             <span className="gift__shadow" aria-hidden="true" />
             <span className="gift__object" style={{ "--tag-x": `${tag[0]}%`, "--tag-y": `${tag[1]}%` }}>
@@ -84,25 +93,37 @@ export function Unwrap({ duo, what, draw, tag, openMs = 1500, ready = true, labe
  */
 export function OnItsWay({ duo, what, draw, tag, openMs = 1500, opened = false, at = null, line, children }) {
   const them = duo.names?.[duo.them] || "your partner";
-  const [step, setStep] = useState(() => (!opened && givenJustNow(duo.game) && !prefersLessMotion() ? "table" : opened ? "open" : "mat"));
+  const [step, setStep] = useState(() => (!opened && givenJustNow(duo.game) && !stillness() ? "table" : opened ? "open" : "mat"));
   const [peek, setPeek] = useState(false);
+  const [knock, setKnock] = useState(false);
   const timers = useRef([]);
+  const stage = useRef(null);
+  useEdge(stage);
   const wait = (ms, then) => timers.current.push(setTimeout(then, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   // From the table to the door, once, right after it was given.
   useEffect(() => {
     if (step !== "table") return;
     wait(380, () => setStep("wrapped"));
-    wait(380 + openMs * 0.75, () => haptic("light"));
-    wait(700 + openMs, () => setStep("mat"));
-    wait(700 + openMs + 640, () => haptic("success"));
+    wait(380 + openMs * 0.75, () => feel("set"));
+    wait(700 + openMs, () => {
+      setStep("mat");
+      feel("slide");
+    });
+    // Down on the mat, and two knocks.
+    wait(700 + openMs + 620, () => {
+      feel("set");
+      setKnock(true);
+    });
+    wait(700 + openMs + 980, () => feel("tap"));
+    wait(700 + openMs + 1140, () => feel("tap"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!opened) return undefined;
     timers.current.forEach(clearTimeout);
     setPeek(false);
     setStep("open");
-    const timer = setTimeout(() => duo.reveal?.(), prefersLessMotion() ? 0 : 900);
+    const timer = setTimeout(() => duo.reveal?.(), stillness() ? 0 : 900);
     return () => clearTimeout(timer);
   }, [opened]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = step === "table" || step === "open" || peek;
@@ -110,8 +131,9 @@ export function OnItsWay({ duo, what, draw, tag, openMs = 1500, opened = false, 
   return (
     <div className="gift" data-mode="give" data-step={step} data-peek={peek || undefined} data-open={open || undefined}>
       <div className="gift__room">
-        <div className="gift__stage">
-          <Doorstep name={them} open={step === "open"} />
+        <div className="gift__stage" ref={stage}>
+          <i className="gift__desk" aria-hidden="true" />
+          <Doorstep name={them} open={step === "open"} knock={knock} />
           <button
             type="button"
             className="gift__thing"
@@ -119,7 +141,7 @@ export function OnItsWay({ duo, what, draw, tag, openMs = 1500, opened = false, 
             disabled={step !== "mat"}
             onClick={() => {
               setPeek((now) => !now);
-              haptic("light");
+              feel(peek ? "set" : "lift");
             }}
             aria-label={step === "open" ? what : peek ? `wrap ${what} up again` : `peek at ${what} you sent`}
           >
@@ -156,22 +178,26 @@ export function Loved({ words = "i love it ♡", id }) {
   const queryClient = useQueryClient();
   const key = ["duo-loved", id];
   const [told, setTold] = useState(() => Boolean(queryClient.getQueryData(key)));
+  const button = useRef(null);
   function tell() {
     if (told || send.isPending) return;
-    haptic("light");
+    feel("tap");
     send.mutate(
       { clientId: newClientId(), kind: "text", body: words },
       {
         onSuccess: () => {
           queryClient.setQueryData(key, true);
           setTold(true);
-          haptic("success");
+          feel("right", 2);
+          squash(button.current, { hard: 0.7 });
+          const heart = button.current;
+          if (heart) burst(heart, 28, heart.clientHeight / 2, { count: 6, kinds: ["heart"], far: 56, up: 0.7, size: 14 });
         },
       },
     );
   }
   return (
-    <button type="button" className="gift__say" data-told={told || undefined} onClick={tell} disabled={told || send.isPending}>
+    <button ref={button} type="button" className="gift__say" data-told={told || undefined} onClick={tell} disabled={told || send.isPending}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 20.3C5.6 16 2.8 12.7 2.8 9.1 2.8 6.4 4.9 4.4 7.4 4.4c1.9 0 3.6 1 4.6 2.7 1-1.7 2.7-2.7 4.6-2.7 2.5 0 4.6 2 4.6 4.7 0 3.6-2.8 6.9-9.2 11.2Z" />
       </svg>
@@ -182,9 +208,9 @@ export function Loved({ words = "i love it ♡", id }) {
 
 /**
  * Making one: the game's own table (`children`) with one button under it. While another one was
- * opened before, a quiet way back to it stands beside the button.
+ * opened before, a quiet way back to it stands beside the button. `tools`: small keys beside it.
  */
-export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onStep, stepLabel, children, className = "" }) {
+export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onStep, stepLabel, tools, children, className = "" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const them = duo.names?.[duo.them] || "them";
@@ -214,6 +240,7 @@ export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onS
             {stepLabel ?? "back"}
           </button>
         )}
+        {tools && <span className="gift__tools">{tools}</span>}
         <button type="button" className="duo-button duo-button--big" disabled={!canSend || busy || duo.pending} onClick={send}>
           {busy ? "wrapping it…" : (sendLabel ?? `send it to ${them} ♡`)}
         </button>

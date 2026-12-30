@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Choice, Go, Quiet } from "../../_solo/Solo.jsx";
+import { feel } from "../../_solo/feel.js";
 import GameShell from "../_kit/GameShell.jsx";
 import { audioSessionSupported, setAudioSession } from "../_kit/sound.js";
 import { bestScore, readText, writeText } from "../_kit/storage.js";
@@ -56,6 +57,7 @@ export default function Game({ onFinish }) {
   const settings = useMemo(() => ({ song, difficulty, buffer }), [song, difficulty, buffer]);
 
   function chooseSong(id) {
+    if (id !== songId) feel("lift");
     setSongId(id);
     writeText("rhythm-tap:song", id);
   }
@@ -71,7 +73,10 @@ export default function Game({ onFinish }) {
           const best = songBest(each.id);
           return (
             <button key={each.id} type="button" className="rhythm-song" aria-pressed={each.id === songId} onClick={() => chooseSong(each.id)}>
-              <Cover id={each.id} />
+              <i className="rhythm-sleeve" aria-hidden="true">
+                <i className="rhythm-disc" />
+                <Cover id={each.id} />
+              </i>
               <span>
                 <b>{each.title}</b>
                 <small>{each.mood}</small>

@@ -7,11 +7,13 @@ import { clamp } from "../body/bones.js";
 import { Rig } from "../body/rig.js";
 import { TIRED } from "../../../lib/pet.js";
 import { idle, roam } from "./idle.js";
+import { catSees } from "./catIdles.js";
+import { dogSees } from "./dogIdles.js";
 import * as care from "./care.js";
+import { flies, goes, hangs, leap } from "./going.js";
 import * as play from "./play.js";
 import { boxesAt, fitsAt, leastOver, lowered, onLedge, over, peekFrom, shapeOf, shuffled, spotFor } from "./places.js";
 
-const G = 1900; // px a second, each second
 /** So high it jumps at once (px); higher up it goes over whatever is on the way. And so high when there's nothing on the way. */
 const LEAP = 230;
 const MOST = 440;
@@ -23,10 +25,16 @@ const PERCH = new Set(["neat", "sit", "beg", "small"]);
 const narrow = (x0, x1) => x1 - x0 < 50;
 /** Unwell it goes no higher than this. */
 const LOW = 400;
+/** Lying in one way or another: a finger finds its parts lower down. */
+const LYING = new Set(["lie", "loaf", "chin", "curl", "side", "back"]);
 /** What each resting pose takes up (places.js). */
 const TAKES = { sit: "neat", reach: "beg", lie: "lie", chin: "lie", loaf: "small", curl: "small" };
 /** Strides a second: strolling, going somewhere, running. */
-const PACE = { cat: { walk: 1.15, trot: 2.2, run: 7.4 }, dog: { walk: 1.05, trot: 2.5, run: 7.6 } };
+const PACE = { cat: { walk: 1.2, trot: 2.3, run: 7.6 }, dog: { walk: 1.15, trot: 2.7, run: 7.8 } };
+/** So long it looks after a finger that has touched the page somewhere (seconds), and so long it waits under one. */
+const SEES = 1.5;
+const SINKS = 13; // px it gives when it's held down onto the ground
+const HOLDS = 0.33;
 
 function* after(l, card, to) {
   yield 500;
@@ -53,9 +61,15 @@ export class Life {
     this.page = null; // the layer: how it gets onto a card, and off again
     this.x = x;
     this.y = 760;
-    this.v = 0;
+    this.v = 0; // how fast it goes, the way it looks (going.js), `a`: how that changes
+    this.a = 0;
     this.vy = 0;
     this.dir = 1;
+    this.tip = this.tipV = this.tipTo = 0; // in the air its whole body lies along its way (degrees)
+    this.grown = 1; // in a hand it's a little nearer
+    this.give = this.giveV = 0; // how flat it is just now: under a finger, as it lands; below zero: longer
+    this.pressed = 0; // since when a finger lies on it
+    this.saw = null; // a finger somewhere on the page
     this.turned = 0; // the whole of it, swinging from a finger (degrees)
     this.turnedV = 0;
     this.goal = null;
@@ -122,6 +136,7 @@ export class Life {
     this.script = script;
     this.until = null;
     this.goal = this.target = this.takes = null;
+    if (job !== "stroke") this.finger = null, this.rig.under?.(null);
     this.aside = false; // looking in from the side, because there's no room (idle.js); `peeks`: what it does there
     this.rig.lookAt(null);
     this.rig.happy = false;
@@ -168,8 +183,8 @@ export class Life {
     this.dir = dir;
     this.rig.turnTo(dir);
   }
-  /** Goes to `x` on its feet. `how`: walk, trot, run or creep. */
-  *walk(x, { how = "walk", stop = "stand", pace: more = 1 } = {}) {
+  /** Goes to `x` on its feet. `how`: walk, trot, run or creep; `on`: it doesn't stop there. Getting up it already turns. */
+  *walk(x, { how = "walk", stop = "stand", pace: more = 1, through = false } = {}) {
     const to = this.inside(x);
     if (this.lift) yield* this.hopOut();
     if (Math.abs(to - this.x) < 5) return;
@@ -177,16 +192,15 @@ export class Life {
       this.x = to;
       return;
     }
-    if (this.rig.end !== (stop === "stalk" ? "stalk" : "stand")) yield* this.pose(stop === "stalk" ? "stalk" : "stand");
-    yield* this.face(to);
+    const feet = stop === "stalk" ? "stalk" : "stand";
+    if (this.rig.end !== feet) {
+      if (!this.v) this.turn(to < this.x ? -1 : 1);
+      yield* this.pose(feet);
+    }
     const tired = this.rig.low ?? 0;
-    const pace = PACE[this.breed.species][how] * more * (1 - tired * 0.42);
-    this.goal = { x: to, max: pace * this.breed.stride * this.scale, fast: how === "run" || how === "trot" };
-    this.rig.s.lean.to = how === "run" ? 1.4 : 0.8;
-    yield 170;
-    this.rig.s.lean.to = how === "run" ? 0.5 : 0;
+    const pace = (PACE[this.breed.species][how] ?? PACE.dog.walk) * more * (1 - tired * 0.42);
+    this.goal = { x: to, max: pace * this.breed.stride * this.scale, fast: how === "run" || how === "trot", through };
     yield () => !this.goal;
-    this.rig.s.lean.to = 0;
   }
   /** `x` as a place it can walk to. */
   inside(x) {
@@ -426,18 +440,28 @@ export class Life {
     const high = this.y - to.on.y;
     const from = this.inside(high > 0 ? to.x + (this.x < to.x ? -1 : 1) * clamp(high * 0.35, 34, 90) : to.x);
     if (this.lift || Math.abs(from - this.x) > 12) yield* this.walk(from, { how });
+    this.watch(to.x, to.on.y);
     yield* this.face(to.x);
     this.watch(to.x, to.on.y);
-    yield* this.pose("crouch");
-    yield 420;
+    yield* this.loads(Math.abs(high));
     this.rig.lookAt(null);
     to = this.still(to);
     if (to?.on.el ? !this.mount(to.on) : !to) return false;
     if (!to.on.el) this.unmount();
     this.jump(to.x, high > 0 ? high + 26 : 16);
     yield () => !this.air;
-    yield 240;
+    yield 130;
     return true;
+  }
+  /** Down on its back legs, its eyes where it wants to go: the longer, the further that is. */
+  *loads(high = 60) {
+    yield* this.pose("crouch");
+    const from = this.time;
+    const long = 0.15 + Math.min(0.2, high * 0.0007) + (this.low ? 0.15 : 0);
+    while (this.time - from < long) {
+      this.rig.setOff?.(Math.min(1, (this.time - from) / (long * 0.8)));
+      yield 15;
+    }
   }
   /** Down to the ground, if it's up on something: for a bowl or a ball there's more room. */
   *toGround() {
@@ -462,13 +486,11 @@ export class Life {
   // ---------- in the air ----------
   jump(x, up, { flat = 1 } = {}) {
     const high = this.y - (this.room.floor - this.lift); // (how much higher, or lower, it comes down)
-    const rise = Math.max(10, up, high + 10);
-    const vy = -Math.sqrt(2 * G * rise);
-    const time = Math.sqrt((2 * rise) / G) + Math.sqrt((2 * (rise - high)) / G);
-    this.air = { vx: ((x - this.x) / time) * flat, from: this.y, to: x };
-    this.vy = vy;
+    leap(this, x, Math.max(10, up, high + 10), high, flat);
     this.goal = null;
+    this.v = this.a = 0;
     this.rig.halt();
+    this.rig.setOff?.(0);
     this.rig.airborne = true;
     this.rig.go("leap", { quick: true });
   }
@@ -486,12 +508,11 @@ export class Life {
     const side = this.x < x ? -1 : 1;
     yield* this.walk(x + side * 62 * this.scale, { how: "walk" });
     yield* this.face(x);
-    yield* this.pose("crouch");
-    yield 260;
+    yield* this.loads();
     this.lift = lift;
     this.jump(x, 30 * this.scale + lift, { flat: 1 });
     yield () => !this.air;
-    yield 260;
+    yield 180;
   }
   /** And out again. */
   *hopOut() {
@@ -500,12 +521,11 @@ export class Life {
     if (!this.calmly) {
       yield* this.pose("sit");
       yield* this.face(this.x + dir * 60);
-      yield* this.pose("crouch");
-      yield 160;
+      yield* this.loads(20);
       this.lift = 0;
       this.jump(this.inside(this.x + dir * 60 * this.scale), 12);
       yield () => !this.air;
-      yield 160;
+      yield 120;
     }
     this.lift = 0;
   }
@@ -517,11 +537,58 @@ export class Life {
   }
 
   // ---------- a finger ----------
+  /** A point of the screen as it sees it: `x` ahead or behind, `y` up or down (1: far), and where on its body that is, in units. */
+  near(px, py) {
+    const u = this.scale;
+    const [dx, dy] = [((px - this.x) * this.dir) / u, (this.y - py) / u];
+    const far = Math.max(56, Math.hypot(dx - 14, dy - 48));
+    return { x: clamp(((dx - 14) / far) * 1.2, -1, 1), y: clamp(((dy - 48) / far) * 1.2, -1, 1), ahead: dx, high: dy, along: clamp((dx + 29) / 58, 0, 1), zone: this.zone(dx, dy) };
+  }
+  /** Which part of it that is. */
+  zone(dx, dy) {
+    const { end } = this.rig;
+    const lying = LYING.has(end);
+    if (end === "back") return "belly";
+    if (dx > 4) return dy < (lying ? 22 : 38) ? "chin" : dx > 20 && dy < (lying ? 34 : 54) ? "cheek" : "head";
+    if (dx < -27) return "tail";
+    return dy < 20 && !lying ? "belly" : "back";
+  }
+  /** One has come down on it. Before anybody knows what it wants, it feels it, and stays where it is. */
+  touch(px, py) {
+    this.pressed = this.time || 0.001;
+    if (!this.calmly) this.giveV += this.rig.sleeps ? 0.6 : 1.3;
+    const at = this.near(px, py);
+    this.poked = at.zone;
+    if (this.rig.notice) this.rig.notice("touch", { ...at, hard: 1 });
+    else (this.rig.s.press.v -= 1.2), (this.rig.s.ear.v += 150);
+    this.saw = { x: px, y: py, until: this.time + 0.9, on: true };
+  }
+  /** And it's gone again, or has turned into something else (a stroke, a hold, a scroll). */
+  untouch() {
+    this.pressed = 0;
+    this.rig.s.press.to = 1;
+    if (this.finger) this.finger.down = false;
+  }
+  /** One has come down somewhere on the page, or moves there: it looks where, unless it has something better to do. */
+  sees(px, py, first = false) {
+    if (first && !this.held && !this.air) this.rig.notice?.(this.rig.sleeps ? "sound" : "finger", { ...this.near(px, py), hard: 1 });
+    if (first) (this.cat ? catSees : dogSees)(this, px, py);
+    if (first ? !this.watchful : !this.saw) return;
+    this.saw = { x: px, y: py, until: this.time + SEES, since: first ? this.time : this.saw.since };
+  }
+  /** Awake, with nothing to do that needs its eyes. */
+  get watchful() {
+    return !this.rig.sleeps && !this.held && !this.air && !this.stroking && !this.calmly && !this.weak && ["idle", "sit", "tap", "rest", "falling"].includes(this.job) && (!this.cat || Math.random() < 0.8);
+  }
   pickUp(px, py) {
     this.stays = false;
     this.lift = 0;
-    this.held = { px, py, x: px, y: py };
-    this.goal = this.air = null;
+    // (It's still where it was: from there it comes into the hand.)
+    this.held = { px: this.x, py: this.y - 27 * this.scale, x: px, y: py, vx: 0, vy: 0 };
+    this.goal = this.air = this.saw = null;
+    this.v = this.a = this.pressed = 0;
+    this.tipTo = 0;
+    this.rig.s.press.to = 1;
     this.rig.halt();
     this.rig.airborne = true;
     this.run("held", care.carried(this));
@@ -529,16 +596,27 @@ export class Life {
     this.rig.go("held", { quick: true });
   }
   carry(px, py) {
-    if (this.held) (this.held.x = px), (this.held.y = py);
+    if (!this.held) return;
+    // (The ground is the ground: under it no hand can take it, it only gives a little.)
+    const low = (this.room.base ?? this.room.floor) - 27 * this.scale;
+    this.held.x = px;
+    this.held.y = py > low ? low + SINKS * (1 - Math.exp((low - py) / 46)) : py;
   }
-  /** Let go: down on its feet, on `ground` (px), without a throw. */
+  /** How fast it goes when it's let go now: a good part of the hand's speed, or simply down. */
+  get swing() {
+    const { vx = 0, vy = 0 } = this.held ?? {};
+    const thrown = !this.calmly && Math.hypot(vx, vy) > 260;
+    return thrown ? { vx: clamp(vx * 0.62, -620, 620), vy: clamp(vy * 0.62, -780, 420), thrown } : { vx: clamp(vx * 0.14, -46, 46), vy: 20, thrown };
+  }
+  /** Let go: down on its feet, on `ground` (px), with the swing it had. */
   putDown(ground) {
     if (!this.held) return;
-    const vx = clamp((this.held.vx ?? 0) * 0.12, -60, 60);
+    const { vx, vy, thrown } = this.swing;
     this.held = null;
-    this.vy = 20;
-    this.air = { vx, from: this.y, ground };
-    this.rig.go("drop", { quick: true });
+    this.vy = vy;
+    this.air = { vx, from: this.y, ground, t: 0, up: Math.max(420, -vy), thrown, sunk: this.y > ground };
+    if (thrown && Math.abs(vx) > 120) this.turn(Math.sign(vx));
+    this.rig.go(vy < -200 ? "leap" : "drop", { quick: true });
     this.run("falling", care.landed(this, true));
   }
   touched(px) {
@@ -551,80 +629,85 @@ export class Life {
     this.time += dt;
     if (this.how?.settled && this.time > this.settled) this.how = { ...this.how, settled: false };
     this.think(dt);
-    const u = this.scale;
     const ground = this.air?.ground ?? this.room.floor - this.lift;
-    if (this.held) {
-      const h = this.held;
-      const k = 1 - Math.exp(-dt * 20);
-      const [ox] = [h.px];
-      h.px += (h.x - h.px) * k;
-      h.py += (h.y - h.py) * k;
-      h.vx = (h.px - ox) / Math.max(dt, 0.001);
-      // It hangs from the finger by its middle and swings.
-      const pull = this.calmly ? 0 : clamp(-h.vx * 0.055, -26, 26);
-      this.turnedV += ((pull - this.turned) * 70 - this.turnedV * 6.4) * dt;
-      this.turned += this.turnedV * dt;
-      this.x = h.px;
-      this.y = h.py + 27 * u;
-    } else {
+    this.grown += ((this.held ? 1.08 : 1) - this.grown) * (1 - Math.exp(-dt * 16));
+    if (Math.abs(this.grown - 1) < 0.002 && !this.held) this.grown = 1;
+    const flat = this.calmly ? 0 : this.pressed && !this.stroking ? 0.055 + 0.035 * clamp((this.time - this.pressed) / HOLDS, 0, 1) : this.held ? -0.035 + 0.1 * clamp((this.y - (this.room.base ?? this.room.floor)) / SINKS, 0, 1) : this.air ? -0.05 * Math.min(1, Math.abs(this.vy) / 700) : 0;
+    for (let i = 0, h = dt / 3; i < 3; i++) (this.giveV += ((flat - this.give) * 900 - this.giveV * 25) * h), (this.give += this.giveV * h);
+    if (!flat && Math.abs(this.give) < 0.0008 && Math.abs(this.giveV) < 0.02) this.give = this.giveV = 0;
+    if (this.held) hangs(this, dt);
+    else {
       this.turnedV += (-this.turned * 220 - this.turnedV * 22) * dt;
       this.turned += this.turnedV * dt;
       if (Math.abs(this.turned) < 0.05 && Math.abs(this.turnedV) < 0.5) this.turned = this.turnedV = 0;
       if (this.air) {
-        this.vy += G * dt;
-        this.x = clamp(this.x + this.air.vx * dt, Math.min(20, this.air.to ?? 20), Math.max(this.room.width - 20, this.air.to ?? 0));
-        this.y += this.vy * dt;
-        if (this.vy > 0 && this.rig.end === "leap") this.rig.go("drop", { quick: true });
-        if (this.y >= ground && this.vy > 0) {
-          const hard = clamp(this.vy / 900, 0.2, 1.2);
-          this.y = ground;
-          this.vy = 0;
-          // (Where it meant to come down, not the part of a frame before it: beside its bed a word begins.)
-          if (this.air.to != null && Math.abs(this.air.to - this.x) < Math.abs(this.air.vx) * dt * 1.6) this.x = this.air.to;
-          this.air = null;
-          this.rig.airborne = false;
-          this.rig.go("land", { quick: true });
-          this.rig.s.press.v -= 1.6 * hard;
-          this.say("landed", { hard });
-        }
+        if (flies(this, dt, ground)) this.comesDown(ground, dt);
+        else if (this.vy > 0 && this.rig.end === "leap") this.rig.go("drop", { quick: true });
       } else {
         // (The ground can move a little under it, as when the writing row grows: it goes along, softly.)
         const off = this.room.floor - this.lift - this.y;
         this.y += Math.abs(off) < 0.4 ? off : off * (1 - Math.exp(-dt * 20));
-        this.stroll(dt);
+        goes(this, dt);
       }
     }
+    if (!this.air) this.tipTo = 0;
+    this.tipV += ((this.tipTo - this.tip) * (this.air ? 420 : 620) - this.tipV * (this.air ? 38 : 40)) * dt;
+    this.tip += this.tipV * dt;
+    if (!this.air && Math.abs(this.tip) < 0.1 && Math.abs(this.tipV) < 1) this.tip = this.tipV = 0;
+    this.feels(dt);
     this.rig.step(dt);
     play.toys(this, dt);
   }
-  stroll(dt) {
-    const g = this.goal;
-    if (!g) {
-      if (this.rig.walking) this.rig.halt();
-      this.v = 0;
-      return;
+  comesDown(ground, dt) {
+    const { air: a, rig } = this;
+    const hard = clamp(this.vy / 900, 0.2, 1.2);
+    // (Pressed into the ground by the hand: it comes up by itself, softly.)
+    if (!a.sunk) this.y = ground;
+    this.vy = 0;
+    // (Where it meant to come down, not the part of a frame before it: beside its bed a word begins.)
+    if (a.to != null && Math.abs(a.to - this.x) < Math.abs(a.vx) * dt * 1.6) this.x = a.to;
+    this.air = null;
+    this.ran = a.thrown ? a.vx : 0;
+    rig.airborne = false;
+    rig.go("land", { quick: true });
+    rig.s.press.v -= 1.6 * hard;
+    if (!this.calmly) this.giveV = 2.3 * hard;
+    rig.touchDown?.(hard, (Math.abs(a.vx) / this.scale) * (Math.sign(a.vx) === this.dir ? 1 : -1));
+    this.say("landed", { hard });
+  }
+  /** What fingers do to it, between two frames: what it looks at, what lies on it, the hand that goes over it. */
+  feels(dt) {
+    const { rig, saw, pressed } = this;
+    if (pressed && !this.held) {
+      // The longer it lies there the more it gives, and looks who that is.
+      const k = clamp((this.time - pressed - 0.08) / (HOLDS - 0.08), 0, 1);
+      rig.s.press.to = this.stroking ? 1 : 1 - 0.075 * k;
     }
-    const left = (g.x - this.x) * this.dir;
-    const speed = g.max;
-    const pull = speed / 0.26;
-    const stop = (this.v * this.v) / (2 * pull * 1.15);
-    if (left <= stop + 0.4) this.v = Math.max(speed * 0.12, this.v - pull * 1.15 * dt);
-    else this.v = Math.min(speed, this.v + pull * dt);
-    const by = Math.min(this.v * dt, Math.max(0, left));
-    this.x += by * this.dir;
-    this.rig.carry(by / this.scale, this.v / this.scale);
-    if (left <= 0.6) {
-      this.goal = null;
-      this.rig.halt();
-      // It sits back a little as it stops.
-      this.rig.s.lean.v -= g.fast ? 9 : 3.5;
-      this.rig.s.ear.v -= g.fast ? 120 : 40;
-      this.v = 0;
-    }
+    if (saw && this.time < saw.until && !this.held && !this.air) {
+      const { x, y } = this.near(saw.x, saw.y);
+      rig.glance = { x, y };
+      this.turnsTo(saw);
+    } else if (saw) (this.saw = null), (rig.glance = null);
+    else rig.glance = null;
+    const f = this.finger;
+    if (!f || !this.stroking || !rig.under) return;
+    if (!f.down && this.time - f.at > 0.12) return f.on && ((f.on = false), rig.under(null));
+    const at = this.near(f.x, f.y);
+    const speed = f.on ? ((at.ahead - f.ahead) / Math.max(dt, 0.001)) : 0;
+    f.v = (f.v ?? 0) + (speed - (f.v ?? 0)) * Math.min(1, dt * 14);
+    (f.ahead = at.ahead), (f.on = true);
+    rig.under(at.zone, at.along, f.v);
+  }
+  /** What it looks at goes on behind its back: then it turns round, if it covers nothing that way. */
+  turnsTo(saw) {
+    if (saw.on || saw.since == null || this.time - saw.since < 0.45 || this.job !== "idle" || this.goal || this.careful || this.rig.move || this.turnedAt > saw.since) return;
+    if ((saw.x - this.x) * this.dir > -46 || !["sit", "stand"].includes(this.rig.end) || !this.fits("neat", this.x, -this.dir)) return;
+    this.turnedAt = this.time;
+    this.turn(-this.dir);
   }
   /** Nothing moves but its breath. */
   get calm() {
-    return !this.held && !this.air && !this.goal && this.y === this.room.floor - this.lift && !this.turned && this.rig.calm && !play.moving(this);
+    return !this.held && !this.air && !this.goal && this.y === this.room.floor - this.lift && !this.v && !this.turned && !this.tip && this.grown === 1 && !this.give && !this.saw && !this.pressed && this.rig.calm && !play.moving(this);
   }
 
   // ---------- what's asked of it ----------
@@ -646,8 +729,8 @@ export class Life {
     this.run("tap", care.tapped(this));
   }
   stroke(px, py) {
-    if (this.job !== "stroke") this.run("stroke", care.stroked(this));
-    this.finger = { x: px, y: py, at: this.time };
+    if (this.job !== "stroke") this.run("stroke", care.stroked(this)), (this.finger = null);
+    this.finger = Object.assign(this.finger ?? {}, { x: px, y: py, at: this.time, down: Boolean(this.pressed) });
   }
   startPlay(toy) {
     this.stays = false;

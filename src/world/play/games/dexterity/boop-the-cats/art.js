@@ -17,6 +17,8 @@ const EYES = {
      <circle cx="45" cy="48.4" r="2" fill="#fff"/><circle cx="71" cy="48.4" r="2" fill="#fff"/>`,
   happy: (c) => `<path d="M37.5 53q5.5-7.5 11 0M63.5 53q5.5-7.5 11 0" fill="none" stroke="${c.lines ?? INK}" stroke-width="3" stroke-linecap="round"/>`,
   closed: (c) => `<path d="M37.5 51q5.5 5 11 0M63.5 51q5.5 5 11 0" fill="none" stroke="${c.lines ?? INK}" stroke-width="2.6" stroke-linecap="round"/>`,
+  // booped, right on the nose
+  squeeze: (c) => `<path d="M38 45.5l9.500 5.500-9.500 5M74 45.5l-9.500 5.500 9.500 5" fill="none" stroke="${c.lines ?? INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`.replaceAll(".500", ".5"),
   grumpy: (c) =>
     `<path d="M37 52.5h11.5M63.5 52.5H75" stroke="${c.lines ?? INK}" stroke-width="2.8" stroke-linecap="round"/>
      <path d="M36.5 44.5l11 3.2M75.5 44.5l-11 3.2" stroke="${c.lines ?? INK}" stroke-width="2.4" stroke-linecap="round"/>`,
@@ -133,6 +135,11 @@ export const SPRITES = {
   "chonk.happy": [catFace("chonk", "happy", "open", { blush: 0.95 }), W, H],
   "sleepy.open": [catFace("sleepy", "closed", "smile", { blush: 0.45 }), W, H],
   "sleepy.grumpy": [catFace("sleepy", "grumpy", "grumpy", { blush: 0.3 }), W, H],
+  // Hit on the nose, and the blink in between.
+  ...Object.fromEntries(["calico", "grey", "black", "chonk"].flatMap((coat) => [
+    [`${coat}.squeeze`, [catFace(coat, "squeeze", "o", { blush: 1 }), W, H]],
+    [`${coat}.blink`, [catFace(coat, "closed", "smile"), W, H]],
+  ])),
   "calico.paws": [paws("calico"), W, 24],
   "grey.paws": [paws("grey"), W, 24],
   "black.paws": [paws("black"), W, 24],
@@ -164,8 +171,9 @@ const LOOK = {
 };
 export const PLANK = 18;
 
-/** The wall behind the shelves, with each box's shade on it. `shelves`: the y of each plank. */
-export function paintWall(shelves) {
+/** The wall behind the shelves, with each box's shade on it, and the two uprights that carry them. `shelves`: the y of each plank. */
+export const POST = 7;
+export function paintWall(shelves, boxes) {
   return (ctx, width, height, { top, bottom, dark }) => {
     const c = LOOK[dark ? "dark" : "light"];
     const wall = ctx.createLinearGradient(0, -top, 0, height + bottom);
@@ -178,9 +186,27 @@ export function paintWall(shelves) {
     // under each plank, a soft band of its shade
     ctx.fillStyle = c.shade;
     for (const y of shelves) ctx.fillRect(0, y + PLANK, width, 9);
+    // each box's shade, down to the right of it: the light comes from above left
+    for (const box of boxes) {
+      const wide = 58 * box.scale;
+      ctx.beginPath();
+      ctx.moveTo(box.x + wide - 4, box.rim + 6);
+      ctx.lineTo(box.x + wide + 11, box.rim + 20);
+      ctx.lineTo(box.x + wide + 11, box.foot);
+      ctx.lineTo(box.x + wide - 4, box.foot);
+      ctx.fill();
+    }
     ctx.fillStyle = c.floor;
     const last = shelves[shelves.length - 1] + PLANK;
     ctx.fillRect(0, last + 9, width, height + bottom - last);
+    shape(ctx, `M0 ${last + 9.5}H${width}`, null, c.line, 1.6);
+    for (const x of [0, width - POST]) {
+      ctx.fillStyle = c.plank;
+      ctx.fillRect(x, 0, POST, last + 26);
+      ctx.fillStyle = x ? c.under : c.lit;
+      ctx.fillRect(x ? x + 4 : x, 0, 3, last + 26);
+      shape(ctx, `M${x ? x : x + POST} 0V${last + 26}M${x} 1H${x + POST}`, null, c.line, 2);
+    }
   };
 }
 

@@ -1,106 +1,101 @@
 /* The picture in squares (Pieces.jsx): fills the box it's in, which is square. */
+.pcs { --edge: 3px; position: relative; width: 100%; height: 100%; }
 .pcs-board {
+  --cut: 1px;
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
   border-radius: 8px;
   background: var(--surface-sunken);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
+.pcs > .pcs-board { background: var(--pcs-tray, #7b5766); box-shadow: inset 0 7px 0 rgb(40 10 25 / 0.26); }
+:root[data-scheme="dark"] .pcs > .pcs-board { background: var(--pcs-tray, #2b181f); }
 .pcs-board[data-play] { touch-action: none; }
 .pcs-tile {
   position: absolute;
-  left: 0;
-  top: 0;
   display: block;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
-  transition: transform 150ms var(--go);
 }
 .pcs-tile:disabled { cursor: default; opacity: 1; }
-.pcs-board[data-held] .pcs-tile { transition: none; }
+/* A piece of thick card: the picture on it, its cut edge under it, a light along the top. */
+.pcs-tile__body { position: absolute; inset: var(--cut); display: block; }
+.pcs .pcs-tile__body { border-radius: 9px; background: #c79f86; transition: scale 240ms var(--pop); }
+:root[data-scheme="dark"] .pcs .pcs-tile__body { background: #6d4a42; }
+.pcs-board[data-play] .pcs-tile:active .pcs-tile__body { scale: 0.965; transition: scale 40ms ease-out; }
+.pcs-tile:focus-visible .pcs-tile__body { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
 .pcs-tile__in {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--edge, 0px);
   overflow: hidden;
-  -webkit-clip-path: inset(1.5px round 9px);
-  clip-path: inset(1.5px round 9px);
+  border-radius: 8px;
   background: var(--surface);
 }
-.pcs-tile__in img {
-  position: absolute;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
-  pointer-events: none;
-}
+.pcs .pcs-tile__in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1.500px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(80 25 45 / 0.16); pointer-events: none; }
+.pcs-tile__in img { position: absolute; max-width: none; max-height: none; object-fit: cover; pointer-events: none; }
+/* (Home: a light goes over it.) */
+.pcs-tile__in::before { content: ""; position: absolute; z-index: 1; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.pcs-tile__body[data-home] .pcs-tile__in::before { animation: pcs-home 520ms ease-out; }
+@keyframes pcs-home { from { opacity: 0.55; } }
 .pcs-tile__n {
   position: absolute;
-  left: 6px;
-  top: 6px;
-  min-width: 14px;
-  padding: 3px 6px;
-  border-radius: 99px;
+  left: 5px;
+  top: 5px;
+  min-width: 13px;
+  padding: 2px 5px 3px;
+  border-radius: 9px;
   background: #fffcf5;
   color: #4c283a;
-  font: 700 13px/1 var(--font-ui);
+  font: 700 16px/1 var(--font-hand);
   text-align: center;
-}
-.pcs-board[data-solved] .pcs-tile__in {
-  -webkit-clip-path: inset(0 round 0);
-  clip-path: inset(0 round 0);
-  /* In one step, once the last piece has slid home; the whole picture fades in over it. */
-  transition: clip-path 0s 160ms, -webkit-clip-path 0s 160ms;
-}
-.pcs-board[data-solved] .pcs-tile[data-last] { animation: pcs-last 420ms ease-out both; }
-@keyframes pcs-last { from { opacity: 0; } }
-.pcs-peek {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 140ms linear;
+  scale: 0.4;
+  transform-origin: 0 0;
+  transition: opacity 140ms linear, scale 260ms var(--pop);
 }
-.pcs-peek[data-on] { opacity: 1; }
-.pcs-board[data-solved] .pcs-peek { transition: opacity 320ms linear 480ms; }
-.pcs-peekbutton {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 4px 18px 4px 5px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  background: var(--surface);
-  color: var(--text);
-  font: 600 15px/1 var(--font-ui);
-  white-space: nowrap;
+.pcs-tile__n[data-on] { opacity: 1; scale: 1; }
+/* All home: the seams close under the whole picture, and a light runs over it. */
+.pcs-whole, .pcs-peek { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; object-fit: cover; opacity: 0; pointer-events: none; }
+.pcs-whole { transition: opacity 140ms linear; }
+.pcs-whole[data-on] { opacity: 1; transition: opacity 240ms linear 430ms; }
+.pcs-peek { z-index: 10; box-shadow: 0 0 0 5px #fffdf8, 0 0 0 6.500px rgb(80 25 45 / 0.45); border-radius: 5px; }
+.pcs-gleam { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; pointer-events: none; }
+.pcs-gleam::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 26%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75) 30% 70%, transparent); transform: translateX(-180%) rotate(16deg); animation: pcs-gleam 760ms 640ms var(--move) both; }
+@keyframes pcs-gleam { from { transform: translateX(-180%) rotate(16deg); } to { transform: translateX(520%) rotate(16deg); } }
+/* The little print it's put together from. */
+.pcs-print {
+  position: relative;
+  flex: none;
+  width: 72px;
+  padding: 5px 5px 3px;
+  border: 1.500px solid #b79a8d;
+  border-radius: 5px;
+  background: #fffdf8;
   cursor: pointer;
-  touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: transform var(--t-tap) ease-out;
+  rotate: -4deg;
+  transform-origin: 50% 100%;
+  transition: transform 260ms var(--pop);
 }
-.pcs-peekbutton:active { transform: scale(0.96); }
-.pcs-peekbutton img {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  object-fit: cover;
-  pointer-events: none;
-}
+.pcs-print::after { content: ""; position: absolute; inset: -12px -12px -8px; }
+.pcs-print:active, .pcs-print[data-up] { transform: scale(0.95); transition-duration: 50ms; }
+.pcs-print__picture { display: block; aspect-ratio: 1; border-radius: 3px; overflow: hidden; background: #e4d6cc; }
+.pcs-print__picture img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.pcs-print[data-up] .pcs-print__picture img { opacity: 0; }
+.pcs-print__word { display: block; color: #4c283a; padding: 3px 0 2px; font: 700 17px/1 var(--font-hand); text-align: center; }
+.pcs-print:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
-  .pcs-tile { transition-duration: 30ms; }
-  .pcs-board[data-solved] .pcs-tile[data-last] { animation: none; }
+  .pcs-gleam { display: none; }
+  .pcs-whole, .pcs-whole[data-on] { transition: none; }
 }
-html[data-little-motion="off"] .pcs-tile { transition-duration: 30ms; }
+html[data-little-motion="off"] .pcs-gleam { display: none; }
+/* (Stronger than the kit's own rule for buttons: what's held or dragged isn't taken away when the finger moves.) */
+.pcs-print.pcs-print, .pcs-board .pcs-tile.pcs-tile { touch-action: none; }

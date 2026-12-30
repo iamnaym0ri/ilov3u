@@ -1,197 +1,249 @@
-import { useEffect, useRef, useState } from "react";
-import { ConfettiCanvas, LuckStage, StatusBar } from "../_kit/parts.jsx";
-import { haptic, useLuck, useReducedMotion } from "../_kit/hooks.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import { EndCard, Little, useBests } from "../../_solo/Solo.jsx";
+import { feel } from "../../_solo/feel.js";
+import { burst, hop, land, nope, spring, squash, stillness, swell } from "../../_solo/motion.js";
+import { Roll, useShow } from "../../_solo/show.jsx";
+import { LuckGame } from "../_kit/parts.jsx";
+import { useLuck } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
-import { celebrate } from "../_kit/celebrate.js";
 import { keepRound, keptRound } from "../_kit/keep.js";
-import { MILESTONES, chances, guessTurn, newDeck, newGame } from "./logic.js";
+import { chances, guessTurn, newDeck, newGame } from "./logic.js";
+import { CardBack, CardFace, Room } from "./art.jsx";
 import "./cards.css";
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const HELP = {
-  game: "cards",
-  steps: [
-    ["updown", "higher or lower? each button shows how many cards left would make it right"],
-    ["same", "the same number counts as right, too"],
-    ["5", "keep the streak going: 5 and 10 in a row earn a sticker"],
-  ],
-};
+// Lilac cards, on a card table in the evening. Their little one deals: the next card is thrown off the pile, turns over in the air and
+// comes down beside the last one; then it's put on the heap. The ten hearts along the table are the streak (5 and 10 earn a sticker).
+
+const STEPS = [
+  "will the next card be higher or lower? each button says how many of the cards left would make you right.",
+  "the same number counts as right, too.",
+  "keep it going: 5 in a row and 10 in a row earn a sticker.",
+];
 const SUIT_NAMES = { heart: "hearts", star: "stars", moon: "moons", flower: "flowers" };
-const RIGHT = ["yes!", "lucky you ♡", "spot on", "you read that card's mind", "ooh, nice"];
-const WRONG = ["aw, not that one. a fresh streak starts now", "the cards were cheeky. new streak, same lovely you", "so close. let's go again ♡"];
+const RIGHT = ["yes!", "lucky you", "spot on", "you read its mind", "ooh, nice"];
+const WRONG = ["aw, not that one", "cheeky card", "so close"];
+/** How long a card is in the air, and how long both lie there to be looked at. */
+const FLIGHT = 560;
+const LOOK = 620;
+/** A streak that's worth a card of its own when it ends. */
+const WORTH = 3;
 
-export function SuitMark({ suit, size = 24 }) {
-  const paths = {
-    heart: <path d="M16 28C6 21 2 16 2 10.5 2 6.4 5.2 3.5 9 3.5c3 0 5.4 1.7 7 4.2 1.6-2.5 4-4.2 7-4.2 3.8 0 7 2.9 7 7 0 5.5-4 10.5-14 17.5z" fill="#e0465f" />,
-    star: <path d="M16 2.5l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.3L16 23.6l-8.4 4.5 1.8-9.3-6.9-6.5 9.4-1.2z" fill="#ffd166" />,
-    moon: <path d="M20 3a13 13 0 1 0 9 21A11 11 0 0 1 20 3z" fill="#b9a5e6" />,
-    flower: (
-      <>
-        {[0, 72, 144, 216, 288].map((angle) => (
-          <ellipse key={angle} cx="16" cy="8.5" rx="5.4" ry="7" transform={`rotate(${angle} 16 16)`} fill="#8fc0a4" />
-        ))}
-        <circle cx="16" cy="16" r="4.6" fill="#ffdc7d" />
-      </>
-    ),
-  };
-  return (
-    <svg className="card-suit" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-      <g stroke="#4a2f57" strokeWidth="2.2" strokeLinejoin="round">{paths[suit]}</g>
-    </svg>
-  );
-}
-
-function CardFace({ card }) {
-  return (
-    <div className="lilac-card lilac-card--face" data-suit={card.suit}>
-      <span className="lilac-card__corner"><b>{card.rank}</b><SuitMark suit={card.suit} size={16} /></span>
-      <span className="lilac-card__middle">
-        <b>{card.rank}</b>
-        <SuitMark suit={card.suit} size={58} />
-      </span>
-      <span className="lilac-card__corner lilac-card__corner--end"><b>{card.rank}</b><SuitMark suit={card.suit} size={16} /></span>
-    </div>
-  );
-}
-
-function CardBack() {
-  return (
-    <div className="lilac-card lilac-card--back" aria-hidden="true">
-      <span className="lilac-card__emblem">
-        <svg viewBox="0 0 40 40" width="46" height="46">
-          <circle cx="20" cy="20" r="17" fill="#fffaf3" stroke="#4a2f57" strokeWidth="2.2" />
-          <path d="M20 29c-6-4-9-7-9-10.5 0-2.4 1.9-4.2 4.2-4.2 2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 2.3 0 4.2 1.8 4.2 4.2 0 3.5-3 6.5-9 10.5z" fill="#e0465f" stroke="#4a2f57" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M29 9l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#ffd166" />
-        </svg>
-      </span>
-    </div>
-  );
-}
+const tilt = (n) => (((n * 37) % 7) - 3) * 0.9;
 
 export default function CardsGame({ onFinish }) {
   const luck = useLuck();
-  const reduced = useReducedMotion();
-  const confettiRef = useRef(null);
   const [game, setGame] = useState(() => keptRound("cards", (kept) => Array.isArray(kept.deck) && kept.current?.id && Number.isInteger(kept.streak)) ?? newGame());
-  const [pending, setPending] = useState(null);
-  const [phase, setPhase] = useState("guess"); // guess | flip | result
-  const [line, setLine] = useState("will the next card be higher or lower?");
-  const [arrived, setArrived] = useState(0);
-  const best = luck.data?.best?.cards ?? 0;
-  const knownBest = useRef(0);
-  knownBest.current = Math.max(knownBest.current, best);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
+  // What lies on the table: the heap (the last few) and, for a moment, the new card beside it.
+  const [heap, setHeap] = useState(() => [{ key: game.turns, card: game.current }]);
+  const [fresh, setFresh] = useState(null); // { key, card, result }
+  const [flying, setFlying] = useState(false);
+  const [streak, setStreak] = useState(game.streak);
+  const [line, setLine] = useState({ at: 0, text: "higher or lower?" });
+  const [end, setEnd] = useState(null); // { streak, best }
+  const { mine } = useBests("cards");
+  const best = Math.max(luck.data?.best?.cards ?? 0, mine ?? 0);
+  const known = useRef(0);
+  known.current = Math.max(known.current, best);
+  const stage = useRef(null);
+  const pile = useRef(null);
+  const row = useRef(null);
+  const dealer = useRef(null);
+  const me = useRef(null);
+  const show = useShow();
+  const say = (text) => setLine((now) => ({ at: now.at + 1, text }));
+
+  // Everything is on the table at once; only the first card is still being put down.
+  const first = useRef(null);
+  useLayoutEffect(() => {
+    land(first.current, { high: 40, lean: -6, delay: 80, hit: () => feel("set", 0, { quiet: true }) });
   }, []);
 
-  // A streak that ends is a finished game: the server keeps the best (per space) and gives the
-  // stickers a streak of 5 and of 10 earn (phase 7a: the phone names none).
-  const finishStreak = (value) => {
-    knownBest.current = Math.max(knownBest.current, value);
-    if (value > 0) onFinish?.({ streak: value });
+  /** The new card goes onto the heap (CSS carries it over, it only lifts a little). */
+  const put = (one) => {
+    setFresh(null);
+    setHeap((now) => [...now.slice(-3), { key: one.key, card: one.card }]);
+    hop(stage.current?.querySelector(`[data-card="${one.key}"]`), { high: 12 });
   };
 
-  const guess = async (choice) => {
-    if (phase !== "guess") return;
+  const guess = (choice) => {
+    if (flying || end) return;
+    if (fresh) put(fresh);
     const next = guessTurn(game, choice);
-    // Kept as it lands, before the card turns: closed now, it comes back after this guess.
+    // Kept as it's thrown, before it turns: closed now, it comes back after this guess.
     keepRound("cards", next);
-    setPending(next);
-    setPhase("flip");
-    setLine("");
-    play("flip");
-    haptic("light");
-    await wait(reduced ? 60 : 420);
-    if (!alive.current) return;
-    setPhase("result");
-    const { result } = next.last;
-    if (result === "wrong") {
-      play("soft");
-      haptic("warning");
-      setLine(WRONG[next.turns % WRONG.length]);
-      finishStreak(next.last.streakBefore);
-    } else {
-      play(next.streak % 5 === 0 ? "yay" : "chime");
-      haptic(next.streak % 5 === 0 ? "success" : "light");
-      setLine(result === "same" ? "the same number! that counts ♡" : RIGHT[next.turns % RIGHT.length]);
-      knownBest.current = Math.max(knownBest.current, next.streak);
-      if (MILESTONES.some((milestone) => milestone.streak === next.streak)) celebrate(confettiRef.current, { y: 0.45, big: next.streak >= 10 });
-    }
-    await wait(reduced ? 500 : 900);
-    if (!alive.current) return;
     setGame(next);
-    setPending(null);
-    setArrived((n) => n + 1);
-    setPhase("guess");
-    if (next.fresh) setLine("a fresh deck, shuffled just for you");
+    setFlying(true);
+    const one = { key: next.turns, card: next.current };
+    setFresh(one);
+    feel("lift");
+    play("flip");
+    hop(dealer.current, { high: 7 });
+    show(async (rest) => {
+      await rest(FLIGHT);
+      const { result, streakBefore } = next.last;
+      setFresh({ ...one, result });
+      setFlying(false);
+      const node = stage.current?.querySelector(`[data-card="${one.key}"]`);
+      const old = game.streak;
+      setStreak(next.streak);
+      if (result === "wrong") {
+        play("soft");
+        feel("nope");
+        nope(node);
+        squash(me.current, { hard: 0.8 });
+        say(WRONG[next.turns % WRONG.length]);
+        // The hearts go out one after the other, the last one first.
+        const hearts = [...(row.current?.children ?? [])].slice(0, ((old - 1) % 10) + 1).reverse();
+        hearts.forEach((heart, i) => spring(heart, { scale: 1.12 }, {}, { kind: "soft", delay: i * 45 }));
+        const record = streakBefore > known.current;
+        known.current = Math.max(known.current, streakBefore);
+        if (streakBefore > 0) onFinish?.({ streak: streakBefore });
+        if (streakBefore >= WORTH) {
+          await rest(760);
+          put({ ...one, result });
+          if (record) feel("win");
+          return setEnd({ streak: streakBefore, best: record });
+        }
+      } else {
+        feel("right", Math.min(7, next.streak - 1));
+        swell(node, { much: 0.05 });
+        hop(me.current, { high: next.streak % 5 === 0 ? 26 : 13 });
+        say(result === "same" ? "the same! that counts" : RIGHT[next.turns % RIGHT.length]);
+        const heart = row.current?.children[(next.streak - 1) % 10];
+        if (heart) {
+          land(heart, { high: 26, hard: 1.2 });
+          if (next.streak % 5 === 0) {
+            const [a, b] = [heart.getBoundingClientRect(), stage.current.getBoundingClientRect()];
+            feel("win");
+            hop(dealer.current, { high: 20, delay: 90 });
+            burst(stage.current, a.left - b.left + a.width / 2, a.top - b.top + a.height / 2, { count: next.streak % 10 === 0 ? 12 : 8, kinds: ["heart", "star"], far: 74, size: 18, delay: 160 });
+          }
+        }
+      }
+      await rest(LOOK);
+      put({ ...one, result });
+      if (next.fresh) {
+        say("a fresh deck, shuffled for you");
+        land(pile.current, { high: 40 });
+      }
+    });
   };
 
-  const showing = phase === "guess" ? null : pending?.last;
+  // The throw itself: off the pile, up in a bow, over once, down with its own weight.
+  useLayoutEffect(() => {
+    if (!fresh || fresh.result || stillness()) return;
+    const node = stage.current.querySelector(`[data-card="${fresh.key}"]`);
+    const [a, b] = [pile.current.getBoundingClientRect(), node.getBoundingClientRect()];
+    const [dx, dy, small] = [a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2, a.width / b.width];
+    const n = Math.round((FLIGHT / 1000) * 60);
+    const way = [];
+    const turn = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const e = t < 0.62 ? 0.5 - 0.5 * Math.cos((t / 0.62) * Math.PI) : 1; // (over there by two thirds, then it only comes down)
+      const up = t < 0.62 ? Math.sin((t / 0.62) * 1.5708) : 1 - ((t - 0.62) / 0.38) ** 2;
+      way.push({ translate: `${(dx * (1 - e)).toFixed(2)}px ${(dy * (1 - e) - 46 * up).toFixed(2)}px`, scale: ((small + (1 - small) * e) * (1 + 0.1 * up)).toFixed(4), rotate: `${(-7 * Math.sin(t * Math.PI)).toFixed(2)}deg` });
+      const o = Math.max(0, Math.min(1, (t - 0.12) / 0.64));
+      turn.push({ rotate: `y ${(180 * (1 - (o < 0.5 ? 2 * o * o : 1 - 2 * (1 - o) * (1 - o)))).toFixed(2)}deg` });
+    }
+    for (const s of [1.035, 1.02, 0.994, 1]) way.push({ translate: "0 0", scale: `${s} ${(2 - s).toFixed(3)}`, rotate: "0deg" });
+    node.animate(way, { duration: (way.length * 1000) / 60 });
+    node.firstElementChild.animate(turn, { duration: ((n + 1) * 1000) / 60 });
+  }, [fresh?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showing = fresh?.result ? fresh : null;
   const left = game.deck.length;
   // What's still in the deck (a fresh deck when it's empty): a same number counts as right either way.
-  const odds = chances(game.current, left ? game.deck : newDeck(Math.random, game.current));
-  const total = odds.higher + odds.lower + odds.same;
+  // (While a card is in the air the buttons still say what they said, so they don't give it away.)
+  const odds = useRef(null);
+  if (!odds.current || !flying) odds.current = chances(game.current, left ? game.deck : newDeck(Math.random, game.current));
+  const { higher, lower, same } = odds.current;
+  const total = higher + lower + same;
+  const lit = streak ? ((streak - 1) % 10) + 1 : 0;
 
   return (
-    <LuckStage className="cards-game" aria-label="lilac cards, higher or lower">
-      <StatusBar help={HELP}>
-        <span className="luck-chip cards-streak" data-hot={game.streak >= 3} aria-label={`streak ${phase === "result" && pending ? pending.streak : game.streak}`}>
-          <span aria-hidden="true">♡</span> streak {phase === "result" && pending ? pending.streak : game.streak}
+    <LuckGame
+      game="cards"
+      ground="lilac"
+      aria-label="lilac cards, higher or lower"
+      steps={STEPS}
+      best={Math.max(best, known.current)}
+      say={(n) => `${n} in a row`}
+      status={
+        <span aria-label={`streak ${streak}`}>
+          <b>
+            <Roll value={streak} />
+          </b>{" "}
+          <small>in a row</small>
         </span>
-        <span className="luck-chip"><small>best</small> {Math.max(best, knownBest.current)}</span>
-      </StatusBar>
-
-      <div className="cards-table">
-        <div className="cards-slot">
-          <span className="luck-pixel cards-slot__label">this card</span>
-          <div className="cards-current" key={arrived} data-arrive={arrived > 0 && !reduced}>
-            <CardFace card={game.current} />
-          </div>
+      }
+    >
+      <Room />
+      <div ref={stage} className="solo-col cards">
+        <div className="cards-far" aria-hidden="true">
+          <i ref={me}>
+            <Little who="me" size={82} mood={showing && showing.result !== "wrong" ? "happy" : "awake"} sit />
+          </i>
+          <i ref={dealer}>
+            <Little who="them" size={82} mood={showing && showing.result !== "wrong" ? "happy" : "awake"} sit flip />
+          </i>
         </div>
-        <div className="cards-slot">
-          <span className="luck-pixel cards-slot__label">{left ? `next, ${left} left` : "next, a new deck"}</span>
-          <div className="cards-deck" data-phase={phase}>
-            <span className="cards-deck__under" aria-hidden="true" />
-            <span className="cards-deck__under cards-deck__under--2" aria-hidden="true" />
-            {showing ? (
-              <div className="cards-flip" data-result={phase === "result" ? showing.result : undefined}>
-                <div className="cards-flip__back"><CardBack /></div>
-                <div className="cards-flip__face"><CardFace card={showing.card} /></div>
-                {phase === "result" && (
-                  <span className="cards-badge" data-result={showing.result} aria-hidden="true">
-                    {showing.result === "wrong" ? "✕" : showing.result === "same" ? "=" : "✓"}
-                  </span>
-                )}
+        <div className="cards-table">
+          <svg className="cards-rim" viewBox="0 0 414 60" preserveAspectRatio="none" aria-hidden="true">
+            <path className="cards-rim__wood" d="M-6 66V40Q207-20 420 40V66Z" />
+            <path className="cards-rim__cloth" d="M-6 66V54Q207-5 420 54V66Z" />
+          </svg>
+          <svg className="cards-seam" viewBox="0 0 414 60" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-6 66Q207 6 420 66" />
+          </svg>
+          <div className="cards-pile" ref={pile} data-left={Math.min(4, Math.ceil(left / 13))}>
+            <CardBack />
+            <small>{left ? `${left} left` : "a new deck"}</small>
+          </div>
+          <div className="cards-spots">
+            <span className="cards-spot" aria-hidden="true" />
+            <span className="cards-spot" aria-hidden="true" />
+            {[...heap.map((one) => ({ ...one, on: "heap" })), ...(fresh ? [{ ...fresh, on: "new" }] : [])].map((one, i, all) => (
+              <div key={one.key} ref={i === 0 ? first : undefined} className="cards-one" data-card={one.key} data-on={one.on} aria-hidden={i < all.length - (fresh ? 2 : 1) || undefined} style={{ "--tilt": `${tilt(one.key)}deg` }}>
+                <div className="cards-turn">
+                  <CardFace card={one.card} />
+                  {one.on === "new" && <CardBack />}
+                </div>
               </div>
-            ) : (
-              <CardBack />
-            )}
+            ))}
+          </div>
+          <p className="cards-line" role="status" aria-live="polite">
+            {showing && <span className="luck-sr">{`${showing.card.rank} of ${SUIT_NAMES[showing.card.suit]}. `}</span>}
+            <span key={line.at}>{line.text}</span>
+          </p>
+          <div className="cards-streak" ref={row} aria-hidden="true" data-gold={streak > 10 || undefined}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <svg key={i} viewBox="0 0 24 24" data-lit={i < lit || undefined} data-big={i % 5 === 4 || undefined}>
+                <path d="M12 21S3 14.800 3 8.600A4.700 4.700 0 0 1 12 6.400a4.700 4.700 0 0 1 9 2.200C21 14.800 12 21 12 21Z" />
+              </svg>
+            ))}
+          </div>
+          <div className="cards-keys">
+            <button type="button" className="cards-key" onClick={() => guess("higher")} disabled={flying}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20V4.500M5 11.500l7-7 7 7" />
+              </svg>
+              <span>
+                higher<small>{higher + same} of {total}</small>
+              </span>
+            </button>
+            <button type="button" className="cards-key" onClick={() => guess("lower")} disabled={flying}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v15.500M5 12.500l7 7 7-7" />
+              </svg>
+              <span>
+                lower<small>{lower + same} of {total}</small>
+              </span>
+            </button>
           </div>
         </div>
       </div>
-
-      <p className="cards-line luck-hand" role="status" aria-live="polite">
-        {showing && phase === "result" ? (
-          <span className="luck-sr">{`${showing.card.rank} of ${SUIT_NAMES[showing.card.suit]}. `}</span>
-        ) : null}
-        {line || " "}
-      </p>
-
-      <div className="cards-actions">
-        <button type="button" className="luck-btn cards-btn" onClick={() => guess("higher")} disabled={phase !== "guess"}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span className="cards-btn__text">higher<small>{odds.higher + odds.same} of {total}</small></span>
-        </button>
-        <button type="button" className="luck-btn cards-btn" onClick={() => guess("lower")} disabled={phase !== "guess"}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5.5 12.5L12 19l6.5-6.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span className="cards-btn__text">lower<small>{odds.lower + odds.same} of {total}</small></span>
-        </button>
-      </div>
-      <ConfettiCanvas ref={confettiRef} />
-    </LuckStage>
+      <EndCard open={Boolean(end)} game="cards" count={end?.streak ?? 0} unit="in a row" best={end?.best} local={Math.max(best, known.current)} say={(n) => `${n} in a row`} line={end && (end.best ? undefined : "the cards were cheeky")} onAgain={() => (feel("gone"), setEnd(null), say("higher or lower?"))} />
+    </LuckGame>
   );
 }

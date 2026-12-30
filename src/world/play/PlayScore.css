@@ -21,3 +21,6 @@
 @keyframes score-tug { 0%, 56%, 100% { transform: none; } 64% { transform: translateX(-4px) rotate(-9deg); } 72% { transform: translateX(4px) rotate(9deg); } 80% { transform: translateX(-2px) rotate(-4deg); } 88% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .score__knot svg { animation: none; } }
 [data-little-motion="off"] .score__knot svg { animation-play-state: paused; }
+
+/* Behind an open game nobody sees it move: the phone works for the game alone. */
+.app-section__body[inert] .score__knot svg { animation-play-state: paused; }

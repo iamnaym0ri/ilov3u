@@ -58,13 +58,14 @@ for (const breed of Object.keys(BREEDS))
         life.tick(FRAME);
         const bones = life.rig.bones();
         const u = life.scale;
-        // (A run is a row of small jumps, and the last one comes down a tenth of a second after it has stopped.)
+        // (A run is a row of small jumps, and the last one comes down a sixth of a second after it has stopped.)
         if (life.rig.gait === "run" && life.rig.going > 0) ran = i;
-        const free = life.held || life.air || i - ran < 8;
+        const free = life.held || life.air || i - ran < 11;
         // --- the lowest paw, or what it lies on
         const feet = LEGS.map((k) => bones.legs[k]).filter((l) => l.size > 0.12).map((l) => l.foot[1]);
         const low = Math.max(...(bones.roll > 0.2 ? [] : feet), ...bones.line.slice(0, 3).map(([, y, r]) => y + r - 0.4));
         const off = (low - GROUND) * u + (life.y - (life.room.floor - life.lift));
+        if (process.env.SHOW && Math.abs(i / 60 - process.env.SHOW) < 0.4) console.log((i / 60).toFixed(2), life.job, life.rig.pose, off.toFixed(2), "v", life.v.toFixed(0), "going", life.rig.going.toFixed(2), life.rig.gait, feet.map((y) => (y - GROUND).toFixed(1)).join(" "), "seat", bones.line.slice(0, 3).map(([, y, r]) => (y + r - 0.4 - GROUND).toFixed(1)).join(" "));
         if (!free) assert.ok(Math.abs(off) <= 1, `${off.toFixed(2)} px off its ground at ${(i / 60).toFixed(2)} s: ${life.job}, ${life.rig.pose} > ${life.rig.end}, ${life.rig.move?.name ?? "no move"}`);
         // --- planted feet and the whole of it
         const now = { x: life.x, y: life.y, dir: life.dir, free, gait: life.rig.walking, head: bones.head.at, turn: bones.turn, feet: Object.fromEntries(LEGS.map((k) => [k, { x: life.x + bones.legs[k].foot[0] * u * life.dir, down: life.rig.walking && !life.rig.feet[k].swing && !life.rig.feet[k].step && !life.rig.feet[k].up }])) };

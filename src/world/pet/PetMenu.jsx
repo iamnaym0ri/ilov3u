@@ -1,5 +1,5 @@
 // The small round choice over the pet: feed, water, play, sit, its card. Five real buttons in a soft arch, always whole on the screen.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { still } from "../../shared/edit/motion.js";
 
 const i = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -13,8 +13,32 @@ const ICONS = {
   card: <path d="M5 11.500C5 8 8 6 12 6s7 2 7 5.500M3.500 11.500h17l-1.300 6a2 2 0 0 1-2 1.500H6.800a2 2 0 0 1-2-1.500ZM9 12v6.500M15 12v6.500" />,
 };
 
+/** Where each of them comes from: the pet. */
+const HOME = (n, under) => `translate3d(${(2 - n) * 34}px, ${under ? -46 : 46}px, 0) scale(.3)`;
+/** It doesn't vanish: what was chosen swells once, the others go back to where they came from. (A copy; the real ones are gone already.) */
+function goes(node) {
+  const layer = node.parentElement;
+  if (!layer || still()) return;
+  const copy = node.cloneNode(true);
+  copy.removeAttribute("role");
+  copy.setAttribute("aria-hidden", "true");
+  copy.inert = true;
+  copy.style.pointerEvents = "none";
+  layer.append(copy);
+  const under = "under" in node.dataset;
+  const chosen = [...node.children].findIndex((one) => "chosen" in one.dataset);
+  const ends = [...copy.children].map((one, n) =>
+    n === chosen
+      ? one.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.16)", opacity: 1, offset: 0.4 }, { transform: "scale(1.05)", opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" })
+      : one.animate([{ transform: "none", opacity: 1 }, { transform: HOME(n, under), opacity: 0 }], { duration: 170, delay: Math.abs(2 - n) * 12, easing: "cubic-bezier(.5, 0, .8, .4)", fill: "forwards" }),
+  );
+  Promise.allSettled(ends.map((one) => one.finished)).then(() => copy.remove());
+}
+
 export default function PetMenu({ at, pet, onPick, onClose }) {
   const box = useRef(null);
+  // Over its head; is it so high up that there's no room, under its feet.
+  const under = at.y < 268;
   const list = [
     ["fed", "feed"],
     ["water", "water"],
@@ -26,23 +50,27 @@ export default function PetMenu({ at, pet, onPick, onClose }) {
     const away = (event) => !box.current?.contains(event.target) && !event.target.closest?.(".pt-hit") && onClose();
     const key = (event) => event.key === "Escape" && onClose();
     const timer = setTimeout(onClose, 9000);
+    const node = box.current;
     document.addEventListener("pointerdown", away, true);
     document.addEventListener("keydown", key);
     if (!still())
-      [...box.current.children].forEach((node, n) =>
-        node.animate([{ transform: `translate3d(${(2 - n) * 34}px, 46px, 0) scale(.3)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, delay: Math.abs(2 - n) * 22, easing: "cubic-bezier(.22, 1.3, .36, 1)", fill: "backwards" }),
-      );
+      [...node.children].forEach((one, n) => one.animate([{ transform: HOME(n, under), opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, delay: Math.abs(2 - n) * 20, easing: "cubic-bezier(.22, 1.36, .36, 1)", fill: "backwards" }));
     return () => {
       clearTimeout(timer);
       document.removeEventListener("pointerdown", away, true);
       document.removeEventListener("keydown", key);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // (Before React takes it away.)
+  useLayoutEffect(() => {
+    const node = box.current;
+    return () => goes(node);
+  }, []);
   const left = Math.max(148, Math.min(innerWidth - 148, at.x));
   return (
-    <div ref={box} className="pt-menu" role="menu" aria-label={`what would you like to do?`} style={{ left, top: Math.max(170, at.y - 142) }}>
+    <div ref={box} className="pt-menu" role="menu" aria-label={`what would you like to do?`} data-under={under ? "" : undefined} style={{ left, top: under ? at.y + 10 : at.y - 142 }}>
       {list.map(([what, words, icon], n) => (
-        <button key={what} type="button" role="menuitem" className="pt-menu__one" style={{ marginTop: [20, 5, 0, 5, 20][n] }} onClick={() => onPick(what)}>
+        <button key={what} type="button" role="menuitem" className="pt-menu__one" style={{ marginTop: (under ? [0, 15, 20, 15, 0] : [20, 5, 0, 5, 20])[n] }} onClick={(event) => ((event.currentTarget.dataset.chosen = ""), onPick(what))}>
           <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" {...i}>
             {ICONS[icon ?? what]}
           </svg>

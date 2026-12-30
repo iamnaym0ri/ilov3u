@@ -10,6 +10,8 @@ export default {
   title: "folded monsters",
   blurb: "draw a creature together, folded ✂︎",
   short: ["draw the head, then fold it over", "they add the body, you the legs", "unfold it, and name what you made ♡"],
+  ground: "apricot",
+  place: () => import("./Place.jsx"),
   demo: () => import("./Demo.jsx"),
   how: [
     "a paper folded in three: head, body, legs",

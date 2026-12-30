@@ -1,30 +1,31 @@
 // Little original flowers the two word games share (letter garden's plots and blooms, whisper
-// grid's petals and cards). Flat SVG, pastel; `tone` picks the petal colour.
+// grid's petals and cards). Flat SVG, soft colours, each with the deep tone of its own as an outline; `tone` picks the petals' colour.
 export const PETAL_TONES = ["#f7a8c4", "#c9b6f2", "#ffd98a", "#ffbfa3", "#a9dcc6"];
+const DEEP = ["#a63c66", "#6a4fa8", "#a8762a", "#b3583a", "#3f8a6c"];
+const nth = (list, tone) => list[((tone % list.length) + list.length) % list.length];
 
 export function Bloom({ tone = 0, center = "#ffd36e", className, style }) {
-  const petal = PETAL_TONES[((tone % PETAL_TONES.length) + PETAL_TONES.length) % PETAL_TONES.length];
   return (
-    <svg className={className} style={style} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+    <svg className={className} style={style} viewBox="0 0 40 40" aria-hidden="true" focusable="false" stroke={nth(DEEP, tone)} strokeWidth="2.200" strokeLinejoin="round">
       {[0, 72, 144, 216, 288].map((angle) => (
-        <ellipse key={angle} cx="20" cy="10.5" rx="7.2" ry="9.4" fill={petal} transform={`rotate(${angle} 20 20)`} />
+        <path key={angle} d="M20 20C14.500 16.500 11.800 9.500 14.500 5c1.600-2.600 4.300-2.200 5.500 0 1.200-2.200 3.900-2.600 5.500 0C28.200 9.500 25.500 16.500 20 20Z" fill={nth(PETAL_TONES, tone)} transform={`rotate(${angle} 20 21)`} />
       ))}
-      <circle cx="20" cy="20" r="6.2" fill={center} />
-      <circle cx="18" cy="18" r="2" fill="#fff" opacity="0.55" />
+      <circle cx="20" cy="21" r="5.200" fill={center} stroke="#9a6a1c" />
+      <path d="M17.600 20c.5-1.200 1.400-1.900 2.600-2" fill="none" stroke="#fff6d8" strokeWidth="1.700" strokeLinecap="round" />
     </svg>
   );
 }
 
 /** A plot's growth: 1 a sprout, 2 a bud, 3+ a small flower. */
-export function Growth({ level, tone = 0, className }) {
+export function Growth({ level, tone = 0, className, style }) {
   if (!level) return null;
-  if (level >= 3) return <Bloom tone={tone} className={className} />;
+  if (level >= 3) return <Bloom tone={tone} className={className} style={style} />;
   return (
-    <svg className={className} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <path d="M20 37V20" stroke="#7cbf7a" strokeWidth="3.4" strokeLinecap="round" fill="none" />
-      <path d="M20 26c-7 0-11-4.5-11-10 6 0 11 3.6 11 10z" fill="#9fd79a" />
-      <path d="M20 23c6.5 0 10-4 10-9-5.5 0-10 3.2-10 9z" fill="#b6e3a8" />
-      {level >= 2 && <ellipse cx="20" cy="12" rx="5.4" ry="7" fill={PETAL_TONES[((tone % 5) + 5) % 5]} />}
+    <svg className={className} style={style} viewBox="0 0 40 40" aria-hidden="true" focusable="false" stroke="#3d7a45" strokeWidth="2.200" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M20 37.500V19" strokeWidth="3" fill="none" />
+      <path d="M20 27c-7.500.5-12-4-12.500-10.500C14.500 16 19.500 20 20 27Z" fill="#8fce8a" />
+      <path d="M20 24c7 .4 11.300-3.700 11.700-9.700C25 14 20.500 17.600 20 24Z" fill="#b1e2a3" />
+      {level >= 2 && <path d="M20 19.500c-4.600 0-6.800-3.200-6.300-7.200.4-3.600 3-6.700 6.300-9 3.300 2.300 5.900 5.400 6.300 9 .5 4-1.700 7.200-6.300 7.200Z" fill={nth(PETAL_TONES, tone)} stroke={nth(DEEP, tone)} />}
     </svg>
   );
 }
@@ -32,9 +33,9 @@ export function Growth({ level, tone = 0, className }) {
 /** A single petal (whisper grid counts its turns in these). */
 export function Petal({ tone = 0, className, style }) {
   return (
-    <svg className={className} style={style} viewBox="0 0 20 32" aria-hidden="true" focusable="false">
-      <path d="M10 31C3 24 1.5 15 3.5 8 5 3.5 7.5 1 10 1s5 2.5 6.5 7C18.5 15 17 24 10 31z" fill={PETAL_TONES[((tone % 5) + 5) % 5]} />
-      <path d="M10 28C8 21 8 12 10 5" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+    <svg className={className} style={style} viewBox="0 0 20 32" aria-hidden="true" focusable="false" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M10 30.500C3.500 23.500 2 15 3.800 8.400 5.200 4 7.500 1.600 10 1.600s4.800 2.400 6.200 6.800C18 15 16.500 23.500 10 30.500z" fill={nth(PETAL_TONES, tone)} stroke={nth(DEEP, tone)} strokeWidth="1.900" />
+      <path d="M8.300 21C7 16.500 7 11.500 8.300 7" stroke="#fff" strokeOpacity="0.65" strokeWidth="1.700" fill="none" />
     </svg>
   );
 }

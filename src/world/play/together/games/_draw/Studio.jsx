@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { inkUsed } from "../../../../../../shared/duo/drawing.js";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { Go } from "../../../games/_solo/Solo.jsx";
 import Kit, { InkLevel } from "./Kit.jsx";
 import Pad from "./Pad.jsx";
 import { dropDraft, loadDraft, saveDraft } from "./draft.js";
@@ -9,9 +10,10 @@ import { dropDraft, loadDraft, saveDraft } from "./draft.js";
  * A drawing turn: the paper (with anything the game puts above it or over it), the kit, and the
  * game's send button. The drawing in progress is kept on this phone (`draftKey`) until `onSend`
  * (given the strokes) resolves truthy. `onStrokes(before, after)` and `onLive` report each change (phase 7a: nothing streams a drawing live).
- * `fullNote` is what the paper says when a stroke doesn't fit any more.
+ * `fullNote` is what the paper says when a stroke doesn't fit any more. `kind`: what it's drawn with
+ * ("felt" or "wax"); `top`: what holds the paper (outside the place a finger draws in).
  */
-export default function Studio({ draftKey, height, limits, header = null, above = null, overlay = null, sendLabel, sending = false, onSend, onStrokes, onLive, fullNote = "out of ink ♡ undo a little", className = "", label }) {
+export default function Studio({ draftKey, height, limits, kind = "felt", header = null, top = null, above = null, overlay = null, sendLabel, sending = false, onSend, onStrokes, onLive, fullNote = "out of ink ♡ undo a little", className = "", label }) {
   const pad = useRef(null);
   const draft = useMemo(() => loadDraft(draftKey, { height, limits }), [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ink, setInk] = useState(draft?.ink ?? 0);
@@ -50,6 +52,7 @@ export default function Studio({ draftKey, height, limits, header = null, above 
     <div className={`studio ${className}`.trim()}>
       {header}
       <div className="studio__paper">
+        {top}
         <Pad
           above={above}
           ref={pad}
@@ -64,7 +67,7 @@ export default function Studio({ draftKey, height, limits, header = null, above 
           onLive={onLive}
           onFull={() => {
             setFull(Date.now());
-            haptic("warning");
+            feel("nope");
           }}
           label={label}
         >
@@ -73,6 +76,7 @@ export default function Studio({ draftKey, height, limits, header = null, above 
         </Pad>
       </div>
       <Kit
+        kind={kind}
         ink={ink}
         size={size}
         eraser={eraser}
@@ -81,24 +85,24 @@ export default function Studio({ draftKey, height, limits, header = null, above 
         onInk={(value) => {
           setInk(value);
           setEraser(false);
-          haptic("light");
+          feel("lift");
         }}
         onSize={(value) => {
           setSize(value);
-          haptic("light");
+          feel("tap");
         }}
         onEraser={() => {
           setEraser((now) => !now);
-          haptic("light");
+          feel("lift");
         }}
         onUndo={() => {
           pad.current?.undo();
-          haptic("light");
+          feel("slide");
         }}
         action={
-          <button type="button" className="ink-send" disabled={!strokes.length || sending} onClick={send}>
+          <Go className="ink-send" disabled={!strokes.length || sending} onClick={send}>
             {sendLabel}
-          </button>
+          </Go>
         }
       />
     </div>

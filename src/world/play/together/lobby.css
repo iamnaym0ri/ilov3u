@@ -1,33 +1,81 @@
 /* The start page (Lobby.jsx) and the small shows on it (demo.jsx). */
 .duo-lobby.duo-lobby--start {
+  position: relative;
   align-self: stretch;
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   align-content: stretch;
   gap: 16px;
-  padding: 4px 20px 12px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 14px 16px 8px;
+  box-sizing: border-box;
 }
-.duo-lobby.duo-lobby--start:not(:has(.duo-choice)) {
-  grid-template-rows: minmax(0, 1fr) auto auto;
+/* A small table, seen from where one stands: its top with a cloth on it, its front edge, two legs. */
+.bo-tablebox {
+  align-self: stretch;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
 }
-/* The little table the game plays itself on. */
+.bo-table {
+  position: relative;
+  width: min(100cqw, 128cqh - 60px, 382px);
+  padding-bottom: 34px;
+}
+.bo-table__legs {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: 2px;
+  height: 44px;
+  background: linear-gradient(90deg, var(--k-wood-line) 0 2.5px, var(--k-wood-deep) 2.5px 19.5px, var(--k-wood-line) 19.5px 22px, transparent 22px calc(100% - 22px), var(--k-wood-line) calc(100% - 22px) calc(100% - 19.5px), var(--k-wood-deep) calc(100% - 19.5px) calc(100% - 2.5px), var(--k-wood-line) calc(100% - 2.5px));
+}
+.bo-table__legs::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  bottom: -5px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(70 21 42 / 0.2), transparent) 0 0 / 52px 100% no-repeat, radial-gradient(closest-side, rgb(70 21 42 / 0.2), transparent) 100% 0 / 52px 100% no-repeat;
+}
+.bo-table__top {
+  position: relative;
+  padding: 12px;
+  border: 2.5px solid var(--k-wood-line);
+  border-radius: 30px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 4px, var(--k-wood) 4px 100%);
+  box-shadow: 0 9px 0 -2px var(--k-wood-deep), 0 9px 0 0.500px var(--k-wood-line), 0 20px 18px -10px rgb(70 20 35 / 0.3);
+}
+/* The cloth, with a seam in the colour of its row. */
 .duo-lobby__show {
+  --bo-seam: #e58fa0;
   position: relative;
   display: grid;
   place-items: center;
-  align-self: center;
   width: 100%;
-  max-width: 400px;
-  height: min(100%, 390px);
-  min-height: 150px;
+  aspect-ratio: 320 / 236;
   container-type: size;
-  border-radius: 28px;
-  background: radial-gradient(80% 70% at 50% 30%, color-mix(in srgb, var(--mat-gold) 13%, transparent), transparent 75%), var(--surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 90%, transparent), 0 14px 30px -18px color-mix(in srgb, var(--text) 38%, transparent);
+  border-radius: 19px;
+  background: var(--k-tile);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--k-wood-line) 45%, transparent);
   overflow: hidden;
 }
-:where(:root[data-scheme="dark"]) .duo-lobby__show {
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 90%, transparent), 0 14px 30px -18px rgb(0 0 0 / .53);
+.duo-lobby__show::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed color-mix(in srgb, var(--bo-seam) 62%, transparent);
+  border-radius: 14px;
+  pointer-events: none;
 }
+.duo[data-kind="fun"] .duo-lobby__show { --bo-seam: #eba45f; }
+.duo[data-kind="team"] .duo-lobby__show { --bo-seam: #7fa9d8; }
+.duo[data-kind="made"] .duo-lobby__show { --bo-seam: var(--duo-b); }
+:root[data-scheme="dark"] .bo-table__top { background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 86%, #fff) 0 4px, var(--k-wood) 4px 100%); }
 .duo-lobby__art {
   display: grid;
   place-items: center;
@@ -36,84 +84,34 @@
   width: 116px;
   height: 116px;
 }
-.duo-lobby__short {
-  display: grid;
-  gap: 11px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: duo-rule;
-  text-align: left;
-  color: var(--text);
-  font: 500 16.5px/1.3 var(--font-ui);
-}
-.duo-lobby__short li {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: center;
-  gap: 11px;
-}
-.duo-lobby__short li::before {
-  counter-increment: duo-rule;
-  content: counter(duo-rule);
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--on-primary-soft);
-  font: 700 15px/1 var(--font-hand);
-}
-.duo-lobby__short li:nth-child(2)::before {
-  background: var(--duo-b-soft);
-  color: var(--duo-b-ink);
-}
-.duo-lobby__short li:nth-child(3)::before {
-  background: color-mix(in srgb, var(--mat-gold) 34%, var(--surface));
-  color: color-mix(in srgb, var(--mat-gold-line) 55%, var(--text));
-}
+.bo-rules { width: auto; max-width: 100%; }
+.bo-rules, .bo-rules ul { gap: 7px; }
+.bo-rules { color: var(--k-ink); font-size: 16px; }
 .duo-lobby__go {
   display: grid;
-  gap: 9px;
+  gap: 12px;
   justify-items: center;
   width: 100%;
 }
-.duo-lobby__go .duo-button {
-  width: min(100%, 340px);
+.duo-lobby__go .solo-choice > button b { padding: 0 2px; }
+.duo-lobby__note { min-height: 20px; margin-top: 2px; }
+/* What's sent to them as a game begins. */
+.bo-letter {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  z-index: 8;
+  width: 52px;
+  height: 39px;
+  margin-left: -26px;
+  opacity: 0;
+  pointer-events: none;
 }
-/* A choice of two: one track, the picked one a white key on it. */
-.duo-choice {
-  display: inline-flex;
-  max-width: 100%;
-  padding: 4px;
-  border-radius: 99px;
-  background: var(--surface-sunken);
-}
-.duo-choice__pill {
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  color: var(--text-muted);
-  font: 600 14.5px/1.1 var(--font-ui);
-  cursor: pointer;
-  transition: transform var(--t-tap) ease;
-}
-.duo-choice__pill:active {
-  transform: scale(0.96);
-}
-.duo-choice__pill[aria-checked="true"] {
-  background: var(--surface-raised);
-  color: var(--primary-ink);
-  box-shadow: 0 2px 7px color-mix(in srgb, var(--text) 14%, transparent);
-}
-:root[data-scheme="dark"] .duo-choice__pill[aria-checked="true"] { background: color-mix(in srgb, var(--text) 12%, var(--surface-raised)); }
-:where(:root[data-scheme="dark"]) .duo-choice__pill[aria-checked="true"] {
-  box-shadow: 0 2px 7px rgb(0 0 0 / .29);
-}
+.bo-letter svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bo-letter path { stroke: #8d1f3a; stroke-width: 2.200; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.bo-letter .bo-letter__back { fill: #fffaf5; }
+.bo-letter .bo-letter__fold { stroke-width: 1.600; opacity: 0.4; }
+.bo-letter .bo-letter__heart { fill: #ee3f5c; stroke-width: 1.800; }
 
 /* ---------- the shows (demo.jsx): 320 by 240 of their own units, whatever the room ---------- */
 .demo {
@@ -176,13 +174,14 @@
 }
 @media (max-height: 700px) {
   .duo-lobby.duo-lobby--start {
-    gap: 11px;
-    padding-bottom: 6px;
+    gap: 10px;
+    padding: 8px 16px 0;
   }
-  .duo-lobby__short {
-    gap: 4px;
-    font-size: 15px;
-  }
+  .bo-table { padding-bottom: 26px; }
+  .bo-rules { font-size: 15px; }
+  .bo-rules, .bo-rules ul { gap: 4px; }
+  .duo-lobby__go { gap: 9px; }
+  .duo-lobby__note { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .demo__scene {

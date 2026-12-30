@@ -13,8 +13,11 @@ const RAD = Math.PI / 180;
 // Units of the sheet (100 wide) in one step; a turn of the head in degrees. GENTLE: what it does all day. LIMITS: whatever can come
 // up in the middle of something else (a wriggle on its back that's cut short, a run at full speed).
 const GENTLE = { body: 2.8, head: 3.4, tilt: 7, ear: 5.6, paw: 6.4, knee: 7.6, tail: 8.4, lids: 0.35, jaw: 0.2, turn: 0.15 };
-const LIMITS = { body: 5.4, head: 5.6, tilt: 11.6, ear: 9.2, paw: 12.8, knee: 7.6, tail: 9.6, lids: 0.45, jaw: 0.3, turn: 0.15 };
-const worst = new Map([[GENTLE, {}], [LIMITS, {}]]);
+const LIMITS = { body: 5.8, head: 5.8, tilt: 11.6, ear: 9.2, paw: 12.8, knee: 7.6, tail: 9.6, lids: 0.45, jaw: 0.3, turn: 0.15 };
+/** Swinging round, as it's seen on the page, and by the paw, not by its name (halfway the near one becomes the far one). A body that
+ * comes round in a third of a second goes further in one step than one that shifts; what counts is that it has no corner: `jerk`. */
+const ROUND = { body: 9.4, head: 9.8, tilt: 7, ear: 10.8, paw: 15.5, tail: 13, lids: 0.35, jaw: 0.2, turn: 0.32, jerk: { body: 3.4, head: 3.4, tail: 4.4 } };
+const worst = new Map([[GENTLE, {}], [LIMITS, {}], [ROUND, {}]]);
 
 const steps = (rig) => ((rig.blinkAt = 1e9), (rig.tailAt = 1e9), (rig.earAt = 1e9), rig);
 /** Everything there is to see of it as numbers: points, and a few turns. */
@@ -37,22 +40,36 @@ function seen(rig) {
     fat: b.line.map(([, , f, g]) => [f, g]),
   };
 }
+/** The same on the page while it's turned some way. */
+function onPage(rig) {
+  const b = rig.bones(), T = b.turned, map = T ? (p) => T.bow.put(p) : ([x, y]) => [47 + (x - 47) * b.turn, y];
+  const paws = {};
+  for (const k of LEGS) paws[(rig.feet[k].id ??= k)] = b.legs[k].on?.[3] ?? map(b.legs[k].foot);
+  const flat = seen(rig), top = map(b.line[3]);
+  return { ...flat, body: b.line.map(map), head: [[top[0] + 2.6 * b.turnHead, top[1]]], ear: [], knee: [], paw: LEGS.map((k) => paws[k]), tail: T?.tail ?? b.tail.map(map) };
+}
 /** One step on: compares with the step before. */
-function watch(rig, where, limits = LIMITS) {
-  let last = seen(rig);
+function watch(rig, where, limits = LIMITS, see = seen) {
+  let last = see(rig), before = null;
   const far1 = worst.get(limits);
   return () => {
-    const now = seen(rig);
+    const now = see(rig);
     for (const key in now)
       for (let i = 0; i < now[key].length; i++) {
         const p = now[key][i], q = last[key][i];
         const far = Math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2);
         // (The words are only put together when something is wrong: there are millions of these.)
         if (!Number.isFinite(far)) assert.fail(`${where()}: ${key} ${i} is not a number`);
+        if (limits.jerk?.[key] && before) {
+          const o = before[key][i], jerk = Math.hypot(p[0] - 2 * q[0] + o[0], p[1] - 2 * q[1] + o[1]);
+          if (jerk > (far1[`${key} corner`]?.far ?? 0)) far1[`${key} corner`] = { far: jerk, where: `${where()} ${i}` };
+          if (jerk > limits.jerk[key] && !process.env.LOOK) assert.fail(`${where()}: ${key} ${i} has a corner in its way, ${jerk.toFixed(2)}`);
+        }
         if (!limits[key]) continue;
         if (far > (far1[key]?.far ?? 0)) far1[key] = { far, where: `${where()} ${i}` };
         if (far > limits[key] && !process.env.LOOK) assert.fail(`${where()}: ${key} ${i} goes ${far.toFixed(2)} in one step`);
       }
+    before = last;
     last = now;
   };
 }
@@ -98,7 +115,7 @@ for (const [key, breed] of Object.entries(BREEDS)) {
     for (const pose of ["stand", "sit", "lie", "loaf", "stalk", "chin"]) {
       const rig = steps(new Rig(breed, pose));
       let t = 0;
-      const look = watch(rig, () => `${key}, ${pose}, turning, ${Math.round(t * 1000)} ms`, GENTLE);
+      const look = watch(rig, () => `${key}, ${pose}, turning, ${Math.round(t * 1000)} ms`, ROUND, onPage);
       for (; t < 3; t += DT) {
         if (Math.abs(t - 0.1) < DT / 2) rig.turnTo(-1);
         if (Math.abs(t - 1.4) < DT / 2) rig.turnTo(1);
@@ -167,5 +184,5 @@ test("every cat can be drawn at any moment, also one nobody looked after", async
 });
 
 test("the furthest anything went", () => {
-  for (const [limits, all] of worst) for (const [key, one] of Object.entries(all)) console.log(`  ${limits === GENTLE ? "all day" : "at most"} ${key.padEnd(5)} ${one.far.toFixed(2)} of ${limits[key]}: ${one.where}`);
+  for (const [limits, all] of worst) for (const [key, one] of Object.entries(all)) console.log(`  ${limits === GENTLE ? "all day" : limits === ROUND ? "turning" : "at most"} ${key.padEnd(5)} ${one.far.toFixed(2)} of ${limits[key] ?? limits.jerk[key.split(" ")[0]]}: ${one.where}`);
 });

@@ -21,7 +21,7 @@ export default function DollGift({ look, open }) {
         <path className="wdg-thread" d="M170 226C164 240 168 250 160 262M171 226C178 238 174 252 184 260" />
         <path className="wdg-bow" d="M170 226C158 214 144 216 146 225C148 233 161 231 170 226ZM170 226C182 214 196 216 194 225C192 233 179 231 170 226Z" />
       </svg>
-      {look?.text && <span className="wdg__name">{look.text}</span>}
+      {look?.text && <span className="wdg__name" data-long={look.text.length > 20 || undefined}>{look.text}</span>}
     </span>
   );
 }

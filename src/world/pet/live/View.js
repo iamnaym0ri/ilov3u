@@ -11,6 +11,20 @@ import { BALL, MOUSE, YARN, things } from "./things.js";
 export const FRAME = [-34, -44, 172, 154];
 const CALM = 0.095;
 
+/**
+ * Where its canvas is, and how it lies there: swinging from a finger (`turned`), along the arc of a leap (`tip`), a little flatter
+ * under a finger or as it lands, a little longer in the air (`give`). It turns round (MIDDLE, 56); its feet stay where they stand.
+ */
+export function placed(life) {
+  const { scale: u, grown, give, tip, turned } = life;
+  const askew = turned + tip;
+  const [sx, sy] = [grown * (1 + give * 0.7), grown * (1 - give)];
+  // (Nose up or nose down it stands on its back feet, or on its front ones: neither goes into the ground.)
+  const down = life.held ? 0 : (1 - sy) * 30 * u - Math.abs(Math.sin(tip * 0.01745)) * 17 * u;
+  const [x, y] = [life.x - (MIDDLE - FRAME[0]) * u, life.y + down - (GROUND + 0.9 - FRAME[1]) * u];
+  return `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)${askew ? ` rotate(${askew.toFixed(2)}deg)` : ""}${sx === 1 && sy === 1 ? "" : ` scale(${sx.toFixed(4)},${sy.toFixed(4)})`}`;
+}
+
 /** What it has in its mouth, drawn with its head. */
 const art = {};
 function inMouth(kind) {
@@ -61,6 +75,10 @@ export class View {
     this.canvas.style.transformOrigin = `${(MIDDLE - FRAME[0]) * u}px ${(56 - FRAME[1]) * u}px`;
     this.last = {};
   }
+  /** Somebody has touched it: it's drawn again in the very next frame, however quietly it lies there. */
+  wake() {
+    this.wait = Math.max(this.wait, CALM);
+  }
   frame(dt) {
     const { life } = this;
     this.wait += dt;
@@ -78,8 +96,7 @@ export class View {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(k, 0, 0, k, -FRAME[0] * k, -FRAME[1] * k);
     drawPet(ctx, life.breed, life.rig.bones(), { ...this.look, dull: life.dull ?? 0, fine: u < 0.95, holds: inMouth(life.holds) });
-    const grown = life.held ? 1.08 : 1;
-    const at = `translate3d(${(life.x - (MIDDLE - FRAME[0]) * u).toFixed(2)}px,${(life.y - (GROUND + 0.9 - FRAME[1]) * u).toFixed(2)}px,0)${life.turned ? ` rotate(${life.turned.toFixed(2)}deg)` : ""}${grown === 1 ? "" : ` scale(${grown})`}`;
+    const at = placed(life);
     if (at !== last.at) canvas.style.transform = last.at = at;
     // Where a finger finds it: its body, no more.
     const low = ["lie", "chin", "loaf", "curl", "side", "back"].includes(life.rig.pose);

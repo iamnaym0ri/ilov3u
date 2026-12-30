@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prefersLessMotion } from "../../../../../shared/effects.js";
 import Solo, { Choice, EndCard, Hand, useBests } from "../../_solo/Solo.jsx";
+import { hop, spring, stillness } from "../../_solo/motion.js";
 import { buzz, calmByDefault, rememberCalm } from "./feel.js";
 import { pixelRatio } from "./sprites.js";
 import { resumeAudio, suspendAudio, unlockAudio } from "./sound.js";
@@ -175,13 +176,18 @@ export default function GameShell({
     const node = hudRefs.current[name];
     if (!node) return;
     if (node.dataset.kind === "hearts") {
-      if (node.dataset.value !== text) node.dataset.value = text;
+      const was = Number(node.dataset.value), is = Number(text);
+      if (was === is) return;
+      node.dataset.value = text;
+      // One that's lost gives a last beat and lets go; one that comes back hops in.
+      if (is < was) spring(node.children[is], { scale: 1.75, rotate: -14 }, {}, { kind: "lively" });
+      else hop(node.children[was], { high: 9 });
     } else if (node.textContent !== text) {
       node.textContent = text;
       const unit = node.nextElementSibling;
       if (unit?.dataset.one) unit.textContent = text === "1" ? unit.dataset.one : unit.dataset.many;
       // A number that counts hops as it grows.
-      if (node.dataset.hop && text && text !== "0") node.animate?.([{ transform: "scale(1.22)" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+      if (node.dataset.hop && text && text !== "0") spring(node, { scale: 1.3, y: -3 }, {}, { kind: "lively" });
     }
   }, []);
   // Something for the drawn scene. A "style:<name>" goes straight onto the element (every frame, no React).
@@ -284,9 +290,20 @@ export default function GameShell({
   // ---------- phases ----------
   const mineNow = useRef(mine);
   mineNow.current = mine;
+  // One scene makes way for the next: what was there lies over the new one for a moment and goes, so nothing is cut.
+  const giveWay = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (stillness() || !canvas?.width) return;
+    const old = document.createElement("canvas");
+    [old.width, old.height, old.className] = [canvas.width, canvas.height, "dex__canvas"];
+    old.getContext("2d").drawImage(canvas, 0, 0);
+    canvas.after(old);
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-in-out", fill: "both" }).finished.finally(() => old.remove());
+  }, []);
   const play = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
+    if (phaseRef.current !== "ready") giveWay();
     unlockAudio();
     beforeStart?.();
     const rect = stageRef.current.getBoundingClientRect();
@@ -300,7 +317,7 @@ export default function GameShell({
     engine.render();
     setPhase("playing");
     startLoop();
-  }, [beforeStart, setPhase, startLoop, stopLoop]);
+  }, [beforeStart, setPhase, startLoop, stopLoop, giveWay]);
 
   const pause = useCallback(() => {
     if (phaseRef.current !== "playing") return;
@@ -327,12 +344,13 @@ export default function GameShell({
     const engine = engineRef.current;
     if (!engine) return;
     writeText(`${id}:round`, null);
+    giveWay();
     setShown(false);
     engine.reset({ calm: calmRef.current, ...settingsRef.current, preview: true });
     engine.render();
     setPhase("ready");
     if (engine.idle && !prefersLessMotion()) startLoop();
-  }, [id, setPhase, startLoop]);
+  }, [id, setPhase, startLoop, giveWay]);
 
   // Pause whenever partner A leaves: another app, the lock button, a call, the app switcher.
   useEffect(() => {

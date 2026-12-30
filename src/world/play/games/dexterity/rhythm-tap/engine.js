@@ -1,4 +1,5 @@
 import { buzz } from "../_kit/feel.js";
+import { give, out, part, pop, springy } from "../_kit/moves.js";
 import { createParticles } from "../_kit/particles.js";
 import { audioContext, makeSounds, masterOut } from "../_kit/sound.js";
 import { packState, unpackState } from "../_kit/round.js";
@@ -8,7 +9,10 @@ import { LANES, buildChart, grade } from "./chart.js";
 import { createRun, finished, sweep, tap } from "./play.js";
 import { songLength } from "./songs.js";
 
-export const TOP = 94; // the line the strings hang from; the two of them dance on it
+// The stage: a band shell at dusk, the two of them dancing on its boards, a row of bulbs that lights up as the song goes on. Three
+// strings run from there over a sound board down to three wooden keys. When a note is due is the song's own business (play.js): what
+// moves here only shows it.
+export const TOP = 94; // the edge of the stage, where the strings hang from; the two of them dance on it
 const PAD = 104; // how tall a pad is
 const LEAD_IN = 1.2; // after a pause the song goes back this far, so there's time to find the beat
 const LABELS = { perfect: "perfect!", great: "great", good: "good", miss: "oops" };
@@ -24,8 +28,8 @@ const FILLS = ["#f6c04d", "#d7385a", "#b397ea"];
 const SHADES = ["#e09a2e", "#a5132f", "#8d6bc0"];
 const LIT = ["#fff0c0", "#ffc3cd", "#ece1ff"];
 const LOOK = {
-  light: { sky: ["#e7def7", "#f6eaf3", "#fff0e6"], arcs: ["#ddd0f3", "#e8def8", "#efe8fb"], pads: ["#fbe3ab", "#f9c3cb", "#dccff6"], lips: ["#e4b75d", "#e08c9b", "#ae93dc"], sockets: ["#eec672", "#ee9fac", "#c1acea"], strings: ["#e3b04a", "#e0627c", "#a98be0"] },
-  dark: { sky: ["#2a2540", "#332839", "#3c2831"], arcs: ["#352c4d", "#3c3254", "#43395b"], pads: ["#6a5228", "#6d2f41", "#4d3f73"], lips: ["#3a2c13", "#3f1723", "#2a2143"], sockets: ["#8a6b34", "#8f4458", "#6a5998"], strings: ["#c99a3f", "#d0566f", "#9b80d6"] },
+  light: { sky: ["#ded4f4", "#eadff6", "#f7e9f2"], arcs: ["#cfc0ef", "#dbcff3", "#e7def8", "#f2ecfb"], rib: "#c3b2e8", board: "#f8f3fd", boardLine: "#a893cf", track: "#efe6f9", wood: "#dcb48c", woodTop: "#efd2b0", woodLine: "#7d5439", dim: "#c79a70", pads: ["#fbe3ab", "#f9c3cb", "#dccff6"], lips: ["#d9a94b", "#d77a8c", "#a088d2"], sockets: ["#eec672", "#ee9fac", "#c1acea"], strings: ["#e3b04a", "#e0627c", "#a98be0"], edge: ["#8a5d10", "#8a2742", "#584290"] },
+  dark: { sky: ["#221d36", "#2b2336", "#33252f"], arcs: ["#352c4d", "#3e3457", "#483d63", "#54486f"], rib: "#2d2543", board: "#2c2539", boardLine: "#110d1b", track: "#352d45", wood: "#6d4a33", woodTop: "#83593d", woodLine: "#2a1a11", dim: "#4c3222", pads: ["#7a5e2c", "#7b364a", "#56477f"], lips: ["#3f3015", "#451927", "#2e2549"], sockets: ["#9c7a3c", "#9d4c61", "#7363a4"], strings: ["#c99a3f", "#d0566f", "#9b80d6"], edge: ["#1e1608", "#210b13", "#151022"] },
 };
 
 const note = (i) => `
@@ -36,48 +40,119 @@ const note = (i) => `
 const SPRITES = {
   ...Object.fromEntries(SHAPES.map((_, i) => [`note${i}`, [note(i), 60, 58]])),
   ...Object.fromEntries(SHAPES.map((d, i) => [`bit${i}`, [`<g transform="scale(.27)"><path d="${d}" fill="${FILLS[i]}" stroke="${SHADES[i]}" stroke-width="4"/></g>`, 16, 16]])),
+  ...Object.fromEntries(SHAPES.map((d, i) => [`due${i}`, [`<path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${SHADES[i]}" stroke-width="2.400" stroke-linejoin="round"/>`, 60, 58]])),
+  ...Object.fromEntries(SHAPES.map((d, i) => [`lit${i}`, [`<path d="${d}" fill="${LIT[i]}" stroke="#fff" stroke-width="3"/>`, 60, 58]])),
+  on: [`<circle cx="13" cy="13" r="12" fill="#ffd76a" opacity=".3"/><circle cx="13" cy="13" r="5.600" fill="#ffe08a" stroke="#93600b" stroke-width="1.800"/><circle cx="11.300" cy="11.200" r="1.600" fill="#fff"/>`, 26, 26],
+  off: [`<circle cx="13" cy="13" r="5.200" fill="#fff6ea" fill-opacity=".55" stroke="#7d5439" stroke-width="1.700"/>`, 26, 26],
   sparkle: [`<path d="M10 1l2.2 6.8L19 10l-6.8 2.2L10 19l-2.2-6.8L1 10l6.8-2.2z" fill="#fff1b8" stroke="#d79a2c" stroke-width="1.2" stroke-linejoin="round"/>`, 20, 20],
 };
 
 const SOUNDS = { tick: [0.35, 0, 1500, 0, 0.005, 0.03, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5] };
 
-/** A pale sunrise behind the two of them. */
+/** The band shell with its ribs, the boards of the stage, the sound board under the strings and the bench the keys are set in. */
 function paintStage(ctx, width, height, { top, bottom, dark }) {
   const c = LOOK[dark ? "dark" : "light"];
   const sky = ctx.createLinearGradient(0, -top, 0, height + bottom);
   c.sky.forEach((colour, i) => sky.addColorStop(i / 2, colour));
   ctx.fillStyle = sky;
   ctx.fillRect(0, -top, width, top + height + bottom);
+  const r = Math.min(width * 0.47, 230);
   c.arcs.forEach((colour, i) => {
     ctx.fillStyle = colour;
-    ctx.globalAlpha = dark ? 0.6 : 0.75;
     ctx.beginPath();
-    ctx.arc(width / 2, TOP, width * (0.47 - i * 0.12), Math.PI, 0);
+    ctx.arc(width / 2, TOP, r * (1 - i * 0.2), Math.PI, 0);
     ctx.fill();
   });
-  ctx.globalAlpha = 1;
+  ctx.strokeStyle = c.rib;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 1; i < 8; i++) {
+    const a = Math.PI * (1 + i / 8);
+    ctx.moveTo(width / 2 + Math.cos(a) * r * 0.42, TOP + Math.sin(a) * r * 0.42);
+    ctx.lineTo(width / 2 + Math.cos(a) * r * 0.985, TOP + Math.sin(a) * r * 0.985);
+  }
+  ctx.moveTo(width / 2 - r, TOP);
+  ctx.arc(width / 2, TOP, r, Math.PI, 0);
+  ctx.stroke();
 }
+/** What stands before it, painted for itself because the songs to choose from lie without it. */
+function paintBoard(ctx, width, height, { bottom, dark }) {
+  const c = LOOK[dark ? "dark" : "light"];
+  const lane = width / LANES, bench = height - BENCH(height);
+  ctx.fillStyle = c.board;
+  ctx.strokeStyle = c.boardLine;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(9, TOP);
+  ctx.bezierCurveTo(9, TOP + 120, 20, bench - 160, 9, bench + 20);
+  ctx.lineTo(width - 9, bench + 20);
+  ctx.bezierCurveTo(width - 20, bench - 160, width - 9, TOP + 120, width - 9, TOP);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = c.track;
+  for (let i = 0; i < LANES; i++) {
+    ctx.beginPath();
+    ctx.roundRect((i + 0.5) * lane - lane * 0.3, TOP + 22, lane * 0.6, bench - TOP - 40, lane * 0.3);
+    ctx.fill();
+  }
+  // The bench.
+  ctx.fillStyle = c.wood;
+  ctx.fillRect(-4, bench, width + 8, height - bench + bottom + 4);
+  ctx.fillStyle = c.woodTop;
+  ctx.fillRect(-4, bench, width + 8, 6);
+  ctx.strokeStyle = c.woodLine;
+  ctx.strokeRect(-4, bench, width + 8, height - bench + bottom + 8);
+}
+/** The front edge of the stage; the bulbs sit in it. */
+function paintEdge(ctx, width, _height, { dark }) {
+  const c = LOOK[dark ? "dark" : "light"];
+  ctx.fillStyle = c.wood;
+  ctx.fillRect(-4, TOP, width + 8, 17);
+  ctx.fillStyle = c.woodTop;
+  ctx.fillRect(-4, TOP, width + 8, 4);
+  ctx.strokeStyle = c.woodLine;
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(-4, TOP, width + 8, 17);
+}
+const BENCH = (height) => PAD + Math.max(10, Math.min(30, height * 0.035)) + 14;
 
-/** One pad: its raised face, its lower edge, and the shape cut into it. */
-function paintPad(lane, down) {
+/** One key: what it's set in (`base`), or its raised face with the shape cut into it. */
+function paintPad(lane, base) {
   return (ctx, width, height, dark) => {
     const c = LOOK[dark ? "dark" : "light"];
-    const drop = down ? 5 : 0;
-    ctx.fillStyle = c.lips[lane];
-    ctx.beginPath();
-    ctx.roundRect(1, 8, width - 2, height - 9, 26);
-    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = c.edge[lane];
+    if (base) {
+      ctx.fillStyle = c.lips[lane];
+      ctx.beginPath();
+      ctx.roundRect(1.5, 9, width - 3, height - 11, 25);
+      ctx.fill();
+      ctx.stroke();
+      return;
+    }
     ctx.fillStyle = c.pads[lane];
     ctx.beginPath();
-    ctx.roundRect(1, 1 + drop, width - 2, height - 9, 26);
+    ctx.roundRect(1.5, 1.5, width - 3, height - 11, 25);
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = dark ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.85)";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(10, 26);
+    ctx.quadraticCurveTo(11, 11, 27, 9);
+    ctx.moveTo(35, 8.5);
+    ctx.lineTo(40, 8.5);
+    ctx.stroke();
     const s = Math.min(1.2, (width - 34) / 60);
-    ctx.translate(width / 2 - 30 * s, (height - 8) / 2 + drop - 29 * s);
+    ctx.translate(width / 2 - 30 * s, (height - 8) / 2 - 29 * s);
     ctx.scale(s, s);
     const path = new Path2D(SHAPES[lane]);
     ctx.fillStyle = c.sockets[lane];
     ctx.fill(path);
-    ctx.strokeStyle = down ? "#fff" : c.lips[lane];
+    ctx.strokeStyle = c.lips[lane];
     ctx.lineWidth = 2.6;
     ctx.stroke(path);
   };
@@ -90,7 +165,9 @@ export function createEngine({ ctx, hud, end, scene }) {
   let hitY = 600;
   let sprites = null;
   let stage = null;
-  let pads = null; // lane → [up, down]
+  let board = null;
+  let edge = null;
+  let pads = null; // lane → [what it's set in, its face]
   let font = handFont(25);
   let song = null;
   let run = createRun([]);
@@ -111,6 +188,12 @@ export function createEngine({ ctx, hud, end, scene }) {
   let cheered = 0;
   const press = new Float32Array(LANES);
   const rings = new Float32Array(LANES);
+  const keys = [springy(0, 900, 26), springy(0, 900, 26), springy(0, 900, 26)]; // how far each is pressed down
+  const lift = [springy(1, 300, 21), springy(1, 300, 21), springy(1, 300, 21)]; // 1: still under the bench, 0: there
+  const caught = new Float32Array(LANES).fill(9); // since a note went into this one
+  let born = 9; // since the round began: strings and keys come in
+  let bow = 0; // after the last note
+  let flash = 0;
   const particles = createParticles(56);
   const sounds = makeSounds(SOUNDS);
   let level = "gentle";
@@ -170,6 +253,9 @@ export function createEngine({ ctx, hud, end, scene }) {
     if (!result) return;
     press[lane] = 1;
     rings[lane] = 1;
+    caught[lane] = 0;
+    keys[lane].x = 1.25;
+    keys[lane].v = 0;
     const x = (lane + 0.5) * (width / LANES);
     particles.label(x, hitY - PAD / 2 - 24, LABELS[result], 0.55);
     particles.burst(x, hitY - 6, sprites[BIT[lane]], { count: result === "perfect" ? 7 : 4, speed: result === "perfect" ? 260 : 190, life: 0.5, gravity: 620, spread: 1.9 });
@@ -178,6 +264,7 @@ export function createEngine({ ctx, hud, end, scene }) {
     buzz("light");
     if (run.combo >= 10 && run.combo % 10 === 0 && run.combo !== cheered) {
       cheered = run.combo;
+      flash = 1;
       glad(run.combo >= 50 ? 4 : 2);
       if (run.combo % 25 === 0 || run.combo === 10) buzz("medium");
     }
@@ -211,7 +298,20 @@ export function createEngine({ ctx, hud, end, scene }) {
       const lean = on ? Math.sin(t * Math.PI) * (name === "me" ? 1 : -1) : 0;
       scene(`style:${name}`, `translate(${(lean * 5).toFixed(1)}px, ${(-hop * (5 + high * 9)).toFixed(1)}px) rotate(${(lean * 4).toFixed(1)}deg)`);
     }
-    scene("style:progress", `scaleX(${Math.max(0, Math.min(1, now / length)).toFixed(4)})`);
+  }
+
+  /** The boards the two of them stand on, and the row of bulbs in it. */
+  function stageEdge(pulse) {
+    edge.draw(ctx);
+    // the bulbs in the edge of the stage: as many are lit as the song has gone, and they breathe with it
+    const gone = Math.max(0, Math.min(1, now / length));
+    const n = Math.max(12, Math.round(width / 27));
+    for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) / n) * width;
+      const lit = i < Math.ceil(gone * n) || flash > 0;
+      const s = lit ? 1 + pulse * 0.16 + flash * 0.3 * Math.abs(Math.sin(now * 9 + i)) : 1;
+      drawSprite(ctx, lit ? sprites.on : sprites.off, x, TOP + 9.5, 0, s, s);
+    }
   }
 
   return {
@@ -235,8 +335,10 @@ export function createEngine({ ctx, hud, end, scene }) {
       font = handFont(25);
       hitY = h - PAD / 2 - Math.max(10, Math.min(30, h * 0.035));
       stage = paintedField(w, h, around, paintStage);
+      board = paintedField(w, h, around, paintBoard);
+      edge = paintedField(w, h, { top: 0, bottom: 0, dark: around.dark }, (c, ww) => paintEdge(c, ww, h, around));
       const wide = Math.min(170, w / LANES - 10);
-      pads = [0, 1, 2].map((lane) => [false, true].map((down) => paintedCanvas(wide, PAD, (c, ww, hh) => paintPad(lane, down)(c, ww, hh, around.dark))));
+      pads = [0, 1, 2].map((lane) => [true, false].map((base) => paintedCanvas(wide, PAD, (c, ww, hh) => paintPad(lane, base)(c, ww, hh, around.dark))));
     },
     reset(settings) {
       stopSong();
@@ -254,8 +356,12 @@ export function createEngine({ ctx, hud, end, scene }) {
       scene("mood", "awake");
       press.fill(0);
       rings.fill(0);
+      caught.fill(9);
       particles.clear();
-      cheered = gladFor = 0;
+      cheered = gladFor = bow = flash = 0;
+      born = settings.preview || calm ? 9 : 0;
+      for (const each of lift) each.set(born ? 0 : 1);
+      for (const each of keys) each.set(0);
       ended = false;
       lastScore = lastCombo = -1;
       updateHud();
@@ -273,50 +379,93 @@ export function createEngine({ ctx, hud, end, scene }) {
       const missed = sweep(run, now);
       if (missed) {
         const lane = run.lastLane;
-        particles.label((lane + 0.5) * (width / LANES), hitY - PAD / 2 - 24, LABELS.miss, 0.5);
+        const x = (lane + 0.5) * (width / LANES);
+        particles.label(x, hitY - PAD / 2 - 24, LABELS.miss, 0.5);
+        // It rolls off its key and is gone.
+        particles.burst(x, hitY + 26, sprites[NOTE[lane]], { count: 1, speed: 110, life: 0.5, gravity: 900, spread: 0.7, scale: 0.9 });
       }
       for (let lane = 0; lane < LANES; lane++) {
         press[lane] = Math.max(0, press[lane] - dt * 5);
-        rings[lane] = Math.max(0, rings[lane] - dt * 4);
+        rings[lane] = Math.max(0, rings[lane] - dt * 2.6);
+        caught[lane] += dt;
+        keys[lane].step(dt);
+        lift[lane].to = born > 0.05 + lane * 0.07 ? 0 : 1;
+        lift[lane].step(dt);
       }
+      born += dt;
+      flash = Math.max(0, flash - dt * 1.6);
       particles.update(dt);
       if (gladFor > 0 && (gladFor -= dt) <= 0) scene("mood", "awake");
       updateHud();
-      if (!ended && now > length + 0.3 && finished(run)) finish();
+      if (!ended && now > length + 0.3 && finished(run)) {
+        // The last note has rung out: all three strings once more, every bulb on, and then the card.
+        if (!bow) {
+          bow = 0.001;
+          flash = 1;
+          glad(4);
+          rings.fill(1);
+          if (!calm) for (let lane = 0; lane < LANES; lane++) particles.burst((lane + 0.5) * (width / LANES), TOP + 26, sprites[BIT[lane]], { count: 6, speed: 300, life: 1, gravity: 420, spread: 2.2, angle: Math.PI / 2 });
+          buzz("medium");
+        } else if ((bow += dt) > (calm ? 0.2 : 0.85)) finish();
+      }
     },
     render() {
       if (!stage) return;
       stage.draw(ctx);
       if (!sprites) return;
       dance();
-      if (choosing) return;
+      if (choosing) return stageEdge(0);
       const c = LOOK[field.dark ? "dark" : "light"];
       const laneWidth = width / LANES;
+      board.draw(ctx);
       ctx.lineCap = "round";
+      const beat = (now * (song?.bpm ?? 100)) / 60;
+      const pulse = calm || now < 0 || !running ? 0 : Math.max(0, 1 - (beat - Math.floor(beat)) * 3);
       // the strings: a tap sets its own one swinging
       for (let lane = 0; lane < LANES; lane++) {
         const x = (lane + 0.5) * laneWidth;
         if (press[lane] > 0) {
-          ctx.fillStyle = c.pads[lane];
-          ctx.globalAlpha = press[lane] * 0.55;
-          ctx.fillRect(x - laneWidth * 0.36, TOP, laneWidth * 0.72, hitY - TOP);
+          ctx.fillStyle = c.strings[lane];
+          ctx.globalAlpha = press[lane] * 0.3;
+          ctx.beginPath();
+          ctx.roundRect(x - laneWidth * 0.3, TOP + 22, laneWidth * 0.6, height - BENCH(height) - TOP - 40, laneWidth * 0.3);
+          ctx.fill();
           ctx.globalAlpha = 1;
         }
-        const swing = rings[lane] > 0 ? Math.sin(rings[lane] * 34) * rings[lane] * 9 : 0;
+        const long = out(part(born, 0.08 + lane * 0.06, 0.34));
+        const foot = TOP + 10 + (hitY - PAD / 2 - TOP) * long;
+        const swing = rings[lane] > 0 ? Math.sin((1 - rings[lane]) * 62) * rings[lane] ** 2 * 11 : 0;
+        ctx.strokeStyle = c.edge[lane];
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x, TOP + 12);
+        ctx.quadraticCurveTo(x + swing, (TOP + foot) / 2, x, foot);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = c.strings[lane];
         ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(x, TOP);
-        ctx.quadraticCurveTo(x + swing, (TOP + hitY) / 2, x, hitY - PAD / 2 + 6);
         ctx.stroke();
       }
-      const beat = (now * (song?.bpm ?? 100)) / 60;
-      const pulse = calm || now < 0 || !running ? 0 : Math.max(0, 1 - (beat - Math.floor(beat)) * 3);
+      stageEdge(pulse);
+      // the keys: down at once under the finger, up again on a spring
       for (let lane = 0; lane < LANES; lane++) {
         const x = (lane + 0.5) * laneWidth;
-        const pad = pads[lane][press[lane] > 0.45 ? 1 : 0];
-        const s = 1 + pulse * 0.022;
-        ctx.drawImage(pad, x - (pad.w * s) / 2, hitY - (PAD * s) / 2, pad.w * s, PAD * s);
+        const [base, face] = pads[lane];
+        const y = hitY + lift[lane].x * (PAD + 60);
+        const s = 1 + pulse * 0.018;
+        ctx.drawImage(base, x - base.w / 2, y - PAD / 2, base.w, PAD);
+        const down = Math.max(-0.4, keys[lane].x) * 7;
+        const wide = s * (1 + Math.max(0, keys[lane].x) * 0.012);
+        ctx.drawImage(face, x - (face.w * wide) / 2, y - PAD / 2 + down, face.w * wide, PAD * (1 - Math.max(0, keys[lane].x) * 0.02));
+        // a note that went in stays there for a breath: flat, then bigger, gone
+        const t = caught[lane];
+        if (t < 0.34) {
+          const f = give(t) * 0.24;
+          const big = 1.12 + out(part(t, 0.1, 0.24)) * 0.42;
+          drawSprite(ctx, sprites[GLOW[lane]], x, y - 4 + down, 0, 1.18, 1.18, 1 - part(t, 0.05, 0.28));
+          drawSprite(ctx, sprites[NOTE[lane]], x, y - 4 + down, 0, big * (1 + f), big * (1 - f), 1 - part(t, 0.12, 0.2));
+        }
       }
       // what comes down the strings
       const travel = hitY - TOP;
@@ -326,9 +475,20 @@ export function createEngine({ ctx, hud, end, scene }) {
         if (run.marks[i]) continue;
         const lane = run.lanes[i];
         const along = 1 - dtNote / lead;
-        const grown = along < 0.12 ? 0.3 + (along / 0.12) * 0.7 : 1;
-        const past = dtNote < 0 ? Math.max(0, 1 + dtNote / 0.16) : 1;
-        drawSprite(ctx, sprites[NOTE[lane]], (lane + 0.5) * laneWidth, hitY - 4 - (dtNote / lead) * travel, 0, grown, grown, past);
+        const grown = calm ? Math.min(1, 0.3 + (along / 0.12) * 0.7) : 0.25 + 0.75 * pop(along / 0.16);
+        const x = (lane + 0.5) * laneWidth, y = hitY - 4 - (dtNote / lead) * travel;
+        // a breath of its colour hangs behind it
+        ctx.fillStyle = c.strings[lane];
+        ctx.globalAlpha = 0.24;
+        ctx.beginPath();
+        ctx.moveTo(x - 15 * grown, y);
+        ctx.quadraticCurveTo(x - 4, y - 44 * grown, x, y - 74 * grown);
+        ctx.quadraticCurveTo(x + 4, y - 44 * grown, x + 15 * grown, y);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        // its outline closes in on the key and is there exactly when it is
+        if (dtNote > -0.02 && dtNote < 0.42) drawSprite(ctx, sprites[DUE[lane]], x, hitY - 4, 0, 1.12 + dtNote * 1.9, 1.12 + dtNote * 1.9, 0.85 * (1 - dtNote / 0.42));
+        drawSprite(ctx, sprites[NOTE[lane]], x, y, 0, grown, grown, 1);
       }
       particles.draw(ctx, font, field.dark ? "#fff1ee" : "#46152a", field.dark ? "#2a1822" : "#fffaf7");
     },
@@ -337,6 +497,8 @@ export function createEngine({ ctx, hud, end, scene }) {
       const lane = Math.max(0, Math.min(LANES - 1, Math.floor(x / (width / LANES))));
       const perf = Math.abs(performance.now() - timeStamp) < 1000 ? timeStamp : performance.now();
       press[lane] = 1;
+      keys[lane].x = Math.max(keys[lane].x, 1);
+      keys[lane].v = 0;
       judged(tap(run, lane, songTimeAt(perf)), lane);
     },
     key(code, down) {
@@ -366,3 +528,5 @@ export function createEngine({ ctx, hud, end, scene }) {
 
 const NOTE = ["note0", "note1", "note2"];
 const BIT = ["bit0", "bit1", "bit2"];
+const DUE = ["due0", "due1", "due2"];
+const GLOW = ["lit0", "lit1", "lit2"];

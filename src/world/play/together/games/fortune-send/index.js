@@ -4,6 +4,8 @@ import Icon from "./Icon.jsx";
 export default madeCard({
   id: "fortune-send",
   order: 14,
+  ground: "mint",
+  place: () => import("./Place.jsx"),
   title: "a fortune for you",
   blurb: "write their fortune ♡",
   how: ["write their fortune, or send today’s slip from the fortune tin", "it’s folded into a cookie", "they crack it open ♡"],

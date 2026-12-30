@@ -1,26 +1,62 @@
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { idColour } from "./logic.js";
 
 export const INK = "#5b4569";
 const PAPER = "#fffdfd";
 
-// SMIL's clock starts with the document, so a bloom added later starts itself.
-const startNow = (element) => element?.beginElement?.();
+// Paint doesn't run in a circle: a drop's edge, once round, 1 wide. Every field gets one of these, turned another way.
+const DROP = (() => {
+  const n = 26;
+  const at = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const r = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 8 + 2.4) + 0.035 * Math.sin(a * 13);
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  });
+  const mid = (i) => [(at[i % n][0] + at[(i + 1) % n][0]) / 2, (at[i % n][1] + at[(i + 1) % n][1]) / 2];
+  const f = (p) => p.map((v) => v.toFixed(3)).join(" ");
+  return `M${f(mid(n - 1))}${at.map((p, i) => `Q${f(p)} ${f(mid(i))}`).join("")}Z`;
+})();
+
+/** Colour running into a field from under the finger: fast at first, slower towards its edges, a wet rim ahead of it. */
+function Bloom({ i, d, rule, bloom, fill, uid }) {
+  const paint = useRef(null), rim = useRef(null);
+  useLayoutEffect(() => {
+    const start = performance.now();
+    let frame = 0;
+    const draw = (now) => {
+      const t = Math.min(1, (now - start) / bloom.ms);
+      const r = Math.max(0.01, bloom.r * (1 - (1 - t) ** 2.4));
+      const way = `translate(${bloom.x.toFixed(1)} ${bloom.y.toFixed(1)}) rotate(${(i * 47) % 360}) scale(${r.toFixed(2)})`;
+      paint.current?.setAttribute("transform", way);
+      rim.current?.setAttribute("transform", way);
+      rim.current?.setAttribute("stroke-opacity", (0.5 * (1 - t * t)).toFixed(2));
+      if (t < 1) frame = requestAnimationFrame(draw);
+    };
+    draw(start);
+    return () => cancelAnimationFrame(frame);
+  }, [bloom, i]);
+  return (
+    <g pointerEvents="none">
+      <clipPath id={`${uid}-bloom-${i}`}><path d={d} clipRule={rule} /></clipPath>
+      <g clipPath={`url(#${uid}-bloom-${i})`}>
+        <path ref={paint} d={DROP} fill={fill} />
+        <path ref={rim} d={DROP} fill="none" stroke={deepOf(fill)} strokeWidth="5" vectorEffect="non-scaling-stroke" />
+      </g>
+      <path d={d} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
+/** A deeper tone of a paint, for its rim and its pan. */
+export function deepOf(hex, t = 0.3) {
+  const n = parseInt(hex.slice(1), 16);
+  return `#${[[n >> 16, 0x5d], [(n >> 8) & 255, 0x2f], [n & 255, 0x54]].map(([v, to]) => Math.round(v + (to - v) * t).toString(16).padStart(2, "0")).join("")}`;
+}
 
 const Region = memo(function Region({ i, d, rule, fill, bloom, bloomFill, uid, strokeWidth, pulse }) {
   return (
     <>
       <path data-i={i} d={d} fill={fill} fillRule={rule} stroke={INK} strokeWidth={strokeWidth} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className={pulse ? "cbn-pulse" : undefined} />
-      {bloom && (
-        <>
-          <clipPath id={`${uid}-bloom-${i}`}>
-            <circle cx={bloom.x} cy={bloom.y} r="0">
-              <animate ref={startNow} attributeName="r" from="0" to={bloom.r} begin="indefinite" dur="0.38s" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1" fill="freeze" />
-            </circle>
-          </clipPath>
-          <path d={d} fill={bloomFill} fillRule={rule} clipPath={`url(#${uid}-bloom-${i})`} stroke={INK} strokeWidth={strokeWidth} strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents="none" />
-        </>
-      )}
+      {bloom && <Bloom i={i} d={d} rule={rule} bloom={bloom} fill={bloomFill} uid={uid} />}
     </>
   );
 });
@@ -29,7 +65,7 @@ const Region = memo(function Region({ i, d, rule, fill, bloom, bloomFill, uid, s
  * One picture as SVG: painted regions, the hatched hint for the chosen number, the numbers, and the
  * line details. Used large on the easel and small on the picker's cards.
  */
-export default function PictureArt({ picture, filled, selected = -1, spots, labelScale = 0, uid = "cbn", blooms, pulse = -1, soft = false, strokeWidth = 2, svgRef, viewBox, className, label }) {
+export default function PictureArt({ picture, filled, selected = -1, spots, labelScale = 0, uid = "cbn", blooms, pulse = -1, soft = false, strokeWidth = 2, svgRef, viewBox, className, label, shadow = false }) {
   const done = filled instanceof Set ? filled : new Set(filled);
   const hatch = selected >= 0 ? picture.palette[selected]?.hex : null;
   return (
@@ -49,7 +85,7 @@ export default function PictureArt({ picture, filled, selected = -1, spots, labe
           </pattern>
         </defs>
       )}
-      <rect x="5" y="6" width={picture.width} height={picture.height} rx="3" fill="#e2d2ee" />
+      {shadow && <rect x="5" y="7" width={picture.width} height={picture.height} rx="3" fill="#5a3222" opacity="0.22" />}
       <g opacity={soft ? 1 : undefined}>
         {picture.regions.map((region, i) => {
           const isDone = done.has(i);
@@ -81,11 +117,11 @@ export default function PictureArt({ picture, filled, selected = -1, spots, labe
           {picture.regions.map((region, i) => {
             const spot = spots[i];
             if (done.has(i) || !spot || spot.r <= 0) return null;
-            const size = Math.min(16, Math.max(3.4, spot.r * 0.95));
+            const size = Math.min(19, Math.max(3.8, spot.r * 1.1));
             if (size * labelScale < 7) return null;
             const chosen = region.c === selected;
             return (
-              <text key={i} x={spot.x} y={spot.y} fontSize={size} fill={chosen ? "#3d2850" : "#9d8fae"} fontWeight={chosen ? 800 : 600}>
+              <text key={i} data-n={i} x={spot.x} y={spot.y} fontSize={size} fill={chosen ? "#3d2850" : "#9d8fae"} fontWeight="700">
                 {region.c + 1}
               </text>
             );

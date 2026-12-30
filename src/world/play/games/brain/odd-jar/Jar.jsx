@@ -39,10 +39,12 @@ export default function Jar({ d }) {
       <path d="M71 78v10c0 8-4.500 12-12 12H21c-7.500 0-12-4-12-12v-4c12 7 48 7 62-6Z" fill={deep} opacity=".75" />
       <path d="M27 20h26v9c0 3.500 2 5.500 6 7.500 7.500 4 12 9.500 12 18.500v33c0 8-4.500 12-12 12H21c-7.500 0-12-4-12-12V55c0-9 4.500-14.500 12-18.500 4-2 6-4 6-7.500Z" fill="none" stroke={GLASS} strokeWidth="3" strokeLinejoin="round" />
       <path d="M15.500 58c0-6 2.500-10 7-13" fill="none" stroke="#fff" strokeWidth="3.600" strokeLinecap="round" opacity=".9" />
-      {/* the cork */}
-      <path d="M26 5.500h28l-2 16.500H28Z" fill="#d9a873" stroke="#7d5439" strokeWidth="2.800" strokeLinejoin="round" />
-      <path d="M30.500 11h19" stroke="#8f623f" strokeWidth="2.200" strokeLinecap="round" />
-      {d.cork === 2 && <path d="M31.500 16.300h17" stroke="#8f623f" strokeWidth="2.200" strokeLinecap="round" />}
+      {/* the cork: it pops out when the jar is found */}
+      <g className="oj-cork">
+        <path d="M26 5.500h28l-2 16.500H28Z" fill="#d9a873" stroke="#7d5439" strokeWidth="2.800" strokeLinejoin="round" />
+        <path d="M30.500 11h19" stroke="#8f623f" strokeWidth="2.200" strokeLinecap="round" />
+        {d.cork === 2 && <path d="M31.500 16.300h17" stroke="#8f623f" strokeWidth="2.200" strokeLinecap="round" />}
+      </g>
       {/* the neck: a ribbon, a wax seal */}
       {d.ribbon === "bow" && (
         <g fill="#d9304f" stroke="#7f1231" strokeWidth="2" strokeLinejoin="round">

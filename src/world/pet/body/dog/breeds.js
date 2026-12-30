@@ -49,16 +49,20 @@ const trousers = (color, { up = 0.1, wide = 0.12 } = {}) => ({ ctx, at, c, tr })
   if (tr.flat < 0.6) return;
   ctx.beginPath();
   curve(ctx, [at(-0.2, up, -12), [...at(0, up, -7.5), 1], at(wide - 0.05, -0.45, -4), at(wide, -1.2, -2), at(0, -1.6, -8)]);
+  const all = ctx.globalAlpha;
+  ctx.globalAlpha = all * tr.rump; // (looking at you it has its bottom behind it)
   fill(ctx, c[color]);
+  ctx.globalAlpha = all;
 };
 /** The shade under it. */
 const under = (color, { from = 0.1, to = 0.9, out = -0.72, much = 1 } = {}) => ({ ctx, at, c, tr }) => {
   if (tr.flat < 0.6) return;
   ctx.beginPath();
   curve(ctx, [at(from, out), at((from + to) / 2, out - 0.04), at(to, out - 0.06), at(to, -1.4), at((from + to) / 2, -1.5), at(from, -1.4)]);
-  ctx.globalAlpha = much;
+  const all = ctx.globalAlpha;
+  ctx.globalAlpha = all * much;
   fill(ctx, c[color]);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = all;
 };
 /** What its head throws on its chest. */
 const headShade = (color, much = 0.5) => ({ ctx, at, c, tr }) => {
@@ -209,7 +213,10 @@ export const BREEDS = {
     tail: { on: 50, deg: [74, 40, 10, 0], long: [8, 6.5, 2, 1.6], round: [2.8, 2.6, 2.6, 2.6, 2.6], pom: 6.6, stiff: 0.4 },
     coat: ({ ctx, at, c, tr }) => {
       if (tr.flat < 0.6) return;
+const all = ctx.globalAlpha;
+      ctx.globalAlpha = all * tr.seen;
       curls(ctx, [[...at(0.2, 0.3), 3], [...at(0.45, -0.2), 2.8], [...at(0.62, 0.45), 3], [...at(0.92, 0.1), 3.2], [...at(0.98, -0.7), 3], [...at(0.05, -0.35), 2.6]], c.shade, 1.700);
+      ctx.globalAlpha = all;
     },
     ruff: { color: "curlFill", shade: "shade", wide: 1.05, long: 8, curl: 1.7 },
     ears: { hangs: 1, at: [21.4, -5, 2], long: 19, lean: 7, line: [[0, 4, 4], [0.5, 5, 5], [1, 5, 5]], curls: [[0.12, 5.8, 0, 6], [0.5, 7.2, 0.6, 7], [0.92, 6.8, 0.4, 7]] },

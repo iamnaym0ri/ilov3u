@@ -2,7 +2,7 @@
 // board is played once from end to end. A plucked string made on the spot (Karplus and Strong's way: a
 // burst of noise that goes round and round and softens), no recordings.
 import { soundOn } from "../../_solo/sound.js";
-import { audio } from "../common/feel.js";
+import { audio } from "../../_solo/feel.js";
 
 // One pentatonic scale from the C below the middle one, so whatever is tied next fits.
 const NOTES = [130.81, 146.83, 164.81, 196, 220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];

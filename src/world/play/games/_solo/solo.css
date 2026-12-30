@@ -1,6 +1,7 @@
 /* The look every solo game shares (Solo.jsx): cream and white, wine ink, one red thing to do, and a
-   ground of the game's own that runs through the whole screen. Every colour here has its dark. */
-.solo {
+   ground of the game's own that runs through the whole screen. Every colour here has its dark.
+   (`.duo`: the frame round the games for two, together.css, has the same colours.) */
+:is(.solo, .duo) {
   --k-ink: var(--text);
   --k-soft: var(--text-muted);
   --k-faint: var(--text-faint);
@@ -16,6 +17,8 @@
   --k-lav: #8d6bc0; --k-lav-soft: #ece4fa;
   --tint: var(--look-lilac);
   --ground: linear-gradient(180deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 45%, var(--bg)) 34%, var(--bg) 78%);
+}
+.solo {
   position: relative;
   height: 100%;
   display: flex;
@@ -29,7 +32,7 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-:root[data-scheme="dark"] .solo {
+:root[data-scheme="dark"] :is(.solo, .duo) {
   --k-tile: #46303a;
   --k-sunk: #38242c;
   --k-lip: #150a0e;
@@ -47,13 +50,13 @@
   background: var(--ground);
   pointer-events: none;
 }
-.solo[data-ground="sky"] { --tint: var(--look-sky); }
-.solo[data-ground="mint"] { --tint: var(--look-mint); }
-.solo[data-ground="apricot"] { --tint: var(--look-apricot); }
-.solo[data-ground="butter"] { --tint: var(--mat-butter); }
-.solo[data-ground="kraft"] { --tint: var(--mat-kraft); }
-.solo[data-ground="blush"] { --tint: var(--look-blush); }
-.solo[data-ground="plain"] { --tint: var(--bg); }
+:is(.solo, .duo)[data-ground="sky"] { --tint: var(--look-sky); }
+:is(.solo, .duo)[data-ground="mint"] { --tint: var(--look-mint); }
+:is(.solo, .duo)[data-ground="apricot"] { --tint: var(--look-apricot); }
+:is(.solo, .duo)[data-ground="butter"] { --tint: var(--mat-butter); }
+:is(.solo, .duo)[data-ground="kraft"] { --tint: var(--mat-kraft); }
+:is(.solo, .duo)[data-ground="blush"] { --tint: var(--look-blush); }
+:is(.solo, .duo)[data-ground="plain"] { --tint: var(--bg); }
 .solo button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .game-sheet:has(.solo) .game-sheet__bar { border-bottom-color: transparent; }
 
@@ -169,6 +172,7 @@
   transform: translateX(calc(var(--at) * 100%));
   transition: transform var(--t-small) var(--go);
 }
+:root[data-scheme="dark"] .solo-choice__here { background: var(--k-tile); }
 .solo-choice > button {
   position: relative;
   display: grid;
@@ -274,7 +278,7 @@
   .solo *, .solo *::before, .solo *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .solo-hand:not([data-move="tap"]) > svg { animation: none; }
 }
-html[data-little-motion="off"] .solo :is(*, *::before, *::after) { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+html[data-little-motion="off"] .solo *, html[data-little-motion="off"] .solo *::before, html[data-little-motion="off"] .solo *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 html[data-little-motion="off"] .solo-hand:not([data-move="tap"]) > svg { animation: none; }
 
 /* ---------- a wooden table along the bottom, down to the screen's edge ---------- */
@@ -317,3 +321,44 @@ html[data-little-motion="off"] .solo-hand:not([data-move="tap"]) > svg { animati
 .solo-foot .cr { align-self: end; margin-bottom: 4px; }
 .solo-foot .solo-quiet { justify-self: end; margin-right: -8px; white-space: nowrap; }
 .solo-foot .solo-say { text-wrap: balance; }
+
+/* ---------- a finger is felt at once: whatever can be pressed gives way within a frame, and comes back on a spring ---------- */
+.solo-touch { transition: scale 260ms var(--pop), translate 260ms var(--pop); }
+.solo-touch:active:not(:disabled) { scale: 0.95; transition-duration: 40ms; transition-timing-function: ease-out; }
+:is(.solo-go, .solo-quiet, .solo-head, .solo-key, .solo-choice > button, .solo-tool, .solo-tabs > button):active { transition-duration: 40ms; }
+
+/* ---------- tools: one row under the header ---------- */
+.solo-tools { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 12px 4px; }
+.solo-tools > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.solo-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; min-width: 42px; padding: 0 14px 1px 11px; border: 0; border-radius: 14px; background: var(--k-card); color: var(--k-ink); font: 700 18px/1 var(--font-hand) !important; box-shadow: 0 3px 0 var(--k-lip); white-space: nowrap; cursor: pointer; transition: transform 260ms var(--pop), box-shadow 260ms var(--pop), opacity var(--t-small); }
+.solo-tool[data-round] { padding: 0; }
+.solo-tool svg { flex: none; color: var(--k-accent); }
+.solo-tool:active:not(:disabled) { transform: translateY(2.500px); box-shadow: 0 .5px 0 var(--k-lip); }
+.solo-tool:disabled { opacity: 0.42; }
+.solo-tool[aria-pressed="true"] { background: var(--k-gold-soft); }
+.solo-tool[data-main] { background: var(--primary); color: var(--text-on-primary); box-shadow: 0 3px 0 var(--primary-pressed); }
+.solo-tool[data-main] svg { color: inherit; }
+.solo-tool[data-main]:active:not(:disabled) { box-shadow: 0 .5px 0 var(--primary-pressed); }
+.solo-tool:focus-visible, .solo-tabs > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* ---------- drawers ---------- */
+.solo-tabs { display: flex; gap: 2px; padding: 0 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.solo-tabs::-webkit-scrollbar { display: none; }
+.solo-tabs > button { position: relative; flex: none; min-height: 44px; padding: 0 13px; border: 0; border-radius: 14px; background: none; color: var(--k-soft); font: 700 18px/1 var(--font-hand); transition: color var(--t-small), background-color var(--t-small), transform 260ms var(--pop); }
+.solo-tabs > button:active { transform: scale(0.95); }
+.solo-tabs > button[aria-selected="true"] { background: var(--k-tile); color: var(--k-ink); }
+.solo-tabs > button > i { position: absolute; top: 9px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--k-accent); }
+
+/* ---------- words and numbers that move (motion.js, show.jsx) ---------- */
+.solo-word { position: absolute; z-index: 13; pointer-events: none; font: 700 24px/1 var(--font-hand); color: var(--k-ink, #46152a); white-space: nowrap; -webkit-text-stroke: 5px var(--k-tile, #fffdfb); paint-order: stroke fill; }
+.solo-roll { display: inline-block; font-variant-numeric: tabular-nums; }
+.solo-swap { position: relative; }
+.solo-swap__one { width: 100%; height: 100%; }
+.solo-swap__one[data-gone] { position: absolute; inset: 0; pointer-events: none; animation: solo-swap-out 200ms var(--leave) both; }
+.solo-swap__one[data-came] { animation: solo-swap-in 300ms 90ms var(--go) both; }
+.solo-swap { --out: -34px 0; --in: 44px 0; }
+.solo-swap[data-way="back"] { --out: 34px 0; --in: -44px 0; }
+.solo-swap[data-way="up"] { --out: 0 -26px; --in: 0 34px; }
+.solo-swap[data-way="fade"] { --out: 0 0; --in: 0 0; }
+@keyframes solo-swap-out { to { opacity: 0; translate: var(--out); } }
+@keyframes solo-swap-in { from { opacity: 0; translate: var(--in); } }

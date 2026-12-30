@@ -30,7 +30,7 @@ export default function Demo() {
         const placed = Math.min(3, beat);
         return (
           <>
-            <At x={160} y={81} w={164} h={160}>
+            <At x={160} y={87} w={148} h={148}>
               <Sketch className="doodle-show" strokes={CAT} mode={beat === 4 && matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "replay"} height={975} label="a doodle of a cat" />
             </At>
             {SPELL.map((_, i) => (
@@ -43,7 +43,7 @@ export default function Demo() {
               const down = nth >= 0 && nth < placed;
               return (
                 <At key={letter} {...(down ? slotAt(nth) : tileAt(i))} y={down ? slotAt(nth).y - (beat === 4 ? 3 : 0) : 221} w={32} h={30} s={beat === 4 && down ? 1.12 : 1} o={beat === 4 && !down ? 0.35 : 1} ms={340} ease="var(--pop)" wait={beat === 4 && down ? nth * 60 : 0}>
-                  <span className="doodle-show__tile">{letter}</span>
+                  <span className="doodle-show__tile" data-right={(beat === 4 && down) || undefined}>{letter}</span>
                 </At>
               );
             })}

@@ -1,830 +1,229 @@
-/* somewhere between (Game.jsx, Dial.jsx). The dial sizes itself to the room left (container units),
-   so it shrinks politely when the keyboard comes up. */
-.sb {
+/* somewhere between (Game.jsx, Dial.jsx). A slip of paper on a thread, a wireless on its shelf, and what there is to do under it.
+   The wireless sizes itself to the room left (container units), so it shrinks politely when the keyboard comes up. */
+.sb, .bo-sb-radio, .bo-sb-mini {
   --b4: #e0475f;
   --b3: #f79a56;
   --b2: #ffd56b;
+  --sb-paper: #fffbf2;
+  --sb-line: #a08355;
+  --sb-ink: #46152a;
+  --thread: #c8284a;
+  --case: #c98a55;
+  --case-deep: #a86b3c;
+  --case-light: #e3b07f;
+  --case-line: #6d4022;
+}
+:root[data-scheme="dark"] :is(.sb, .bo-sb-radio) { --sb-paper: #f0e5d5; --case: #94603a; --case-deep: #744827; --case-light: #b27d52; --case-line: #2e180c; }
+.sb {
+  /* the slip above, the things to do below, and the lamps' board with its shelf */
+  --top: 78px;
+  --low: 112px;
+  --foot: 58px;
   container-type: size;
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  justify-items: center;
-  gap: 6px;
   height: 100%;
   min-height: 0;
-  padding: 8px 16px 12px;
   box-sizing: border-box;
   color: var(--text);
-  overflow: hidden;
 }
-
-/* the round itself, centred under the dots */
 .sb-stage {
-  /* always the flexible row, even when the dots above are hidden (keyboard up) */
-  grid-row: 2;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template: var(--top) auto var(--low) / minmax(0, 1fr);
   align-content: center;
   justify-items: center;
-  gap: 16px;
-  width: 100%;
-  min-height: 0;
-}
-.sb-progress {
-  grid-row: 1;
-}
-.sb-bottom,
-.sb-write,
-.sb-own,
-.sb-lock,
-.sb-result {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* ---------- rounds and the shared score ---------- */
-.sb-progress {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 420px;
-  min-height: 30px;
-}
-.sb-progress__dots {
-  display: flex;
-  gap: 6px;
-}
-.sb-dot {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  row-gap: 14px;
+  height: 100%;
   box-sizing: border-box;
-  border: 0;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: #fff;
-  font: 800 12px/1 var(--font-ui);
-  transition: transform 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.sb-dot[data-state="now"] {
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 3px var(--primary);
-  animation: sb-now 1.6s ease-in-out infinite;
-}
-@keyframes sb-now {
-  50% {
-    transform: scale(1.12);
-  }
-}
-.sb-dot[data-state="done"] {
-  border: 0;
-  background: var(--b2);
-  color: #8a5a14;
-}
-.sb-dot[data-state="done"][data-points="3"] {
-  background: var(--b3);
-  color: #8a4210;
-}
-.sb-dot[data-state="done"][data-points="4"] {
-  background: var(--b4);
-  color: #fff;
-}
-.sb-dot[data-state="done"][data-points="0"] {
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-}
-.sb-dot[data-state="pop"] {
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 3px var(--primary);
-}
-.sb-progress__score {
-  color: var(--text-muted);
-  font: 600 14px/1 var(--font-ui);
-}
-.sb-progress__score strong {
-  color: var(--text);
-  display: inline-block;
-  font: 700 30px/1 var(--font-hand);
-  animation: sb-clue-in 460ms var(--pop) backwards;
-}
-
-/* ---------- the clue ---------- */
-.sb-top {
-  display: grid;
-  justify-items: center;
-  width: 100%;
-}
-.sb-say {
-  --face: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-  max-width: 100%;
-  min-height: 62px;
-}
-.sb-clue {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  min-width: 0;
-  padding: 9px 20px 13px;
-  border-radius: 24px 24px 24px 8px;
-  background: var(--owner-soft);
-  transform-origin: 0 80%;
-  animation: sb-clue-in 460ms var(--pop) backwards;
-}
-@keyframes sb-clue-in {
-  from {
-    transform: scale(0.5);
-    opacity: 0;
-  }
-}
-.sb-clue__text {
-  quotes: "“" "”";
-  overflow-wrap: anywhere;
-  color: var(--owner-ink);
-  font: 700 28px/1.12 var(--font-hand);
-}
-.sb-clue__dots {
-  display: inline-flex;
-  gap: 6px;
-  padding: 6px 0 4px;
-}
-.sb-clue__dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--owner);
-  opacity: 0.35;
-  animation: sb-dots 1.2s ease-in-out infinite;
-}
-.sb-clue__dots i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.sb-clue__dots i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-@keyframes sb-dots {
-  40% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
-.sb-ask {
-  margin: 0;
-  display: grid;
-  align-content: center;
-  min-height: 62px;
-  color: var(--text);
-  font: 700 21px/1.25 var(--font-hand);
-  text-align: center;
-}
-.sb-ask b {
-  display: inline-block;
-  width: 27px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: var(--b4);
-  color: #fff;
-  font: 800 15px/27px var(--font-ui);
-}
-/* ---------- the dial ---------- */
-.sb-dialbox {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 4px;
-  width: 100%;
-}
-.sb-dial {
-  /* as wide as fits, and never taller than the room the rest leaves */
-  width: min(100cqw - 28px, 440px, (100cqh - 290px) * 1.8);
-  min-width: 180px;
-  height: auto;
-  overflow: visible;
-  touch-action: none;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.sb-dial[data-interactive] {
-  cursor: grab;
-}
-.sb-dial:focus-visible .sb-rim {
-  stroke: var(--primary);
-  stroke-width: 3;
-}
-.sb-rim {
-  fill: var(--surface-raised);
-  stroke: color-mix(in srgb, var(--text) 12%, var(--surface));
-  stroke-width: 1;
-}
-.sb-face__shine {
-  fill: rgb(255 255 255 / 0.28);
-}
-.sb-tick {
-  stroke: rgb(255 255 255 / 0.9);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-.sb-band[data-points="2"] {
-  fill: var(--b2);
-}
-.sb-band[data-points="3"] {
-  fill: var(--b3);
-}
-.sb-band[data-points="4"] {
-  fill: var(--b4);
-}
-.sb-band {
-  stroke: rgb(255 255 255 / 0.85);
-  stroke-width: 0.8;
-}
-.sb-band__n {
-  fill: rgb(70 21 42 / 0.8);
-  font: 800 9.5px/1 var(--font-ui);
-}
-.sb-band__n:first-of-type {
-  fill: #fff;
-}
-.sb-swing {
-  transform-box: view-box;
-  transform-origin: 110px 112px;
-}
-.sb-swing[data-swinging] {
-  transition: transform 1100ms cubic-bezier(0.22, 1.45, 0.42, 1);
-}
-.sb-needle {
-  transform-box: view-box;
-  transform-origin: 110px 112px;
-  transition: transform 90ms linear;
-}
-.sb-needle__stick {
-  fill: var(--owner, var(--primary-ink));
-  stroke: #fff;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-}
-.sb-needle__tip {
-  fill: #fff;
-  stroke: var(--owner, var(--primary-ink));
-  stroke-width: 2.4;
-}
-.sb-needle--ghost {
-  opacity: 0.55;
-  transition: transform 160ms ease-out;
-}
-.sb-needle--ghost .sb-needle__stick {
-  stroke-dasharray: 3 2;
-}
-.sb-needle--live .sb-needle__tip {
-  animation: sb-tip 1.4s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@keyframes sb-tip {
-  50% {
-    transform: scale(1.25);
-  }
-}
-.sb-pivot {
-  fill: var(--primary);
-  stroke: #fff;
-  stroke-width: 2.5;
-}
-.sb-pivot__heart {
-  fill: #fff;
-}
-
-/* Before the first drag: the needle says what it's for. */
-.sb-drag {
-  position: absolute;
-  left: 50%;
-  top: 18%;
-  padding: 7px 14px 9px;
-  border-radius: 99px;
-  background: var(--text);
-  color: var(--surface);
-  font: 700 15px/1 var(--font-ui);
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translateX(-50%);
-  animation: sb-drag 1.9s ease-in-out infinite;
-}
-@keyframes sb-drag {
-  25% {
-    transform: translateX(calc(-50% - 9px));
-  }
-  75% {
-    transform: translateX(calc(-50% + 9px));
-  }
-}
-.sb-ends {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  width: min(100cqw - 28px, 440px);
-}
-.sb-end {
-  text-wrap: balance;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  max-width: 49%;
-  font: 700 21px/1.12 var(--font-hand);
-  overflow-wrap: break-word;
-}
-.sb-end > span {
-  min-width: 0;
-}
-.sb-end b {
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-weight: inherit;
-}
-.sb-end[data-side="right"] {
-  text-align: right;
-  justify-content: flex-end;
-}
-.sb-end i {
-  flex: none;
-  font-style: normal;
-  color: var(--text-muted);
-  opacity: 0.7;
-}
-
-/* ---------- the bottom: write, guess, wait ---------- */
-.sb-bottom {
-  display: grid;
-  justify-items: center;
-  width: 100%;
-  max-width: 420px;
-}
-.sb-write {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-}
-.sb-write__row,
-.sb-own__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sb-field {
-  flex: 1;
-  min-width: 0;
-  min-height: 54px;
   padding: 0 16px;
-  border: 2px solid color-mix(in srgb, var(--theme-line) 90%, transparent);
-  border-radius: 99px;
-  background: var(--surface-raised);
-  color: var(--text);
-  font: 500 16px/1.2 var(--font-ui);
-  outline: none;
-  -webkit-user-select: text;
-  user-select: text;
 }
-.sb-field:focus {
-  border-color: var(--primary);
-}
-.sb-send {
-  min-height: 54px;
-}
-.sb-tools {
+/* The thread everything hangs on, from the shelf of the two of them down to the wireless. */
+.bo-sb-thread { position: absolute; left: 50%; top: -24px; bottom: 50%; width: 2.5px; margin-left: -1.25px; background: var(--thread); }
+
+/* ---------- the slip ---------- */
+.sb-top { position: relative; display: grid; align-items: end; justify-items: center; width: 100%; }
+.sb-say { max-width: 100%; animation: bo-sb-slip 420ms var(--go) backwards; transform-origin: 50% 0; }
+.sb-say[data-still] { animation: none; }
+@keyframes bo-sb-slip { from { opacity: 0; transform: translateY(-34px) rotate(-5deg); } 60% { opacity: 1; } }
+.sb-clue {
+  --face: 42px;
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 2px 6px;
+  gap: 11px;
+  min-height: 60px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 9px 20px 9px 12px;
+  border: 2px solid var(--sb-line);
+  border-radius: 5px;
+  background: var(--sb-paper);
+  color: var(--sb-ink);
+  box-shadow: 2px 5px 0 rgb(70 36 14 / .2);
 }
-.sb-link {
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--primary);
-  font: 600 14px/1 var(--font-ui);
-  cursor: pointer;
-}
-:root[data-scheme="dark"] .sb-link { color: var(--primary-ink); }
-.sb-link:active {
-  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
-}
-.sb-link:disabled {
-  opacity: 0.4;
-}
-.sb-tools__left {
-  color: var(--text-muted);
-  font: 500 12px/1 var(--font-ui);
-}
-.sb-own {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-}
-.sb-own__row {
-  justify-content: center;
-}
-.sb-own__row > span {
-  color: var(--text-muted);
-  font-weight: 700;
-}
-.sb-small {
-  flex: 1;
-  min-height: 46px;
-}
-.sb-lock {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 100%;
-}
-.sb-lock .duo-button {
-  width: min(100%, 320px);
-}
-.sb-hint,
-.sb-note span {
-  color: var(--text-muted);
-  font: 500 13px/1.35 var(--font-ui);
-  text-align: center;
-}
-.sb-note {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-height: 52px;
-  margin: 0;
-  color: var(--text-muted);
-  font: 500 14px/1.35 var(--font-ui);
-  text-align: center;
-}
-.sb-note strong {
-  color: var(--text);
-  font: 700 20px/1.15 var(--font-hand);
-}
+.sb-say:not([data-owner]) .sb-clue { padding-inline: 20px; }
+.bo-sb-peg { position: absolute; left: 50%; top: -12px; width: 11px; height: 23px; margin-left: -5.5px; box-sizing: border-box; border: 2px solid #8b5a2b; border-radius: 3px; background: linear-gradient(#e7b777 0 45%, #8b5a2b 45% 54%, #e7b777 54%); }
+.sb-clue__text { quotes: "“" "”"; min-width: 0; overflow-wrap: anywhere; color: var(--owner-word, var(--sb-ink)); font: 700 28px/1.08 var(--font-hand); text-wrap: balance; }
+.sb-clue[data-long] .sb-clue__text { font-size: 21px; }
+.sb-clue__dots { display: inline-flex; gap: 7px; padding: 4px 8px 0 4px; }
+.sb-clue__dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--owner); opacity: .35; animation: sb-dots 1.2s ease-in-out infinite; }
+.sb-clue__dots i:nth-child(2) { animation-delay: .15s; }
+.sb-clue__dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes sb-dots { 40% { opacity: 1; transform: translateY(-3px); } }
+.sb-ask { margin: 0; font: 700 21px/1.2 var(--font-hand); text-align: center; text-wrap: balance; }
+.sb-ask b { display: inline-block; width: 26px; margin-left: 2px; border-radius: 50%; background: var(--b4); color: #fff; font: 800 15px/26px var(--font-ui); }
 
-/* ---------- the reveal ---------- */
-.sb--reveal .sb-dial {
-  width: min(100cqw - 28px, 440px, (100cqh - 340px) * 1.8);
-}
-.sb-result {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  width: 100%;
-}
-.sb-result__slot {
-  display: grid;
-  place-items: center;
-  min-height: 58px;
-}
-.sb-pop {
+/* ---------- the wireless ---------- */
+.sb-dialbox { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; }
+.bo-sb-radio {
+  /* as wide as fits, and never taller than the room the rest leaves */
+  --w: max(170px, min(100cqw - 52px, 410px, (100cqh - var(--top) - var(--low) - var(--foot) - 40px) * 1.35));
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 18px 6px 14px;
-  border-radius: 99px;
-  background: var(--surface-raised);
-  box-shadow: 0 8px 20px rgb(70 21 42 / 0.18);
-  animation: sb-pop 620ms cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
-  pointer-events: none;
+  width: var(--w);
 }
-.sb-pop strong {
-  font: 700 40px/1 var(--font-hand);
-  color: var(--primary-ink);
-}
-.sb-pop[data-points="3"] strong {
-  color: #c0601e;
-}
-.sb-pop[data-points="2"] strong {
-  color: #a57412;
-}
-.sb-pop[data-points="0"] strong {
-  color: var(--text-muted);
-}
-.sb-pop span {
-  font: 700 16px/1.2 var(--font-ui);
-  white-space: nowrap;
-}
-@keyframes sb-pop {
-  from {
-    transform: scale(0.3) translateY(20px);
-    opacity: 0;
-  }
-}
-.sb-pop[data-points="4"]::before,
-.sb-pop[data-points="4"]::after {
-  content: "✦";
-  position: absolute;
-  top: -10px;
-  color: var(--b4);
-  font-size: 22px;
-  animation: sb-sparkle 900ms ease-out backwards 200ms;
-}
-.sb-pop[data-points="4"]::before {
-  left: -8px;
-}
-.sb-pop[data-points="4"]::after {
-  right: -8px;
-  animation-delay: 320ms;
-}
-@keyframes sb-sparkle {
-  from {
-    transform: scale(0) rotate(-40deg);
-    opacity: 0;
-  }
-}
-.sb-next {
-  width: min(100%, 320px);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 260ms ease, transform 260ms ease;
-}
-.sb-next[data-shown] {
-  opacity: 1;
-  transform: none;
-}
+.sb-dial { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.sb-dial[data-interactive] { cursor: grab; }
+.sb-dial:focus-visible .bo-sb-rim { stroke: var(--focus-ring); stroke-width: 4; }
+.bo-sb-case { fill: var(--case); stroke: var(--case-line); stroke-width: 3; stroke-linejoin: round; }
+.bo-sb-grain { fill: none; stroke: var(--case-deep); stroke-width: 2; }
+.bo-sb-glint { fill: none; stroke: var(--case-light); stroke-width: 5; stroke-linecap: round; }
+.bo-sb-rim { fill: #f2cb77; stroke: #8d6420; stroke-width: 2.4; stroke-linejoin: round; }
+:root[data-scheme="dark"] .bo-sb-rim { fill: #cfa350; stroke: #4a3410; }
+.sb-face { fill: var(--sb-paper); }
+.bo-sb-edge { fill: none; stroke: #8d6420; stroke-width: 2.4; stroke-linejoin: round; }
+.sb-tick { stroke: #8d6420; stroke-width: 1.4; stroke-linecap: round; } .sb-tick[data-long] { stroke-width: 2.4; }
+.bo-sb-glass { fill: #fff; opacity: .16; }
+.bo-sb-ring { fill: none; stroke: #a08355; stroke-width: 1.4; opacity: .3; }
+.sb-band { stroke: rgb(255 251 242 / .9); stroke-width: 1.4; stroke-linejoin: round; }
+.sb-band[data-points="2"] { fill: var(--b2); }
+.sb-band[data-points="3"] { fill: var(--b3); }
+.sb-band[data-points="4"] { fill: var(--b4); }
+.sb-band__n { fill: #6e2c18; font: 800 12px/1 var(--font-ui); } .sb-band__n[data-points="4"] { fill: #fff; }
+/* the fan over the spot */
+.bo-sb-rib { transform-box: view-box; transform-origin: 150px 150px; stroke: rgb(60 30 40 / .2); stroke-width: 1.2; stroke-linejoin: round; transition: transform 460ms var(--go); }
+.bo-sb-fan[data-folded] .bo-sb-rib { transform: rotate(var(--away)); transition: transform 520ms var(--move); }
+:root[data-scheme="dark"] .bo-sb-fan { opacity: .999; }
+/* the needle and its knob */
+.sb-needle { transform-box: view-box; transform-origin: 150px 150px; transition: transform 520ms cubic-bezier(.3, 1.45, .5, 1); }
+.sb-dial[data-interactive] .sb-needle { transition-duration: 420ms; }
+.sb-dial[data-held="near"] .sb-needle { transition: transform 110ms ease-out; }
+.sb-dial[data-held="on"] .sb-needle { transition: none; }
+.sb-needle[data-faint] { transition: transform 170ms ease-out; }
+.bo-sb-settle { transform-box: view-box; transform-origin: 150px 150px; }
+.bo-sb-settle[data-go] { animation: bo-sb-settle 340ms ease-out; }
+@keyframes bo-sb-settle { 25% { transform: rotate(1.3deg); } 58% { transform: rotate(-.7deg); } }
+.sb-needle__stick { fill: var(--owner, var(--sb-ink)); stroke: #fffdf8; stroke-width: 1.6; stroke-linejoin: round; }
+.sb-needle__tip { fill: #fffdf8; stroke: var(--owner, var(--sb-ink)); stroke-width: 3.6; }
+.sb-needle[data-asleep] :is(.sb-needle__stick) { fill: #9a7a5c; } .sb-needle[data-asleep] .sb-needle__tip { stroke: #9a7a5c; }
+.sb-dial[data-interactive] .sb-needle__tip { transform-box: fill-box; transform-origin: center; animation: sb-tip 1.6s ease-in-out infinite; }
+.sb-dial[data-held] .sb-needle__tip { animation: none; transform: scale(1.25); }
+@keyframes sb-tip { 50% { transform: scale(1.18); } }
+.sb-pivot { fill: #f2cb77; stroke: #8d6420; stroke-width: 2.4; }
+:root[data-scheme="dark"] .sb-pivot { fill: #cfa350; stroke: #4a3410; }
+.bo-sb-grip { fill: none; stroke: #8d6420; stroke-width: 1.8; stroke-linecap: round; opacity: .7; }
+.sb-pivot__heart { fill: #c8284a; pointer-events: none; }
+.bo-sb-slots { fill: none; stroke: var(--case-line); stroke-width: 3.4; stroke-linecap: round; opacity: .75; }
+/* the two ends, on paper plates either side of the knob */
+.sb-ends { position: absolute; left: 7.5%; right: 7.5%; bottom: calc(var(--plinth, 34px) + 3%); height: calc(var(--w) * .163); display: flex; justify-content: space-between; pointer-events: none; }
+.sb-end { display: grid; place-items: center; width: 41%; height: 100%; box-sizing: border-box; padding: 0 6px 1px; border: 2px solid var(--sb-line); border-radius: 5px; background: var(--sb-paper); color: var(--sb-ink); font: 700 clamp(16px, calc(var(--w) * .064), 23px)/1.02 var(--font-hand); text-align: center; text-wrap: balance; overflow: hidden; }
+.sb-end[data-long] { font-size: clamp(12.5px, calc(var(--w) * .044), 17px); }
+.sb-end > span { min-width: 0; max-width: 100%; }
+.sb-end[data-new] > span { animation: solo-in 260ms linear backwards; }
+.sb-end b { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-weight: inherit; }
+/* the board it stands on, with a lamp for every round */
+.bo-sb-plinth { position: relative; display: grid; align-items: center; height: var(--plinth, 34px); margin: -2px -9px 0; box-sizing: border-box; border: 2.5px solid var(--case-line); border-radius: 5px 5px 3px 3px; background: linear-gradient(var(--case-light) 0 4px, var(--case-deep) 4px); }
+.bo-sb-shelf { display: block; justify-self: stretch; margin-inline: -16px; height: 15px; box-sizing: border-box; border-block: 2.5px solid var(--k-wood-line); background: linear-gradient(color-mix(in srgb, var(--k-wood) 60%, #fff) 0 4px, var(--k-wood) 4px); box-shadow: 0 6px 0 rgb(70 36 14 / .16); }
+.sb-progress { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 12px; }
+.sb-progress__dots { display: flex; gap: 8px; }
+.sb-dot { display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--case-line); border-radius: 50%; background: #7d4f2c; color: #fff; font: 800 12px/1 var(--font-ui); }
+:root[data-scheme="dark"] .sb-progress .sb-dot[data-state="later"] { background: #4e2f1a; }
+.sb-dot[data-state="now"] { background: #fff1c4; }
+.sb-dot[data-state="now"]::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--thread); animation: sb-now 1.8s ease-in-out infinite; }
+@keyframes sb-now { 50% { transform: scale(1.35); } }
+.sb-dot[data-state="done"] { background: var(--b2); color: #6b4208; }
+.sb-dot[data-state="done"][data-points="3"] { background: var(--b3); color: #5f2806; }
+.sb-dot[data-state="done"][data-points="4"] { background: var(--b4); color: #fff; }
+.sb-dot[data-state="done"][data-points="0"] { background: #f3e6d6; color: #7b5a45; }
+.bo-sb-radio[data-landed] .sb-dot[data-state="done"] { animation: none; }
+.sb-progress__score { color: #fff1dc; font: 600 15px/1 var(--font-ui); }
+.sb-progress__score strong { display: inline-block; font: 700 25px/1 var(--font-hand); animation: bo-sb-pop 420ms var(--pop) backwards; }
+@keyframes bo-sb-pop { from { transform: scale(.4); opacity: 0; } }
 
-/* ---------- the end ---------- */
-.sb--summary {
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: stretch;
-  align-items: start;
-  padding-bottom: 8px;
-}
-.sb-total {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding-top: 6px;
-  animation: sb-clue-in 520ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
-}
-.sb-total__n strong {
-  font: 700 56px/1 var(--font-hand);
-  color: var(--text);
-}
-.sb-total[data-won] .sb-total__n strong {
-  color: var(--primary-ink);
-}
-.sb-total__n span {
-  margin-left: 4px;
-  color: var(--text-muted);
-  font: 700 18px/1 var(--font-ui);
-}
-.sb-total__line {
-  font: 700 19px/1.2 var(--font-hand);
-}
-.sb-rounds {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  width: 100%;
-  max-width: 420px;
-  max-height: 100%;
-  margin: 0;
-  padding: 2px 2px 8px;
-  list-style: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* a soft edge says there's more below */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
-}
-.sb-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "clue points" "card points" "bar bar";
-  gap: 1px 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px 10px 14px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--surface-raised);
-  box-shadow: 0 1px 4px rgb(70 21 42 / 0.1);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  animation: sb-clue-in 420ms ease backwards;
-}
-.sb-rounds li:nth-child(2) .sb-row {
-  animation-delay: 60ms;
-}
-.sb-rounds li:nth-child(3) .sb-row {
-  animation-delay: 120ms;
-}
-.sb-rounds li:nth-child(4) .sb-row {
-  animation-delay: 180ms;
-}
-.sb-rounds li:nth-child(5) .sb-row {
-  animation-delay: 240ms;
-}
-.sb-rounds li:nth-child(6) .sb-row {
-  animation-delay: 300ms;
-}
-.sb-row:active {
-  transform: scale(0.985);
-}
-.sb-row__card {
-  grid-area: card;
-  color: var(--text-muted);
-  font: 500 13px/1.25 var(--font-ui);
-}
-.sb-row__card i {
-  font-style: normal;
-  color: var(--text-muted);
-}
-.sb-row__clue {
-  grid-area: clue;
-  font: 700 20px/1.2 var(--font-hand);
-  overflow-wrap: anywhere;
-}
-.sb-row__clue em {
-  color: var(--text-muted);
-  font: 500 12px/1 var(--font-ui);
-  font-style: normal;
-}
-.sb-row__points {
-  grid-area: points;
-  align-self: center;
-  display: grid;
-  place-items: center;
-  min-width: 38px;
-  height: 30px;
-  border-radius: 99px;
-  background: var(--b2);
-  color: #8a5a14;
-  font: 800 15px/1 var(--font-ui);
-}
-.sb-row__points[data-points="3"] {
-  background: var(--b3);
-  color: #8a4210;
-}
-.sb-row__points[data-points="4"] {
-  background: var(--b4);
-  color: #fff;
-}
-.sb-row__points[data-points="0"] {
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-}
-.sb-row__bar {
-  grid-area: bar;
-  position: relative;
-  height: 12px;
-  margin-top: 7px;
-  border-radius: 99px;
-  background: linear-gradient(to right, var(--l), var(--r));
-  overflow: visible;
-}
-.sb-row__band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-.sb-row__band[data-points="2"] {
-  background: var(--b2);
-}
-.sb-row__band[data-points="3"] {
-  background: var(--b3);
-}
-.sb-row__band[data-points="4"] {
-  background: var(--b4);
-}
-.sb-row__guess {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  border: 2.5px solid #fff;
-  border-radius: 50%;
-  background: var(--owner);
-  box-shadow: 0 1px 3px rgb(70 21 42 / 0.3);
-  translate: -50% -50%;
-}
+/* ---------- under it: write, guess, wait, look ---------- */
+.sb-bottom { display: grid; justify-items: center; align-items: start; width: 100%; max-width: 420px; padding-top: 6px; box-sizing: border-box; }
+.sb-write, .sb-own { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; }
+.sb-write__row, .sb-own__row { display: flex; align-items: center; gap: 10px; }
+.sb-field { flex: 1; min-width: 0; height: 52px; padding: 0 14px 2px; box-sizing: border-box; border: 2px solid var(--sb-line); border-radius: 6px; background: var(--sb-paper); color: var(--sb-ink); font: 700 21px/1.2 var(--font-hand); outline: none; caret-color: var(--thread); box-shadow: 0 4px 0 rgb(70 36 14 / .16); -webkit-user-select: text; user-select: text; }
+.sb-field::placeholder { color: #8a6f62; opacity: 1; }
+.sb-field:focus { border-color: var(--thread); }
+.sb-send.solo-go { flex: none; width: auto; min-height: 50px; padding-inline: 20px; }
+.sb-tools { display: flex; align-items: center; justify-content: center; gap: 0 4px; }
+.sb-tools > .solo-quiet { min-height: 44px; padding-inline: 8px; font-size: 18px; white-space: nowrap; gap: 5px; }
+.sb-tools__left { color: var(--text); font: 500 12.5px/1 var(--font-ui); white-space: nowrap; opacity: .84; }
+.sb-own__row { justify-content: center; }
+.sb-own__row > span { color: var(--text); font-weight: 700; }
+.sb-small { flex: 1; min-height: 46px; }
+.sb-lock { width: min(100%, 320px); padding-top: 8px; }
+.sb-note { margin: 0; padding: 12px 10px 0; color: var(--text); font: 500 14.5px/1.35 var(--font-ui); text-align: center; text-wrap: balance; }
+.sb-result { display: grid; justify-items: center; align-content: start; gap: 2px; width: min(100%, 320px); }
+.sb-result__slot { display: grid; place-items: center; height: 48px; }
+.sb-pop { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font: 700 23px/1.1 var(--font-hand); color: var(--text); animation: bo-sb-pop 420ms var(--pop) backwards; }
+.sb-pop strong { font-size: 40px; line-height: 1; color: var(--primary-ink); }
+.sb-pop[data-points="3"] strong { color: #b04d10; } .sb-pop[data-points="2"] strong { color: #8a5c06; } .sb-pop[data-points="0"] strong { color: var(--text-muted); }
+:root[data-scheme="dark"] .sb-pop[data-points="3"] strong { color: #ffb27c; } :root[data-scheme="dark"] .sb-pop[data-points="2"] strong { color: #ffd98a; }
+.sb-next { opacity: 0; pointer-events: none; transition: opacity 220ms linear; }
+.sb-next[data-shown] { opacity: 1; pointer-events: auto; }
+
+/* ---------- the end: the score on a slip, and every round on its own card ---------- */
+.sb--summary { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 14px; padding: 12px 16px 6px; }
+.sb--summary > .bo-sb-thread { bottom: auto; height: 60px; }
+.sb-total { position: relative; display: grid; justify-items: center; padding: 8px 26px 10px; border: 2px solid var(--sb-line); border-radius: 5px; background: var(--sb-paper); color: var(--sb-ink); box-shadow: 2px 5px 0 rgb(70 36 14 / .2); transform-origin: 50% 0; animation: bo-sb-slip 420ms var(--go) backwards; }
+.sb-total__n strong { font: 700 46px/1 var(--font-hand); } .sb-total[data-won] .sb-total__n strong { color: #b81f40; }
+.sb-total__n span { margin-left: 4px; color: #7b5a4e; font: 700 17px/1 var(--font-ui); }
+.sb-total__line { font: 700 18px/1.15 var(--font-hand); }
+.sb-rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: safe center; gap: 12px; width: 100%; max-width: 420px; max-height: 100%; margin: 0; padding: 2px 2px 10px; box-sizing: border-box; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.sb-rounds > li { animation: bo-sb-card 380ms calc(120ms + var(--i) * 60ms) var(--go) backwards; }
+@keyframes bo-sb-card { from { opacity: 0; transform: translateY(22px); } }
+.sb-row { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; height: 100%; min-height: 44px; padding: 9px 8px 9px; box-sizing: border-box; border: 2px solid var(--sb-line); border-radius: 6px; background: var(--sb-paper); box-shadow: 0 4px 0 rgb(70 36 14 / .18); color: var(--sb-ink); text-align: center; cursor: pointer; transition: transform 160ms var(--go); }
+.sb-row:active { transform: translateY(3px); transition-duration: 40ms; }
+.sb-row > .sb-dot { position: absolute; right: 7px; top: 7px; }
+.bo-sb-mini { display: block; width: min(104px, 24cqh); height: auto; }
+.bo-sb-mini .sb-needle { transition: none; }
+.sb-row__clue { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 18px/1.12 var(--font-hand); overflow-wrap: anywhere; text-wrap: balance; }
+.sb-row__card { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7b5a4e; font: 500 12px/1.3 var(--font-ui); }
+.sb-row__card i { font-style: normal; }
 
 /* a small phone: everything round the dial gives a little, so the dial doesn't have to */
 @container (min-height: 331px) and (max-height: 500px) {
-  .sb-stage {
-    gap: 10px;
-  }
-  .sb-say {
-    --face: 38px;
-  }
-  .sb-say,
-  .sb-ask {
-    min-height: 48px;
-  }
-  .sb-dial {
-    width: min(100cqw - 28px, 440px, (100cqh - 268px) * 1.8);
-  }
-  .sb--reveal .sb-dial {
-    width: min(100cqw - 28px, 440px, (100cqh - 300px) * 1.8);
-  }
-  .sb-clue__text {
-    font-size: 23px;
-  }
-  .sb-result {
-    gap: 8px;
-  }
-  .sb-result__slot {
-    min-height: 46px;
-  }
-  .sb-pop strong {
-    font-size: 32px;
-  }
+  .sb-stage { --top: 58px; --low: 100px; row-gap: 8px; }
+  .bo-sb-radio { --w: max(170px, min(100cqw - 52px, 410px, (100cqh - 242px) * 1.35)); }
+  .sb-clue { --face: 34px; min-height: 48px; padding-block: 5px; }
+  .sb-clue__text { font-size: 23px; } .sb-clue[data-long] .sb-clue__text { font-size: 18px; } .sb-ask { font-size: 19px; }
+  .sb-bottom { padding-top: 5px; } .sb-field { height: 48px; } .sb-write, .sb-own { gap: 1px; }
+  .sb-result { gap: 0; } .sb-result__slot { height: 42px; } .sb-pop strong { font-size: 33px; }
+  .sb-tools { justify-content: space-between; } .sb-tools > .solo-quiet { padding-inline: 2px; font-size: 17px; }
+  .sb-rounds { gap: 8px; } .sb-row { padding: 5px 6px 6px; } .bo-sb-mini { width: 17cqh; } .sb-row__clue { font-size: 16.5px; } .sb-total { padding-block: 4px 6px; } .sb-total__n strong { font-size: 36px; }
 }
-
 /* a short board (the keyboard is up): keep the dial, its ends and the field; drop the extras */
 @container (max-height: 330px) {
-  .sb {
-    gap: 0;
-    padding-block: 4px 6px;
-  }
-  .sb-stage {
-    gap: 6px;
-  }
-  .sb-progress,
-  .sb[data-phase="clue"][data-giving] .sb-top,
-  .sb-tools {
-    display: none;
-  }
-  .sb-dial {
-    width: min(100cqw - 32px, 440px, (100cqh - 108px) * 1.8);
-    min-width: 140px;
-  }
-  .sb[data-phase="guess"] .sb-dial,
-  .sb--reveal .sb-dial {
-    width: min(100cqw - 32px, 440px, (100cqh - 250px) * 1.8);
-  }
-  /* writing our own card with the keyboard up: the ends preview it; the dial steps aside */
-  .sb:has(.sb-own) .sb-dial {
-    display: none;
-  }
-  .sb-own {
-    gap: 6px;
-  }
-  .sb-own .sb-field,
-  .sb-own .sb-small {
-    min-height: 44px;
-  }
-  .sb-say {
-    --face: 34px;
-    min-height: 0;
-  }
-  .sb-clue {
-    padding: 5px 16px 8px;
-  }
-  .sb-clue__text {
-    font-size: 21px;
-  }
+  .sb-stage { --top: 0px; --low: auto; row-gap: 5px; }
+  .sb-tools, .bo-sb-thread { display: none; }
+  /* (Hidden, not `display: none`: a browser may try this rule for a moment while it measures, and what comes back from `none` plays its arrival again.) */
+  .sb[data-phase="clue"] .sb-top, .bo-sb-plinth { visibility: hidden; height: 0; margin: 0; border: 0; overflow: hidden; }
+  .bo-sb-radio { --plinth: 0px; --w: max(140px, min(100cqw - 52px, 410px, (100cqh - 88px) * 1.35)); }
+  .sb-own { gap: 5px; } .sb-own .sb-field, .sb-own .sb-small { height: 44px; min-height: 44px; }
+  .sb[data-own] .bo-sb-radio { --w: max(130px, min(100cqw - 52px, 410px, (100cqh - 136px) * 1.35)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sb-dot[data-state="now"],
-  .sb-clue,
-  .sb-clue__dots i,
-  .sb-needle--live .sb-needle__tip,
-  .sb-pop,
-  .sb-pop::before,
-  .sb-pop::after,
-  .sb-total,
-  .sb-drag,
-  .sb-progress__score strong,
-  .sb-row {
-    animation: none;
-  }
-  .sb-swing[data-swinging],
-  .sb-needle {
-    transition: none;
-  }
+  :is(.sb-say, .sb-clue__dots i, .sb-dial .sb-needle__tip, .bo-sb-settle, .sb-pop, .sb-total, .sb-rounds > li, .sb-progress__score strong, .sb-end > span), .sb-dot::after { animation: none !important; }
+  .bo-sb-fan .bo-sb-rib, .bo-sb-fan[data-folded] .bo-sb-rib, .sb-needle { transition: none !important; }
 }
 
 /* ---------- on the start page (Demo.jsx) ---------- */
-.sb.sb-show {
-  container-type: normal;
-  display: block;
-  padding: 0;
-  overflow: visible;
-}
-.sb-show .sb-dial {
-  width: 100%;
-  min-width: 0;
-}
-.sb-show .sb-needle {
-  transition: transform 600ms var(--move);
-}
-.sb-show__say {
-  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(11 * var(--u));
-  border-radius: calc(20 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u)) calc(6 * var(--u));
-  background: var(--owner-soft);
-  color: var(--owner-ink);
-  font: 700 calc(19 * var(--u)) / 1 var(--font-hand);
-  white-space: nowrap;
-}
+.sb-show .bo-sb-radio { --w: calc(214 * var(--u)); }
+.sb-show .bo-sb-plinth { display: none; }
+.sb-show .sb-ends { bottom: 3%; }
+.sb-show .sb-end { padding: 0 2px; border-width: 1.5px; font-size: calc(15 * var(--u)); }
+.sb-show .sb-needle { transition: transform 600ms var(--move); }
+.sb-show__say { display: block; padding: calc(7 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)); border: 1.5px solid #a08355; border-radius: 4px; background: #fffbf2; color: var(--owner-word); font: 700 calc(19 * var(--u)) / 1 var(--font-hand); white-space: nowrap; }

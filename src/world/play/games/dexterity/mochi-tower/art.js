@@ -9,11 +9,16 @@ const EYES = {
   open: `<path d="M45 38c0-5 6-5 6 0s-6 5-6 0zM69 38c0-5 6-5 6 0s-6 5-6 0z" fill="${INK}"/>
          <path d="M48.6 36h.1M72.6 36h.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`,
   happy: `<path d="M43.5 40q4.5-6.5 9 0M67.5 40q4.5-6.5 9 0" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`,
+  // looking up at the one that's coming down, and a blink
+  up: `<path d="M43.5 36c0-7 9-7 9 0s-9 7-9 0zM67.5 36c0-7 9-7 9 0s-9 7-9 0z" fill="${INK}"/><path d="M48 32.5h.1M72 32.5h.1" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>`,
+  blink: `<path d="M44 38.5q4 3 8 0M68 38.5q4 3 8 0" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`,
   oops: `<path d="M44 34l7 4-7 4M76 34l-7 4 7 4" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 const MOUTHS = {
   open: `<path d="M56 43.6q2 2.6 4 0 2 2.6 4 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
   happy: `<path d="M54.6 43.4h10.8c-.6 7.4-10.2 7.4-10.8 0z" fill="#d7385a" ${line(1.7)}/>`,
+  up: `<path d="M57.6 45.4c0-3.6 4.8-3.6 4.8 0s-4.8 3.6-4.8 0z" fill="#d7385a" ${line(1.5)}/>`,
+  blink: `<path d="M56 43.6q2 2.6 4 0 2 2.6 4 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
   oops: `<path d="M57 46.4c0-4.4 6-4.4 6 0s-6 4.4-6 0z" fill="#d7385a" ${line(1.6)}/>`,
 };
 const BODY = "M12 61.5C4 59 2 51 4.4 43 9.5 23.5 32 8.5 60 8.5s50.5 15 55.6 34.5C118 51 116 59 108 61.5 94 65.6 76 66.5 60 66.5s-34-.9-48-5z";
@@ -53,7 +58,7 @@ export const SPRITES = {
   ],
 };
 for (let f = 0; f < FLAVOUR_FILLS.length; f++) {
-  for (const face of ["open", "happy", "oops"]) SPRITES[`mochi${f}.${face}`] = [mochi(f, face), 120, 70];
+  for (const face of ["open", "happy", "oops", "up", "blink"]) SPRITES[`mochi${f}.${face}`] = [mochi(f, face), 120, 70];
 }
 
 export const SOUNDS = {
@@ -100,23 +105,44 @@ export function paintSky(which) {
   };
 }
 
-/** Far hills behind the table: they sink away as the tower grows. */
+/** What the terrace looks out on: a round mountain with snow on it, over a lake; and the terrace's own rail. All of it sinks away as the tower grows. */
+export const LAND = 236;
 export function paintLand(ctx, width, height, dark) {
-  const w = width / 414;
-  ctx.save();
-  ctx.scale(w, 1);
-  shape(ctx, `M0 74C40 40 86 34 128 58 160 30 214 18 262 46 300 26 356 24 414 62V${height}H0z`, dark ? "#3b3149" : "#e2d6f0");
-  shape(ctx, `M0 112C54 78 104 88 150 108 206 74 276 76 322 104 350 90 386 88 414 98V${height}H0z`, dark ? "#33413f" : "#d3e6cd");
-  // A few trees along the nearer hill, one flat shape each.
-  const tree = "M0 0C-1-7-1-9-1-13-9-13-13-19-10-25-13-32-6-39 0-39S13-32 10-25C13-19 9-13 1-13 1-9 1-7 2 0z";
-  for (const [x, y, s] of [[36, 101, 0.9], [62, 96, 0.62], [338, 101, 0.7], [368, 95, 1]]) {
+  const c = dark
+    ? { hill: "#474064", side: "#3a3454", snow: "#cfc6e2", fold: "#a89fc4", far: "#33314a", lake: "#2c3a4d", glint: "#4d6079", shore: "#2c3b36", tree: "#24322d", wood: "#6d4c3a", lit: "#85604a", line: "#2b1a13" }
+    : { hill: "#bdbfe6", side: "#abaedb", snow: "#fffdfb", fold: "#e3e2f5", far: "#d7d9f0", lake: "#c6e2ec", glint: "#e9f6fa", shore: "#c2ddb9", tree: "#93bd92", wood: "#dcb48c", lit: "#efd2b0", line: "#7d5439" };
+  const w = Math.max(1, width / 414), m = width * 0.33;
+  shape(ctx, `M${width * 0.5} 150C${width * 0.66} 92 ${width * 0.76} 88 ${width * 0.86} 118 ${width * 0.93} 104 ${width} 108 ${width + 20} 120V170H${width * 0.5}z`, c.far);
+  // the mountain, lit from the left
+  shape(ctx, `M${m - 190 * w} 172C${m - 110 * w} 138 ${m - 66 * w} 60 ${m - 34 * w} 24 ${m - 18 * w} 8 ${m + 18 * w} 8 ${m + 34 * w} 24 ${m + 66 * w} 60 ${m + 110 * w} 138 ${m + 190 * w} 172z`, c.hill);
+  shape(ctx, `M${m + 6 * w} 12C${m + 20 * w} 12 ${m + 28 * w} 17 ${m + 34 * w} 24 ${m + 66 * w} 60 ${m + 110 * w} 138 ${m + 190 * w} 172H${m + 60 * w}C${m + 44 * w} 120 ${m + 22 * w} 60 ${m + 6 * w} 12z`, c.side);
+  shape(ctx, `M${m - 58 * w} 56C${m - 48 * w} 40 ${m - 40 * w} 30 ${m - 34 * w} 24 ${m - 18 * w} 8 ${m + 18 * w} 8 ${m + 34 * w} 24 ${m + 40 * w} 30 ${m + 48 * w} 40 ${m + 58 * w} 56 ${m + 46 * w} 50 ${m + 38 * w} 52 ${m + 32 * w} 64 ${m + 22 * w} 50 ${m + 12 * w} 50 ${m + 4 * w} 66 ${m - 8 * w} 48 ${m - 18 * w} 50 ${m - 28 * w} 62 ${m - 36 * w} 50 ${m - 46 * w} 50 ${m - 58 * w} 56z`, c.snow);
+  shape(ctx, `M${m + 9 * w} 14C${m + 22 * w} 14 ${m + 29 * w} 18 ${m + 34 * w} 24 ${m + 40 * w} 30 ${m + 48 * w} 40 ${m + 58 * w} 56 ${m + 46 * w} 50 ${m + 38 * w} 52 ${m + 32 * w} 64 ${m + 26 * w} 44 ${m + 18 * w} 28 ${m + 9 * w} 14z`, c.fold);
+  // the lake with its glints, and the near shore
+  shape(ctx, `M0 158H${width}V${height}H0z`, c.lake);
+  for (const [x, y, long] of [[0.08, 168, 60], [0.3, 176, 90], [0.62, 167, 70], [0.8, 178, 50], [0.48, 184, 40]]) shape(ctx, `M${width * x} ${y}h${long}`, null, c.glint, 2.6);
+  shape(ctx, `M0 178C${width * 0.12} 168 ${width * 0.24} 178 ${width * 0.34} 190H0zM${width} 172C${width * 0.88} 164 ${width * 0.76} 176 ${width * 0.66} 190H${width}z`, c.shore);
+  for (const [x, y, s] of [[0.05, 178, 1], [0.13, 176, 0.72], [0.9, 172, 0.95], [0.98, 174, 1.15], [0.82, 178, 0.6]]) {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(s / w, s);
-    shape(ctx, tree, dark ? "#2b3936" : "#b6d3b3");
+    ctx.translate(width * x, y);
+    ctx.scale(s, s);
+    shape(ctx, "M-1.500 4V-6C-13-5-13-12-7-14-11-20-6-24-3-23-5-31 0-37 0-37S5-31 3-23C6-24 11-20 7-14 13-12 13-5 1.500-6V4z".replaceAll(".500", ".5"), c.tree);
     ctx.restore();
   }
-  ctx.restore();
+  // the rail of the terrace
+  ctx.fillStyle = c.wood;
+  const posts = Math.max(6, Math.round(width / 62));
+  for (let i = 0; i <= posts; i++) {
+    const x = (i / posts) * width - 4.5;
+    ctx.fillRect(x, 182, 9, 60);
+    shape(ctx, `M${x} 182V242M${x + 9} 182V242`, null, c.line, 1.8);
+  }
+  ctx.fillRect(-4, 172, width + 8, 12);
+  ctx.fillStyle = c.lit;
+  ctx.fillRect(-4, 172, width + 8, 4);
+  ctx.strokeStyle = c.line;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-4, 172, width + 8, 12);
 }
 
 /** The table, laid with a runner for the plate. Its top edge is y = 0. */

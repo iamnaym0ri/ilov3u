@@ -15,7 +15,8 @@ import { IDLES } from "./live/idle.js";
 import { Life } from "./live/life.js";
 import { lowered, onLedge } from "./live/places.js";
 import { isTap, lie, press, thingAt } from "./live/page.js";
-import { ledgeUnder, measureRoom, writing } from "./live/room.js";
+import { landsOn } from "./live/going.js";
+import { measureRoom, writing } from "./live/room.js";
 import { View } from "./live/View.js";
 import PetMenu from "./PetMenu.jsx";
 import { breedWords } from "./words.js";
@@ -24,6 +25,10 @@ import "./pet.css";
 
 /** The five main pages; on every other one (a letter, the settings, a game, the drawing page) it isn't in the way. */
 const PLACES = /^\/world(\/(chat|mail|notes|letters|play|me))?\/?$/;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/** A finger that has rested on it so long (ms) means it, whichever way it moves then; before that, up or down is a scroll. */
+const RESTS = 170;
+const mine = (t, x, y) => performance.now() - t.since > RESTS || Math.abs(x - t.at.x) > Math.abs(y - t.at.y) * 0.9;
 export const petScale = () => (innerWidth < 380 ? 0.66 : 0.72);
 
 export default function PetLayer({ pet, cares, how, name, collar }) {
@@ -157,8 +162,27 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       due = performance.now() + ms;
       content = setTimeout(() => ((content = null), measure()), ms);
     };
+    // Wherever a finger comes down on the page, it looks there, and a moment longer. (A scroll is a finger, too.)
+    let glanced = 0;
+    const sees = (event) => {
+      const first = event.type === "pointerdown";
+      if (refs.layer.current?.contains(event.target) || (!first && event.timeStamp - glanced < 60)) return;
+      glanced = event.timeStamp;
+      const at = event.touches?.[0] ?? event;
+      life.sees(at.clientX, at.clientY + (kept.current.page ? scrollY : 0), first);
+      if (first) view.wake();
+    };
+    addEventListener("pointerdown", sees, { capture: true, passive: true });
+    addEventListener("touchmove", sees, { capture: true, passive: true });
+    let from = [scrollY, 0];
     const scrolled = (event) => {
       if (refs.layer.current?.contains(event.target)) return;
+      if (event.target === document) {
+        // (The page goes past it, or it rides along on a card: its ears and its tail notice.)
+        const speed = clamp(((scrollY - from[0]) / Math.max(8, event.timeStamp - from[1])) * 1000, -2400, 2400);
+        if (Math.abs(speed) > 300 && event.timeStamp - from[1] < 200 && !life.calmly) life.rig.notice?.("scroll", { x: 0, y: speed / 2400, hard: Math.abs(speed) / 2400, rides: kept.current.page });
+        from = [scrollY, event.timeStamp];
+      }
       if (latest.current.menu) setMenu(null);
       // A list of its own that somebody moves (the chat, a row of photos): the ground goes from under it.
       const { ledge } = kept.current;
@@ -206,6 +230,13 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       soon();
     }) : null;
     grown?.observe(main);
+    // (Once it's in the hand, or being stroked, the page stays where it is.)
+    const hit = refs.hit.current;
+    const keeps = (event) => {
+      const t = touch.current;
+      if (t && !t.over && event.cancelable && (t.held || (t.moved ? !t.scrolls : performance.now() - t.since > RESTS))) event.preventDefault();
+    };
+    hit.addEventListener("touchmove", keeps, { passive: false });
     const uncover = watchCover((on) => {
       view.ticker.block("covered", on);
       refs.layer.current?.toggleAttribute("data-covered", on);
@@ -221,6 +252,9 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       clearTimeout(content);
       settling.forEach(clearTimeout);
       removeEventListener("scroll", scrolled, { capture: true });
+      removeEventListener("pointerdown", sees, { capture: true });
+      removeEventListener("touchmove", sees, { capture: true });
+      hit.removeEventListener("touchmove", keeps);
       removeEventListener("resize", resized);
       visualViewport?.removeEventListener("resize", resized);
       document.removeEventListener("focusin", typed);
@@ -329,6 +363,10 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
     clearTimeout(touch.current?.timer);
     touch.current = { at, since: performance.now(), moved: false, held: false };
+    // It feels it at once, long before anybody knows whether that's a tap, a stroke or a hold.
+    one.life.touch(at.x, one.page ? at.y + scrollY : at.y);
+    one.view.wake();
+    haptic("selection");
     touch.current.timer = setTimeout(() => {
       const t = touch.current;
       if (!t || t.moved) return;
@@ -337,19 +375,25 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       setMenu(null);
       if (latest.current.play) endPlay();
       if (one.page) one.life.unmount(); // from a card into the hand
-      one.life.pickUp(at.x, at.y);
+      one.life.pickUp(t.now?.x ?? at.x, t.now?.y ?? at.y);
       one.view.last = {};
     }, 330);
   };
   const move = (event) => {
     const t = touch.current;
     const one = kept.current;
-    if (!t || !one) return;
+    if (!t || !one || t.over) return;
     const [x, y] = [event.clientX, event.clientY];
+    t.now = { x, y };
     if (t.held) return one.life.carry(x, y);
     if (!t.moved && Math.hypot(x - t.at.x, y - t.at.y) < 4) return undefined;
-    t.moved = true;
-    clearTimeout(t.timer);
+    if (!t.moved) {
+      t.moved = true;
+      clearTimeout(t.timer);
+      // Up or down, and at once: that's for the page (`pan-y`), it only felt it going over.
+      t.scrolls = !mine(t, x, y);
+    }
+    if (t.scrolls) return undefined;
     const py = one.page ? y + scrollY : y;
     if (Math.abs(x - one.life.x) < 62 && Math.abs(py - (one.life.y - 34)) < 62) one.life.stroke(x, py);
     return undefined;
@@ -361,10 +405,15 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     // (It can leap away from under the finger; then the browser gives the tap to nobody. It counts all the same.)
     if (t && event.type === "pointerup" && !touch.current.was) touch.current.timer = setTimeout(tap, 90);
     const one = kept.current;
-    if (!t?.held || !one) return;
+    if (!one) return;
     const { life } = one;
+    life.untouch();
+    if (!t?.held || !life.held) return;
     life.touched(event.clientX);
-    const ledge = ledgeUnder(life.x, life.y);
+    // Down onto whatever lies under it, or where its swing takes it.
+    const room = measureRoom();
+    const { vx, vy } = life.swing;
+    const ledge = landsOn(life, vx, vy, room.ledges, room.base);
     if (ledge) life.mount(ledge);
     life.putDown(life.room.floor);
     one.view.last = {};

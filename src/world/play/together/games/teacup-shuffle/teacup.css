@@ -1,4 +1,7 @@
-/* Teacup shuffle for two: the tray in the middle, a bead on a red thread for every swap, the pace. */
+/* Teacup shuffle for two: the tray on the tea table, a bead on a red thread for every swap, how fast it's shown. */
+.bo-teas { --bo-teas-ink: #2f2347; }
+:root[data-scheme="dark"] .bo-teas { --bo-teas-ink: #f6eefa; }
+.bo-teas .gift__title, .bo-teas :is(.gift__line, .solo-quiet) { color: var(--bo-teas-ink); }
 .tc-room {
   position: relative;
   flex: 1 1 auto;
@@ -10,89 +13,30 @@
   box-sizing: border-box;
 }
 .tc-room .cuptable { max-width: 430px; }
-.tc-star {
-  position: absolute;
-  left: 50%;
-  bottom: calc(50% + 58px);
-  width: 62px;
-  height: 62px;
-  margin-left: -31px;
-  animation: tc-star 3s ease-in-out infinite;
-}
-.tc-star .starcharm { position: static; display: block; width: 100%; margin: 0; }
+/* The star waits in front of the tray, on the cloth. */
+.tc-star { position: absolute; left: 50%; top: calc(50% + 92px); width: 62px; height: 62px; margin-left: -31px; z-index: 8; }
+.bo-teas__star { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+.bo-teas__star::before { content: ""; position: absolute; inset: -12px; }
+.tc-star .starcharm { position: static; display: block; width: 100%; margin: 0; pointer-events: none; }
+.bo-teas__star[data-waits] .starcharm { animation: tc-star 3s ease-in-out infinite; }
 @keyframes tc-star {
   0%, 50%, 100% { transform: none; }
-  14% { transform: translateY(-9px) rotate(-8deg); }
-  30% { transform: translateY(2px) scale(1.05, 0.95); }
+  6% { transform: scale(1.08, 0.9); }
+  16% { transform: translateY(-13px) rotate(-8deg) scale(0.98, 1.03); }
+  26% { transform: scale(1.09, 0.9); }
+  34% { transform: scale(0.99, 1.02); }
 }
-.tc-beads {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 26px;
-  margin: 0;
-  padding: 0 14px;
-  list-style: none;
-}
-.tc-beads::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 2px;
-  background: var(--accent-red);
-}
-.tc-beads li {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  border: 1.6px solid var(--accent-red);
-  border-radius: 50%;
-  box-sizing: border-box;
-  background: var(--bg);
-  opacity: 0;
-}
+.tc-beads { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 26px; margin: 0; padding: 0 14px; list-style: none; }
+.tc-beads::before { content: ""; position: absolute; left: -20px; right: -20px; top: 50%; height: 2.400px; margin-top: -1.200px; border-radius: 2px; background: #c8284a; }
+.tc-beads li { position: relative; width: 16px; height: 16px; border: 2px solid #c8284a; border-radius: 50%; box-sizing: border-box; background: #fff8f4; opacity: 0; }
+:root[data-scheme="dark"] .tc-beads li:not([data-on]) { background: #4a3540; }
 .tc-beads li[data-need] { opacity: 1; }
-.tc-beads li[data-on] {
-  opacity: 1;
-  border-color: #5b4569;
-  background: #f3cd7f;
-  animation: tc-bead 260ms var(--pop);
-}
-@keyframes tc-bead {
-  from { transform: scale(0.3); }
-}
-.tc-tools {
-  flex: none;
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.tc-tools .gift__idea:disabled { opacity: 0.45; }
-.tc-pace {
-  flex: none;
-  display: flex;
-  gap: 2px;
-  margin-top: 10px;
-  padding: 3px;
-  border-radius: 99px;
-  background: var(--surface-sunken);
-}
-.tc-pace button {
-  min-width: 78px;
-  min-height: 44px;
-  border: 0;
-  border-radius: 99px;
-  background: none;
-  color: var(--text-muted);
-  font: 600 14.5px/1 var(--font-ui);
-  cursor: pointer;
-}
-.tc-pace button[aria-checked="true"] { background: var(--surface); color: var(--text); }
+.tc-beads li[data-on] { opacity: 1; border-color: #94610c; background: radial-gradient(circle at 36% 32%, #fff3c4 0 18%, #ffd368 20%); animation: tc-bead 340ms var(--pop); }
+@keyframes tc-bead { from { transform: translateY(-16px) scale(0.5); } 60% { transform: scale(1.16, 0.88); } }
+.tc-tools { flex: none; display: flex; gap: 14px; margin-top: 8px; }
+.tc-tools .solo-quiet:disabled { opacity: 0.45; }
+.tc-pace { flex: none; width: min(100% - 32px, 380px); margin-top: 6px; }
 .gift [data-hidden] { visibility: hidden; }
+@media (max-height: 700px) { .tc-room { min-height: 150px; padding-block: 20px 34px; } .tc-star { top: calc(50% + 72px); width: 52px; height: 52px; margin-left: -26px; } .tc-tools { margin-top: 2px; } .tc-pace { margin-top: 2px; } }
+@media (prefers-reduced-motion: reduce) { .bo-teas__star .starcharm, .tc-beads li { animation: none !important; } }
+html[data-little-motion="off"] :is(.bo-teas__star .starcharm, .tc-beads li) { animation: none !important; }

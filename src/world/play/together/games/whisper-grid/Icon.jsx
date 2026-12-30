@@ -1,28 +1,39 @@
-// A little garden of word cards (phase 7b: rows of four), one pair in bloom, and the whisper's bubble.
+// Whisper grid's tile: paper cards in the lavender field, a ribbon round the pair that blooms, and the whisper over them.
+const CARDS = [
+  [4, 27, 0],
+  [23.500, 27, 1],
+  [43, 27, 0],
+  [4, 44, 0],
+  [23.500, 44, 0],
+  [43, 44, 1],
+];
 export default function Icon() {
-  const cards = [];
-  for (let row = 0; row < 3; row += 1) for (let col = 0; col < 4; col += 1) cards.push([3 + col * 14.6, 24 + row * 13, row * 4 + col]);
-  const bloom = new Set([2, 9]);
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      {cards.map(([x, y, at]) => (
-        <g key={at}>
-          <rect x={x} y={y + 1.6} width="12.4" height="10.6" rx="3.4" fill={bloom.has(at) ? "#e9a3c0" : "#dccbe6"} />
-          <rect x={x} y={y} width="12.4" height="10.6" rx="3.4" fill={bloom.has(at) ? "#ffdbe8" : "#fff8fd"} />
-          {bloom.has(at) ? (
-            <g transform={`translate(${x + 6.2} ${y + 5.3})`}>
-              {[0, 72, 144, 216, 288].map((angle) => (
-                <ellipse key={angle} cx="0" cy="-2.3" rx="1.6" ry="2.2" fill="#f28ab2" transform={`rotate(${angle})`} />
-              ))}
-              <circle r="1.4" fill="#ffd36e" />
-            </g>
-          ) : (
-            <rect x={x + 2.6} y={y + 4.4} width="7.2" height="1.8" rx="0.9" fill="#c9b6d6" />
-          )}
+    <svg viewBox="0 0 64 64" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M0 62C10 30 54 30 64 62Z" fill="#d6c7ea" />
+      {CARDS.map(([x, y, grown]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x} y={y} width="17" height="14" rx="4.500" fill={grown ? "#8cc48f" : "#d8c6da"} stroke={grown ? "#2f6b41" : "#6a4a86"} strokeWidth="1.900" />
+          <rect x={x + 1} y={y + 1} width="15" height="9.800" rx="3.600" fill={grown ? "#d2ebce" : "#fffaf0"} />
+          {!grown && <path d={`M${x + 5} ${y + 6}h7`} stroke="#6a4a86" strokeOpacity="0.55" strokeWidth="2.200" />}
         </g>
       ))}
-      <path d="M33 3h22a6 6 0 0 1 6 6v5a6 6 0 0 1-6 6H44l-5.5 4.5 1-4.5H33a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6z" fill="#6f74d8" />
-      <path d="M44 15.6c-3.2-2.2-5-3.9-5-5.9 0-1.4 1-2.4 2.3-2.4 1.1 0 2 .6 2.7 1.5.7-.9 1.6-1.5 2.7-1.5 1.3 0 2.3 1 2.3 2.4 0 2-1.8 3.7-5 5.9z" fill="#fff" />
+      <path d="M32 34C36 45 44 44 51.500 50" fill="none" stroke="#7c1733" strokeWidth="4.600" />
+      <path d="M32 34C36 45 44 44 51.500 50" fill="none" stroke="#ef8aa2" strokeWidth="2.200" />
+      {[
+        [32, 33],
+        [51.500, 50],
+      ].map(([x, y]) => (
+        <g key={x} transform={`translate(${x} ${y})`} stroke="#6a4fa8" strokeWidth="1.400">
+          {[0, 72, 144, 216, 288].map((turn) => (
+            <path key={turn} d="M0 0C-3-1.700-3.900-5.200-2.200-7 -1.200-8 1.200-8 2.200-7 3.900-5.200 3-1.700 0 0Z" fill="#c9b6f2" transform={`rotate(${turn})`} />
+          ))}
+          <circle r="2.400" fill="#ffd35e" stroke="#9a6a1c" />
+        </g>
+      ))}
+      <path d="M14 3H50a7 7 0 0 1 7 7v4a7 7 0 0 1-7 7H27l-7 5.500 1-5.500H14a7 7 0 0 1-7-7V10a7 7 0 0 1 7-7Z" fill="#fff" stroke="#a81f45" strokeWidth="2.200" />
+      <path d="M32 18.200c-4-2.800-6.300-4.900-6.300-7.400a3.200 3.200 0 0 1 6.300-1.200 3.200 3.200 0 0 1 6.300 1.200c0 2.500-2.300 4.600-6.300 7.400Z" fill="#e0475f" stroke="#7c1733" strokeWidth="1.500" />
+      <path d="M17 12h.1M47 12h.1" stroke="#a81f45" strokeWidth="3.600" />
     </svg>
   );
 }

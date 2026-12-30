@@ -1,9 +1,9 @@
 // Their front door, seen from the street: what you sent waits on the mat until they open it. The
 // name plate says whose door it is; the lamp is lit; two pairs of boots stand by the wall. When
-// they've opened your gift the door swings in and the light falls out.
-export default function Doorstep({ name, open = false }) {
+// they've opened your gift the door swings in and the light falls out. A rose climbs round the frame; `knock`: two knocks.
+export default function Doorstep({ name, open = false, knock = false }) {
   return (
-    <div className="step" data-open={open || undefined} aria-hidden="true">
+    <div className="step" data-open={open || undefined} data-knock={knock || undefined} aria-hidden="true">
       <svg className="step__back" viewBox="0 0 390 460">
         <path className="step-stone" d="M22 428h346a7 7 0 0 1 7 7v13a7 7 0 0 1-7 7H22a7 7 0 0 1-7-7v-13a7 7 0 0 1 7-7Z" />
         <path className="step-stone step-stone--top" d="M50 399h290a7 7 0 0 1 7 7v22H43v-22a7 7 0 0 1 7-7Z" />
@@ -38,6 +38,21 @@ export default function Doorstep({ name, open = false }) {
           <path className="step-lamp__glass" d="M319 189h24l-4 27h-16Z" />
           <path className="step-lamp__cap" d="M322 216h18v4h-18Z" />
           <path className="step-lamp__flame" d="M331 212c-5-3-5-8 0-15 5 7 5 12 0 15Z" />
+        </g>
+        <g className="step-vine">
+          <path className="step-vine__stem" d="M86 398C70 350 98 318 84 272S66 196 88 152 132 74 196 52C232 40 262 50 282 72M84 272C70 262 60 262 50 268M88 152C74 142 66 140 56 144M196 52C204 38 214 32 226 30" />
+          {[[80, 330, -30], [92, 300, 40], [80, 250, -40], [70, 222, 30], [84, 180, -50], [94, 138, 20], [112, 110, -20], [146, 76, 30], [176, 60, -30], [236, 44, 20], [264, 54, 50], [56, 264, -60], [60, 144, -50]].map(([x, y, a]) => (
+            <path key={`${x}${y}`} className="step-vine__leaf" d="M0 0C5-9 15-10 20-5 16 4 7 6 0 0Z" transform={`translate(${x} ${y}) rotate(${a})`} />
+          ))}
+          {[[82, 292, 10], [76, 206, 11.500], [100, 124, 10], [160, 66, 12], [222, 44, 10], [284, 74, 11], [48, 270, 8]].map(([x, y, r]) => (
+            <g key={x} transform={`translate(${x} ${y}) scale(${r / 12})`}>
+              <path className="step-rose" d="M0-12C7-14 14-7 12 0 15 7 7 13 0 11-7 14-14 7-12 0-14-7-7-14 0-12Z" />
+              <path className="step-rose__in" d="M-5-2C-4-7 5-7 5-1 5 4-3 4-2 0M-7 3C-4 8 4 8 7 3" />
+            </g>
+          ))}
+        </g>
+        <g className="step-knock">
+          <path d="M210 168c5 4 5 12 0 16M219 162c9 8 9 20 0 28" />
         </g>
         <g className="step-plant">
           <path className="step-leafy" d="M62 366C40 350 30 326 40 300c4 14 10 20 16 26-4-22 0-42 14-56 2 20 4 34 2 50 6-10 14-16 26-18-2 26-12 50-30 64Z" />

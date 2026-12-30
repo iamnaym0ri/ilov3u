@@ -1,575 +1,284 @@
-/* whisper grid, ours (phase 7b; Game.jsx): the flowers and the dew, then who whispers what (or my three
-   pairs to whisper for), a garden of 24 paper cards, and one thing to do underneath; the whispers so far below. */
+/* whisper grid, ours (phase 7b; Game.jsx) and the lavender field it lies in (Place.jsx): the flowers and the dew on its blade of
+   grass, then who whispers what (or my three pairs to whisper for), a garden of 24 paper cards, one thing to do underneath, and the
+   whispers so far below. */
 
-.wg {
-  --pair-1: var(--duo-a);
+.wg, .wg-show {
+  --pair-1: #d84560;
   --pair-2: #3f8fb8;
-  --pair-3: #d29422;
+  --pair-3: #cf9026;
+  --weed: #8b9a6a;
   --leaf: #58a35c;
-  --card: var(--surface-raised);
+  --card: #fffaf0;
+  --card-edge: #dccbd9;
+  --card-line: #6a4a86;
+  --card-ink: #43183a;
+}
+:root[data-scheme="dark"] :is(.wg, .wg-show) {
+  --card: #ece2ea;
+  --card-edge: #b3a0bd;
+  --card-line: #22132f;
+  --card-ink: #331430;
+}
+.wg {
   display: flex;
   flex-direction: column;
   gap: 10px;
   height: 100%;
   min-height: 0;
-  padding: 2px 14px 12px;
+  padding: 9px 14px 14px;
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
-  color: var(--text);
+  color: var(--k-ink);
   font-family: var(--font-ui);
+  /* the whispers so far go on below: a soft edge, not half a line */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
 }
-:root[data-scheme="dark"] .wg {
-  --pair-2: #6bb6da;
-  --pair-3: #e5b451;
-  --leaf: #7cc47f;
-}
-.wg [data-key="1"] {
-  --pair: var(--pair-1);
-}
-.wg [data-key="2"] {
-  --pair: var(--pair-2);
-}
-.wg [data-key="3"] {
-  --pair: var(--pair-3);
-}
-.wg-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+.wg > * { flex: none; }
+.wg [data-key="1"] { --pair: var(--pair-1); }
+.wg [data-key="2"] { --pair: var(--pair-2); }
+.wg [data-key="3"] { --pair: var(--pair-3); }
+.wg [data-key="w"] { --pair: var(--weed); }
+.wg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- six flowers to grow, and the dew ---------- */
-.wg-head {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-.wg-tally {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-}
-.wg-tally__pairs {
-  display: flex;
-  gap: 4px;
-}
-.wg-tally__pairs > span {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--leaf) 20%, var(--surface));
-}
-.wg-tally__pairs svg {
-  width: 26px;
-  height: 26px;
-  margin: -2px;
-  animation: wg-open 620ms var(--pop) backwards;
-}
-.wg-tally__dew {
-  display: flex;
-  gap: 2px;
-}
-.wg-drop {
-  width: 11px;
-  height: 15px;
-  fill: #74b7e0;
-  transition: opacity 600ms ease, transform 600ms var(--leave);
-}
-/* used up: it falls, and leaves a faint dot */
-.wg-drop[data-dry] {
-  opacity: 0.22;
-  transform: translateY(3px) scale(0.6);
-}
+.wg-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.wg-tally { display: flex; align-items: center; gap: 7px; width: 100%; height: 32px; }
+.wg-tally__pairs { flex: none; display: flex; gap: 2px; }
+/* a mound of earth with a sprout on it, until its flower opens */
+.wg-tally__pairs > span { position: relative; display: grid; place-items: center; width: 23px; height: 30px; }
+.wg-tally__pairs > span::before { content: ""; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 9px; border-radius: 11px 11px 5px 5px; background: #a5765a; box-shadow: 0 0 0 1.600px #5d3a29; }
+.wg-tally__pairs svg { position: relative; width: 21px; height: 21px; overflow: visible; margin-top: -3px; }
+.wg-tally__pairs > span[data-grown] svg { width: 29px; height: 29px; margin: -6px -3px 0; animation: wg-open 620ms var(--pop) 700ms backwards; }
+.wg-tally__dew { flex: 1; min-width: 0; height: 36px; overflow: visible; }
+.wg-blade { fill: #7fbf83; stroke: #2f6b41; stroke-width: 2; stroke-linejoin: round; }
+.wg-drop path { fill: #a6dcf6; stroke: #2f789f; stroke-width: 1.700; stroke-linejoin: round; }
+.wg-drop .wg-drop__light { fill: none; stroke: #fff; stroke-width: 1.600; stroke-linecap: round; }
+/* it hangs and trembles a little; used up: it falls */
+.wg-drop { transform-origin: 0 0; transition: transform 460ms cubic-bezier(0.5, 0, 0.9, 0.5), opacity 200ms linear 260ms; animation: wg-hang 3.5s ease-in-out var(--late, 0s) infinite; }
+.wg-drop[data-dry] { opacity: 0; transform: translateY(46px); animation: none; }
+@keyframes wg-hang { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg) scaleY(1.06); } }
+.wg-tally__left { flex: none; min-width: 23px; text-align: right; font: 700 25px/1 var(--font-hand); color: color-mix(in srgb, #2f789f 74%, var(--k-ink)); }
+.wg-tally__left[data-few] { color: var(--primary-ink); }
 
 /* ---------- who whispers what ---------- */
-.wg-say {
-  --face: 42px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 58px;
-}
+.wg-say { --face: 46px; display: flex; align-items: center; gap: 15px; height: 60px; padding-left: 3px; }
 .wg-bubble {
   position: relative;
   display: grid;
   min-width: 0;
   margin: 0;
-  padding: 8px 20px 11px;
-  border-radius: 22px 22px 22px 7px;
-  background: var(--owner-soft);
+  padding: 9px 19px 11px;
+  border-radius: 20px;
+  background: var(--k-card);
+  box-shadow: 0 0 0 2.200px var(--owner), 0 5px 0 0 color-mix(in srgb, var(--owner) 45%, var(--k-card)), 0 5px 0 2.200px var(--owner);
   color: var(--owner-ink);
-  transform-origin: 0 80%;
-  animation: wg-bubble 460ms var(--pop) backwards;
+  transform-origin: -10px 60%;
+  animation: wg-bubble 420ms var(--pop) backwards;
 }
-@keyframes wg-bubble {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-}
-.wg-bubble__clue {
-  overflow: hidden;
-  font: 700 min(30px, calc(66cqw / var(--letters, 8))) / 1.15 var(--font-hand);
-  font-size: clamp(20px, calc(430px / (var(--letters, 8) + 2)), 30px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wg-dots {
-  display: flex;
-  gap: 6px;
-  padding: 9px 2px 6px;
-}
-.wg-dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--owner);
-  animation: wg-dot 1.4s ease-in-out infinite;
-}
-.wg-dots i:nth-child(2) {
-  animation-delay: 160ms;
-}
-.wg-dots i:nth-child(3) {
-  animation-delay: 320ms;
-}
-@keyframes wg-dot {
-  30% {
-    transform: translateY(-5px);
-  }
-  60% {
-    transform: none;
-  }
-}
-/* my three pairs */
-.wg-aim {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  height: 58px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.wg-bubble::before { content: ""; position: absolute; left: -9px; top: 50%; width: 15px; height: 15px; margin-top: -8px; border: solid var(--owner); border-width: 0 0 2.200px 2.200px; border-radius: 0 0 0 5px; background: var(--k-card); transform: rotate(45deg); }
+@keyframes wg-bubble { from { transform: scale(0.4); opacity: 0; } }
+.wg-bubble__clue { position: relative; overflow: hidden; font: 700 30px/1.15 var(--font-hand); font-size: clamp(20px, calc(430px / (var(--letters, 8) + 2)), 31px); text-overflow: ellipsis; white-space: nowrap; }
+.wg-bubble__clue i { display: inline-block; font-style: normal; animation: wg-letter 340ms var(--go) calc(var(--i) * 38ms + 120ms) backwards; }
+@keyframes wg-letter { from { transform: translateX(-9px) scale(0.8); opacity: 0; } }
+.wg-dots { display: flex; gap: 6px; padding: 10px 2px 7px; }
+.wg-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--owner); animation: wg-dot 1.4s ease-in-out infinite; }
+.wg-dots i:nth-child(2) { animation-delay: 160ms; }
+.wg-dots i:nth-child(3) { animation-delay: 320ms; }
+@keyframes wg-dot { 30% { transform: translateY(-5px); } 60% { transform: none; } }
+/* my three pairs, a tag each */
+.wg-aim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; height: 60px; margin: 0; padding: 0; list-style: none; }
 .wg-aim li {
   position: relative;
   display: grid;
   place-content: center;
-  padding: 10px 5px 4px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--pair) 15%, var(--surface));
-  color: color-mix(in srgb, var(--pair) 46%, var(--text));
-  font: 700 13.5px/1.15 var(--font-ui);
+  margin-top: 5px;
+  padding: 9px 4px 5px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--pair) 17%, var(--card));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pair) 68%, #2a0d1c), inset 0 -4px 0 color-mix(in srgb, var(--pair) 40%, var(--card));
+  color: color-mix(in srgb, var(--pair) 34%, var(--card-ink));
+  font: 700 17px/1 var(--font-hand);
   text-align: center;
   overflow-wrap: anywhere;
 }
-.wg-aim i {
-  position: absolute;
-  left: 50%;
-  top: -7px;
+.wg-aim i { position: absolute; left: 50%; top: -10px; margin-left: -11px; }
+.wg-aim i, .wg-card__mark {
   display: grid;
   place-items: center;
   width: 20px;
   height: 20px;
-  margin-left: -10px;
   border-radius: 50%;
   background: var(--pair);
+  box-shadow: 0 0 0 1.800px color-mix(in srgb, var(--pair) 62%, #2a0d1c);
   color: #fff;
-  font: 700 12px/1 var(--font-ui);
+  font: 700 11.500px/1 var(--font-ui);
 }
-.wg-aim li[data-grown] {
-  opacity: 0.45;
-}
-.wg-aim li[data-grown] span {
-  text-decoration: line-through;
-}
+.wg-aim li span { transition: opacity 300ms; }
+.wg-aim li[data-grown] { background: color-mix(in srgb, var(--leaf) 26%, var(--card)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--leaf) 66%, #10301c), inset 0 -4px 0 color-mix(in srgb, var(--leaf) 50%, var(--card)); }
+.wg-aim li[data-grown] span { opacity: 0.55; text-decoration: line-through; }
 
 /* ---------- the garden: 6 rows of 4 ---------- */
-.wg-grid {
-  flex: 0 1 auto;
-  display: grid;
-  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
-  grid-auto-rows: clamp(44px, 6.4vh, 58px);
-  gap: 6px;
-}
+.wg-grid { position: relative; display: grid; grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); grid-auto-rows: clamp(44px, 5.600vh, 56px); gap: 8px; }
 .wg-card {
+  --face: var(--card);
+  --edge: var(--card-edge);
+  --line: var(--card-line);
   position: relative;
   display: grid;
   place-items: center;
   min-width: 0;
-  padding: 2px 4px;
+  padding: 0 4px 4px;
   border: 0;
-  border-radius: 14px;
-  background: var(--card);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--text) 9%, var(--surface)), 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
-  color: var(--text);
-  font: 700 15px/1.1 var(--font-ui);
+  border-radius: 13px;
+  background: var(--face);
+  box-shadow: 0 0 0 2px var(--line), inset 0 -4.500px 0 var(--edge);
+  color: var(--card-ink);
+  font: 700 15.500px/1.1 var(--font-ui);
   container-type: inline-size;
-  transition: transform 220ms var(--pop);
+  transition: transform 260ms var(--pop);
+  animation: wg-deal 380ms var(--pop) calc(var(--i) * 11ms) backwards;
 }
-.wg-card:disabled {
-  opacity: 1;
-}
-.wg-card:not(:disabled):active {
-  transform: scale(0.95);
-}
+@keyframes wg-deal { from { transform: translateY(18px) scale(0.8); opacity: 0; } }
+.wg-card:disabled { opacity: 1; }
+.wg-card:not(:disabled):active { transform: translateY(2px) scale(0.96); }
 /* A word stays whole: it shrinks to its card (up to 9 letters, at about 0.62em a letter) before it
    would break, and breaks only if it still can't fit. */
-.wg-card__word {
-  position: relative;
-  max-width: 100%;
-  font-size: min(1em, max(8.5px, calc(100cqi / (var(--letters, 6) * 0.62))));
-  overflow-wrap: break-word;
-  text-align: center;
-}
+.wg-card__word { position: relative; max-width: 100%; font-size: min(1em, max(8.5px, calc(100cqi / (var(--letters, 6) * 0.62)))); overflow-wrap: break-word; text-align: center; }
 /* my pairs, in their own colours; my weeds */
-.wg-card[data-key] {
-  background: color-mix(in srgb, var(--pair) 17%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--pair) 45%, var(--card)), 0 0 0 1px color-mix(in srgb, var(--pair) 32%, transparent);
-}
-.wg-card[data-key="w"] {
-  --pair: #8b9a6a;
-}
-.wg-card__marks {
-  position: absolute;
-  z-index: 1;
-  top: -5px;
-  right: -3px;
-  display: flex;
-  gap: 2px;
-}
-.wg-card__mark {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: var(--pair, #8b9a6a);
-  color: #fff;
-  font: 700 11.5px/1 var(--font-ui);
-}
-.wg-card__mark[data-key="w"] {
-  background: color-mix(in srgb, #8b9a6a 34%, var(--card));
-}
-/* In the dark the weed's own little patch is the light one, or its leaves sink into the card. */
-:root[data-scheme="dark"] .wg-card__mark[data-key="w"] { background: #c9d2ae; }
-.wg-card__mark svg {
-  width: 15px;
-  height: 15px;
-}
+.wg-card[data-key] { --face: color-mix(in srgb, var(--pair) 21%, var(--card)); --edge: color-mix(in srgb, var(--pair) 46%, var(--card)); --line: color-mix(in srgb, var(--pair) 66%, #2a0d1c); }
+.wg-card__marks { position: absolute; z-index: 1; top: -8px; right: -5px; display: flex; gap: 3px; }
+.wg-card__mark[data-key="w"] { background: #dbe3bf; box-shadow: 0 0 0 1.800px #55633a; }
+.wg-card__mark svg { width: 17px; height: 17px; margin-top: -1px; }
 /* planting for their key: mine only says "not these" */
-.wg-grid[data-quiet] .wg-card[data-key]:not([data-lifted], [data-bloomed], [data-pulled]) {
-  background: color-mix(in srgb, var(--card) 45%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text-muted);
-}
-.wg-grid[data-quiet] .wg-card__mark {
-  opacity: 0.45;
-}
-.wg-card[data-lifted] {
-  z-index: 2;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 2.5px var(--mat-gold), 0 9px 14px -4px color-mix(in srgb, var(--text) 40%, transparent);
-  color: var(--text);
-  transform: translateY(-5px) rotate(-2deg);
-}
-:where(:root[data-scheme="dark"]) .wg-card[data-lifted] {
-  box-shadow: 0 0 0 2.5px var(--mat-gold), 0 9px 14px -4px rgb(0 0 0 / .55);
-}
-.wg-card[data-bloomed] {
-  background: color-mix(in srgb, var(--leaf) 24%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--leaf) 50%, var(--card));
-  color: color-mix(in srgb, var(--leaf) 30%, var(--text));
-}
-.wg-card[data-pulled] {
-  background: color-mix(in srgb, #8b9a6a 16%, transparent);
-  box-shadow: none;
-  color: var(--text-muted);
-}
-.wg-card__bloom {
-  position: absolute;
-  z-index: 1;
-  top: -9px;
-  right: -7px;
-  width: 31px;
-  height: 31px;
-}
-.wg-card:nth-child(3n) .wg-card__bloom {
-  right: auto;
-  left: -6px;
-  transform: rotate(24deg);
-}
-.wg-card__weed {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-}
-.wg-card[data-fresh="bloom"] {
-  z-index: 2;
-  animation: wg-grow 760ms var(--pop) backwards;
-}
-.wg-card[data-fresh="bloom"] .wg-card__bloom {
-  animation: wg-open 700ms var(--pop) 380ms backwards;
-}
-.wg-card[data-fresh="plain"] {
-  z-index: 2;
-  animation: wg-shake 900ms ease backwards;
-}
-@keyframes wg-open {
-  from {
-    transform: scale(0) rotate(-140deg);
-  }
-}
-@keyframes wg-grow {
-  0% {
-    transform: translateY(-5px) rotate(-2deg);
-  }
-  45% {
-    transform: translateY(-9px) scale(1.12);
-  }
-}
-@keyframes wg-shake {
-  0%,
-  20% {
-    transform: translateY(-6px);
-  }
-  36% {
-    transform: translate(-4px, -6px) rotate(-3deg);
-  }
-  52% {
-    transform: translate(4px, -6px) rotate(3deg);
-  }
-  66% {
-    transform: translate(-2px, -5px) rotate(-2deg);
-  }
-}
+.wg-grid[data-quiet] .wg-card[data-key]:not([data-lifted], [data-bloomed], [data-pulled]) { --face: color-mix(in srgb, var(--card) 38%, transparent); --edge: transparent; --line: color-mix(in srgb, var(--card-line) 34%, transparent); color: color-mix(in srgb, var(--k-ink) 74%, transparent); }
+.wg-grid[data-quiet] .wg-card__mark { opacity: 0.5; }
+/* held up */
+.wg-card[data-lifted] { --face: #fff3c9; --edge: #ecc765; --line: #8a5f17; z-index: 2; color: #5a3509; transform: translateY(-8px) rotate(-2.500deg) scale(1.05); }
+.wg-card[data-lifted]::after { content: ""; position: absolute; z-index: -1; left: 7%; right: 5%; bottom: -14px; height: 12px; border-radius: 50%; background: rgb(60 25 80 / 0.18); }
+.wg-card[data-bloomed] { --face: color-mix(in srgb, var(--leaf) 32%, var(--card)); --edge: color-mix(in srgb, var(--leaf) 66%, var(--card)); --line: #2f6b41; color: #1f4a2b; }
+/* pulled: only the hole is left, and the weed beside it */
+.wg-card[data-pulled] { --face: rgb(85 55 60 / 0.16); --edge: transparent; box-shadow: inset 0 3px 0 rgb(70 40 60 / 0.16); color: color-mix(in srgb, var(--k-ink) 62%, transparent); }
+.wg-card__bloom { position: absolute; z-index: 1; top: -13px; right: -9px; width: 35px; height: 35px; overflow: visible; }
+.wg-card:nth-child(3n) .wg-card__bloom { right: auto; left: -8px; transform: rotate(24deg); }
+.wg-card__weed { position: absolute; top: -13px; left: 50%; width: 29px; height: 29px; margin-left: -14.500px; animation: wg-pull 620ms var(--pop) backwards; }
+/* On the dark field the weed's outline is the light one. */
+:root[data-scheme="dark"] .wg-card[data-pulled] { --face: rgb(10 4 20 / 0.3); }
+:root[data-scheme="dark"] .wg-card__weed path { stroke: #b9c795; }
+@keyframes wg-pull { from { transform: translateY(24px) scale(0.3); } }
+/* (No `animation: none` here: taking it away again would deal the card a second time.) */
+.wg-card[data-fresh] { z-index: 2; }
+.wg-card[data-fresh="bloom"] .wg-card__bloom { animation: wg-open 700ms var(--pop) 380ms backwards; }
+@keyframes wg-open { from { transform: scale(0) rotate(-140deg); } }
+/* the ribbon between the two of a pair */
+.wg-ribbon { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: wg-ribbon 1.450s linear both; }
+.wg-ribbon path { fill: none; stroke-linecap: round; stroke-dasharray: 1 2; animation: wg-tie 420ms var(--go) 60ms backwards; }
+.wg-ribbon .wg-ribbon__under { stroke: #7c1733; stroke-width: 9; }
+.wg-ribbon .wg-ribbon__top { stroke: #ef8aa2; stroke-width: 4.500; }
+.wg-ribbon .wg-ribbon__heart { fill: #e0475f; stroke: #7c1733; stroke-width: 2.500; stroke-linejoin: round; stroke-dasharray: none; animation: wg-heart 520ms var(--pop) 300ms backwards; }
+@keyframes wg-tie { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes wg-heart { from { transform: scale(0); } }
+@keyframes wg-ribbon { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+/* what the two were, by them for a moment */
+.wg-grid .solo-word { padding: 5px 13px 8px; border-radius: 14px; background: #fff8ee; box-shadow: 0 0 0 2px #6a4a86, 0 4px 0 1px #6a4a86; color: #5a2f7a; -webkit-text-stroke: 0; }
 
 /* ---------- underneath: one thing to do ---------- */
-.wg-actions {
-  flex: none;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  min-height: 78px;
-  padding-top: 4px;
-}
-.wg-actions .duo-button--big {
-  width: min(100%, 360px);
-}
-.wg-waiting {
-  margin: 0;
-  padding-top: 10px;
-  color: var(--text-muted);
-  font: 500 14.5px/1.4 var(--font-ui);
-  text-align: center;
-}
-.wg-compose {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-}
-.wg-compose__row {
-  display: flex;
-  gap: 8px;
-}
-.wg-compose__field {
-  flex: 1;
-  min-width: 0;
-}
+.wg-actions { display: grid; align-content: start; justify-items: center; min-height: 78px; padding-top: 5px; }
+.wg-actions .duo-button--big { width: min(100%, 360px); }
+.wg-waiting { margin: 0; padding-top: 9px; color: var(--k-ink); font: 700 20px/1.2 var(--font-hand); text-align: center; text-wrap: balance; }
+.wg-compose { display: grid; gap: 7px; width: 100%; }
+.wg-compose__row { display: flex; gap: 10px; }
+.wg-compose__field { flex: 1; min-width: 0; }
 .wg-compose__field input {
   width: 100%;
   min-height: 54px;
-  padding: 0 20px;
+  padding: 0 16px 4px;
   box-sizing: border-box;
-  border: 2px solid var(--border);
-  border-radius: 99px;
-  background: var(--surface-raised);
-  color: var(--text);
-  font: 600 17px/1.2 var(--font-ui);
+  border: 0;
+  border-radius: 18px;
+  background: var(--k-card);
+  box-shadow: 0 0 0 2.200px color-mix(in srgb, var(--owner) 78%, #2a0d1c), inset 0 -4px 0 color-mix(in srgb, var(--owner) 26%, var(--k-card));
+  color: var(--k-ink);
+  font: 700 22px/1.2 var(--font-hand);
   -webkit-user-select: text;
   user-select: text;
 }
-.wg-compose__field input::placeholder {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-.wg-compose__field input:focus {
-  outline: none;
-  border-color: var(--primary);
-}
-.wg-compose__send {
-  min-height: 54px;
-  padding: 0 20px;
-}
-.wg-compose__hint {
-  margin: 0;
-  min-height: 18px;
-  color: var(--text-muted);
-  font: 500 13px/1.35 var(--font-ui);
-  text-align: center;
-}
-.wg-compose__hint[data-problem] {
-  color: var(--primary-ink);
-  font-weight: 700;
-}
+.wg-compose__field input::placeholder { color: var(--k-soft); font-size: 19px; }
+.wg-compose__field input:focus { outline: 3px solid color-mix(in srgb, var(--owner) 34%, transparent); outline-offset: 2px; }
+.wg-compose__send { min-height: 54px; padding: 0 18px; }
+.wg-compose__hint { margin: 0; min-height: 18px; color: var(--k-soft); font: 500 13px/1.35 var(--font-ui); text-align: center; }
+.wg-compose__hint[data-problem] { color: var(--primary-ink); font: 700 18px/1.1 var(--font-hand); }
 
 /* ---------- the end, and the whispers so far ---------- */
-.wg-ending {
-  flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding-bottom: 4px;
-  text-align: center;
-}
-.wg-ending p {
-  margin: 0;
-  color: var(--text);
-  font: 700 19px/1.2 var(--font-hand);
-}
-.wg-ending .wg-ending__legend {
-  color: var(--text-muted);
-  font: 500 13.5px/1.3 var(--font-ui);
-}
-.wg-ending__legend [data-owner] {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--owner-ink);
-}
-.wg-story {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.wg-ending { display: grid; justify-items: center; gap: 8px; padding-bottom: 7px; text-align: center; }
+.wg-ending p { margin: 0; font: 700 21px/1.15 var(--font-hand); text-wrap: balance; }
+.wg-ending .wg-ending__legend { color: var(--k-soft); font: 500 13.5px/1.3 var(--font-ui); }
+.wg-ending__legend [data-owner] { display: inline-flex; align-items: center; gap: 4px; color: var(--owner-ink); font-weight: 700; }
+.wg-story { display: grid; gap: 0; margin: 4px 2px 12px; padding: 3px 13px; border-radius: 17px; background: var(--k-card); box-shadow: 0 0 0 2px color-mix(in srgb, var(--card-line) 42%, var(--k-card)), 0 5px 0 1px color-mix(in srgb, var(--card-line) 30%, var(--k-card)); list-style: none; }
 /* A line wraps rather than overlap: who, the whisper, then what the plant earned. */
-.wg-story li {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  row-gap: 2px;
-  align-items: baseline;
-  padding: 7px 4px;
-  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-  font-size: 13.5px;
-}
-.wg-story li:first-child {
-  border-top: 0;
-}
-.wg-story__who {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--owner-ink);
-  font-weight: 700;
-}
-.wg-story__who .duo-mark,
-.wg-ending__legend .duo-mark {
-  width: 14px;
-  height: 14px;
-  fill: var(--owner);
-}
-.wg-story__clue {
-  font: 700 18px/1 var(--font-hand);
-}
-.wg-story__picks {
-  color: var(--text-muted);
-}
-.wg-story__picks[data-bloom] {
-  color: color-mix(in srgb, var(--leaf) 62%, var(--text));
-  font-weight: 700;
-}
+.wg-story li { display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; align-items: baseline; padding: 8px 0 9px; border-top: 2px dashed color-mix(in srgb, var(--card-line) 17%, transparent); font-size: 13.5px; }
+.wg-story li:first-child { border-top: 0; }
+.wg-story__who { display: inline-flex; align-items: center; gap: 5px; color: var(--owner-ink); font: 700 17px/1 var(--font-hand); }
+.wg-story__who .duo-mark, .wg-ending__legend .duo-mark { width: 14px; height: 14px; fill: var(--owner); }
+.wg-story__clue { font: 700 20px/1 var(--font-hand); }
+.wg-story__picks { color: var(--k-soft); }
+.wg-story__picks[data-bloom] { color: color-mix(in srgb, var(--leaf) 62%, var(--k-ink)); font-weight: 700; }
 
 /* ---------- on the start page (Demo.jsx) ---------- */
-.wg-show {
-  width: 100%;
-  height: 100%;
-}
-.wg-show__card {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: calc(10 * var(--u));
-  background: var(--surface-raised);
-  box-shadow: 0 calc(2 * var(--u)) 0 color-mix(in srgb, var(--text) 11%, var(--surface)), 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
-  font: 700 calc(13.5 * var(--u)) / 1 var(--font-ui);
-}
-.wg-show__card[data-on] {
-  box-shadow: 0 0 0 calc(2 * var(--u)) var(--mat-gold), 0 calc(6 * var(--u)) calc(9 * var(--u)) calc(-3 * var(--u)) color-mix(in srgb, var(--text) 40%, transparent);
-}
-:where(:root[data-scheme="dark"]) .wg-show__card[data-on] {
-  box-shadow: 0 0 0 calc(2 * var(--u)) var(--mat-gold), 0 calc(6 * var(--u)) calc(9 * var(--u)) calc(-3 * var(--u)) rgb(0 0 0 / .55);
-}
-.wg-show__card[data-grown] {
-  background: color-mix(in srgb, #58a35c 24%, var(--surface-raised));
-  box-shadow: 0 calc(2 * var(--u)) 0 color-mix(in srgb, #58a35c 50%, var(--surface-raised));
-}
-.wg-show__card > svg {
-  position: absolute;
-  top: calc(-11 * var(--u));
-  right: calc(-8 * var(--u));
-  width: calc(30 * var(--u));
-  height: calc(30 * var(--u));
-  animation: wg-open 700ms var(--pop) 160ms backwards;
-}
-.wg-show__say {
-  padding: calc(8 * var(--u)) calc(17 * var(--u)) calc(11 * var(--u));
-  border-radius: calc(20 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u)) calc(6 * var(--u));
-  background: var(--owner-soft);
-  color: var(--owner-ink);
-  font: 700 calc(22 * var(--u)) / 1 var(--font-hand);
-  white-space: nowrap;
-}
+.wg-show { width: 100%; height: 100%; }
+.wg-show__card { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding-bottom: calc(3 * var(--u)); box-sizing: border-box; border-radius: calc(10 * var(--u)); background: #fffaf0; box-shadow: 0 0 0 calc(1.500 * var(--u)) #6a4a86, inset 0 calc(-3.500 * var(--u)) 0 #dccbd9; color: #43183a; font: 700 calc(13.5 * var(--u)) / 1 var(--font-ui); }
+.wg-show__card[data-on] { background: #fff3c9; box-shadow: 0 0 0 calc(1.500 * var(--u)) #8a5f17, inset 0 calc(-3.500 * var(--u)) 0 #ecc765, 0 calc(7 * var(--u)) 0 calc(-1 * var(--u)) rgb(60 25 80 / 0.16); }
+.wg-show__card[data-grown] { background: #cfe8cb; box-shadow: 0 0 0 calc(1.500 * var(--u)) #2f6b41, inset 0 calc(-3.500 * var(--u)) 0 #93c993; color: #1f4a2b; }
+.wg-show__card > svg { position: absolute; top: calc(-12 * var(--u)); right: calc(-9 * var(--u)); width: calc(32 * var(--u)); height: calc(32 * var(--u)); overflow: visible; animation: wg-open 700ms var(--pop) 160ms backwards; }
+.wg-show__say { padding: calc(7 * var(--u)) calc(16 * var(--u)) calc(9 * var(--u)); border-radius: calc(17 * var(--u)); background: var(--k-card, var(--surface)); box-shadow: 0 0 0 calc(1.800 * var(--u)) var(--owner), 0 calc(4 * var(--u)) 0 calc(1.200 * var(--u)) var(--owner); color: var(--owner-ink); font: 700 calc(23 * var(--u)) / 1 var(--font-hand); white-space: nowrap; }
+
 /* a small phone: the garden, the three pairs and the field all stay on one screen */
 @media (max-height: 720px) {
-  .wg {
-    gap: 7px;
-    padding-bottom: 4px;
-    /* the whispers so far go on below: a soft edge, not half a line */
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
-  }
-  .wg-head {
-    gap: 7px;
-  }
-  .wg-grid {
-    grid-auto-rows: 38px;
-    gap: 5px;
-  }
-  .wg-card {
-    border-radius: 11px;
-  }
-  .wg-actions {
-    min-height: 56px;
-    padding-top: 2px;
-  }
-  .wg-compose__hint:not([data-problem]) {
-    display: none;
-  }
+  .wg { gap: 7px; padding-top: 5px; padding-bottom: 5px; }
+  .wg-head { gap: 6px; }
+  .wg-tally { height: 28px; }
+  .wg-aim, .wg-say { height: 53px; }
+  .wg-aim li { font-size: 16px; }
+  .wg-say { --face: 40px; }
+  .wg-bubble { padding: 5px 16px 7px; }
+  .wg-bubble__clue { font-size: clamp(19px, calc(400px / (var(--letters, 8) + 2)), 27px); }
+  .wg-dots { padding: 7px 2px 5px; }
+  .wg-compose__field input { padding: 0 13px 4px; }
+  .wg-compose__field input::placeholder { font-size: 17px; }
+  .wg-compose__send { padding: 0 15px; }
+  .wg-card__bloom { width: 30px; height: 30px; top: -11px; }
+  .wg-grid { grid-auto-rows: 38px; gap: 7px 8px; }
+  .wg-card { border-radius: 11px; }
+  .wg-actions { min-height: 60px; padding-top: 2px; }
+  .wg-compose__hint:not([data-problem]) { display: none; }
 }
 
+/* ---------- the field at dawn (Place.jsx) ---------- */
+.wg-dawn { --field: #ddd0ec; --row: #d2c2e6; --far: #cfc3e6; --near: #c3dcc8; --wood: #a9c9b1; --sun: #fff0c9; --ring: #ffe9d6; --puff: #fffafc; --stalk: #6f9f74; --stalk-line: #3f6b48; --bud: #a986d6; --bud-line: #5d3f8c; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #e2dcf6 0, #f6e2ee 110px, #ffe9d8 200px); }
+:root[data-scheme="dark"] .wg-dawn { --field: #2f2743; --row: #382e50; --far: #3a3156; --near: #2c3f43; --wood: #243538; --sun: #62548a; --ring: #42375f; --puff: #463b63; --stalk: #4d7355; --stalk-line: #1c3024; --bud: #7d62ab; --bud-line: #21153a; background: linear-gradient(180deg, #221c38 0, #362b50 200px); }
+.wg-dawn__land { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wg-dawn__sun { fill: var(--sun); }
+.wg-dawn__ring { fill: var(--ring); }
+.wg-dawn__cloud { fill: var(--puff); }
+.wg-dawn__far { fill: var(--far); }
+.wg-dawn__near { fill: var(--near); }
+.wg-dawn__wood { fill: var(--wood); }
+.wg-dawn__field { fill: var(--field); }
+.wg-dawn__row { fill: var(--row); }
+.wg-dawn__stems { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) * 0.4 - 26px); width: 74px; height: 168px; overflow: visible; transition: translate 620ms var(--go); }
+.wg-dawn__stems[data-side="left"] { left: -16px; }
+.wg-dawn__stems[data-side="right"] { right: -16px; scale: -1 1; }
+.wg-dawn:not([data-mine]) .wg-dawn__stems[data-side="left"] { translate: -64px 30px; }
+.wg-dawn:not([data-mine]) .wg-dawn__stems[data-side="right"] { translate: 64px 30px; }
+.wg-dawn__stem { transform-box: fill-box; transform-origin: 50% 100%; animation: wg-nod 5.200s ease-in-out var(--late, 0s) infinite; }
+@keyframes wg-nod { 0%, 100% { transform: rotate(-1.600deg); } 50% { transform: rotate(2.200deg); } }
+.wg-dawn__green { fill: none; stroke: var(--stalk); stroke-width: 4; stroke-linecap: round; }
+.wg-dawn__bud { fill: var(--bud); stroke: var(--bud-line); stroke-width: 1.800; stroke-linejoin: round; }
+
 @media (prefers-reduced-motion: reduce) {
-  .wg *,
-  .wg-show__card > svg {
-    animation: none !important;
-    transition: none !important;
-  }
+  .wg *, .wg-show__card > svg, .wg-dawn * { animation: none !important; transition: none !important; }
+  .wg-ribbon { display: none; }
 }
-html[data-little-motion="off"] :is(.wg *, .wg-show__card > svg) {
-  animation: none !important;
-  transition: none !important;
-}
+html[data-little-motion="off"] :is(.wg *, .wg-show__card > svg, .wg-dawn *) { animation: none !important; transition: none !important; }
+html[data-little-motion="off"] .wg-ribbon { display: none; }

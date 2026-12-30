@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { PENALTY_MS } from "../../../../../../shared/duo/one-in-common.js";
-import { haptic } from "../../../../../lib/native.js";
+import { feel } from "../../../games/_solo/feel.js";
+import { play } from "../../../games/luck/_kit/sound.js";
 import { useNow } from "../_live/live.js";
 
 // The ticking bits live in their own small components, so only they re-render every frame.
@@ -10,7 +11,8 @@ export function Countdown({ at }) {
   const now = useNow(true, 100);
   const count = Math.max(1, Math.ceil((at - now) / 1000));
   useEffect(() => {
-    haptic("light");
+    feel("tap", 0, { quiet: true });
+    play("tick");
   }, [count]);
   return (
     <span className="oic__count" key={count} aria-live="assertive">
@@ -33,6 +35,28 @@ export function Clock({ from, misses, stop = null, slipKey = null }) {
           +2 s
         </span>
       )}
+    </span>
+  );
+}
+
+/** The red thread from my picture to the same one on the plate I took, while both are lit (`host`: the table they stand on). */
+export function Link({ host, pull }) {
+  const [at, setAt] = useState(null);
+  useLayoutEffect(() => {
+    const box = host.current?.getBoundingClientRect();
+    const spot = (side) => {
+      const mark = host.current?.querySelector(`[data-slot="${side}"] .oic-sym[data-glow]`)?.getBoundingClientRect();
+      return mark && [mark.left + mark.width / 2 - box.left, mark.top + mark.height / 2 - box.top];
+    };
+    const from = spot("mine"), to = spot("middle");
+    if (!from || !to) return;
+    setAt({ left: from[0], top: from[1], width: Math.hypot(to[0] - from[0], to[1] - from[1]), rotate: `${Math.atan2(to[1] - from[1], to[0] - from[0])}rad` });
+  }, [host]);
+  return at && (
+    <span className="bo-oic-link" style={at} data-pull={pull || undefined} aria-hidden="true">
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none">
+        <path d="M0 10C30 18 70 18 100 10" />
+      </svg>
     </span>
   );
 }

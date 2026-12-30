@@ -1,37 +1,73 @@
-/* Charm ladder: a jeweller's tray, tiles that take their charm's colour, and the ladder on a thread. */
-.ladder { padding: 0 14px; --felt: #cdbcf0; --felt-line: #7a5fb0; --slot: #ddd0f6; }
-:root[data-scheme="dark"] .ladder { --felt: #43335a; --felt-line: #1f1530; --slot: #372a4b; }
-.ladder-score { display: inline-block; font: 700 26px/1 var(--font-hand); animation: ladder-count 220ms var(--go); }
-.ladder-stage { flex: 1 1 0; min-height: 0; margin: 0 -14px; padding: 6px 14px 12px; display: grid; place-items: center; touch-action: none; }
-.ladder-tray { position: relative; border-radius: calc(var(--r) + 8px); background: var(--felt); box-shadow: 0 0 0 2.200px var(--felt-line), inset 0 4px 0 color-mix(in srgb, var(--felt-line) 24%, transparent), 0 10px 0 -3px color-mix(in srgb, var(--felt-line) 34%, transparent); transition: transform 130ms var(--go); }
-.ladder-slot { position: absolute; left: 0; top: 0; border-radius: var(--r); background: var(--slot); }
-.rung { position: absolute; left: 0; top: 0; transition: transform var(--slide, 115ms) cubic-bezier(0.3, 0.1, 0.4, 1); will-change: transform; }
-.rung__face { width: 100%; height: calc(100% - 4px); display: grid; place-items: center; border-radius: var(--r); background: color-mix(in srgb, var(--tone) 17%, #fffdfb); box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 62%, #fff); }
-:root[data-scheme="dark"] .rung__face { background: color-mix(in srgb, var(--tone) 30%, #5a4152); box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 48%, #1a0d14); }
+/* Charm ladder: a jewel box on the dressing table. Velvet with a hollow for every charm, the ladder on its thread in the lid. */
+.ladder { padding: 0 14px; --velvet: #a48bdc; --hollow: #8f75cb; --hollow-deep: #755bb3; --velvet-light: #bfaaec; --hide: #b7334f; --hide-deep: #8d2039; --hide-line: #5e1127; --gilt: #f0c668; --gilt-line: #8a5a1c; --satin: #fff0ee; --satin-line: #f3cfd0; }
+:root[data-scheme="dark"] .ladder { --velvet: #4a3870; --hollow: #392a59; --hollow-deep: #291c43; --velvet-light: #5e4a89; --hide: #7f2339; --hide-deep: #5c1728; --hide-line: #250710; --gilt: #c79a4d; --gilt-line: #4d3010; --satin: #54333d; --satin-line: #6b434e; }
+.ladder-place { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; background: #ede5fb; pointer-events: none; }
+.ladder-place__paper { fill: none; stroke: #e6dcf8; stroke-width: 20; }
+.ladder-place__gilt { fill: #f0cd80; stroke: #a87428; stroke-width: 2.400; }
+.ladder-place__glass { fill: #dcebf6; stroke: #a87428; stroke-width: 2; }
+.ladder-place__shine { fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; opacity: 0.8; }
+.ladder-place__cloth { fill: #fdf1e6; }
+.ladder-place__hem { fill: none; stroke: #d9b9a4; stroke-width: 2.400; }
+.ladder-place__lace { fill: none; stroke: #f0d9c6; stroke-width: 3; }
+:root[data-scheme="dark"] .ladder-place { background: #30243f; }
+:root[data-scheme="dark"] .ladder-place__paper { stroke: #352846; }
+:root[data-scheme="dark"] .ladder-place__gilt { fill: #8d6a30; stroke: #33210b; }
+:root[data-scheme="dark"] .ladder-place__glass { fill: #3a4257; stroke: #33210b; }
+:root[data-scheme="dark"] .ladder-place__shine { stroke: #5a6581; }
+:root[data-scheme="dark"] .ladder-place__cloth { fill: #34242b; }
+:root[data-scheme="dark"] .ladder-place__hem { stroke: #1b1014; }
+:root[data-scheme="dark"] .ladder-place__lace { stroke: #44313a; }
+
+.ladder-score { white-space: nowrap; }
+.ladder-score .solo-roll { font-size: 27px; }
+.ladder-stage { position: relative; flex: 1 1 0; min-height: 0; margin: 0 -14px; display: grid; place-items: center; touch-action: none; }
+
+/* ---------- the box ---------- */
+.ladder-box { position: relative; padding-bottom: 20px; }
+.ladder-lid { position: relative; margin: 0 5px -7px; transform-origin: 50% 100%; }
+.ladder-lid__art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ladder-lid__out { fill: var(--hide); stroke: var(--hide-line); stroke-width: 2.400; }
+.ladder-lid__in { fill: var(--satin); stroke: var(--gilt-line); stroke-width: 2; }
+.ladder-lid__fold { fill: none; stroke: var(--satin-line); stroke-width: 2; stroke-linecap: round; }
+.ladder-case { position: relative; padding: var(--rim); border-radius: calc(var(--r) + 14px); background: linear-gradient(180deg, color-mix(in srgb, var(--hide) 72%, #fff) 0 3.500px, var(--hide) 3.500px 100%); box-shadow: 0 0 0 2.200px var(--hide-line), 0 13px 0 -1px var(--hide-deep), 0 13px 0 1.200px var(--hide-line), 0 27px 16px -8px rgb(90 40 70 / 0.26); }
+.ladder-clasp { position: absolute; left: 50%; bottom: -17px; width: 40px; height: 24px; margin-left: -20px; overflow: visible; }
+.ladder-clasp path { fill: var(--gilt); stroke: var(--gilt-line); stroke-width: 2.200; stroke-linejoin: round; }
+.ladder-clasp circle { fill: var(--hide); stroke: var(--gilt-line); stroke-width: 1.600; }
+.ladder-tray { position: relative; border-radius: calc(var(--r) + 4px); background: var(--velvet); box-shadow: 0 0 0 2px var(--gilt), 0 0 0 3.500px var(--gilt-line), inset 0 6px 0 var(--hollow-deep); }
+.ladder-slot { position: absolute; border-radius: var(--r); background: var(--hollow); box-shadow: inset 0 5px 0 var(--hollow-deep), 0 2px 0 var(--velvet-light); }
+
+/* ---------- the charms: enamel on little plates ---------- */
+.rung { position: absolute; will-change: translate; }
+.rung__face { position: relative; width: 100%; height: calc(100% - 4px); display: grid; place-items: center; border-radius: var(--r); background: color-mix(in srgb, var(--tone) 17%, #fffdfb); box-shadow: inset 0 2.500px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1.500px color-mix(in srgb, var(--tone) 58%, #fff), 0 5px 0 color-mix(in srgb, var(--tone) 74%, #6a3050); }
+:root[data-scheme="dark"] .rung__face { background: color-mix(in srgb, var(--tone) 30%, #5a4152); box-shadow: inset 0 2.500px 0 rgb(255 255 255 / 0.16), 0 5px 0 color-mix(in srgb, var(--tone) 48%, #1a0d14); }
 .rung[data-crown] .rung__face { background: color-mix(in srgb, var(--tone) 44%, #fffdfb); }
+:root[data-scheme="dark"] .rung[data-crown] .rung__face { background: color-mix(in srgb, var(--tone) 56%, #5a4152); }
+.rung__face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none; }
+.rung__face[data-lit]::after { animation: ladder-lit 260ms ease-out; }
+@keyframes ladder-lit { from { opacity: 0.6; } }
 .rung-art { position: relative; display: block; flex: none; }
 .rung-art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .rung-art > .rung-art__top { position: absolute; left: 29%; top: -14%; width: 42%; height: 42%; stroke-width: 4px; }
-.rung[data-state="ghost"] { z-index: 1; }
-.rung[data-state="merged"] { z-index: 3; }
-.rung[data-state="merged"] .rung__face { animation: ladder-merge 230ms calc(var(--slide) * 0.8) var(--go) both; }
-.rung[data-state="new"] .rung__face { animation: ladder-new 190ms var(--slide) var(--go) both; }
-.ladder-pop { position: absolute; left: 0; top: 0; z-index: 5; display: grid; justify-items: center; align-items: start; pointer-events: none; }
-.ladder-pop b { font: 700 25px/1 var(--font-hand); color: var(--k-ink); -webkit-text-stroke: 5px var(--k-tile); paint-order: stroke fill; animation: ladder-rise 700ms var(--slide) var(--go) both; }
+.rung[data-ghost] { z-index: 1; }
+.rung:not([data-ghost]) { z-index: 2; }
 
-.ladder-thread { position: relative; flex: none; display: flex; justify-content: space-between; width: min(100%, 440px); height: 58px; margin: 2px auto 0; padding: 4px 4px 0; }
-.ladder-thread > svg { position: absolute; left: -14px; top: 0; width: calc(100% + 28px); max-width: none; height: 40px; overflow: visible; }
-.ladder-thread > span { position: relative; display: grid; transform: translateY(var(--sag)); }
-.ladder-thread .rung-art { opacity: 0.26; filter: grayscale(1); transform: scale(0.8); transition: opacity var(--t-small), transform 320ms var(--pop); }
+/* ---------- the ladder on its thread ---------- */
+.ladder-thread { position: absolute; left: 24px; right: 24px; top: 50%; display: flex; justify-content: space-between; height: 58px; margin-top: -29px; padding: 0 8px; transform-origin: 50% 0; }
+.ladder-thread > svg { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: 40px; overflow: visible; }
+.ladder-thread > svg path { fill: none; stroke: #8d1f3a; stroke-width: 3.400; stroke-linecap: round; }
+.ladder-thread > svg path + path { stroke: var(--accent-red); stroke-width: 1.700; }
+.ladder-thread::before, .ladder-thread::after { content: ""; position: absolute; z-index: 1; top: -1px; width: 11px; height: 11px; border: 2px solid var(--gilt-line); border-radius: 50%; box-sizing: border-box; background: var(--gilt); }
+.ladder-thread::before { left: -1px; }
+.ladder-thread::after { right: -1px; }
+.ladder-thread > span { position: relative; display: grid; margin-top: 8px; transform: translateY(var(--sag)); }
+.ladder-thread > span::before { content: ""; position: absolute; left: 50%; top: -9px; width: 1.600px; height: 12px; margin-left: -0.800px; background: var(--accent-red); }
+/* (Those still to come are only pressed into the satin.) */
+.ladder-thread .rung-art { opacity: 0.2; filter: grayscale(1); transform: scale(0.82); }
 .ladder-thread [data-reached] .rung-art { opacity: 1; filter: none; transform: none; }
-.ladder-thread [data-next] .rung-art { opacity: 0.6; }
+.ladder-thread [data-next] .rung-art { opacity: 0.5; }
 :root[data-scheme="dark"] .ladder-thread span:not([data-reached]) .rung-art { filter: grayscale(1) brightness(1.9); }
+.ladder-friend { display: block; align-self: end; transform-origin: 50% 92%; }
+.ladder-friend .cr { display: block; }
 .ladder-tools { display: flex; }
 .ladder-tools .solo-quiet { padding: 0 10px; }
 .ladder .solo-foot { padding: 0; }
-
-@keyframes ladder-count { 40% { transform: scale(1.14); } }
-@keyframes ladder-merge { 0% { transform: scale(0.8); opacity: 0; } 1% { opacity: 1; } 55% { transform: scale(1.13); opacity: 1; } 100% { transform: none; opacity: 1; } }
-@keyframes ladder-new { from { transform: scale(0.2); opacity: 0; } }
-@keyframes ladder-rise { 0% { opacity: 0; transform: translateY(14px) scale(0.8); } 25% { opacity: 1; transform: translateY(-4px); } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
-@media (prefers-reduced-motion: reduce) { .rung { transition-duration: 40ms; } }

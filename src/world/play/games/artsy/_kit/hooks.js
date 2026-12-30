@@ -84,16 +84,3 @@ export function useElementSize(ref) {
   }, [ref]);
   return size;
 }
-
-/** A short-lived message ("sent ♡"); returns [text, show]. */
-export function useToast(ms = 2600) {
-  const [text, setText] = useState("");
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const show = (next) => {
-    clearTimeout(timer.current);
-    setText(next);
-    timer.current = setTimeout(() => setText(""), ms);
-  };
-  return [text, show];
-}

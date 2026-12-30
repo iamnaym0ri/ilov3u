@@ -101,13 +101,18 @@ export function stirDome(dome, strength = 1) {
   dome.calm = 0;
 }
 
-/** Takes out the capsule nearest the exit at the bottom of the dome; returns it. */
-export function takeCapsule(dome) {
+/** Takes out the capsule nearest the exit at the bottom of the dome (of this `colour`, if one lies low enough); returns it. */
+export function takeCapsule(dome, colour = null) {
   if (!dome.balls.length) return null;
   let best = 0;
   for (let i = 1; i < dome.balls.length; i++) {
     if (dome.balls[i].y > dome.balls[best].y) best = i;
   }
+  let like = -1;
+  dome.balls.forEach((ball, i) => {
+    if (ball.colour === colour && ball.y > 0 && (like < 0 || ball.y > dome.balls[like].y)) like = i;
+  });
+  if (like >= 0) best = like;
   const [ball] = dome.balls.splice(best, 1);
   dome.calm = 0;
   return ball;

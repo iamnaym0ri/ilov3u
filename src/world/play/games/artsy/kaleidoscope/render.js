@@ -19,8 +19,10 @@ function outline(points, size, last) {
   return new Path2D(`${d}Z`);
 }
 
-function eachCopy(ctx, stroke, paint) {
+/** `side`: only the copies that go with the ring ("on"), only the mirrored ones ("back"), or all of them. */
+function eachCopy(ctx, stroke, paint, side) {
   for (const copy of symmetry(stroke.n, stroke.mirror)) {
+    if (side && stroke.tool !== "eraser" && copy.flip !== (side === "back")) continue;
     ctx.save();
     ctx.translate(SIZE / 2, SIZE / 2);
     ctx.rotate(copy.angle);
@@ -32,7 +34,7 @@ function eachCopy(ctx, stroke, paint) {
 }
 
 /** Paints one stroke (all its copies). `scale` is canvas pixels per drawing unit. */
-export function paintStroke(ctx, stroke, scale, last = true) {
+export function paintStroke(ctx, stroke, scale, last = true, side = null) {
   if (stroke.tool === "clear") {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -52,7 +54,7 @@ export function paintStroke(ctx, stroke, scale, last = true) {
       path.moveTo(x + r, y);
       path.arc(x, y, r, 0, Math.PI * 2);
     }
-    eachCopy(ctx, stroke, () => ctx.fill(path));
+    eachCopy(ctx, stroke, () => ctx.fill(path), side);
   } else if (stroke.tool === "glow") {
     const halo = outline(stroke.points, stroke.size * 2.8, last);
     const core = outline(stroke.points, stroke.size, last);
@@ -67,10 +69,10 @@ export function paintStroke(ctx, stroke, scale, last = true) {
       ctx.fill(shine);
       ctx.fillStyle = stroke.color;
       ctx.globalAlpha = 1;
-    });
+    }, side);
   } else {
     const path = outline(stroke.points, stroke.tool === "eraser" ? stroke.size * 1.8 : stroke.size, last);
-    eachCopy(ctx, stroke, () => ctx.fill(path));
+    eachCopy(ctx, stroke, () => ctx.fill(path), side);
   }
   ctx.restore();
 }
