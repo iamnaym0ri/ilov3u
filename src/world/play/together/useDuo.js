@@ -188,13 +188,13 @@ export function useDuo(game, { enabled = true } = {}) {
 
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: key, exact: true }, { cancelRefetch: false }), [queryClient, key]);
   const refreshList = useCallback(() => queryClient.invalidateQueries({ queryKey: duoSummaryKey, exact: true, refetchType: listRefetch() }), [queryClient]);
-  // Counted while open; on close the list is asked again (it may have been marked stale meanwhile).
+  // Counted while open; on close the list is asked again, once, if something moved meanwhile (every move and event marks it) or nothing says so.
   useEffect(() => {
     if (!enabled || !game) return undefined;
     openGames += 1;
     return () => {
       openGames = Math.max(0, openGames - 1);
-      queryClient.invalidateQueries({ queryKey: duoSummaryKey, exact: true });
+      if (asksItself() || queryClient.getQueryState(duoSummaryKey)?.isInvalidated) queryClient.invalidateQueries({ queryKey: duoSummaryKey, exact: true });
     };
   }, [enabled, game, queryClient]);
   const setMatch = useCallback(
@@ -262,10 +262,8 @@ export function useDuo(game, { enabled = true } = {}) {
       window.removeEventListener("online", beat);
       clearTimeout(pendingLeave);
       pendingLeave = setTimeout(leave, LEAVE_DELAY_MS);
-      // Back on the list: it should show what happened while the game was open.
-      refreshList();
     };
-  }, [enabled, game, key, queryClient, refresh, refreshList]);
+  }, [enabled, game, key, queryClient, refresh]);
 
   // "Anything new?": the cheap pulse (id, version, presence, clock); the whole game only when the
   // match moved. One at a time, so a slow network never piles requests up.

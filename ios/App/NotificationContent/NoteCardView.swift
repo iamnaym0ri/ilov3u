@@ -4,8 +4,9 @@ import SwiftUI
 import UserNotifications
 import WidgetKit
 
-// What the content extension shows, and what a press does: a little note in its envelope, a letter under its seal, the jar a note comes
-// out of, a signal to answer, or the closed envelope of a locked notification. How they look and move is in Cards/ (scenes.json and
+// What the content extension shows, and what a press does: a little note or a letter in the envelope of its own paper, the jar a note comes
+// out of, a signal to answer, or the closed plain envelope of a locked notification. A note and a letter can get this person's heart, and a
+// signal can be sent from under them. How they look and move is in Cards/ (scenes.json and
 // its pictures); this file holds what is true: which item it is, whether its words are here, whether an answer really went.
 //
 // Every card reads its item from the core's store on this phone (Ilov3uKit CardItem): the push only said which item, and the notification
@@ -20,6 +21,8 @@ final class NoteCardModel: ObservableObject {
     enum Stage: Equatable { case sealed, open, pulling, pulled, failed(String) }
     /// Answering a signal right in its notification: `sent` only once the server has it; `failed` with why.
     enum Reply: Equatable { case idle, sending(String), sent(String), failed(String, String) }
+    /// This person's heart on a note or a letter: `there` before the card came; `sent` only once the server has it.
+    enum Heart: Equatable { case none, sending, sent, there, failed }
     /// The words of a note or letter that this phone hasn't got yet.
     enum Fetch { case none, coming, missed, gone }
 
@@ -44,6 +47,14 @@ final class NoteCardModel: ObservableObject {
     @Published private(set) var name = "your partner"
     @Published private(set) var reply: Reply = .idle
     @Published private(set) var sentAt: Date?
+    /// The paper whose envelope a note or a letter lies in; "" is the plain one: locked, or not known yet.
+    @Published private(set) var envelope = ""
+    @Published private(set) var heart: Heart = .none
+    /// The heart as it lies on the open page, and what the card says about it.
+    @Published private(set) var sticker: CardHeart?
+    @Published private(set) var said: String?
+    /// "send a signal": the six are up, over the note or the letter.
+    @Published private(set) var isChoosing = false
     /// Locked notifications: Face ID is asking, or said no.
     @Published private(set) var unlocking = false
     @Published private(set) var unlockMessage: String?
@@ -67,6 +78,10 @@ final class NoteCardModel: ObservableObject {
     private var hasUnlocked = false
     /// It was pressed before its words were here: it opens as soon as they are.
     private var isWanted = false
+    /// Its heart was pressed while it was closed: it's stuck on once the page is out.
+    private var isHeartWanted = false
+    /// The writer's seal, before the words are here.
+    private var seal = "heart"
     /// A note as the notification itself says it, for a store that doesn't answer.
     private var spare: CardWords?
     /// One pull of the jar, until it gave a note: a second try is the same pull, so no note is lost.
@@ -74,7 +89,7 @@ final class NoteCardModel: ObservableObject {
 
     // MARK: what the card shows
 
-    var scene: CardScene { CardScene.named(sceneName) }
+    var scene: CardScene { CardScene.named(sceneName, paper: envelope) }
     private var sceneName: String {
         switch kind {
         case .note, .locked: return "note"
@@ -87,10 +102,13 @@ final class NoteCardModel: ObservableObject {
     var isDated: Bool { kind == .letter && (lockedUntil ?? .distantPast) > Date() }
     /// The page is out.
     var isOpen: Bool { stage == .open || stage == .pulled || (stage == .pulling && before != nil) }
+    private var isMail: Bool { kind == .note || kind == .letter }
+    /// "note" or "letter", as its buttons say it.
+    var what: String { kind == .letter ? "letter" : "note" }
 
     var pictures: [String: String] {
         let filled = jar.total < 1 ? "empty" : jar.total < 6 ? "some" : "full"
-        return ["seal": "seal-\(words?.seal ?? "heart")!", "jar": "jar-\(filled)\(jar.fresh > 0 && jar.total > 0 ? "-new" : "")",
+        return ["seal": "seal-\(words?.seal ?? seal)!", "jar": "jar-\(filled)\(jar.fresh > 0 && jar.total > 0 ? "-new" : "")",
                 "lid": jar.total > 0 ? "lid-awake" : "lid-asleep", "tag": jar.fresh > 0 ? "tag" : ""]
     }
 
@@ -141,7 +159,7 @@ final class NoteCardModel: ObservableObject {
 
     private func layOut() {
         page = words.map { CardPlan.make($0, scene, fit) }
-        CardFiles.warm(sceneName, pictures, dark: fit.dark)
+        CardFiles.warm(scene, pictures, dark: fit.dark)
     }
 
     // MARK: the notification
@@ -153,7 +171,7 @@ final class NoteCardModel: ObservableObject {
     /// The notification's content (its own words until the store answers) and its request id.
     func load(_ content: UNNotificationContent, identifier: String) {
         // Another notification of the same kind arrives while this one is read or answered: it doesn't take its place.
-        guard !isOpen, stage != .pulling, !unlocking, !isBusy else { return }
+        guard !isOpen, stage != .pulling, !unlocking, !isBusy, !isChoosing else { return }
         let info = content.userInfo
         itemId = info["itemId"] as? String
         fromCore = info["core"] as? Bool == true
@@ -162,6 +180,7 @@ final class NoteCardModel: ObservableObject {
         reply = .idle
         (sentAt, words, page, before, lockedUntil, unlockMessage, spare, pullId, signal, messageId) = (nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
         (isKnown, isWanted, hasUnlocked, fetch, play) = (false, false, false, .none, ScenePlay())
+        (envelope, seal, heart, sticker, said, isHeartWanted) = ("", "heart", .none, nil, nil, false)
         Self.warmServices()
         if content.categoryIdentifier == "LOCKED" {
             // It doesn't say which kind. Only a letter can be too long for its push, and a letter opens in the mail.
@@ -186,16 +205,27 @@ final class NoteCardModel: ObservableObject {
             showActions()
             loadJar()
         case .letter:
-            // Nothing to open yet: it may be one that opens later.
-            setActions([NotificationButtons.openApp])
+            // The notification says its paper only when it can be opened (NotificationService); without that it may be one that opens later.
+            isKnown = dress(info) != nil
+            showActions()
             if let id = itemId { loadFromStore(id, unlocked: false) } else { fetch = .gone }
         default:
-            let said = content.body
-            spare = CardWords(kind: .note, title: content.title, text: said, isCut: said.count >= 390 || said.hasSuffix("…"))
+            let text = content.body, look = dress(info)
+            spare = CardWords(kind: .note, paper: look?.paper ?? "", title: content.title, text: text, isCut: text.count >= 390 || text.hasSuffix("…"))
             showActions()
             if fromCore, let id = itemId { loadFromStore(id, unlocked: false) } else { take(spare) }
         }
-        CardFiles.warm(sceneName, pictures, dark: fit.dark)
+        CardFiles.warm(scene, pictures, dark: fit.dark)
+    }
+
+    /// Its paper and its seal, as the notification says them: the right envelope from the first moment.
+    private func dress(_ info: [AnyHashable: Any]) -> CardWords? {
+        guard let told = info["look"] as? [String: String] else { return nil }
+        var look = CardLook()
+        (look.paper, look.colour, look.seal) = (told["paper"], told["colour"], told["seal"])
+        let page = look.page(kind == .letter ? .letter : .note)
+        (envelope, seal) = (CardPaper.key(page), page.seal)
+        return page
     }
 
     private var isBusy: Bool {
@@ -212,8 +242,9 @@ final class NoteCardModel: ObservableObject {
     /// iOS keeps a notification's changed buttons, so a card shown again starts from the full set. They always fit what the card shows.
     private func showActions() {
         switch kind {
-        case .note: setActions(isOpen || fetch == .gone ? [NotificationButtons.openApp] : [NotificationButtons.openNote, NotificationButtons.openApp])
-        case .letter: setActions(isOpen || isDated || !isKnown || fetch == .gone ? [NotificationButtons.openApp] : [NotificationButtons.openLetter, NotificationButtons.openApp])
+        case .note, .letter:
+            // (A tap on the envelope opens it.)
+            setActions((canHeart ? [NotificationButtons.heart(heart, on: what)] : []) + [isChoosing ? NotificationButtons.back(to: what) : NotificationButtons.signals, NotificationButtons.openApp])
         case .jar: setActions([NotificationButtons.pull(again: isOpen), NotificationButtons.openApp])
         case .signal: break // its own buttons come from its category
         case .locked: setActions([NotificationButtons.openApp])
@@ -233,7 +264,9 @@ final class NoteCardModel: ObservableObject {
             let name = RustCore.snapshot(host)?.partnerName
             @Sendable func read() -> (card: CardItem, look: CardLook)? {
                 guard let item = try? host.core.openItem(id: id), let card = CardItem.from(item, partnerName: name, kind: hint) else { return nil }
-                return (card, CardLook(item.body))
+                var look = CardLook(item.body)
+                if card.kind == .note || card.kind == .letter { look.isHearted = CardSender.isHearted(id, since: item.createdAt, host) }
+                return (card, look)
             }
             let found = read()
             await self.apply(found?.card, look: found?.look ?? CardLook(), unlocked: unlocked)
@@ -257,7 +290,7 @@ final class NoteCardModel: ObservableObject {
             } else if kind == .note, spare != nil {
                 take(spare)
             } else if kind == .letter {
-                (fetch, isWanted, play.waits) = (.gone, false, nil)
+                (fetch, isWanted, isHeartWanted, play.waits) = (.gone, false, false, nil)
                 showActions()
             }
             return
@@ -268,13 +301,14 @@ final class NoteCardModel: ObservableObject {
         switch card.kind {
         case .note, .letter:
             kind = card.kind == .note ? .note : .letter
+            if look.isHearted, heart == .none { heart = .there }
             heading = kind == .note ? "a little note from \(name)" : "a letter from \(name)"
             lockedUntil = card.lockedUntil
             // Face ID was the tap: it opens by itself.
             if unlocked, !isDated { want() }
             if isDated {
-                (isWanted, play.waits) = (false, nil)
-                CardFiles.warm(sceneName, pictures, dark: fit.dark)
+                (isWanted, isHeartWanted, play.waits, envelope) = (false, false, nil, "")
+                CardFiles.warm(scene, pictures, dark: fit.dark)
             } else if card.waiting {
                 fetch = .coming
             } else {
@@ -299,15 +333,18 @@ final class NoteCardModel: ObservableObject {
     /// The words are here; if it was pressed already, it opens now.
     private func take(_ new: CardWords?) {
         guard let new, !isOpen else { return }
+        // From the plain envelope (a locked one, an older notification) to its own: that takes its place first, then it opens.
+        let paper = CardPaper.key(new), isOther = paper != envelope
+        envelope = paper
         words = new
         fetch = .none
         layOut()
-        if isWanted { open() }
+        if isWanted { open(after: isOther ? 0.25 : 0) }
     }
 
     private func missed() {
         guard !isOpen else { return }
-        (fetch, isWanted, play.waits) = (.missed, false, nil)
+        (fetch, isWanted, isHeartWanted, play.waits) = (.missed, false, false, nil)
     }
 
     private func noStore() {
@@ -330,6 +367,7 @@ final class NoteCardModel: ObservableObject {
         stage = .sealed
         heading = CardItem.lockedWords
         (words, page, spare, signal, lockedUntil, isWanted, fetch, play) = (nil, nil, nil, nil, nil, false, .none, ScenePlay())
+        (envelope, seal, heart, isHeartWanted, isChoosing) = ("", "heart", .none, false, false)
         setActions([NotificationButtons.openApp])
     }
 
@@ -402,12 +440,19 @@ final class NoteCardModel: ObservableObject {
         play = ScenePlay(waits: Date().addingTimeInterval(0.15))
     }
 
-    private func open() {
+    private func open(after pause: Double = 0) {
         guard page != nil, stage == .sealed else { return }
         probe(kind == .letter ? "open letter" : "open note")
         isWanted = false
         stage = .open
-        play = ScenePlay(start: Date(), from: 0, to: scene.done, waits: play.waits)
+        let start = Date().addingTimeInterval(pause)
+        play = ScenePlay(start: start, from: 0, to: scene.done, waits: play.waits)
+        if heart == .there {
+            (sticker, said) = (CardHeart.rests, Self.isOnIt)
+        } else if isHeartWanted {
+            stick(at: start.addingTimeInterval(scene.done + 0.1))
+        }
+        isHeartWanted = false
         showActions()
         speak(words?.spoken)
         guard fromCore, let id = itemId else { return }
@@ -416,6 +461,52 @@ final class NoteCardModel: ObservableObject {
         Task.detached(priority: .utility) {
             _ = await CardWork.run("the opened mark") { RustCore.markOpened(id) }
             WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    // MARK: a heart on it
+
+    private static let isOnIt = "your heart is on it ♡"
+
+    /// Only on one that's in the store and may be opened.
+    private var canHeart: Bool { isMail && fromCore && itemId != nil && !isDated && fetch != .gone && (kind == .note || isKnown) }
+
+    /// "heart this note": a closed one opens first; then the heart is stuck on the page and goes, and the card says whether it went. One that's
+    /// on it already only beats: there's never a second.
+    func giveHeart() {
+        guard canHeart, heart != .sending else { return }
+        isChoosing = false
+        if !isOpen {
+            isHeartWanted = true
+            openEnvelope()
+        } else if heart == .there || heart == .sent {
+            (sticker, said) = (CardHeart.beats(Date()), "your heart is on it already ♡")
+            UIAccessibility.post(notification: .announcement, argument: "your heart is on it already")
+        } else {
+            stick(at: Date())
+        }
+        showActions()
+    }
+
+    /// It lands on the page at `date` and is sent meanwhile.
+    private func stick(at date: Date) {
+        guard let id = itemId else { return }
+        // (After one that didn't go it lies there already, pale: it gets its colour back.)
+        sticker = sticker == nil ? CardHeart.lands(date) : CardHeart.beats(date)
+        (heart, said) = (.sending, "sending your heart…")
+        Task {
+            let went = await CardWork.run("a heart") { CardSender.heart(on: id) }
+            // Said only once it has landed.
+            let lands = date.addingTimeInterval(0.6).timeIntervalSinceNow
+            if lands > 0 { try? await Task.sleep(for: .seconds(lands)) }
+            switch went {
+            case .sent: (heart, said) = (.sent, "your heart went to \(name) ♡")
+            case .missed: (heart, said) = (.failed, "your heart didn’t go, try again")
+            case .notSetUp: (heart, said) = (.failed, "open ilov3u once, then it works from here")
+            }
+            sticker?.isPale = went != .sent
+            showActions()
+            if let said { UIAccessibility.post(notification: .announcement, argument: said) }
         }
     }
 
@@ -461,7 +552,7 @@ final class NoteCardModel: ObservableObject {
         guard kind == .jar, stage == .sealed else { return }
         jar = count
         if count.total < 1 { nothing() }
-        CardFiles.warm(sceneName, pictures, dark: fit.dark)
+        CardFiles.warm(scene, pictures, dark: fit.dark)
     }
 
     private func nothing() {
@@ -552,12 +643,21 @@ final class NoteCardModel: ObservableObject {
 
     // MARK: answering a signal
 
-    /// Answers the signal with `key` (the same one, or another), sealed on the phone like every signal. The tile answers at once; "sent to …"
-    /// comes only when the server has it, and then the card closes.
+    /// "send a signal" under a note or a letter: the six come up over it, or go away again.
+    func chooseSignal() {
+        guard isMail else { return }
+        isChoosing.toggle()
+        // (One still on its way goes on, and the tray comes back if it didn't go.)
+        if isChoosing, !isBusy { reply = .idle }
+        showActions()
+    }
+
+    /// Answers the signal with `key` (the same one, or another), or sends it from under a note, sealed on the phone like every signal. The tile
+    /// answers at once; "sent to …" comes only when the server has it, and then the card closes (or it's the note again).
     func sendSignal(_ key: String) {
-        guard kind == .signal, !isBusy, CardSignal.named(key) != nil else { return }
+        guard kind == .signal || isChoosing, !isBusy, CardSignal.named(key) != nil else { return }
         reply = .sending(key)
-        let pressed = Date(), answers = signal?.key.isEmpty == false ? signal?.key : nil, about = itemId ?? messageId ?? "signal"
+        let isAnswer = kind == .signal, pressed = Date(), answers = signal?.key.isEmpty == false ? signal?.key : nil, about = itemId ?? messageId ?? "signal"
         Task {
             let went = await CardWork.run("a signal") { CardSender.deliver(key, answers: answers, about: about) }
             // Long enough for the pressed tile to be seen.
@@ -569,21 +669,32 @@ final class NoteCardModel: ObservableObject {
             case .sent:
                 sentAt = Date()
                 reply = .sent(key)
-                setActions([])
+                if isAnswer { setActions([]) }
                 LocalStore.markTapSent(key)
                 Task.detached(priority: .utility) { WidgetCenter.shared.reloadAllTimelines() }
             }
             if case .failed(_, let why) = reply { UIAccessibility.post(notification: .announcement, argument: why) }
-            guard went == .sent else { return }
+            guard went == .sent else {
+                if !isAnswer {
+                    isChoosing = true
+                    showActions()
+                }
+                return
+            }
             UIAccessibility.post(notification: .announcement, argument: "sent to \(name)")
             try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 2.6 : 1.8))
-            dismiss()
+            if isAnswer { return dismiss() }
+            (reply, isChoosing) = (.idle, false)
+            showActions()
         }
     }
 
     #if DEBUG
     /// The card tests take their picture of the last frame.
-    func finish() { play = ScenePlay(from: play.to, to: play.to) }
+    func finish() {
+        play = ScenePlay(from: play.to, to: play.to)
+        if sticker != nil { sticker = CardHeart.rests }
+    }
     #endif
 }
 
@@ -592,6 +703,8 @@ final class NoteCardModel: ObservableObject {
 /// What a card needs from an item's words besides what CardItem reads: its paper, its hand, its seal, a signal's own name and colour.
 struct CardLook: Equatable {
     var paper: String?, colour: String?, font: String?, seal: String?, signature: String?, name: String?, emoji: String?, sound: String?
+    /// This person's heart is on it, and went.
+    var isHearted = false
 
     init(_ body: String? = nil) {
         guard let body, let raw = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any] else { return }
@@ -603,11 +716,17 @@ struct CardLook: Equatable {
         (signature, name, emoji, sound) = (text("signature"), text("name"), text("emoji"), text("sound"))
     }
 
-    /// A note's or a letter's page. A paper or a seal this phone doesn't know becomes the plain one.
-    func words(of card: CardItem) -> CardWords {
-        var words = CardWords(kind: card.kind == .letter ? .letter : .note, font: font ?? "", title: card.title, text: card.text)
-        words.paper = paper.flatMap { CardPaper.knows(words.kind, $0) ? $0 : nil } ?? colour ?? ""
+    /// A note's or a letter's page, without its words. A paper or a seal this phone doesn't know becomes the plain one.
+    func page(_ kind: CardWords.Kind) -> CardWords {
+        var words = CardWords(kind: kind, font: font ?? "")
+        words.paper = paper.flatMap { CardPaper.knows(kind, $0) ? $0 : nil } ?? colour ?? ""
         if let seal, CardFiles.path("cd-seal-\(seal)", "png") != nil { words.seal = seal }
+        return words
+    }
+
+    func words(of card: CardItem) -> CardWords {
+        var words = page(card.kind == .letter ? .letter : .note)
+        (words.title, words.text) = (card.title, card.text)
         words.name = card.mine ? "" : (words.kind == .letter ? signature : nil) ?? card.from
         if card.letterKind == "open_when", let when = card.openWhen { words.when = "open when \(when)" }
         return words
@@ -693,6 +812,43 @@ enum CardSender {
         }
     }
 
+    /// A heart on a note or a letter. True to its word as well, and never a second one: a heart that's there already is it, and one that still
+    /// waits here is sent again.
+    static func heart(on item: String) -> Went {
+        guard let host = CardStore.host(), RustCore.joined(host) else { return .notSetUp }
+        do {
+            let since = try host.core.openItem(id: item)?.createdAt, one: String
+            if let old = try ours(item, since: since, host) {
+                guard try waits(old, host) else { return .sent }
+                try host.core.sendAgain(id: old)
+                one = old
+            } else {
+                // (nil: the core has it already.)
+                guard let new = try host.core.react(parent: item, reaction: "heart") else { return .sent }
+                one = new
+            }
+            _ = try? host.sendQueued(itemId: one, timeout: 12)
+            return try waits(one, host) ? .missed : .sent
+        } catch {
+            return .missed
+        }
+    }
+
+    /// This person's heart is on it, and the server has it.
+    static func isHearted(_ item: String, since: Int64, _ host: CoreHost) -> Bool {
+        guard let one = try? ours(item, since: since, host) else { return false }
+        return (try? waits(one, host)) == false
+    }
+
+    /// The heart this person put on it. (Looked for a day further back than the item: two phones' clocks needn't agree.)
+    private static func ours(_ item: String, since: Int64?, _ host: CoreHost) throws -> String? {
+        try host.core.itemsWhere(kinds: ["reaction"], since: since.map { $0 - 86_400 }, limit: nil, before: nil).last { one in
+            guard one.mine, one.state == "open", let body = one.body?.data(using: .utf8),
+                  let raw = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else { return false }
+            return raw["parent"] as? String == item && raw["reaction"] as? String == "heart"
+        }?.id
+    }
+
     private static func waits(_ item: String, _ host: CoreHost) throws -> Bool { try host.core.sending().contains { $0.id == item } }
 
     private static func waiting() -> [String: String] { UserDefaults.standard.dictionary(forKey: kept) as? [String: String] ?? [:] }
@@ -711,11 +867,19 @@ enum CardSender {
 /// The buttons under the card once it has changed. The first set comes from the app's categories (ios/App/App/Notifications.swift): an
 /// icon, the words, then a colour emoji.
 enum NotificationButtons {
-    static let openNote = here("Open note 💌", NotificationActions.openHere, "envelope.open")
-    static let openLetter = here("Open letter 💌", NotificationActions.openHere, "envelope.open")
+    /// The three under a note and a letter: a heart on it, a signal, the app.
+    static func heart(_ heart: NoteCardModel.Heart, on what: String) -> UNNotificationAction {
+        switch heart {
+        case .there, .sent: return here("your heart is on it", NotificationActions.heart, "heart.fill")
+        case .failed: return here("try the heart again", NotificationActions.heart, "heart")
+        case .none, .sending: return here("heart this \(what)", NotificationActions.heart, "heart")
+        }
+    }
+    static let signals = here("send a signal", NotificationActions.signals, "hand.wave")
+    static func back(to what: String) -> UNNotificationAction { here("back to the \(what)", NotificationActions.signals, "arrow.uturn.backward") }
     static let stuck = here("It got stuck, try again ✨", NotificationActions.pull, "sparkles")
     static func pull(again: Bool) -> UNNotificationAction { here(again ? "Pull another ✨" : "Pull one ✨", NotificationActions.pull, "sparkles") }
-    static let openApp = UNNotificationAction(identifier: NotificationActions.openApp, title: "Open in app", options: [.foreground],
+    static let openApp = UNNotificationAction(identifier: NotificationActions.openApp, title: "open in app", options: [.foreground],
                                               icon: UNNotificationActionIcon(systemImageName: "arrow.up.forward.app"))
 
     private static func here(_ title: String, _ id: String, _ icon: String) -> UNNotificationAction {
@@ -727,6 +891,7 @@ enum NotificationButtons {
 
 struct NoteCardView: View {
     @ObservedObject var model: NoteCardModel
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         card
@@ -743,8 +908,23 @@ struct NoteCardView: View {
             SignalCard(signal: model.signal, heading: model.heading, name: model.name, reply: model.reply, sentAt: model.sentAt, fit: model.fit) { model.sendSignal($0) }
         } else {
             let hint = model.hint
-            SceneCard(scene: model.scene, play: model.play, fit: model.fit, heading: model.heading, hint: hint.words, isCalm: hint.isCalm, isOpen: model.isOpen,
-                      page: model.page, before: model.before, count: model.jar.fresh, day: model.isDated ? model.lockedUntil : nil, pictures: model.pictures) { model.press() }
+            ZStack(alignment: .bottom) {
+                SceneCard(scene: model.scene, envelope: model.envelope, play: model.play, fit: model.fit, heading: model.heading, hint: hint.words, isCalm: hint.isCalm,
+                          isOpen: model.isOpen, page: model.page, before: model.before, count: model.jar.fresh, day: model.isDated ? model.lockedUntil : nil,
+                          pictures: model.pictures, heart: model.sticker, said: model.said, isSaidLoud: model.heart != .sending,
+                          least: model.isChoosing ? SignalTray.high + SignalTray.peek : 0) { model.press() }
+                    .accessibilityHidden(model.isChoosing)
+                // (Only the tray moves here: the card's height is iOS's to animate.)
+                ZStack(alignment: .bottom) {
+                    if model.isChoosing {
+                        SignalTray(name: model.name, back: "back to the \(model.what)", reply: model.reply, fit: model.fit,
+                                   pick: { model.sendSignal($0) }, close: { model.chooseSignal() })
+                            .transition(still ? .opacity : .move(edge: .bottom))
+                    }
+                }
+                .animation(still ? .easeOut(duration: 0.2) : .spring(duration: 0.42, bounce: 0.12), value: model.isChoosing)
+            }
+            .clipped()
         }
     }
 }

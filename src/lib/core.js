@@ -15,6 +15,7 @@
 //   const id = await core.send("note", { text: "hi" });
 //   const item = await core.open(id);   // { id, version, kind, body, files, teaser, state, mine, ... }
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { createItemMemory } from "./itemMemory.js";
 
 export class CoreError extends Error {
   constructor(code, message) {
@@ -31,6 +32,11 @@ export const ITEM_STATES = ["open", "waiting", "held", "deleted", "viewed", "hid
 
 /** distance()'s `sky`: on since the owner's yes to its privacy words (request 509); off, Us uses the time zone's own city. */
 const SKY = true;
+
+/** Too many to be read whole: the chat goes in pages. */
+const WIDE = new Set(["chat", "signal"]);
+/** After these the store is another person's or another space's, or empty: nothing from before counts. */
+const ANOTHER_STORE = new Set(["wipe", "linkFinish", "restore", "restoreTyped", "startOver", "signOut", "leave", "reopen"]);
 
 const unavailable = new Proxy({}, { get: () => () => Promise.reject(new CoreError("unavailable", "The core isn't available here yet")) });
 
@@ -62,6 +68,8 @@ export function createCore(backend, { request = appApi } = {}) {
       return await backend[method](args);
     } catch (error) {
       throw error instanceof CoreError ? error : new CoreError(error?.code || "core", error?.message);
+    } finally {
+      if (ANOTHER_STORE.has(method)) memory.forget();
     }
   };
   const status = (s) => s && { ...s, epoch: s.epoch ?? null, startOverReauth: Boolean(s.startOverReauth) };
@@ -105,6 +113,38 @@ export function createCore(backend, { request = appApi } = {}) {
       off = true;
       handle?.remove?.();
     };
+  };
+  // What the core already said, by kind (lib/itemMemory.js, round 12). It hears the store's news before any screen does: one
+  // listener for the whole app, which passes them on.
+  const readItems = async (filter) => (await call("items", filter)).items ?? [];
+  const openOne = async (id) => (await call("open", { id })).item ?? null;
+  const told = new Set();
+  let hearing = null;
+  const hear = () => {
+    hearing ??= Promise.resolve()
+      .then(() =>
+        backend.addListener("changed", (raw) => {
+          const news = { all: Boolean(raw?.all), ids: raw?.ids ?? [], kinds: raw?.kinds ?? [] };
+          memory.hear(news);
+          for (const fn of [...told]) {
+            try {
+              fn(news);
+            } catch (error) {
+              console.error(error);
+            }
+          }
+        }),
+      )
+      .then((handle) => Boolean(handle), () => false);
+    return hearing;
+  };
+  const memory = createItemMemory({ read: readItems, open: openOne, ready: hear, catchUp: () => (running ? running.catch(() => {}).then(() => runSync()) : runSync()) });
+  globalThis.window?.addEventListener?.("ilov3u:locked", memory.forget);
+  // A write of this page's own: whoever reads next sees it, whether or not its news came round yet.
+  const wrote = async (work, kinds, how) => {
+    const made = await work;
+    memory.wrote(typeof made === "string" ? made : made?.id, kinds, how);
+    return made;
   };
   return {
     /** The API root, the session's access token and its device; again whenever the token is refreshed. */
@@ -161,7 +201,12 @@ export function createCore(backend, { request = appApi } = {}) {
      */
     live: (event) => call("live", { event: event ?? {} }),
     /** What changed in the store: `fn({ all, ids, kinds })`; a kind is "" for an item not opened yet. */
-    onChanged: (fn) => listen("changed", (news) => fn({ all: Boolean(news?.all), ids: news?.ids ?? [], kinds: news?.kinds ?? [] })),
+    onChanged: (fn) => {
+      const one = (news) => fn(news); // (each its own, should the same function listen twice)
+      told.add(one);
+      hear();
+      return () => told.delete(one);
+    },
     /** This person's items still on their way, each time that changes: `fn([{ id, failed }])`. */
     onSending: (fn) => listen("sending", (news) => fn(news?.items ?? [])),
     /** The same list now. */
@@ -177,20 +222,29 @@ export function createCore(backend, { request = appApi } = {}) {
      */
     send: async (kind, body, { visibleAt, viewOnce = false, uploads } = {}) => {
       const at = visibleAt instanceof Date ? Math.floor(visibleAt.getTime() / 1000) : visibleAt;
-      const { id } = await call("send", { kind, body, viewOnce, ...(at != null ? { visibleAt: at } : {}), ...(uploads?.length ? { uploads } : {}) });
+      const { id } = await wrote(call("send", { kind, body, viewOnce, ...(at != null ? { visibleAt: at } : {}), ...(uploads?.length ? { uploads } : {}) }), [kind]);
       return id;
     },
-    open: async (id) => (await call("open", { id })).item ?? null,
+    open: openOne,
+    /** The same for what's only shown (a kept memory, the jar's next note): from this page's memory when it's known already. */
+    known: (id) => memory.known(id),
+    /** The few among the chat's messages that `wanted` picks, read back as far as needed and only once: { read(want) }. */
+    trail: (kind, wanted) => memory.trail(kind, wanted),
+    /** What the news named (`ids`, of `kinds`), as it is now: Map(id → item, or null when it's gone). */
+    named: (ids, kinds) => memory.named(ids, kinds),
     /**
      * The items a screen shows, in the order this phone learned them (phase 4c: read through a
      * per-kind index, so a screen opens only its own kinds). `kinds`: left out for all; `since`: a
-     * Date or seconds, only items changed at or after it; `limit`: the last ones learned.
+     * Date or seconds, only items changed at or after it; `limit`: the last ones learned. Whole kinds come from what
+     * the core said before and what changed since (lib/itemMemory.js); the newest messages too (the older ones are always asked for).
      */
     items: async ({ kinds, since, limit, before } = {}) => {
       const at = since instanceof Date ? Math.floor(since.getTime() / 1000) : since;
       // `before` (phase 5a): only items learned before that place (an item's `place`): the page before.
       const filter = { ...(kinds?.length ? { kinds } : {}), ...(at != null ? { since: at } : {}), ...(limit != null ? { limit } : {}), ...(before != null ? { before } : {}) };
-      return (await call("items", filter)).items ?? [];
+      if (Object.keys(filter).length === 1 && filter.kinds && !filter.kinds.some((kind) => WIDE.has(kind))) return memory.get(filter.kinds);
+      if (Object.keys(filter).length === 2 && filter.limit && filter.kinds?.every((kind) => WIDE.has(kind))) return memory.last(filter.kinds, filter.limit);
+      return readItems(filter);
     },
     /**
      * A new version of one of this person's items. `visibleAt` (a Date or seconds) moves its
@@ -198,23 +252,31 @@ export function createCore(backend, { request = appApi } = {}) {
      */
     edit: (id, body, { visibleAt } = {}) => {
       const at = visibleAt instanceof Date ? Math.floor(visibleAt.getTime() / 1000) : visibleAt;
-      return call("edit", { id, body, ...(at != null ? { visibleAt: at } : {}) });
+      return call("edit", { id, body, ...(at != null ? { visibleAt: at } : {}) }).finally(() => memory.wrote(id));
     },
     /** Deletes one of this person's items for both of them, with its reactions and opened marks. */
-    delete: (id) => call("delete", { id }),
-    markViewed: (id) => call("markViewed", { id }),
+    delete: (id) => call("delete", { id }).finally(() => memory.wrote(id, null, { family: true })),
+    markViewed: (id) => call("markViewed", { id }).finally(() => memory.wrote(id, null, { family: true })),
     /** A heart or one emoji on an item (null takes it back): its own small item. Resolves with its id. */
-    react: async (parent, reaction) => (await call("react", { parent, ...(reaction ? { reaction } : {}) })).id ?? null,
+    react: async (parent, reaction) => {
+      const { id } = await wrote(call("react", { parent, ...(reaction ? { reaction } : {}) }), ["reaction"]);
+      memory.wrote(parent, null, { family: true }); // (one taken back has no id to go by)
+      return id ?? null;
+    },
     /** Marks the partner's item opened, once (the writer sees it was read). */
-    markOpened: async (parent) => (await call("markOpened", { parent })).id ?? null,
+    markOpened: async (parent) => (await wrote(call("markOpened", { parent }), ["opened"])).id ?? null,
 
     // The chat (phase 5a; ilov3u-core items.rs).
     /** Hides the partner's item on this person's phones only ("hide for me"); its children go too. */
-    hide: (id) => call("hide", { id }),
+    hide: (id) => call("hide", { id }).finally(() => memory.wrote(id, null, { family: true })),
     /** Read through `through` (an item id): this person's read receipt, moved forward only. Its id, or null. */
-    markRead: async (through) => (await call("markRead", { through })).id ?? null,
+    markRead: async (through) => (await wrote(call("markRead", { through }), ["read"])).id ?? null,
     /** Keeps `parent` in our memories (`keep` false lets it go): the memory's id, or null. */
-    remember: async (parent, keep = true) => (await call("remember", { parent, keep: Boolean(keep) })).id ?? null,
+    remember: async (parent, keep = true) => {
+      const { id } = await wrote(call("remember", { parent, keep: Boolean(keep) }), ["memory"]);
+      memory.wrote(parent, null, { family: true });
+      return id ?? null;
+    },
     /** How the partner's item reads as a notification: { title, subtitle, body, category, picture, locked }, or null when it would have been none. */
     words: async (id) => (await call("words", { id })).words ?? null,
     /** The partner's chat messages and signals since this person's read receipt (99 at most). */
@@ -253,7 +315,11 @@ export function createCore(backend, { request = appApi } = {}) {
     jarSummary: async (day) => parse((await call("jarSummary", { day })).summary),
     /** Takes a note out (idempotent by `requestId`): { id, noteId, ordinal, fresh, revisited, at, openedId? }, or null. */
     jarPull: async ({ requestId, day, feeling = null, energy = 2, prefer = null }) =>
-      parse((await call("jarPull", { requestId, day, energy, ...(feeling ? { feeling } : {}), ...(prefer ? { prefer } : {}) })).pull),
+      call("jarPull", { requestId, day, energy, ...(feeling ? { feeling } : {}), ...(prefer ? { prefer } : {}) }).then(({ pull }) => {
+        const made = parse(pull);
+        memory.wrote(made?.openedId, ["opened"]);
+        return made;
+      }),
     /** The pulls, newest first: { items, next }. */
     jarHistory: async ({ before = null, savedOnly = false } = {}) => parse((await call("jarHistory", { savedOnly, ...(before != null ? { before } : {}) })).history),
     jarKeep: async (pullId, saved) => parse((await call("jarKeep", { pullId, saved: Boolean(saved) })).pull),
@@ -371,7 +437,7 @@ export function createCore(backend, { request = appApi } = {}) {
     /** Seals, uploads and sends it (with a thumbnail for a picture or video): the item's id. */
     sendMedia: async (stage, { kind = "media", body = {}, mime, width, height, duration, viewOnce = false, visibleAt } = {}) => {
       const at = visibleAt instanceof Date ? Math.floor(visibleAt.getTime() / 1000) : visibleAt;
-      const { id } = await call("sendMedia", { stage, kind, body, mime, viewOnce, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(duration ? { duration } : {}), ...(at != null ? { visibleAt: at } : {}) });
+      const { id } = await wrote(call("sendMedia", { stage, kind, body, mime, viewOnce, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(duration ? { duration } : {}), ...(at != null ? { visibleAt: at } : {}) }), [kind]);
       return id;
     },
     /**

@@ -101,18 +101,20 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
   const remove = useDeleteNote();
   const marked = useRef(false);
   const [shown, setShown] = useState(false);
-  // Still folded where it lay when it was tapped: it opens on the way.
-  const [folded] = useState(() => !sent && !note.openedAt);
-  // A note to this person counts as read; one they sent stays as their partner left it.
+  // Still in its envelope where it lay when it was tapped: it opens on the way.
+  const [shut] = useState(() => !note.openedAt);
+  const [there, setThere] = useState(false);
+  // A note to this person counts as read once it lies open (closed before that, it goes back into its envelope and still waits); one
+  // they sent stays as their partner left it.
   useEffect(() => {
-    if (marked.current || sent || note.openedAt) return;
+    if (!there || marked.current || sent || note.openedAt) return;
     marked.current = true;
     open.mutate(note.id);
-  }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [there, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <div className="mail-reveal__cards">
-        <NoteFlight note={note} signature={signature} origin={origin} folded={folded} onShown={() => setShown(true)} />
+        <NoteFlight note={note} signature={signature} origin={origin} shut={shut} waits={sent && !note.openedAt} onShown={() => setShown(true)} onOpen={() => setThere(true)} />
       </div>
       <After shown={shown}>
         <ReactionBar
@@ -269,13 +271,14 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
     setShown(false);
     setStage({ phase: "letter", sealed: first(), origin: null });
   }, [letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
-  // It counts as opened once the letter is out of its envelope: closed before that, the wax is whole again and it still waits.
+  // It counts as opened once the letter lies open: closed before that, the wax is whole again and it still waits.
+  const [there, setThere] = useState(false);
   const marked = useRef(false);
   useEffect(() => {
-    if (!shown || letter.locked || mine || marked.current || letter.openedAt) return;
+    if (!there || letter.locked || mine || marked.current || letter.openedAt) return;
     marked.current = true;
     open.mutate(letter.id);
-  }, [shown, letter.id, letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [there, letter.id, letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = mine;
   const reactable = !letter.locked;
@@ -285,7 +288,7 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
         {stage.phase === "sealed" ? (
           <SealedLetter letter={letter} mine={mine} signature={signature} origin={stage.origin} onShown={() => setShown(true)} />
         ) : (
-          <LetterScene look={lookOf(letter, signature, people)} sealed={stage.sealed} origin={stage.origin} reaction={letter.reaction ?? null} onShown={() => setShown(true)} paper={() => <LetterPaper letter={letter} signature={signature} pair={pairOf(letter, people)} />} />
+          <LetterScene look={lookOf(letter, signature, people)} sealed={stage.sealed} origin={stage.origin} reaction={letter.reaction ?? null} onShown={() => setShown(true)} onOpen={() => setThere(true)} paper={() => <LetterPaper letter={letter} signature={signature} pair={pairOf(letter, people)} />} />
         )}
       </div>
       <After shown={shown}>

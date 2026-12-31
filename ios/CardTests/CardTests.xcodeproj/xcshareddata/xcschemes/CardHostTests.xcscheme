@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "1E05232F39A4CBFB7D5AE9DB"
+               BlueprintIdentifier = "88D1839A54D0EED9D5233BC6"
                BuildableName = "CardHost.app"
                BlueprintName = "CardHost"
                ReferencedContainer = "container:CardTests.xcodeproj">
@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "38069B3C60F4B773961F6A56"
+               BlueprintIdentifier = "AC0658D129190B3F191D17D2"
                BuildableName = "CardHostTests.xctest"
                BlueprintName = "CardHostTests"
                ReferencedContainer = "container:CardTests.xcodeproj">
@@ -47,7 +47,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "38069B3C60F4B773961F6A56"
+               BlueprintIdentifier = "AC0658D129190B3F191D17D2"
                BuildableName = "CardHostTests.xctest"
                BlueprintName = "CardHostTests"
                ReferencedContainer = "container:CardTests.xcodeproj">

@@ -22,14 +22,18 @@ final class CardRenderTests: XCTestCase {
                         teaser: nil, createdAt: now - 3600, updatedAt: now - 3600, place: 1)
     }
 
-    /// The card's model for a content push the service extension opened (or locked: `category`).
-    private func model(for id: String, kind: String, title: String, body: String, category: String = "") -> NoteCardModel {
+    /// The card's model for a content push the service extension opened (or locked: `category`). `look`: the paper and the seal it told the card;
+    /// `buttons` hears the ids of the buttons under it.
+    private func model(for id: String, kind: String, title: String, body: String, category: String = "", look: [String: String]? = nil,
+                       buttons: @escaping ([String]) -> Void = { _ in }) -> NoteCardModel {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.categoryIdentifier = category
         content.userInfo = category == "LOCKED" ? ["itemId": id, "core": true, "locked": true] : ["itemId": id, "core": true, "kind": kind]
+        if let look { content.userInfo["look"] = look }
         let model = NoteCardModel()
+        model.setActions = { buttons($0.map(\.identifier)) }
         model.fits(CardFit(wide: 390))
         model.load(content, identifier: "request-\(id)")
         return model
@@ -210,9 +214,146 @@ final class CardRenderTests: XCTestCase {
         }
     }
 
+    /// A note and a letter come in the envelope of their own paper from the first moment, and a paper is never given away early.
+    func testTheEnvelopeIsThePapersOwn() throws {
+        let note = item("note", ["title": "for later", "text": "a little note ♡", "paper": "cat"])
+        let card = model(for: note.id, kind: "note", title: "for later", body: "a little note ♡", category: "NOTE", look: ["paper": "cat"])
+        XCTAssertEqual(card.envelope, "cat", "before the store has answered")
+        XCTAssertTrue(card.scene.layers.contains { $0.pic?.hasPrefix("env-note-cat-") == true })
+        try render(card, "envelope cat")
+        card.apply(try XCTUnwrap(CardItem.from(note, partnerName: "Sam")), look: CardLook(note.body), unlocked: false)
+        XCTAssertEqual(card.envelope, "cat")
+        card.openEnvelope()
+        card.finish()
+        try render(card, "envelope cat open")
+
+        // An older note has a colour; a paper this phone doesn't know is the plain one, as on the page.
+        XCTAssertEqual(model(for: note.id, kind: "note", title: "", body: "hi", category: "NOTE", look: ["colour": "kraft"]).envelope, "kraft")
+        XCTAssertEqual(model(for: note.id, kind: "note", title: "", body: "hi", category: "NOTE", look: ["paper": "from next year"]).envelope, "butter")
+
+        let letter = model(for: note.id, kind: "letter", title: "a letter", body: "", category: "LETTER", look: ["paper": "starry", "seal": "heart"])
+        XCTAssertEqual(letter.envelope, "starry")
+        XCTAssertEqual(letter.hint.words, "tap to break the seal", "one with a paper can be opened")
+        try render(letter, "envelope starry")
+
+        // One that opens later says nothing of its paper, neither in its notification nor in its card.
+        let later = item("letter", ["title": "for your birthday", "text": "not yet", "paper": "starry"], visibleAt: now + 86_400)
+        XCTAssertNil(NotificationService.envelope(later, later: true))
+        XCTAssertNil(NotificationService.envelope(item("letter", [:], state: "held", visibleAt: now + 86_400), later: false))
+        XCTAssertEqual(NotificationService.envelope(note, later: false), ["paper": "cat"])
+        let laterCard = model(for: later.id, kind: "letter", title: "a letter", body: "", category: "LETTER_LATER")
+        laterCard.apply(try XCTUnwrap(CardItem.from(later, partnerName: "Sam")), look: CardLook(later.body), unlocked: false)
+        XCTAssertEqual(laterCard.envelope, "")
+
+        // Locked: the plain one, whatever the notification has with it; after Face ID its own.
+        let locked = model(for: note.id, kind: "note", title: "something new ♡", body: "something new ♡", category: "LOCKED", look: ["paper": "cat"])
+        XCTAssertEqual(locked.envelope, "")
+        XCTAssertFalse(locked.scene.layers.contains { $0.pic?.hasPrefix("env-") == true })
+        locked.apply(try XCTUnwrap(CardItem.from(note, partnerName: "Sam")), look: CardLook(note.body), unlocked: true)
+        XCTAssertEqual(locked.envelope, "cat")
+        XCTAssertEqual(locked.stage, .open)
+    }
+
+    /// "heart this note": a closed one opens, the heart is stuck on it, and there's never a second one.
+    func testAHeartOnANote() throws {
+        let note = item("note", ["text": "a little note ♡", "paper": "butter"])
+        var ids: [String] = []
+        let card = model(for: note.id, kind: "note", title: "a little note", body: "a little note ♡", category: "NOTE", look: ["paper": "butter"]) { ids = $0 }
+        XCTAssertEqual(ids, ["LOVE_IT", "SIGNALS", "OPEN_APP"])
+        card.apply(try XCTUnwrap(CardItem.from(note, partnerName: "Sam")), look: CardLook(note.body), unlocked: false)
+        card.giveHeart()
+        XCTAssertEqual(card.stage, .open)
+        XCTAssertEqual(card.heart, .sending)
+        XCTAssertEqual(card.said, "sending your heart…")
+        let first = card.sticker
+        XCTAssertNotNil(first)
+        card.giveHeart()
+        XCTAssertEqual(card.sticker, first, "it's on its way: a second press is the same heart")
+        card.finish()
+        try render(card, "note with a heart")
+
+        // One that has this person's heart already opens with it, and another press only says so.
+        var look = CardLook(note.body)
+        look.isHearted = true
+        let loved = model(for: note.id, kind: "note", title: "a little note", body: "a little note ♡", category: "NOTE", look: ["paper": "butter"])
+        loved.apply(try XCTUnwrap(CardItem.from(note, partnerName: "Sam")), look: look, unlocked: false)
+        XCTAssertEqual(loved.heart, .there)
+        XCTAssertNil(loved.sticker, "it's inside")
+        loved.openEnvelope()
+        XCTAssertEqual(loved.sticker, CardHeart.rests)
+        loved.giveHeart()
+        XCTAssertEqual(loved.heart, .there)
+        XCTAssertEqual(loved.said, "your heart is on it already ♡")
+
+        // Its button says how it stands.
+        XCTAssertEqual(NotificationButtons.heart(.none, on: "letter").title, "heart this letter")
+        XCTAssertEqual(NotificationButtons.heart(.there, on: "letter").title, "your heart is on it")
+        XCTAssertEqual(NotificationButtons.heart(.failed, on: "letter").title, "try the heart again")
+    }
+
+    /// The heart's place is under the last line of the words, on every paper, with short and long words and with larger text.
+    func testEveryNoteHasRoomForTheHeart() throws {
+        let long = String(repeating: "okay so. today i walked past the bakery and they had the little lemon ones again. ", count: 14)
+        let texts = ["you’re doing great ♡", "you’re doing great, and i’m proud of you. i mean it, more than you know. call me when you are home, okay?", long]
+        let half = Double(CardHeart.side(.note)) / 2, papers = CardScene.papers.filter { $0.hasPrefix("note-") }
+        XCTAssertEqual(papers.count, 20)
+        for name in papers {
+            for text in texts {
+                for grow in [1.0, 1.3] {
+                    let words = CardWords(kind: .note, paper: String(name.dropFirst(5)), text: text, name: "mochi")
+                    let plan = CardPlan.make(words, CardScene.named("note"), CardFit(grow: CGFloat(grow))), paper = plan.paper
+                    let margins = paper.pad[0] + paper.pad[2] + paper.over[0] + paper.over[1]
+                    // (a row is 30 high; the signature 26, and the heart's middle is its middle)
+                    let free = Double(plan.size.height / plan.k) - margins - Double(plan.rows) * 30 * grow
+                    XCTAssertGreaterThanOrEqual(free, half + 13 * grow, "\(name), \(text.count) letters, \(grow)")
+                }
+            }
+        }
+    }
+
+    /// "send a signal": the six come up over the note, and it's the note again.
+    func testASignalFromUnderALetter() throws {
+        let letter = item("letter", ["text": "dear you", "paper": "sea"])
+        var ids: [String] = []
+        let card = model(for: letter.id, kind: "letter", title: "a letter", body: "", category: "LETTER", look: ["paper": "sea"]) { ids = $0 }
+        XCTAssertEqual(ids, ["LOVE_IT", "SIGNALS", "OPEN_APP"])
+        card.apply(try XCTUnwrap(CardItem.from(letter, partnerName: "Sam")), look: CardLook(letter.body), unlocked: false)
+        card.sendSignal("hug")
+        XCTAssertEqual(card.reply, .idle, "nothing goes while the six aren't there")
+        card.chooseSignal()
+        XCTAssertTrue(card.isChoosing)
+        try render(card, "signals over a closed letter")
+        card.openEnvelope()
+        card.finish()
+        try render(card, "signals over an open letter")
+        card.chooseSignal()
+        XCTAssertFalse(card.isChoosing)
+        XCTAssertEqual(card.stage, .open)
+
+        // One that opens later: a signal, but no heart on what nobody has read.
+        let later = item("letter", ["text": "not yet"], visibleAt: now + 86_400)
+        let laterCard = model(for: later.id, kind: "letter", title: "a letter", body: "", category: "LETTER_LATER") { ids = $0 }
+        XCTAssertEqual(ids, ["SIGNALS", "OPEN_APP"])
+        laterCard.apply(try XCTUnwrap(CardItem.from(later, partnerName: "Sam")), unlocked: false)
+        XCTAssertEqual(ids, ["SIGNALS", "OPEN_APP"])
+        laterCard.giveHeart()
+        XCTAssertEqual(laterCard.heart, NoteCardModel.Heart.none)
+        // Locked: nothing but the app.
+        _ = model(for: letter.id, kind: "letter", title: "something new ♡", body: "", category: "LOCKED") { ids = $0 }
+        XCTAssertEqual(ids, ["OPEN_APP"])
+    }
+
     /// Every picture a scene, a paper or a seal names is in the bundle, by day and by night.
     func testEveryPictureIsThere() throws {
-        XCTAssertEqual(Set(CardScene.all.keys), ["note", "letter", "later", "jar", "again", "signal"])
+        XCTAssertEqual(Set(CardScene.all.keys), ["note", "letter", "later", "jar", "again", "signal", "heart", "tray"])
+        XCTAssertEqual(CardScene.papers.count, 40, "an envelope for each paper")
+        for name in CardScene.papers {
+            let parts = name.split(separator: "-", maxSplits: 1).map(String.init), kind = try XCTUnwrap(CardWords.Kind(rawValue: parts[0]))
+            XCTAssertTrue(CardPaper.knows(kind, parts[1]), name)
+            for pic in CardScene.named(parts[0], paper: parts[1]).layers.compactMap(\.pic) where pic != "seal" {
+                for dark in [false, true] { XCTAssertGreaterThan(CardFiles.picture(pic, dark: dark).size.width, 0, pic) }
+            }
+        }
         var names = Set(CardScene.all.values.flatMap { $0.layers.compactMap(\.pic) }).subtracting(["seal", "jar", "lid"])
         for jar in ["empty", "some", "some-new", "full", "full-new"] { names.insert("jar-\(jar)") }
         names.formUnion(["lid-awake", "lid-asleep", "seal-heart!", "badge-sent!", "badge-again!"] + CardSignal.seven.compactMap(\.picture))
@@ -240,6 +381,21 @@ final class CardRenderTests: XCTestCase {
             let at = try XCTUnwrap(scene.frame(one.t, m, beat: nil, waited: nil).first { $0.id == one.layer }).at
             for (a, b) in zip([at.a, at.b, at.c, at.d, at.tx, at.ty], one.at) { XCTAssertEqual(Double(a), b, accuracy: 0.001, "\(one.scene) \(one.layer)") }
         }
+        // The same in the papers' own envelopes (lab/env-export.mjs makes them; made again, these numbers may change: lab/cards-golden.mjs).
+        let dressed: [(scene: String, paper: String, layer: String, t: Double, page: Double, at: [Double])] = [
+            ("note", "cat", "page", 0.9, 270, [0.4163, 0.0000, 0.0000, 0.3248, 106.2374, 137.1890]),
+            ("note", "ticket", "you", 0.8, 214, [1.0000, 0.0000, 0.0000, 1.0000, 89.2675, -105.8349]),
+            ("note", "heart", "flap", 0.35, 330, [0.0010, 0.0000, 0.0000, 1.0700, 120.6792, 20.5067]),
+            ("letter", "airmail", "half-a", 0.4, 320, [0.8902, -0.4556, 0.4556, 0.8902, -50.0202, 170.6200]),
+            ("letter", "deco", "page", 1.2, 320, [0.8928, 0.0000, 0.0000, 0.8607, 19.5013, 189.4838]),
+            ("letter", "thread", "them", 1.3, 320, [1.0000, 0.0000, 0.0000, 1.0000, -51.2503, 35.0455]),
+        ]
+        for one in dressed {
+            let scene = CardScene.named(one.scene, paper: one.paper)
+            let m = ScenePage(page: one.page, fold: scene.fold(one.page), before: one.page, perches: [CGPoint(x: 22, y: 0.5), CGPoint(x: 206, y: 0.5)])
+            let at = try XCTUnwrap(scene.frame(one.t, m, beat: nil, waited: nil).first { $0.id == one.layer }).at
+            for (a, b) in zip([at.a, at.b, at.c, at.d, at.tx, at.ty], one.at) { XCTAssertEqual(Double(a), b, accuracy: 0.001, "\(one.paper) \(one.layer)") }
+        }
     }
 
     /// The buttons under a signal are answered by the card.
@@ -247,5 +403,6 @@ final class CardRenderTests: XCTestCase {
         XCTAssertEqual(NotificationActions.signal("BACK_hug"), "hug")
         XCTAssertEqual(NotificationActions.signal("SEND_love"), "love")
         XCTAssertNil(NotificationActions.signal("OPEN_APP"))
+        XCTAssertNil(NotificationActions.signal(NotificationActions.signals), "it opens the six, it isn't one")
     }
 }

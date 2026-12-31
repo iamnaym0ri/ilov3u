@@ -1,18 +1,17 @@
 import { memo } from "react";
 import { HEART } from "../../../shared/reactions.js";
 import { phoneZone } from "../../../shared/timeZone.js";
+import { HALVES } from "./envelopes/play.js";
 import { PaperPrint, TopicMark, WaxMark, handOf, stockOf, useArtId } from "./stationery.jsx";
-import "./papers/small.css";
+import "./envelopes/envelopes.css";
 import { StuckMarks, knownSticker } from "./stickers/Sticker.jsx";
 import { pairOf, writerOf } from "./people.js";
 
-// The envelopes of notes & letters, drawn flat from a few parts that the opening (LetterScene.jsx) moves
-// one by one: back and lining, the flap's two sides, the pocket, the seal. Sealed: closed under its writer's own
-// wax. Opened: the flap up and the letter itself standing in it, the reader's reaction stuck on the pocket. An
-// open-when letter wears a tag saying what it's for; a dated one is wrapped in kraft and string under a
-// gold seal with its day (its writer, who knows its paper, sees it in that, tied up the same way). Since round 3 each
-// carries a stamp with its writer's face, and the first of the stickers its writer used. All in a 200 x 150 box,
-// whichever way it lies, so a grid of them lines up.
+// What belongs to the two of them on an envelope: "for you" in the writer's hand, a stamp with the writer's face, the first of
+// the stickers they used, an open-when letter's tag, the reader's reaction. The envelopes themselves are one for each paper since
+// round 12 (envelopes/, shown by envelopes/Parts.jsx). Here is still the one a dated letter waits in: wrapped in kraft and string
+// under a gold seal with its day, the same for every paper, so nothing is given away (its writer sees it in that, tied up the same
+// way). All in a 200 x 150 box, whichever way it lies, so a grid of them lines up.
 
 export const BOX = "0 0 200 150";
 const BODY = "M14 32H186a8 8 0 0 1 8 8V138a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8Z";
@@ -29,8 +28,6 @@ const TORN = (() => {
   return `M13 32H187C194 32 195 36 192 39L${side(192, 39, 104, 101, 17)}L${side(96, 101, 8, 39, 17)}C5 36 6 32 13 32Z`;
 })();
 const flapOf = (stock) => (stock === "deckle" ? TORN : FLAP);
-/** How far the open flap leans back when the envelope lies in the list. */
-export const LEAN = 0.42;
 /** An opened letter stands in its envelope this wide, its top edge at this height (both in the envelope's own units). */
 export const WIDE = 160;
 export const PEEK = -28;
@@ -53,6 +50,7 @@ export function lookOf(letter, signature = "", people = null) {
   // (Held for its day, a letter from the partner hasn't said yet what it looks like.)
   const hidden = letter.locked && letter.body == null;
   return {
+    kind: "letter",
     stock: stockOf(letter),
     seal: letter.seal ?? "heart",
     initial: String(letter.signature ?? signature ?? "").trim().slice(0, 1).toLowerCase(),
@@ -67,6 +65,12 @@ export function lookOf(letter, signature = "", people = null) {
   };
 }
 
+/** The same for a little note. */
+export const lookOfNote = (note, people) => {
+  const writer = writerOf(note, people);
+  return { kind: "note", font: note.font, stickers: note.stickers?.length ? note.stickers : null, stamp: note.from === "me" ? "me" : "partner", face: writer?.picture ?? null, faceInitial: writer?.initial ?? "" };
+};
+
 const edge = { stroke: "var(--pl)", strokeWidth: 2, strokeLinejoin: "round" };
 
 /** The envelope's back, seen inside once the flap is up. */
@@ -80,7 +84,7 @@ export const Back = () => (
 export const FlapOut = ({ stock, font = "hand" }) => (
   <>
     <path d={flapOf(stock)} fill="var(--p2)" {...edge} />
-    <text className="mail-hand nt-letter__for" data-font={font} style={{ "--hand": handOf(font) }} x="100" y="60" textAnchor="middle">
+    <text className="mail-hand nv-for" data-font={font} style={{ "--hand": handOf(font) }} x="100" y="60" textAnchor="middle">
       for you
     </text>
   </>
@@ -115,9 +119,9 @@ export function Pocket({ stock, id, closed = false }) {
 }
 
 /** The tag of an open-when letter (or a birthday one), hung from the seal by its string. */
-export function Tag({ topic }) {
+export function Tag({ topic, seal = [100, 97] }) {
   return (
-    <g className="env__tag">
+    <g className="env__tag" transform={seal[0] === 100 && seal[1] === 97 ? undefined : `translate(${seal[0] - 100} ${seal[1] - 97})`}>
       <path d="M113 104C128 100 141 98 151 101" fill="none" stroke="var(--tag-line)" strokeWidth="1.6" strokeLinecap="round" />
       <g className="env__tag-swing">
         <g transform="translate(151 101) rotate(8)">
@@ -155,9 +159,9 @@ const STAMP_EDGE = (() => {
   return `M-13.3-15.75${side(7, 0.8, 0)}${side(8, 0, 0.87)}${side(7, -0.8, 0)}${side(8, 0, -0.87)}Z`;
 })();
 /** The writer's own stamp: their picture, or their letter. */
-function FaceStamp({ stamp, face, initial, id }) {
+function FaceStamp({ stamp, face, initial, id, at = [31, 117] }) {
   return (
-    <g className="env__stamp" transform="translate(31 117) rotate(-5)">
+    <g className="env__stamp" transform={`translate(${at[0]} ${at[1]}) rotate(-5)`}>
       <path d={STAMP_EDGE} transform="translate(.7 1.2)" fill="#4a2a1c" opacity=".16" />
       <path d={STAMP_EDGE} fill="#fffaf0" stroke="#cdb391" strokeWidth=".6" />
       <clipPath id={`${id}-face`}>
@@ -174,26 +178,48 @@ function FaceStamp({ stamp, face, initial, id }) {
     </g>
   );
 }
-/** Where the writer's first stickers go on the outside of the envelope, clear of the seal, the stamp and the tag. */
+/** Where the writer's first stickers go on the outside of the envelope, clear of the seal, the stamp and the tag: x, y, size, turn. */
 const SPOTS = [[163, 116, 40, 9], [66, 129, 26, -10], [134, 132, 25, 6]];
 const TAGGED = [[66, 128, 27, -8], [124, 132, 23, 8]];
-function Outside({ stickers, tagged, id }) {
+function Outside({ stickers, spots = SPOTS, id }) {
   const known = stickers.filter((s) => knownSticker(s.key));
-  return (tagged ? TAGGED : SPOTS).slice(0, known.length).map(([x, y, size, turn], i) => (
+  return spots.slice(0, known.length).map(([x, y, size = 26, turn = 7], i) => (
     <StuckMarks key={i} stickers={[{ key: known[i].key, x: x / 200, y: y / 200, size: size / 200, turn }]} width={200} id={`${id}-o${i}`} />
   ));
 }
-/** What lies on the front of an envelope besides its seal: the stamp, the writer's stickers, or the reader's own. */
-export const Front = ({ look, id, outside = false, reaction = null }) => (
+/**
+ * What belongs to the two of them on one part of a letter's envelope (envelopes/): `what` of "you" (whom it's for), "stamp",
+ * "stickers" and "reaction" lies there. `env.spots` says where on it; else it's where it always was. A note's envelope is as it's drawn.
+ */
+export function Marks({ env, look, id, what, outside = false, reaction = null }) {
+  if (look?.kind !== "letter") return null;
+  const spots = env.spots ?? {};
+  const [x, y, widest = 100] = spots.you ?? [100, 60];
+  return (
+    <>
+      {what.includes("you") && (
+        <text className="mail-hand nv-for" data-font={look.font} style={{ "--hand": handOf(look.font), fill: spots.ink }} transform={`translate(${x} ${y}) scale(${Math.min(1, widest / 62).toFixed(3)})`} textAnchor="middle">
+          for you
+        </text>
+      )}
+      {what.includes("stamp") && look.stamp && <FaceStamp stamp={look.stamp} face={look.face} initial={look.faceInitial} id={id} at={spots.stamp} />}
+      {what.includes("stickers") && outside && look.stickers && <Outside stickers={look.stickers} spots={look.topic ? (spots.tagged ?? TAGGED) : spots.stickers} id={id} />}
+      {what.includes("reaction") && reaction && <Sticker reaction={reaction} at={spots.reaction} />}
+    </>
+  );
+}
+/** One half of the wax, once it's broken (any other name: all of it); `children`: the whole seal, round 0,0. */
+export const WaxHalf = ({ half, id, children }) => !HALVES[half] ? children : (
   <>
-    {look.stamp && <FaceStamp stamp={look.stamp} face={look.face} initial={look.faceInitial} id={id} />}
-    {outside && look.stickers && <Outside stickers={look.stickers} tagged={Boolean(look.topic)} id={id} />}
-    {reaction && <Sticker reaction={reaction} />}
+    <clipPath id={id}>
+      <polygon points={HALVES[half]} />
+    </clipPath>
+    <g clipPath={`url(#${id})`}>{children}</g>
   </>
 );
 
-const Sticker = ({ reaction }) => (
-  <g className="env__reaction" transform="translate(163 117) rotate(8)">
+const Sticker = ({ reaction, at = [163, 117] }) => (
+  <g className="env__reaction" transform={`translate(${at[0]} ${at[1]}) rotate(8)`}>
     <circle r="16" fill="var(--surface)" stroke="var(--pl)" strokeWidth="1.6" />
     {reaction === HEART ? (
       <path d="M0 8.5c-8-5.2-10.3-10.3-7.8-13.4 2-2.6 5.8-2.1 7.8 1 2-3.1 5.8-3.6 7.8-1 2.5 3.1.2 8.2-7.8 13.4Z" fill="var(--mat-ruby)" />
@@ -206,9 +232,9 @@ const Sticker = ({ reaction }) => (
 );
 
 /**
- * One closed envelope lying in the section (an opened one: papers/LetterSmall.jsx). `look` is lookOf(letter): plain
- * values, so the same letter never draws again. `idle` (only while it's held up, never in the list) lets the tag sway and
- * the wax catch the light now and then.
+ * A letter that waits for its day (every other one: envelopes/Parts.jsx). `look` is lookOf(letter): plain values, so the same
+ * letter never draws again. `idle` (only while it's held up, never in the list) lets the tag sway and the wax catch the light
+ * now and then.
  */
 function EnvelopeArt({ stock = "cream", seal = "heart", initial = "", font = "hand", topic = null, date = null, pair = null, stickers = null, stamp = null, face = null, faceInitial = "", idle = false, className = "" }) {
   const id = useArtId();
@@ -220,7 +246,7 @@ function EnvelopeArt({ stock = "cream", seal = "heart", initial = "", font = "ha
       <FlapOut stock={stock} font={font} />
       {date && <String_ />}
       {stamp && <FaceStamp stamp={stamp} face={face} initial={faceInitial} id={id} />}
-      {stickers && <Outside stickers={stickers} tagged={Boolean(topic)} id={id} />}
+      {stickers && <Outside stickers={stickers} spots={topic ? TAGGED : SPOTS} id={id} />}
       {topic && <Tag topic={topic} />}
       <g className="env__seal" transform={sealAt(date)}>
         <WaxMark seal={seal} initial={initial} pair={both} date={date} />

@@ -7,8 +7,9 @@ import WidgetKit
 /// ilov3u's notification content extension: what a little note, a letter, the note jar or a signal shows when its notification is
 /// pressed and held. Each card reads its item from the core's store on this phone (NoteCardView.swift, Ilov3uKit CardItem).
 ///
-/// - A little note arrives in its envelope, a letter under its seal. "Open note 💌" (or a tap on it) opens it right here; its opened mark
-///   goes, as in the app. A long letter is fetched as the card shows; one that opens later only says when.
+/// - A little note and a letter arrive in the envelope of their own paper. A tap opens it right here; its opened mark goes, as in the app. A
+///   long letter is fetched as the card shows; one that opens later only says when. Under them: "heart this note" (it opens, and the heart
+///   is stuck on it), "send a signal" (the six come up over it) and "open in app".
 /// - The jar's push and the evening reminder get "Pull one ✨": the core draws a note from this person's jar right here, the same draw as in
 ///   the app.
 /// - A signal is answered right here, with its tiles or with its buttons (the answer in kind and one more, NOTIFICATIONS.md section 2.4):
@@ -58,7 +59,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     /// The most a card may be high: the phone's screen, less the notification's own line above it and its buttons below.
     private var room: CGFloat {
         let screen = (view.window?.windowScene?.screen ?? UIScreen.main).bounds.height
-        return min(720, max(360, screen - 250))
+        return min(720, max(360, screen - 300))
     }
 
     /// The card is laid out for this width, day or night, and how large this person reads (up to a third larger: then a note is cut sooner,
@@ -76,7 +77,14 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     func didReceive(_ response: UNNotificationResponse,
                     completionHandler completion: @escaping (UNNotificationContentExtensionResponseOption) -> Void) {
         switch response.actionIdentifier {
+        case NotificationActions.heart where model.kind == .note || model.kind == .letter:
+            model.giveHeart()
+            completion(.doNotDismiss)
+        case NotificationActions.signals where model.kind == .note || model.kind == .letter:
+            model.chooseSignal()
+            completion(.doNotDismiss)
         case NotificationActions.openHere:
+            // (A notification from before the update still has this one.)
             model.openEnvelope()
             completion(.doNotDismiss)
         case NotificationActions.pull:
@@ -97,6 +105,8 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
 /// The action ids (they must match ios/App/App/Notifications.swift).
 enum NotificationActions {
+    static let heart = "LOVE_IT"
+    static let signals = "SIGNALS"
     static let openHere = "OPEN_HERE"
     static let pull = "PULL"
     static let openApp = "OPEN_APP"

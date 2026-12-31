@@ -1,7 +1,7 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { accountKey, bringCardBack, finishStartOver, forgetCoreStart, forgetPartnerPhoto, keptKeyFor, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useKeptForSomeoneElse, useSpaceLife } from "../../lib/account.js";
+import { accountKey, bringCardBack, coreStateKey, finishStartOver, forgetCoreStart, forgetPartnerPhoto, keptKeyFor, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useKeptForSomeoneElse, useSpaceLife } from "../../lib/account.js";
 import { api, lastSignIn, rememberSafety, rememberWayIn } from "../../lib/api.js";
 import { appleNameForCard, canSignInNatively, declaredAge, freshProof, isCancelled } from "../../lib/auth.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
@@ -229,11 +229,13 @@ function AccountGateSteps({ session, joining, children }) {
 
   // A start over the server refused for waiting too long: asked about until a fresh sign-in sends it.
   const coreStatus = useQuery({
-    queryKey: ["core", "status"],
+    queryKey: coreStateKey,
     enabled: native && core?.state === "ready",
-    meta: { persist: false },
+    // (Nothing that comes in changes it. Each look also brings the news of what the notification extension or a widget wrote.)
+    meta: { persist: false, kinds: [] },
     queryFn: () => defaultCore().status(),
-    refetchInterval: 10_000,
+    refetchInterval: ({ state }) => (state.data?.startOverReauth ? 10_000 : 60_000),
+    refetchOnWindowFocus: "always",
   });
 
   // Locked notifications are the account's (Settings → privacy): this phone's core follows, for

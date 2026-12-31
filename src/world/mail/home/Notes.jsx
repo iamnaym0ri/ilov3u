@@ -4,7 +4,7 @@ import { byDay, clock, onItsWay } from "../format.js";
 import { useMailPeople } from "../people.js";
 import { rectOf } from "../Reveal.jsx";
 import { SoftList } from "../soft.jsx";
-import { NoteSmall } from "../papers/NoteSmall.jsx";
+import { NoteInEnvelope, NoteSmall } from "../papers/NoteSmall.jsx";
 import { DELETE_LINE } from "../mailItems.js";
 import { NoNotes } from "./Empty.jsx";
 import { Earlier, SectionHead } from "./Letters.jsx";
@@ -12,7 +12,7 @@ import Face from "./Face.jsx";
 
 // Your notes: every one as it was made, on its own paper, in its own hand, with its stickers where they were put, only
 // smaller (papers/NoteSmall.jsx). Theirs lie to the left and yours to the right, by the day they arrived, each with its
-// writer's face and a word or two beside it. One that hasn't been read is still folded, held by a heart.
+// writer's face and a word or two beside it. One that hasn't been read lies in its envelope, whoever wrote it.
 
 const FIRST = 8;
 const NEXT = 12;
@@ -34,7 +34,7 @@ const Mark = ({ reaction }) => (
 
 /** What VoiceOver says for the paper itself: its words, or only that it waits. */
 const said = (note, unread) => {
-  if (unread) return "a little note, still folded";
+  if (unread) return "a little note, still in its envelope";
   const words = [note.title, note.body].filter(Boolean).join(". ");
   return words.length > 160 ? `${words.slice(0, 157)}…` : words || "a little note";
 };
@@ -50,7 +50,8 @@ const NoteRow = memo(function NoteRow({ note, people, onOpen }) {
   return (
     <li className="nt-row" data-soft={note.id} data-from={note.from}>
       <button type="button" className="nt-row__button" aria-label={said(note, unread)} onClick={(event) => onOpen(note, rectOf(event.currentTarget.firstElementChild), { sent: mine })}>
-        <NoteSmall note={note} signature={who.name} folded={unread} />
+        {/* (Its place: the same one, in its envelope or out of it, so what sets out from here comes back here.) */}
+        <span className="nt-place">{note.openedAt ? <NoteSmall note={note} signature={who.name} /> : <NoteInEnvelope note={note} people={people} />}</span>
       </button>
       <div className="nt-row__side">
         {note.reaction && <Mark reaction={note.reaction} />}

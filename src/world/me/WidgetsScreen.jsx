@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { fromStore } from "../../lib/fromStore.js";
+import { midnight } from "../../lib/moments.js";
 import { haptic, isNativeApp, refreshWidgets } from "../../lib/native.js";
 import { placesOf, widgetSignals, widgetSignalsKey } from "../../lib/widgetSignals.js";
 import { LATEST, widgetKinds, widgetKindsKey } from "../../lib/widgetKinds.js";
@@ -51,7 +52,7 @@ function useWidgetSnapshot() {
   return useQuery({
     queryKey: widgetKey,
     enabled,
-    ...fromStore(null, { byTime: true }),
+    ...fromStore(null, { next: midnight, asleep: true }),
     queryFn: async () => {
       const core = defaultCore();
       const [snapshot, jar] = await Promise.all([core.widgetSnapshot(), core.jarSummary(localDay()).catch(() => null)]);
@@ -79,8 +80,8 @@ export function WidgetsScreen() {
   const native = coreAvailable();
   const snapshot = useWidgetSnapshot();
   const dark = usePageScheme() === "dark";
-  // Development only: a 404 here hides the test rows.
-  const testing = useQuery({ queryKey: appTestKey, queryFn: () => api("/app/test"), retry: false, staleTime: 30_000 });
+  // Development only: a 404 (null: asked once) hides the test rows.
+  const testing = useQuery({ queryKey: appTestKey, queryFn: () => api("/app/test").catch((error) => (error?.status === 404 ? null : Promise.reject(error))), retry: false, staleTime: ({ state }) => (state.data === null ? Infinity : 30_000), meta: { persist: false } });
   const testOff = useMutation({
     mutationFn: () => api("/app/test/mode", { method: "POST", body: { on: false } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: appTestKey }),
@@ -139,7 +140,7 @@ export function WidgetsScreen() {
         {(chosen || !native) && <p className="me-group__note">you choose which signals stand on them in chat, under signals. your own ones can go there too.</p>}
       </section>
 
-      {testing.isSuccess && (
+      {testing.data && testing.isSuccess && (
         <>
           <Group title="send me a signal" note="each one plays its own little sound and has its own buttons. sent to your phone only, in test mode.">
             {TAPS.map((tap) => (

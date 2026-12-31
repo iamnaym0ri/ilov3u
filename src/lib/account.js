@@ -26,6 +26,8 @@ import { dressed, usePageTitle } from "./pageTitle.js";
 
 export const accountKey = ["account"];
 export const spaceLifeKey = ["space-life"];
+/** The core's own state (`status()`). (["core", "status"] is this person's settings, lib/days.js: under one name each took the other's place.) */
+export const coreStateKey = ["core", "state"];
 
 // In a space the app opens with what this phone last heard (lib/firstFrame.js), and the one catch-up
 // keeps both current (lib/comeBack.js).

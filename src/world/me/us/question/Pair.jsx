@@ -59,10 +59,12 @@ function useRoom({ pair, foot, inside, stage }, phase, below) {
     const before = tall.current;
     const more = pair.current.offsetHeight - before;
     if (!go || !before || Math.abs(more) < 1 || still() || !foot.current.animate) return undefined;
+    const under = below(more);
+    if (!under) return undefined;
     // (The lower answer starts out hidden behind the flaps, however long the two are.)
     const lower = inside.current.children[1];
     const hangs = Math.max(0, lower.offsetTop + lower.offsetHeight - stage.current.firstElementChild.offsetHeight);
-    const runs = [[lower, `translate3d(0, ${-hangs}px, 0)`], [foot.current, `translate3d(0, ${-more}px, 0)`], ...below(more)].map(([one, from]) => one.animate([{ transform: from }, { transform: "none" }], { duration: 760, delay: GROW, easing: EASE.go, fill: "backwards" }));
+    const runs = [[lower, `translate3d(0, ${-hangs}px, 0)`], [foot.current, `translate3d(0, ${-more}px, 0)`], ...under].map(([one, from]) => one.animate([{ transform: from }, { transform: "none" }], { duration: 760, delay: GROW, easing: EASE.go, fill: "backwards" }));
     return () => runs.forEach((run) => run.cancel());
   }, [go]); // eslint-disable-line react-hooks/exhaustive-deps
   // (Its height as it was, for when that happens.)

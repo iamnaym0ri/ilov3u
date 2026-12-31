@@ -26,6 +26,8 @@ export const SCREEN = "screen";
 const screensKey = ["core", "items", "screens"];
 const prefsKey = ["drawn-prefs"];
 const doorsKey = ["screen-doors"];
+/** Coming back to the app and every change made here look again at once; going from page to page doesn't. */
+const DOORS_MS = 300_000;
 
 // ---------- the pictures they draw on ----------
 
@@ -158,7 +160,7 @@ export const readDrawnPrefs = () =>
     : Promise.resolve(NONE);
 
 export function useDrawnPrefs() {
-  return useQuery({ queryKey: prefsKey, queryFn: readDrawnPrefs, staleTime: 0, meta: { persist: false } });
+  return useQuery({ queryKey: prefsKey, queryFn: readDrawnPrefs, staleTime: DOORS_MS, meta: { persist: false } });
 }
 
 /** `mutate({ on })`: may the partner's drawings land on this phone. */
@@ -198,7 +200,7 @@ export async function screenDoors() {
 export function useDoors() {
   const queryClient = useQueryClient();
   useEffect(() => onReturn(() => queryClient.invalidateQueries({ queryKey: doorsKey })), [queryClient]);
-  return useQuery({ queryKey: doorsKey, queryFn: screenDoors, staleTime: 0, refetchInterval: (query) => (query.state.data?.card === "wait" ? 5000 : false), meta: { persist: false } });
+  return useQuery({ queryKey: doorsKey, queryFn: screenDoors, staleTime: DOORS_MS, refetchInterval: (query) => (query.state.data?.card === "wait" ? 5000 : false), meta: { persist: false } });
 }
 
 /** One of the drawings on this phone again, through every open door. Answers { lock, widget }: where it is now. */

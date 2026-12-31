@@ -203,6 +203,17 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
   const close = () => setSheet(null);
   useNewFriend(me, () => setSheet((was) => was ?? "critter"));
   const [picture, setPicture] = useState(null); // a kept photo, opened from the journey
+  // The page stays behind its own pages (KeptTabs.jsx): what lay open over it as one went there is closed when it's back.
+  useEffect(
+    () => () => {
+      if (!/^\/world\/me\/./.test(window.location.pathname)) return;
+      setSheet(null);
+      setLooks(false);
+      setCounting(null);
+      setPicture(null);
+    },
+    [],
+  );
   const kinds = [critterOf(me, partner), critterOf(partner, me, "bunny", "cat")];
   const zone = phoneZone();
   const plan = meeting && !Number.isNaN(Date.parse(meeting.at)) ? { ...meeting, zone: meeting.zone || zone } : null;

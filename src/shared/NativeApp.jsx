@@ -187,10 +187,7 @@ export default function NativeApp() {
       // the server never learns which one it was.
       defaultCore()
         .send("signal", { signal: "thinking" })
-        .then(() => {
-          haptic("success");
-          queryClient.invalidateQueries({ queryKey: itemsKey });
-        })
+        .then(() => haptic("success"))
         .catch(() => haptic("warning"));
       go("/world/chat");
     }

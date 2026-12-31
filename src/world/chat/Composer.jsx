@@ -278,7 +278,7 @@ const lastTab = () => {
   }
 };
 
-export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw, keys, messages = [], carry }) {
+export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw, keys, messages = [], carry, signals }) {
   // What they wrote while they waited for their person (lib/firstWords.js) stands here once, until the first message goes.
   const [first] = useState(firstWords);
   const [text, setText] = useState(first);
@@ -416,6 +416,10 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     setPanel("gif");
     field.current?.blur();
   };
+  // Asked for from outside (ChatPage `?signals=1`): the signals are open.
+  useEffect(() => {
+    if (signals) setPanel("signals");
+  }, [signals]);
   // A tap on the messages puts it away, as it does the keyboard.
   useEffect(() => {
     if (!pickerOpen) return undefined;

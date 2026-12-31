@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { coreStateKey } from "../../lib/account.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import LegalSheet from "../legal/LegalSheet.jsx";
 import { usePagesPublished } from "../../lib/sitePages.js";
@@ -76,9 +77,9 @@ export function PromiseCard({ name }) {
 
 export default function E2ESheet({ name, onClose }) {
   const status = useQuery({
-    queryKey: ["core", "status"],
+    queryKey: coreStateKey,
     enabled: coreAvailable(),
-    meta: { persist: false },
+    meta: { persist: false, kinds: [] },
     queryFn: () => defaultCore().status(),
   });
   const verified = Boolean(status.data?.verified);

@@ -65,14 +65,15 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
   tapped = null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse = matchMedia("(pointer: coarse)").matches;
-  const dataSource = slides.map((slide) => ({
+  const sourceOf = (slide) => ({
     ...(slide.type === "video" ? { type: "film", film: slide, msrc: slide.poster ?? "" } : slide.mp4 ? { type: "loop", loop: slide.mp4, msrc: slide.thumb ?? "" } : { src: slide.src, msrc: slide.thumb ?? slide.src }),
     width: slide.width || 1080,
     height: slide.height || 1080,
     alt: slide.alt ?? "",
     element: slide.element ?? undefined,
     thumbCropped: true,
-  }));
+  });
+  const dataSource = slides.map(sourceOf);
   const lightbox = new PhotoSwipeLightbox({
     dataSource,
     pswpModule: () => import("photoswipe"),
@@ -170,5 +171,13 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
   if (previous) shut(previous);
   lightbox.init();
   lightbox.loadAndOpen(index);
+  /** More at the end, while it's open: the next swipe finds them. */
+  lightbox.more = (some) => {
+    if (current !== lightbox) return;
+    const from = dataSource.length;
+    slides.push(...some);
+    dataSource.push(...some.map(sourceOf));
+    lightbox.pswp?.refreshSlideContent(from);
+  };
   return lightbox;
 }

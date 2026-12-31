@@ -38,6 +38,34 @@ export const piecesOf = (memories) =>
 /** When it happened: the moment it was said or written, not when it was kept. */
 export const atOf = (memory) => memory.snapshot?.at ?? memory.createdAt;
 
+// ---------- in pages (round 12) ----------
+
+/** What's kept (lib/kept.js keptMap), the last kept first: [[id, record]]. */
+export const inOrder = (kept) => [...kept].filter(([, record]) => record.newest).sort(([, a], [, b]) => (b.newest.createdAt ?? 0) - (a.newest.createdAt ?? 0) || (b.newest.place ?? 0) - (a.newest.place ?? 0));
+
+const markOf = ([parent, { newest }]) => ({ parent, at: newest.createdAt ?? 0, place: newest.place ?? 0 });
+/** Does this one come after the mark? (By when it was kept, so a mark holds although the memory it was made from is gone.) */
+const isAfter = (record, mark) => {
+  const { at, place } = markOf(record);
+  return at < mark.at || (at === mark.at && place < mark.place);
+};
+/**
+ * One page of them: those after the mark `after`, up to the mark `through` (read again) or `size` of them. { records, through: the mark of
+ * the last one, left: how many come later, until: when the next one was kept }.
+ */
+export function pageOf(order, { after = null, through = null, size }) {
+  const rest = after ? order.filter((record) => isAfter(record, after)) : order;
+  const over = through ? rest.findIndex((record) => isAfter(record, through)) : size;
+  const count = over < 0 ? rest.length : Math.min(over, rest.length);
+  const records = rest.slice(0, count);
+  return { records, through: through ?? (records.length ? markOf(records.at(-1)) : after), left: rest.length - count, until: rest[count]?.[1].newest.createdAt ?? null };
+}
+/**
+ * The rows nothing can come between any more: what isn't here yet was kept before `until`, so it also happened before. `old`: the oldest
+ * first; then only everything together will do.
+ */
+export const settled = (rows, until, old = false) => (until === null ? rows : old ? [] : rows.filter((row) => row.at > until));
+
 // ---------- the filter ----------
 
 export const NO_FILTER = { order: "new", from: "both", by: "both", when: "any", bundles: false };

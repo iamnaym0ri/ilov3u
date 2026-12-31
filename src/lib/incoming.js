@@ -17,7 +17,7 @@ const onChat = (path) => /^\/world\/chat(\/|$)/.test(path);
 let path = globalThis.location?.pathname ?? "/";
 
 const list = makeIncoming({
-  read: (id) => defaultCore().open(id),
+  read: (id) => defaultCore().known(id),
   line: async (item) => {
     const words = await defaultCore()
       .words(item.id)
@@ -26,7 +26,7 @@ const list = makeIncoming({
     // The core knows it wouldn't have been a notification.
     if (!words) return null;
     const card = await partnerCard().catch(() => null);
-    const doodle = await doodleOf(item, (id) => defaultCore().open(id));
+    const doodle = await doodleOf(item, (id) => defaultCore().known(id));
     return lineOf(item, { words, doodle, chatLocked: lockPrefs().on, card, thumbUrl: (id) => itemFileUrl(id, "thumb") });
   },
   showing: () => document.visibilityState === "visible" && !onChat(path),

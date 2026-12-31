@@ -1,12 +1,12 @@
 import { memo, useLayoutEffect, useRef } from "react";
-import { BOX, Back, FlapIn, Front, LEAN, PEEK, Pocket, WIDE } from "../Envelope.jsx";
+import { BOX, PEEK, WIDE } from "../Envelope.jsx";
+import { EnvelopeOpen } from "../envelopes/Parts.jsx";
 import { LetterPaper } from "../Papers.jsx";
-import { useArtId } from "../stationery.jsx";
 import "./small.css";
 
 // An opened letter as it lies in the list: its own envelope, and standing in it the letter itself, on its own paper, in
 // its own hand, with its stickers. It isn't a picture of it: it's the page as it opens, only drawn smaller, in the very
-// parts that LetterScene.jsx moves, so opening it is the same drawing growing. (A closed one: Envelope.jsx EnvelopeArt.)
+// parts that EnvelopeScene.jsx moves, so opening it is the same drawing growing. (A closed one: envelopes/Parts.jsx.)
 
 const Part = ({ children }) => (
   <svg className="nt-letter__part" viewBox={BOX} aria-hidden="true" focusable="false">
@@ -15,7 +15,6 @@ const Part = ({ children }) => (
 );
 
 export const LetterSmall = memo(function LetterSmall({ letter, look, signature, pair }) {
-  const id = useArtId();
   const box = useRef(null);
   const sheet = useRef(null);
   const known = useRef(null);
@@ -35,10 +34,7 @@ export const LetterSmall = memo(function LetterSmall({ letter, look, signature, 
   return (
     <span ref={box} className="nt-letter stationery" data-paper={look.stock} style={{ "--nt-peek": PEEK }}>
       <Part>
-        <g transform={`translate(0 32) scale(1 ${LEAN}) translate(0 -32)`}>
-          <FlapIn stock={look.stock} />
-        </g>
-        <Back />
+        <EnvelopeOpen kind="letter" paper={look.stock} look={look} />
       </Part>
       <span className="nt-letter__window">
         <span ref={sheet} className="nt-letter__sheet" aria-hidden="true" inert>
@@ -46,8 +42,7 @@ export const LetterSmall = memo(function LetterSmall({ letter, look, signature, 
         </span>
       </span>
       <Part>
-        <Pocket stock={look.stock} id={id} />
-        <Front look={look} id={id} reaction={letter.reaction} />
+        <EnvelopeOpen kind="letter" paper={look.stock} look={look} front reaction={letter.reaction} />
       </Part>
     </span>
   );

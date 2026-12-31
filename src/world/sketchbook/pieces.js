@@ -17,32 +17,24 @@ import { readDrawing } from "../draw/ink.js";
 import { artKind, artTitle } from "../play/gallery/kinds.js";
 import { useArtworks } from "../play/gallery/useArtworks.js";
 
-const PAGE_OF_CHAT = 300; // messages read at a time
-const MOST_PAGES = 60;
 const drawnKey = ["core", "sketchbook", "drawn"];
 
+const isDrawing = (item) => Boolean(item.kind === "chat" && item.state === "open" && !item.viewOnce && item.body?.drawing);
 /** The drawings among the chat's items, newest first, read. Pure. */
 export function drawnIn(items) {
   return items
-    .filter((item) => item.kind === "chat" && item.state === "open" && !item.viewOnce && item.body?.drawing)
+    .filter(isDrawing)
     .map((item) => ({ id: item.id, mine: Boolean(item.mine), at: (item.createdAt ?? 0) * 1000, place: item.place ?? 0, drawing: readDrawing(item.body.drawing) }))
     .filter((item) => item.drawing)
     .sort((a, b) => b.at - a.at || b.place - a.place);
 }
 
-/** Reads the chat backwards until there are `want` drawings, or there is no more of it. */
+let drawings = null; // (the chat is gone through once, lib/itemMemory.js: after that only what's new in it)
+/** The newest `want` drawings of the chat, or all there are: { found, until: complete back to there (ms) }. */
 export async function readDrawn(want, core = defaultCore()) {
-  const found = [];
-  let before;
-  for (let i = 0; i < MOST_PAGES; i += 1) {
-    const items = await core.items({ kinds: ["chat"], limit: PAGE_OF_CHAT, ...(before != null ? { before } : {}) });
-    found.push(...drawnIn(items));
-    const oldest = Math.min(...items.map((item) => item.place ?? Infinity));
-    if (items.length < PAGE_OF_CHAT || !Number.isFinite(oldest) || oldest === before) return { found, until: 0 };
-    before = oldest;
-    if (found.length >= want) return { found, until: Math.min(...items.map((item) => (item.createdAt ?? 0) * 1000)) };
-  }
-  return { found, until: 0 };
+  if (drawings?.core !== core) drawings = { core, trail: core.trail("chat", isDrawing) };
+  const { items, until } = await drawings.trail.read(want);
+  return { found: drawnIn(items), until: until * 1000 };
 }
 
 const ratioOf = (width, height, otherwise) => (width > 0 && height > 0 ? Math.min(2, Math.max(0.42, width / height)) : otherwise);
@@ -129,7 +121,7 @@ export function usePieces({ first = 24 } = {}) {
   const drawn = useQuery({
     queryKey: [...drawnKey, want],
     enabled: coreAvailable(),
-    ...fromStore(["chat"], { calm: want > 24 }),
+    ...fromStore(["chat"], { asleep: want > 24 }),
     placeholderData: (before) => before,
     queryFn: async () => ({ ...(await readDrawn(want)), want }),
   });

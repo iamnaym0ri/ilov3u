@@ -1,7 +1,7 @@
 // Our memories as a story by day (src/world/chat/memories/shelf.js): one kept thing is one row, and what the filter leaves.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_FILTER, dayWords, daysOf, filterOn, mondayOf, monthsOf, rowsOf } from "../src/world/chat/memories/shelf.js";
+import { NO_FILTER, dayWords, daysOf, filterOn, inOrder, mondayOf, monthsOf, pageOf, rowsOf, settled } from "../src/world/chat/memories/shelf.js";
 
 const pic = (part, type = "image") => ({ part, type, url: `/m/${part}` });
 const said = (parent, at, sender, snapshot, more = {}) => ({ parent, kind: "message", savedBy: "a", createdAt: "2026-12-28T12:00:00.000Z", snapshot: { at, sender, ...snapshot }, ...more });
@@ -42,4 +42,40 @@ test("a day's words, and weeks start on Monday", () => {
   const named = (day) => dayWords(day, "2026-12-28");
   assert.deepEqual([named("2026-12-28"), named("2026-12-27"), named("2026-12-25"), named("2026-12-20"), named("2025-12-28")], [["today", "28 december"], ["yesterday", "27 december"], ["friday", "25 december"], ["20 december", "sunday"], ["28 december 2025", "sunday"]]);
   assert.deepEqual([mondayOf("2026-12-28"), mondayOf("2026-12-27")], ["2026-12-28", "2026-12-21"]);
+});
+
+// ---------- in pages (round 12) ----------
+
+const keptAt = (parent, createdAt, place = createdAt) => [parent, { newest: { createdAt, place } }];
+/** Reads all pages the way useMemories does: { parents, untils }. `was`: the marks they ended at before. */
+function pages(kept, size, was = []) {
+  const order = inOrder(new Map(kept));
+  const out = [];
+  let after = null;
+  for (let i = 0; i < 50; i += 1) {
+    const page = pageOf(order, { after, through: was[i], size });
+    out.push(page);
+    if (!page.left) break;
+    after = page.through;
+  }
+  return { out, parents: out.map((page) => page.records.map(([parent]) => parent)), marks: out.map((page) => page.through) };
+}
+const some = ["a", "b", "c", "d", "e", "f", "g"].map((parent, i) => keptAt(parent, 100 - i * 10));
+
+test("in pages: every kept thing once, the last kept first, and how many are still to come", () => {
+  const { parents, out } = pages(some, 3);
+  assert.deepEqual(parents, [["a", "b", "c"], ["d", "e", "f"], ["g"]]);
+  assert.deepEqual(out.map((page) => [page.left, page.until]), [[4, 70], [1, 40], [0, null]]);
+  assert.deepEqual(pages([], 3).parents, [[]]);
+});
+test("read again after one more was kept, or one was let go: the pages end where they ended, nothing twice and nothing lost", () => {
+  const { marks } = pages(some, 3);
+  assert.deepEqual(pages([keptAt("new", 200), ...some], 3, marks).parents, [["new", "a", "b", "c"], ["d", "e", "f"], ["g"]]);
+  assert.deepEqual(pages(some.filter(([parent]) => parent !== "c"), 3, marks).parents, [["a", "b"], ["d", "e", "f"], ["g"]], "the one a page ended with is gone");
+});
+test("a row is shown once nothing that's still unread can come above it", () => {
+  const rows = [{ at: "2026-12-28T10:00:00.000Z" }, { at: "2026-12-20T10:00:00.000Z" }];
+  assert.equal(settled(rows, "2026-12-24T00:00:00.000Z").length, 1);
+  assert.equal(settled(rows, null).length, 2, "all here");
+  assert.equal(settled(rows, "2026-12-24T00:00:00.000Z", true).length, 0, "the oldest first: only once all are here");
 });

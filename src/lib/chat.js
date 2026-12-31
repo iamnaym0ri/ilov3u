@@ -87,7 +87,8 @@ const waysOf = (sending) => new Map((sending ?? []).map((s) => [s.id, s.failed ?
  * the session.
  */
 let raw = null;
-globalThis.window?.addEventListener?.("ilov3u:locked", () => (raw = null));
+let locks = 0; // (what was still being read as they signed out isn't kept either)
+globalThis.window?.addEventListener?.("ilov3u:locked", () => ((raw = null), (locks += 1)));
 
 const chatItems = async (options) => (await core().items({ kinds: [...CHAT_KINDS], ...options })).slice().sort(byPlace);
 const sideItems = () => core().items({ kinds: [...SIDE_KINDS] });
@@ -99,28 +100,36 @@ const waysNow = () =>
 /** One page of chat items (the newest, or the one before `before`), every side item, and what's still on its way. */
 async function readItems({ before, limit = PAGE } = {}) {
   const older = before != null && raw;
+  const lock = locks;
   const [page, side, ways] = await Promise.all([chatItems({ limit, ...(before != null ? { before } : {}) }), older ? raw.side : sideItems(), waysNow()]);
+  if (lock !== locks) return { page: [], side: [], ways };
   if (!older) raw = { page, side };
-  else raw.page = [...page.filter((item) => item.place < (raw.page[0]?.place ?? Infinity)), ...raw.page];
+  raw.older = page.length >= limit;
+  if (older) raw.page = [...page.filter((item) => item.place < (raw.page[0]?.place ?? Infinity)), ...raw.page];
   return { page, side, ways };
 }
 
-/** How many of the newest messages a change reads first: more than that at once, and it's all read again. */
-const FEW = 12;
+/** More changed than this at once: what's loaded is read again as a whole. */
+const FEW = 40;
 
 /**
- * The loaded items after `news` (the core's "changed"): new messages join the end. Anything else (an
- * edit, a delete, one that was still waiting, more than a few) is null: read it all.
+ * The loaded items after `news` (the core's "changed"): what they name takes its place among them, new or changed, and what's
+ * gone goes (round 12; an edit far down no longer reads every message above it again). More than a few, or everything: null, read it all.
  */
 async function joined(news) {
-  if (!raw || !news || news.all || !news.ids.length || news.kinds.some((kind) => !kind)) return null;
-  const loaded = new Set(raw.page.map((item) => item.id));
-  const chat = news.kinds.some((kind) => CHAT_KINDS.includes(kind));
-  if (chat && news.ids.some((id) => loaded.has(id))) return null;
-  const newest = raw.page.at(-1)?.place ?? -1;
-  const [latest, side, ways] = await Promise.all([chat ? chatItems({ limit: FEW }) : [], news.kinds.some((kind) => SIDE_KINDS.includes(kind)) ? sideItems() : raw.side, waysNow()]);
-  if (latest.length === FEW && latest[0].place > newest) return null;
-  return { page: [...raw.page, ...latest.filter((item) => item.place > newest)], side, ways };
+  if (!raw || !news || news.all || !news.ids.length || news.ids.length > FEW) return null;
+  const from = raw;
+  const of = (kinds) => news.kinds.some((kind) => !kind || kinds.includes(kind));
+  const [named, side, ways] = await Promise.all([of(CHAT_KINDS) ? core().named([...new Set(news.ids)], CHAT_KINDS) : [], of(SIDE_KINDS) ? sideItems() : raw.side, waysNow()]);
+  if (raw !== from) return null; // (forgotten or read anew meanwhile)
+  const page = new Map(raw.page.map((item) => [item.id, item]));
+  // (One from before what's loaded comes with its own page.)
+  const oldest = raw.older ? (raw.page[0]?.place ?? -Infinity) : -Infinity;
+  for (const [id, item] of named) {
+    if (!item) page.delete(id);
+    else if (page.has(id) || (CHAT_KINDS.includes(item.kind) && item.place >= oldest)) page.set(id, item);
+  }
+  return { page: [...page.values()].sort(byPlace), side, ways };
 }
 
 const withWay = (message, way) => {
@@ -208,6 +217,8 @@ function rememberSide(queryClient, side) {
 
 let refreshing = null;
 let refreshNews = null;
+/** A change made here, as news of its own. */
+const about = (...ids) => ({ all: false, ids, kinds: [...CHAT_KINDS, ...SIDE_KINDS] });
 /** Two pieces of news as one. Without any (after an edit, a pull): everything. */
 const both = (a, b) => (!a ? b : a.all || b.all ? { all: true, ids: [], kinds: [] } : { all: false, ids: [...a.ids, ...b.ids], kinds: [...new Set([...a.kinds, ...b.kinds])] });
 /**
@@ -238,6 +249,7 @@ async function refreshOnce(queryClient, news) {
   if (!coreAvailable()) return;
   const data = queryClient.getQueryData(chatKey);
   if (!data?.pages?.length) return;
+  const lock = locks;
   const loaded = flatten(data).filter((m) => !m.pending);
   const oldest = loaded.reduce((min, m) => Math.min(min, m.place ?? Infinity), Infinity);
   const limit = data.pages.reduce((sum, page) => sum + (page.count ?? page.messages.length), 0) + PAGE;
@@ -251,7 +263,8 @@ async function refreshOnce(queryClient, news) {
   const keep = reaches && Number.isFinite(oldest) ? page.filter((item) => item.place >= oldest) : page;
   const olderLoaded = data.pages.at(-1)?.cursor != null;
   const more = !reaches ? true : keep.length < page.length || (!all && olderLoaded);
-  raw = { page: keep, side };
+  if (lock !== locks) return;
+  raw = { page: keep, side, older: more };
   const fresh = pageOf(keep, side, peopleOf(queryClient), { more, ways });
   rememberSide(queryClient, side);
   queryClient.setQueryData(chatKey, (current) => {
@@ -560,7 +573,7 @@ export async function openOnceMessage(queryClient, message, show) {
     await show(slides);
   } finally {
     urls.forEach((url) => URL.revokeObjectURL(url));
-    refreshLatest(queryClient).catch(() => {});
+    refreshLatest(queryClient, about(message.id)).catch(() => {});
   }
   return { ...message, media: null, openedAt: new Date().toISOString() };
 }
@@ -590,7 +603,7 @@ export function useDiscardMessage() {
 export async function sendPhotoToChat({ file, width, height, alt, caption = "" }, queryClient) {
   const id = await sendChat({ clientId: newClientId(), kind: "image", body: caption, attachments: [{ type: "image", file, width, height, mime: file.type || "image/png", alt: alt?.slice(0, 200) }] });
   if (queryClient) {
-    refreshLatest(queryClient).catch(() => {});
+    refreshLatest(queryClient, about(id)).catch(() => {});
     queryClient.invalidateQueries({ queryKey: chatSummaryKey });
   }
   return id;
@@ -616,7 +629,7 @@ export function useEditMessage() {
       updateMessage(queryClient, message.id, (m) => ({ ...m, body, emoji: emoji ?? null, editedAt: new Date().toISOString(), saving: true }));
       return { previous: message };
     },
-    onSuccess: () => refreshLatest(queryClient).catch(() => {}),
+    onSuccess: (_r, { message }) => refreshLatest(queryClient, about(message.id)).catch(() => {}),
     onError: (_error, _vars, context) => context?.previous && updateMessage(queryClient, context.previous.id, () => context.previous),
   });
 }
@@ -635,7 +648,7 @@ export function useDeleteMessage() {
     },
     onSuccess: (_r, message) => {
       updateMessage(queryClient, message.id, gone);
-      refreshLatest(queryClient).catch(() => {});
+      refreshLatest(queryClient, about(message.id)).catch(() => {});
       queryClient.invalidateQueries({ queryKey: chatSummaryKey });
     },
     onError: (_error, _message, context) => context?.previous && updateMessage(queryClient, context.previous.id, () => ({ ...context.previous, leaving: false })),
@@ -654,7 +667,7 @@ export async function deleteMessages(queryClient, ids) {
     went += 1;
     updateMessage(queryClient, id, gone);
   }
-  refreshLatest(queryClient).catch(() => {});
+  refreshLatest(queryClient, about(...ids)).catch(() => {});
   queryClient.invalidateQueries({ queryKey: chatSummaryKey });
   return went;
 }
@@ -691,7 +704,7 @@ export function useReact() {
         else delete reactions[me];
         return { ...m, reactions };
       }),
-    onSettled: () => refreshLatest(queryClient).catch(() => {}),
+    onSettled: (_r, _error, { id }) => refreshLatest(queryClient, { all: false, ids: [id], kinds: ["reaction"] }).catch(() => {}),
   });
 }
 

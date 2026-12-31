@@ -45,7 +45,7 @@ cards = project.main_group.new_group("NotificationContent", "../App/Notification
     next if File.directory?(path)
     if name.end_with?(".swift")
       host.add_file_references([group.new_file(name)])
-    elsif name.end_with?(".ttf", ".otf", ".json", ".png")
+    elsif name.end_with?(".ttf", ".otf", ".json", ".png", ".webp")
       host.resources_build_phase.add_file_reference(group.new_file(name), true)
     end
   end

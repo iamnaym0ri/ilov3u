@@ -35,8 +35,11 @@ enum AppNotificationCategories {
     ]
     // END comfort buttons
 
-    /// "♡ love it" on a chat message: a heart on it (NOTIFICATIONS.md section 2.4).
+    /// "♡ love it" on a chat message, "heart this note" and "heart this letter": a heart on it (NOTIFICATIONS.md section 2.4).
     static let loveIt = "LOVE_IT"
+    /// "send a signal" under a note or a letter. Its card brings the six up itself; without the card (the lock screen, a watch) the app opens
+    /// with them, for no one signal is the right one for every note, and one that went can't be taken back.
+    static let signals = "SIGNALS"
     /// request 586: a drawing on this person's screen: "wipe it off ♡" and "draw back".
     static let screenDrawing = "SCREEN_DRAWING"
     static let wipeOff = "WIPE_OFF"
@@ -108,17 +111,18 @@ enum AppNotificationCategories {
         let name = partner?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
             ?? RustCore.snapshot()?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
             ?? "your partner"
-        // A letter opens right inside its notification too (the content extension's letter card).
-        let openLetter = UNNotificationAction(identifier: Self.openHere, title: "Open letter 💌", options: [],
-                                              icon: UNNotificationActionIcon(systemImageName: "envelope.open"))
         let open = UNNotificationAction(identifier: Self.open, title: "Open", options: [.foreground],
                                         icon: UNNotificationActionIcon(systemImageName: "arrow.up.forward.app"))
-        // A little note opens right inside its notification too, and the jar gives one up there.
-        let openHere = UNNotificationAction(identifier: Self.openHere, title: "Open note 💌", options: [],
-                                            icon: UNNotificationActionIcon(systemImageName: "envelope.open"))
+        // A little note and a letter open right inside their notification with a tap on the envelope (the content extension), and the jar gives
+        // a note up there. The buttons under those two: a heart on it, a signal, the app; the card keeps them true to what it shows.
+        func heartOn(_ what: String) -> UNNotificationAction {
+            UNNotificationAction(identifier: Self.loveIt, title: "heart this \(what)", options: [], icon: UNNotificationActionIcon(systemImageName: "heart"))
+        }
+        let signalsHere = UNNotificationAction(identifier: Self.signals, title: "send a signal", options: [.foreground],
+                                               icon: UNNotificationActionIcon(systemImageName: "hand.wave"))
         let pull = UNNotificationAction(identifier: Self.pull, title: "Pull one ✨", options: [],
                                         icon: UNNotificationActionIcon(systemImageName: "sparkles"))
-        let openApp = UNNotificationAction(identifier: Self.openApp, title: "Open in app", options: [.foreground],
+        let openApp = UNNotificationAction(identifier: Self.openApp, title: "open in app", options: [.foreground],
                                            icon: UNNotificationActionIcon(systemImageName: "arrow.up.forward.app"))
         // A reply sends as this person, so it asks for Face ID / the passcode first when the phone is locked.
         let reply = UNTextInputNotificationAction(identifier: Self.reply, title: "reply", options: [.authenticationRequired],
@@ -181,8 +185,10 @@ enum AppNotificationCategories {
             category("SHRINE", [], hidden: "did something in your shrine ✧", showTitle: true),
             category("SHRINE_CANDLE", [lightBack, thank], hidden: "did something in your shrine ✧", showTitle: true),
             category("SHRINE_OFFERING", [thank, lightBack], hidden: "did something in your shrine ✧", showTitle: true),
-            category("LETTER", [openLetter, openApp], hidden: "a letter for you ✉︎"),
-            category("NOTE", [openHere, openApp], hidden: "a little note for you ✉︎"),
+            category("LETTER", [heartOn("letter"), signalsHere, openApp], hidden: "a letter for you ✉︎"),
+            // One that opens later (the extension gives it this category): nothing to put a heart on yet.
+            category("LETTER_LATER", [signalsHere, openApp], hidden: "a letter for you ✉︎"),
+            category("NOTE", [heartOn("note"), signalsHere, openApp], hidden: "a little note for you ✉︎"),
             category("JAR", [pull, openApp], hidden: "new notes in your jar ♡"),
             category("EVENT", [open], hidden: "news about an event"),
             category("REMINDER", [pull, openApp], hidden: "a little reminder ♡"),
@@ -317,10 +323,20 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
 
         case AppNotificationCategories.loveIt:
-            // "♡ love it": a heart on the message, sealed and sent from here.
+            // "♡ love it", "heart this note": a heart on it, sealed and sent from here (from inside a note's card: its own, CardSender.heart).
             guard let itemId = info["itemId"] as? String else { return completionHandler() }
-            runInBackground(completionHandler, failure: "your ♡ didn’t send. open the chat to try again?") {
+            // (Not ["note", "letter"].first { $0 == kind }: that makes the list [String?], and the failure line said Optional("note").)
+            let mail = (info["kind"] as? String).flatMap { ["note", "letter"].contains($0) ? $0 : nil }
+            runInBackground(completionHandler, failure: "your ♡ didn’t send. open the \(mail ?? "chat") to try again?",
+                            opens: mail == nil ? "/world/chat" : info["navigate"] as? String ?? "/world/mail") {
                 try RustCore.react(itemId, reaction: "heart", host: try Self.coreHost())
+            }
+
+        case AppNotificationCategories.signals:
+            // The chat, with the signals open (src/world/chat/ChatPage.jsx).
+            onMain {
+                if let url = URL(string: "ilov3u://open/world/chat?signals=1") { UIApplication.shared.open(url) }
+                completionHandler()
             }
 
         case AppNotificationCategories.thank:
@@ -400,18 +416,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         return host
     }
 
-    private func runInBackground(_ completion: @escaping () -> Void, failure: String, work: @escaping () async throws -> Void) {
-        runInBackground(completion, failure: (title: "ilov3u", body: failure), work: work)
+    private func runInBackground(_ completion: @escaping () -> Void, failure: String, opens: String = "/world/chat", work: @escaping () async throws -> Void) {
+        runInBackground(completion, failure: (title: "ilov3u", body: failure), opens: opens, work: work)
     }
 
-    private func runInBackground(_ completion: @escaping () -> Void, failure: (title: String, body: String), work: @escaping () async throws -> Void) {
+    /// `opens`: where a tap on "it didn't send" goes.
+    private func runInBackground(_ completion: @escaping () -> Void, failure: (title: String, body: String), opens: String = "/world/chat", work: @escaping () async throws -> Void) {
         onMain {
             let background = BackgroundWork("ilov3u-notification-action")
             Task {
                 do {
                     try await work()
                 } catch {
-                    await Self.tellFailure(title: failure.title, body: failure.body)
+                    await Self.tellFailure(title: failure.title, body: failure.body, opens: opens)
                 }
                 DispatchQueue.main.async {
                     WidgetCenter.shared.reloadAllTimelines()
@@ -422,12 +439,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    private static func tellFailure(title: String, body: String) async {
+    private static func tellFailure(title: String, body: String, opens: String = "/world/chat") async {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.threadIdentifier = "chat"
-        content.userInfo = ["navigate": "/world/chat", "kind": "chat"]
+        content.threadIdentifier = opens == "/world/chat" ? "chat" : "mail"
+        content.userInfo = ["navigate": opens, "kind": "chat"]
         let request = UNNotificationRequest(identifier: "ilov3u-action-failed-\(UUID().uuidString)", content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
     }

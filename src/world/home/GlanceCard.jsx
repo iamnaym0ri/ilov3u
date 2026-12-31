@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api } from "../../lib/api.js";
 import { useChatSummary } from "../../lib/chat.js";
+import { keptCurrent, staleAfter } from "../../lib/firstFrame.js";
 import { useNotes } from "../../lib/notes.js";
 import { useNames } from "../../lib/account.js";
 import { namedTap, tapByKey } from "../../../shared/taps.js";
@@ -64,7 +65,7 @@ export default function GlanceCard({ shrine }) {
   const jar = useJarSummary().data;
   // Something the partner made and sent (phase 7b: a bouquet, a look, a photo puzzle, a quiz…), not
   // opened yet: the play-together list's own cache entry, so it costs nothing extra.
-  const duo = useQuery({ queryKey: duoSummaryKey, queryFn: ({ signal }) => api("/me/duo", { signal }), retry: false, staleTime: 30_000, refetchOnWindowFocus: true }).data;
+  const duo = useQuery({ queryKey: duoSummaryKey, queryFn: ({ signal }) => api("/me/duo", { signal }), retry: false, staleTime: staleAfter(30_000), refetchOnWindowFocus: () => !keptCurrent() }).data;
   const made = MADE_GAMES.filter((game) => duo?.games?.[game]?.live?.yourTurn);
 
   // The partner's name from their sealed profile item ("your partner" until this phone has it).

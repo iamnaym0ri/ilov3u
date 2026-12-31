@@ -10,6 +10,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { fromStore } from "./fromStore.js";
+import { opening } from "./moments.js";
 import { createOptimistic } from "./optimistic.js";
 
 export const itemsKey = ["core", "items"];
@@ -50,7 +51,7 @@ export function useCoreItems({ enabled = true, kinds = MAIL_KINDS } = {}) {
     queryKey: kinds === MAIL_KINDS ? itemsKey : [...itemsKey, ...kinds],
     enabled: enabled && available,
     // A letter or a note opens at its time, without anything arriving.
-    ...fromStore(kinds, { byTime: kinds === MAIL_KINDS }),
+    ...fromStore(kinds, { next: kinds === MAIL_KINDS ? opening : null }),
     queryFn: () => (kinds === MAIL_KINDS ? mailOverlay.read() : defaultCore().items({ kinds: [...kinds] })),
   });
   return { ...query, available };

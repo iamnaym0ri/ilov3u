@@ -11,7 +11,7 @@ export { rectOf, reducedMotion } from "./flight.js";
 //
 // RevealLayer is the stage (portalled to <body>: the content column is its own stacking context). What
 // lies on it knows its own way home: it says so with useLeaving(), and the stage waits for it. FoldCard is one
-// folded paper; the letters have their envelope (LetterScene.jsx).
+// folded paper; notes and letters have their envelope (EnvelopeScene.jsx).
 
 /** Tells the iPhone app to pause its edge swipe-back while the reveal is open (if the build supports it). */
 function setSwipeBack(enabled) {
@@ -219,7 +219,7 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
       onClick={(event) => {
         // A tap anywhere that isn't the paper or one of its buttons sends it home.
         if (exit) return;
-        if (event.target.closest?.(".reveal-card, .letter-scene, .mail-reveal__after > *, .mail-reveal__ghost, button, a, input, textarea")) return;
+        if (event.target.closest?.(".reveal-card, .nv-scene, .mail-reveal__after > *, .mail-reveal__ghost, button, a, input, textarea")) return;
         onClose?.();
       }}
     >

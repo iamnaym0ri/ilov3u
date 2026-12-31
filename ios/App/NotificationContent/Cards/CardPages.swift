@@ -10,6 +10,8 @@ struct CardFit: Equatable {
     var wide: CGFloat = 374, room: CGFloat = 620, dark = false, grow: CGFloat = 1
     /// How large one point of the scenes is on this card.
     var u: CGFloat { min(wide / 364, 1.3) }
+    /// What a note or a letter says under its shelf once it's open (whether the heart went), in the scenes' points.
+    static let said: CGFloat = 22
 }
 
 /// A colour one can mix, as CSS `color-mix(in srgb, …)` does it.
@@ -158,10 +160,13 @@ struct CardPaper {
 
     static func knows(_ kind: CardWords.Kind, _ key: String) -> Bool { (raw[kind.rawValue] as? [String: Any])?[key] != nil }
 
-    /// The paper it was written on; one this phone doesn't know becomes the plain one.
+    /// The paper's name; one this phone doesn't know becomes the plain one.
+    static func key(_ words: CardWords) -> String { words.kind == .jar || knows(words.kind, words.paper) ? words.paper : words.kind == .note ? "butter" : "cream" }
+
+    /// The paper it was written on.
     static func of(_ words: CardWords) -> (key: String, paper: CardPaper) {
         guard words.kind != .jar, let all = raw[words.kind.rawValue] as? [String: [String: Any]] else { return ("", CardPaper()) }
-        let key = all[words.paper] != nil ? words.paper : words.kind == .note ? "butter" : "cream", look = all[key] ?? [:]
+        let key = Self.key(words), look = all[key] ?? [:]
         var paper = CardPaper()
         paper.high = look["high"] as? Double ?? 210
         paper.at = look["at"] as? Double ?? 100
@@ -213,7 +218,9 @@ struct CardPlan: Equatable {
         }
         let row = Double(column(false).row), lines = measure(column(false).text, units - paper.pad[1] - paper.pad[3])
         var high = measure(column(words.isCut), units) - over, shown: Double?
-        let most = ((Double(fit.room / fit.u) - 57) / scale).rounded(.down) - over
+        // (57: what an open card is higher than its page, scenes.json "open")
+        let more = words.kind == .jar ? 57 : 57 + Double(CardFit.said)
+        let most = ((Double(fit.room / fit.u) - more) / scale).rounded(.down) - over
         if high > most {
             // too long for a card: the words end softly, and it says where the rest is
             let all = measure(column(true), units) - over, rows = max(((lines - (all - most)) / row).rounded(.down), 2)
@@ -262,6 +269,7 @@ struct CardPlan: Equatable {
 private struct CardColumn: View {
     let words: CardWords, paper: CardPaper, k: CGFloat, fit: CardFit, cut: CGFloat?, isCut: Bool, fills: CGFloat?
     var rules = 0
+    var heart: CardHeart?
 
     private var night: Int { fit.dark && words.kind != .jar ? 1 : 0 }
     private var soft: Color { (CardTone(text: paper.soft[night]) ?? .soft(fit.dark)).color }
@@ -320,32 +328,53 @@ private struct CardColumn: View {
     // MARK: its foot: the seal, who wrote it, where the rest is
 
     @ViewBuilder private var foot: some View {
+        let side = CardHeart.side(words.kind), signature = 26 * fit.grow
+        // (A little more where the heart is higher than the signature: the last line of the words stays clear of it.)
+        let above: CGFloat = words.kind == .letter ? 14 : words.kind == .jar ? 8 : max(8, (side - signature) / 2 + 6)
         if paper.isCentred {
             VStack(spacing: 0) {
-                name
-                if isCut { more }
+                // (As much room left of the name as right of it, so it stays in the middle.)
+                if words.name.isEmpty {
+                    place(side, signature)
+                } else {
+                    name.padding(.horizontal, (side + 5) * k).overlay(alignment: .trailing) { place(side, signature) }
+                }
+                if isCut { more.padding(.top, 5 * k) }
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 8 * k)
+            .padding(.top, above * k)
         } else {
             HStack(alignment: .bottom, spacing: 10 * k) {
-                if isCut {
-                    more
-                } else if words.kind == .letter {
-                    CardPicture("seal-\(words.seal)!", dark: false).frame(width: 46 * k, height: 47 * k)
+                if words.kind == .letter {
+                    HStack(alignment: .bottom, spacing: 5 * k) {
+                        if isCut { more } else { CardPicture("seal-\(words.seal)!", dark: false).frame(width: 46 * k, height: 47 * k) }
+                        place(side, 47)
+                    }
+                    .layoutPriority(1)
+                } else {
+                    if isCut { more.layoutPriority(1) }
+                    if words.kind == .note { place(side, signature) }
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 0) {
                     if words.kind == .letter, !words.isSignedOff, !words.name.isEmpty {
-                        Text(verbatim: "yours, always —").font(Font(CardFonts.rounded(14 * k, .semibold))).foregroundStyle(soft).frame(height: 19 * k)
+                        Text(verbatim: "yours, always —").font(Font(CardFonts.rounded(14 * k, .semibold))).foregroundStyle(soft).lineLimit(1).minimumScaleFactor(0.7).frame(height: 19 * k)
                     }
                     name
                 }
                 .frame(maxWidth: paper.name.map { CGFloat($0) * k }, alignment: .trailing)
             }
-            .padding(.top, (words.kind == .letter ? 14 : 8) * k)
+            .padding(.top, above * k)
             .padding(.trailing, paper.corner * k)
         }
+    }
+
+    /// The heart's own place in the signature's line, on the side away from the name. It's kept free on every page, so the heart never lies on the
+    /// words or on a long name, and nothing moves when it lands.
+    private func place(_ side: CGFloat, _ high: CGFloat) -> some View {
+        Color.clear
+            .frame(width: side * k, height: high * k)
+            .overlay { if let heart { CardHeartPicture(heart: heart, side: side * k) } }
     }
 
     /// (A long name gets smaller, so it never lies on the seal or on the paper's stamp.)
@@ -368,9 +397,10 @@ private struct CardColumn: View {
 /// The page itself, on its paper.
 struct CardPage: View {
     let plan: CardPlan
+    var heart: CardHeart?
 
     var body: some View {
-        CardColumn(words: plan.words, paper: plan.paper, k: plan.k, fit: plan.fit, cut: plan.cut, isCut: plan.isCut, fills: plan.size.height, rules: plan.rows)
+        CardColumn(words: plan.words, paper: plan.paper, k: plan.k, fit: plan.fit, cut: plan.cut, isCut: plan.isCut, fills: plan.size.height, rules: plan.rows, heart: heart)
             .frame(width: plan.size.width, height: plan.size.height, alignment: .top)
             .background(alignment: .topLeading) { ground }
             .compositingGroup()
@@ -390,5 +420,34 @@ struct CardPage: View {
                 .overlay { shape.strokeBorder(tones.edge.color, lineWidth: 1.3 * k) }
                 .shadow(color: CardTone(0x46152a).color.opacity(0.16), radius: 3 * k, y: 2 * k)
         }
+    }
+}
+
+/// The heart on a page: how it plays its own little scene (scenes.json "heart"), and whether it went.
+struct CardHeart: Equatable {
+    /// How wide it is, in the paper's units: on a letter it stands beside the seal.
+    static func side(_ kind: CardWords.Kind) -> CGFloat { kind == .letter ? 42 : 34 }
+    var play: ScenePlay
+    /// It didn't go: it's there, but pale.
+    var isPale = false
+
+    /// It lands at `date` (with its small beat), was there before, or beats once more.
+    static func lands(_ date: Date) -> CardHeart { CardHeart(play: ScenePlay(start: date, from: 0, to: CardScene.named("heart").done)) }
+    static var rests: CardHeart { CardHeart(play: ScenePlay(from: CardScene.named("heart").done, to: CardScene.named("heart").done)) }
+    static func beats(_ date: Date) -> CardHeart {
+        let once = CardScene.named("heart").sent
+        return CardHeart(play: ScenePlay(start: date, from: once.lowerBound, to: once.upperBound))
+    }
+}
+
+private struct CardHeartPicture: View {
+    let heart: CardHeart, side: CGFloat
+
+    var body: some View {
+        ScenePlayer(scene: CardScene.named("heart"), page: ScenePage(), play: heart.play, wide: side, u: side / 364, dark: false) { _, _ in EmptyView() }
+            .frame(width: side, height: side, alignment: .topLeading)
+            .opacity(heart.isPale ? 0.45 : 1)
+            .animation(.easeOut(duration: 0.25), value: heart.isPale)
+            .allowsHitTesting(false)
     }
 }

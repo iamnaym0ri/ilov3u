@@ -11,6 +11,7 @@ import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { dropMailItem, editMailItem, jarKey, newMailItem, useCoreItems, useMailOverlay, useRefreshItems } from "../../lib/coreItems.js";
 import { caughtUpWithin, comeBack, useComingBack } from "../../lib/comeBack.js";
 import { fromStore } from "../../lib/fromStore.js";
+import { midnight, opening, soonest } from "../../lib/moments.js";
 import { keyOf } from "../../lib/optimistic.js";
 import { useOpenNote, useReactToNote } from "../../lib/notes.js";
 import { useSession } from "../../lib/session.js";
@@ -96,12 +97,13 @@ export function useJarSummary({ enabled = true, feeling = null, energy = 2 } = {
     queryKey: [...jarKey, feeling, energy, signature],
     enabled: enabled && coreAvailable(),
     // A jar note joins at its morning, and "fresh today" ends with the day.
-    ...fromStore(["jar", "opened"], { byTime: true }),
+    ...fromStore(["jar", "opened"], { next: ({ joins }, at) => soonest([joins ?? 0, midnight(null, at)], at) }),
     queryFn: async () => {
       const core = defaultCore();
-      const [summary, peek] = await Promise.all([core.jarSummary(localDay()), core.jarPeek({ feeling, energy })]);
-      const item = peek && (await core.open(peek.noteId).catch(() => null));
-      return { ...summary, next: item ? { note: jarNoteOf(item, signature), fresh: peek.fresh, revisited: peek.revisited } : null };
+      const [summary, peek, notes] = await Promise.all([core.jarSummary(localDay()), core.jarPeek({ feeling, energy }), core.items({ kinds: ["jar"] }).catch(() => [])]);
+      const item = peek && (await core.known(peek.noteId).catch(() => null));
+      const joins = opening(notes, Date.now());
+      return { ...summary, joins: Number.isFinite(joins) ? joins : null, next: item ? { note: jarNoteOf(item, signature), fresh: peek.fresh, revisited: peek.revisited } : null };
     },
     placeholderData: (previous) => previous,
   });

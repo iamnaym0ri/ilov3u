@@ -78,7 +78,13 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   const [opened, setOpened] = useState(() => new Set());
   const [ready, setReady] = useState(false); // the film is over: everything may be drawn
   const [away, setAway] = useState(null); // today is out of sight: "up" or "down" there
+  // (All of them, however long the road is; those that come while it opens find their place once it's open.)
   const memories = useMemories();
+  memories.useMore(true);
+  const [kept, setKept] = useState(memories.all);
+  useEffect(() => {
+    if (ready && !memories.left) startTransition(() => setKept(memories.all));
+  }, [ready, memories.left, memories.all]);
   const root = useRef(null), whole = useRef(null), foot = useRef(null), footIn = useRef(null), head = useRef(null), headIn = useRef(null);
   const scroll = useRef(null), stage = useRef(null), band = useRef(null), bar = useRef(null), behind = useRef(null);
   const film = useRef(null);
@@ -111,11 +117,11 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     return { ...row, size: sizeOf(row, landmarkSize(row)) };
   }), [list, day, place]);
   const rows = useMemo(() => {
-    const pictures = (memories.data?.pages.flatMap((page) => page.items) ?? [])
+    const pictures = kept
       .filter((memory) => ["photo", "video"].includes(sortOf(memory)))
       .map((memory) => ({ memory, on: localDay(new Date(memory.snapshot.at ?? memory.createdAt), phoneZone()) }));
     return rowsOf({ list, day, opened, place, pictures, sizes: landmarkSize });
-  }, [list, day, opened, memories.data, place]);
+  }, [list, day, opened, kept, place]);
   // The road goes from one side to the other; it comes up to them in the middle.
   const spot = (i) => { const { x, h, low, high } = spotIn(rows, i); return `${x} ${h} ${low} ${high}`; };
 

@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-// Plays the cards' motion. What moves, where and when is data (scenes.json); this file only reads it and puts the pictures
-// (Pictures/cd-*.png) and the words in their places. The web app's lab plays the same file with the same maths, in the same order and under
+// Plays the cards' motion. What moves, where and when is data (scenes.json; envelopes.json: a note and a letter in the envelope of each paper);
+// this file only reads it and puts the pictures (Pictures/cd-*.png, Envelopes/cd-env-*.webp) and the words in their places. The web app's lab plays the same file with the same maths, in the same order and under
 // the same names (lab/cards-player.js), so what was tuned there is what the phone shows. To change a motion, change scenes.json.
 
 /// A number of the file: plain, or [a, b, c, d] for a + b * the page's height + c * its fold + d * the page before it.
@@ -124,7 +124,24 @@ final class CardScene {
         let acts = (raw["acts"] as? [String: [String: Any]] ?? [:]).mapValues { tracks($0, ways) }
         return scenes.mapValues { CardScene($0, ways, acts) }
     }()
-    static func named(_ name: String) -> CardScene { all[name] ?? CardScene([:], [:], [:]) }
+
+    /// The same for each paper, in its own envelope (envelopes.json, "note-cat"): read once, but only what's shown is built.
+    private static let dressed: (ways: [String: [Double]], scenes: [String: [String: Any]]) = {
+        let raw = CardFiles.json("envelopes") ?? [:]
+        return (raw["ways"] as? [String: [Double]] ?? [:], raw["scenes"] as? [String: [String: Any]] ?? [:])
+    }()
+    private static let built = NSCache<NSString, CardScene>()
+    static var papers: [String] { dressed.scenes.keys.sorted() }
+
+    /// A scene, in the envelope of `paper` if there is one.
+    static func named(_ name: String, paper: String = "") -> CardScene {
+        let key = "\(name)-\(paper)"
+        if let scene = built.object(forKey: key as NSString) { return scene }
+        guard !paper.isEmpty, let raw = dressed.scenes[key] else { return all[name] ?? CardScene([:], [:], [:]) }
+        let scene = CardScene(raw, dressed.ways, [:])
+        built.setObject(scene, forKey: key as NSString)
+        return scene
+    }
 
     /// How flat a page this high is folded while it's small.
     func fold(_ page: Double) -> Double { folds[1] == 0 ? folds[0] : min(folds[0], folds[1] / max(page, 1)) }
@@ -302,15 +319,15 @@ enum CardFiles {
     static func picture(_ name: String, dark: Bool, keeps: Bool = true) -> UIImage {
         let file = "cd-" + (name.hasSuffix("!") ? String(name.dropLast()) : "\(name)-\(dark ? "dark" : "light")")
         if let image = kept.object(forKey: file as NSString) { return image }
-        guard let path = path(file, "png"), let raw = UIImage(contentsOfFile: path) else { return UIImage() }
+        guard let path = path(file, name.hasPrefix("env-") ? "webp" : "png"), let raw = UIImage(contentsOfFile: path) else { return UIImage() }
         guard keeps, let image = raw.preparingForDisplay() else { return raw }
         kept.setObject(image, forKey: file as NSString)
         return image
     }
 
     /// Everything a scene will show, read and unpacked before it's needed, so the first tap doesn't wait for it.
-    static func warm(_ scene: String, _ pictures: [String: String], dark: Bool) {
-        let names = CardScene.named(scene).layers.compactMap(\.pic).map { pictures[$0] ?? $0 }
+    static func warm(_ scene: CardScene, _ pictures: [String: String], dark: Bool) {
+        let names = scene.layers.compactMap(\.pic).map { pictures[$0] ?? $0 }
         Task.detached(priority: .userInitiated) { for name in Set(names) where !name.isEmpty { _ = picture(name, dark: dark) } }
     }
 }

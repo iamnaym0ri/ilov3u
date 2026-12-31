@@ -184,6 +184,10 @@ service_group = subgroup(main_group, "NotificationService")
 add_source(service, file_in(service_group, "NotificationService.swift"))
 add_source(service, app_signals)
 %w[envelope.png jar.png PrivacyInfo.xcprivacy].each { |name| add_resource(service, file_in(service_group, name)) }
+# Each paper's own little envelope (the web app's lab/env-export.mjs).
+envelopes = subgroup(service_group, "Envelopes")
+SCANNED << envelopes
+Dir.children(File.join(IOS, "App", "NotificationService", "Envelopes")).sort.grep(/\Aenvelope-.+\.jpg\z/).each { |file| add_resource(service, file_in(envelopes, file)) }
 file_in(service_group, "NotificationService-Info.plist")
 file_in(service_group, "NotificationService.entitlements")
 
@@ -207,7 +211,7 @@ project.files.select { |f| f.path.to_s.end_with?("UserNotificationsUI.framework"
 end
 
 # The cards (round 7): Cards/ has their code, their motion (scenes.json), their papers (papers.json), and in its folders
-# the pictures (cd-*.png) and two fonts (OFL) with their licences. Every .swift file compiles into the extension;
+# the pictures (cd-*.png, the papers' envelopes cd-env-*.webp) and two fonts (OFL) with their licences. Every .swift file compiles into the extension;
 # everything else goes in as a resource at the bundle root.
 content_dir = File.join(IOS, "App", "NotificationContent")
 %w[Cards].each do |card|
@@ -220,7 +224,7 @@ content_dir = File.join(IOS, "App", "NotificationContent")
     if File.directory?(path)
       files = subgroup(group, name)
       SCANNED << files
-      Dir.children(path).sort.grep(/\.(ttf|otf|txt|png)\z/).each { |file| add_resource(content, file_in(files, file)) }
+      Dir.children(path).sort.grep(/\.(ttf|otf|txt|png|webp)\z/).each { |file| add_resource(content, file_in(files, file)) }
     elsif name.end_with?(".swift")
       add_source(content, file_in(group, name))
     elsif name.match?(/\.(ttf|otf|txt|json)\z/)

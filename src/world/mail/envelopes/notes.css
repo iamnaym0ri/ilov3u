@@ -1,0 +1,41 @@
+/* The little notes' envelopes (envelopes/notes/): each paper's own shadow (--ne-s) and light (--ne-h), some a colour or two more (--ne-l, --ne-m, --ne-d), by day and by night. The first line is butter's, and for a paper nobody knows. Everything else is papers.css (`.note-cut[data-note]`). */
+[data-note] { --ne-s: #b0701a; --ne-h: #fffdf0; --ne-l: #f0c14e; }
+[data-note="cream"] { --ne-s: #a4683a; --ne-h: #ffffff; --ne-l: #d2606e; }
+[data-note="paper"] { --ne-s: #6379b4; --ne-h: #ffffff; --ne-l: #7f9bd8; }
+[data-note="kraft"] { --ne-s: #8a5226; --ne-h: #fff4e4; }
+[data-note="heart"] { --ne-s: #a8123c; --ne-h: #ffeef0; --ne-m: #f5768b; --ne-l: #cf3a57; }
+[data-note="cat"] { --ne-s: #b4703a; --ne-h: #ffffff; }
+[data-note="bubble"] { --ne-s: #2b69b4; --ne-h: #ffffff; --ne-l: #6fadec; }
+[data-note="cloud"] { --ne-s: #6483c8; --ne-h: #ffffff; --ne-l: #6fa6ec; --ne-m: #a9cffb; }
+[data-note="torn"] { --ne-s: #a5552a; --ne-h: #fff1e6; }
+[data-note="spiral"] { --ne-s: #5b70b0; --ne-h: #ffffff; --ne-l: #8fb2f2; --ne-m: #5470b8; }
+[data-note="frog"] { --ne-s: #3f7a26; --ne-h: #f2ffd6; }
+[data-note="ticket"] { --ne-s: #b85c08; --ne-h: #fff6cf; --ne-l: #ffcf5c; --ne-m: #ffe59e; }
+[data-note="toast"] { --ne-s: #94480f; --ne-h: #fff5d8; --ne-l: #cf8f1e; --ne-m: #ffe066; }
+[data-note="scallop"] { --ne-s: #6740ae; --ne-h: #ffffff; --ne-l: #a27fe4; --ne-m: #d4befc; --ne-d: #5f3aa6; }
+[data-note="picnic"] { --ne-s: #a82f3c; --ne-h: #ffffff; --ne-l: #e8656c; --ne-m: #ffffff; --ne-d: #4a1a22; }
+[data-note="ghost"] { --ne-s: #6c5cb0; --ne-h: #ffffff; --ne-d: #453a70; }
+[data-note="napkin"] { --ne-s: #a27a54; --ne-h: #ffffff; }
+[data-note="receipt"] { --ne-s: #6a6a80; --ne-h: #ffffff; --ne-m: #c3c3cc; }
+[data-note="pixel"] { --ne-s: #262a56; --ne-h: #e9ecff; --ne-l: #7f84b2; --ne-d: #2f3252; }
+[data-note="chalkboard"] { --ne-s: #17302a; --ne-h: #a9c7b6; --ne-l: #b57c40; --ne-m: #f3cd98; --ne-d: #7a4a1e; }
+:root[data-scheme="dark"] [data-note] { --ne-s: #2e1604; --ne-h: #cf9b4c; --ne-l: #a8752a; }
+:root[data-scheme="dark"] [data-note="cream"] { --ne-s: #22120f; --ne-h: #9d8171; --ne-l: #8a3345; }
+:root[data-scheme="dark"] [data-note="paper"] { --ne-s: #141626; --ne-h: #8a91aa; --ne-l: #3d5490; }
+:root[data-scheme="dark"] [data-note="kraft"] { --ne-s: #241208; --ne-h: #a27d62; }
+:root[data-scheme="dark"] [data-note="heart"] { --ne-s: #3a0619; --ne-h: #e88a9b; --ne-m: #a02c47; --ne-l: #6b1830; }
+:root[data-scheme="dark"] [data-note="cat"] { --ne-s: #22120c; --ne-h: #866752; }
+:root[data-scheme="dark"] [data-note="bubble"] { --ne-s: #0c1d38; --ne-h: #7fb0dd; --ne-l: #2566a4; }
+:root[data-scheme="dark"] [data-note="cloud"] { --ne-s: #151a30; --ne-h: #8f9dc2; --ne-l: #2f4f8a; --ne-m: #6d8fc6; }
+:root[data-scheme="dark"] [data-note="torn"] { --ne-s: #2c1108; --ne-h: #bd8361; }
+:root[data-scheme="dark"] [data-note="spiral"] { --ne-s: #12152a; --ne-h: #8089ab; --ne-l: #41599c; --ne-m: #8ea6e2; }
+:root[data-scheme="dark"] [data-note="frog"] { --ne-s: #12240b; --ne-h: #91bc62; }
+:root[data-scheme="dark"] [data-note="ticket"] { --ne-s: #4a1c04; --ne-h: #f2b45c; --ne-l: #a5681c; --ne-m: #c98a35; }
+:root[data-scheme="dark"] [data-note="toast"] { --ne-s: #2c1507; --ne-h: #c39257; --ne-l: #f7d272; --ne-m: #d9a93a; }
+:root[data-scheme="dark"] [data-note="scallop"] { --ne-s: #1c1036; --ne-h: #9d87cf; --ne-l: #a583ea; --ne-m: #cfb6ff; --ne-d: #3c2470; }
+:root[data-scheme="dark"] [data-note="picnic"] { --ne-s: #2b0d14; --ne-h: #b3777b; --ne-l: #9c2f3b; --ne-m: #cfa39e; --ne-d: #3c1118; }
+:root[data-scheme="dark"] [data-note="ghost"] { --ne-s: #1a1530; --ne-h: #978dbe; --ne-d: #1b1433; }
+:root[data-scheme="dark"] [data-note="napkin"] { --ne-s: #1f1611; --ne-h: #978879; }
+:root[data-scheme="dark"] [data-note="receipt"] { --ne-s: #17171d; --ne-h: #8c8c96; --ne-m: #74747e; }
+:root[data-scheme="dark"] [data-note="pixel"] { --ne-s: #14162e; --ne-h: #cfd3f5; --ne-l: #7b80ac; --ne-d: #1b1d36; }
+:root[data-scheme="dark"] [data-note="chalkboard"] { --ne-s: #0c1a16; --ne-h: #6f9382; --ne-l: #94602e; --ne-m: #dba970; --ne-d: #5a3313; }

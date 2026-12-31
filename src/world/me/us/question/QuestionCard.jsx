@@ -71,6 +71,7 @@ function Card({ book, me, partner }) {
   // The card's own ground is in three pieces, so it can grow by moving: its top stays, the middle stretches, the bottom goes down.
   const ground = useRef(null);
   const below = useCallback((more) => {
+    if (!card.current) return null; // (the page was left as the card opened, and is back: it stands open, nothing moves)
     const [, middle, bottom] = ground.current.children;
     const out = [[middle, `scaleY(${(middle.offsetHeight - more) / middle.offsetHeight})`], [bottom, `translate3d(0, ${-more}px, 0)`]];
     for (let next = card.current.nextElementSibling; next; next = next.nextElementSibling) out.push([next, `translate3d(0, ${-more}px, 0)`]);

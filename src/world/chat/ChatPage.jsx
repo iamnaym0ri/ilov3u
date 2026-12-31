@@ -529,6 +529,15 @@ function ChatRoom() {
     respondShown.current = false;
     setRespondId(id);
   }, [location.search]);
+  // "send a signal" on a note's or a letter's notification, where its card can't show them (iOS, Notifications.swift): the signals open here (?signals=1), once.
+  const [signalsAsked, setSignalsAsked] = useState(null);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("signals")) return;
+    setSignalsAsked({});
+    params.delete("signals");
+    navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
+  }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   // An answer from the daily question comes along in the way here (us/question/QuestionCard.jsx): it goes into the field, once.
   const [carry, setCarry] = useState(null);
   useEffect(() => {
@@ -842,6 +851,7 @@ function ChatRoom() {
         replyTo={replyTo}
         editing={editing}
         carry={carry}
+        signals={signalsAsked}
         onCancelReply={() => setReplyTo(null)}
         designs={room.designs}
         onCancelEdit={() => setEditing(null)}

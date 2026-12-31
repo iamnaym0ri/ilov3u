@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, API_ORIGIN } from "../../lib/api.js";
 import { moderationOverride, reportKey } from "../../lib/reportKey.js";
 import { talksToProduction } from "../../lib/gifs.js";
@@ -9,8 +9,9 @@ import { accountKey, acceptReopen, askToReopen, declineReopen, deleteAccount, de
 import { confirmItsYou, freshProof, isCancelled } from "../../lib/auth.js";
 import { rememberAppLock } from "../../shared/AppLock.jsx";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
+import { fromStore } from "../../lib/fromStore.js";
 import { withoutCovered } from "../../lib/question.js";
-import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems, withTheirEmoji } from "../../lib/reportItems.js";
+import { REPORTABLE_KINDS, REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems, withTheirEmoji } from "../../lib/reportItems.js";
 import { forgetSession, sessionKey, sessionOnly, useSession } from "../../lib/session.js";
 import { zonePicked } from "../../lib/ownZone.js";
 import { share, toolsAvailable } from "../../lib/tools.js";
@@ -31,6 +32,7 @@ import { clockFormat, clockText } from "../../../shared/phoneUnits.js";
 // Report, Your data and Delete account. Each is a screen at /world/me/<name> (MeSection.jsx).
 
 const DAY = 86_400_000;
+const REPORT_READ = 120; // items of either of them read at a time for the report
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }).toLowerCase() : "");
 // (A request that never left the phone is a TypeError in the browser's own words: "Load failed".)
 export const messageOf = (error) => (error?.status ? error.message : error?.message && error.code !== "core" && !(error instanceof TypeError) ? error.message : "couldn’t connect. check your internet connection and try again.");
@@ -653,10 +655,19 @@ export function ReportScreen() {
   const [params] = useSearchParams();
   const session = useSession();
   const life = useSpaceLife();
-  const served = useQuery({ queryKey: ["reports", "key"], queryFn: () => api("/reports/key"), meta: { persist: false } });
+  const served = useQuery({ queryKey: ["reports", "key"], queryFn: () => api("/reports/key"), staleTime: 600_000, meta: { persist: false } });
   // Sealed only to the key the app pins (QC6 F5); the server's answer must name the same one.
   const key = { isPending: served.isPending, data: served.data && reportKey(served.data, { production: talksToProduction(API_ORIGIN || (typeof location !== "undefined" ? location.origin : ""), BRAND.siteUrl), override: moderationOverride(import.meta.env) }) };
-  const items = useQuery({ queryKey: ["core", "report-items"], enabled: coreAvailable(), meta: { persist: false }, queryFn: () => defaultCore().items() });
+  // What a report can pick, a page at a time (round 12): the chat alone is thousands.
+  const items = useInfiniteQuery({
+    queryKey: ["core", "report-items"],
+    enabled: coreAvailable(),
+    queryFn: ({ pageParam }) => defaultCore().items({ kinds: [...REPORTABLE_KINDS], limit: REPORT_READ, ...(pageParam === null ? {} : { before: pageParam }) }),
+    initialPageParam: null,
+    getNextPageParam: (page) => (page.length < REPORT_READ ? undefined : Math.min(...page.map((item) => item.place))),
+    ...fromStore(REPORTABLE_KINDS, { asleep: true }),
+    notifyOnChangeProps: ["data", "isPending", "isError", "isFetching", "hasNextPage"],
+  });
   // lists/100 A6: opened from a message's own menu, with that message picked (?item=<id>).
   const from = params.get("item");
   const [picked, setPicked] = useState(() => new Set(from ? [from] : []));
@@ -668,7 +679,17 @@ export function ReportScreen() {
   const [sent, setSent] = useState(false);
   const partnerId = life.data?.space?.partner?.id ?? session.data?.partner?.id ?? null;
   const names = useNames();
-  const reportable = useMemo(() => reportableItems(items.data ?? [], { keep: from }), [items.data, from]);
+  // (The message it was opened from is there at once, wherever it falls.)
+  const first = useQuery({ queryKey: ["core", "report-item", from], enabled: Boolean(from) && coreAvailable(), ...fromStore([], { holds: (id) => id === from, asleep: true }), queryFn: () => defaultCore().known(from) }).data ?? null;
+  const reportable = useMemo(() => {
+    const seen = new Set();
+    const pages = (items.data?.pages ?? []).flatMap((page) => reportableItems(page, { keep: from })).filter((item) => !seen.has(item.id) && seen.add(item.id));
+    return first && !seen.has(from) ? [...pages, ...reportableItems([first])] : pages;
+  }, [items.data, first, from]);
+  const { hasNextPage, isFetching, isError, fetchNextPage } = items;
+  useEffect(() => {
+    if (reportable.length < shown + REPORT_PAGE && hasNextPage && !isFetching && !isError) fetchNextPage();
+  }, [reportable.length, shown, hasNextPage, isFetching, isError]); // eslint-disable-line react-hooks/exhaustive-deps
   // The first page, more as the end comes into view; the picked message stays listed wherever it falls.
   const theirs = useMemo(() => {
     const page = reportable.slice(0, shown);
@@ -682,7 +703,7 @@ export function ReportScreen() {
     setBusy(true);
     setNote(null);
     try {
-      const itemIds = withTheirEmoji([...picked], items.data ?? []);
+      const itemIds = withTheirEmoji([...picked], reportable);
       const { sealed, files } = await defaultCore().sealReport({ publicKey: key.data.publicKey, reportedId: partnerId, reason, note: text.trim() || undefined, itemIds });
       await api("/reports", { method: "POST", body: { reportedId: partnerId, reason, itemIds, files, sealed } });
       haptic("success");
@@ -743,7 +764,7 @@ export function ReportScreen() {
       </Group>
       <Group title="which messages, photos or letters" note={`${picked.size} picked, up to ${REPORT_ITEMS_MAX}. they go with their keys, so they can be checked against what the server holds; photos and videos go too (up to ${REPORT_FILES_MAX} files), sealed again on this phone for the report.`}>
         {!coreAvailable() && <Row label="picking items needs the iPhone app." />}
-        {theirs.length === 0 && coreAvailable() && <Row label="nothing from your partner on this phone." />}
+        {theirs.length === 0 && items.isSuccess && !hasNextPage && <Row label="nothing from your partner on this phone." />}
         {theirs.map((item) => (
           <li key={item.id} className="app-row me-row me-row--switch">
             <label className="me-row__switch-label">

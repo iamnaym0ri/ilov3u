@@ -15,7 +15,7 @@ import { Voice } from "../../../shared/Voice.jsx";
 import Sheet from "../../chat/theme/Sheet.jsx";
 import { SignalGlyph } from "../../chat/signals.jsx";
 import { useMemories, useRemoveMemory } from "../../chat/memories/useMemories.js";
-import { NO_FILTER, atOf, dayWords, daysOf, filterOn, monthsOf, piecesOf, rowsOf, sortOf } from "../../chat/memories/shelf.js";
+import { NO_FILTER, atOf, dayWords, daysOf, filterOn, monthsOf, piecesOf, rowsOf, settled, sortOf } from "../../chat/memories/shelf.js";
 import { SaveOne, useViewer } from "../../chat/ViewerBar.jsx";
 import { EmojiText, OurEmojiProvider } from "../../chat/emoji/EmojiText.jsx";
 import { dayKey, timeOf } from "../../chat/when.js";
@@ -244,7 +244,7 @@ const Panel = memo(function Panel({ kind, on, rows, today, since, shown, onMore,
 });
 
 function Shelves({ start = "all" }) {
-  const query = useMemories();
+  const { query, all, left: unread, until, useMore } = useMemories();
   const remove = useRemoveMemory();
   const who = useWho();
   const since = useSpaceValues().data?.together?.since ?? null;
@@ -255,13 +255,14 @@ function Shelves({ start = "all" }) {
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(null);
   const [bared, setBared] = useState(() => new Set());
+  const [run, setRun] = useState(null); // the open viewer: { pieces, add }
   const [showPicture, foot] = useShelfViewer(who);
-  const all = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
   const today = dayKey(new Date().toISOString());
   const rowsFor = useMemo(() => {
     const made = new Map();
-    return (kind) => (made.has(kind) ? made : made.set(kind, rowsOf(all, kind, filter, { me: who.me, today }))).get(kind);
-  }, [all, filter, who.me, today]);
+    const rowsNow = (kind) => settled(rowsOf(all, kind, filter, { me: who.me, today }), until, filter.order === "old");
+    return (kind) => (made.has(kind) ? made : made.set(kind, rowsNow(kind))).get(kind);
+  }, [all, until, filter, who.me, today]);
   const months = useMemo(() => monthsOf(all), [all]);
   useEffect(() => void Object.assign(left, { tab, filter, shown }), [tab, filter, shown]);
 
@@ -270,6 +271,10 @@ function Shelves({ start = "all" }) {
   const under = useRef(null);
   const stage = useRef(null);
   const at = KEYS.indexOf(tab);
+  // The next page is here before anybody gets to it. All of them: for the filter's numbers, "the oldest first" and the viewer, which
+  // counts them and swipes through them all.
+  const filtered = filterOn(filter).length > 0;
+  useMore(picking || filtered || Boolean(run) || rowsFor(tab).length < (shown[tab] ?? FIRST) + MORE);
   const show = useCallback((key) => {
     setShown((was) => ({ ...was, [key]: FIRST })); // (it starts at its top)
     setVisited((was) => (was.has(key) ? was : new Set(was).add(key)));
@@ -355,8 +360,17 @@ function Shelves({ start = "all" }) {
     const veiled = new Set([...panel.querySelectorAll("[data-veil]")].map((node) => node.dataset.piece));
     const row = latest.current.rows.flatMap((one) => [...one.photos, ...one.films]).filter((one) => !veiled.has(one.key));
     const nodes = new Map([...panel.querySelectorAll("[data-piece]")].map((node) => [node.dataset.piece, node]));
-    return latest.current.showPicture(row, row.findIndex((one) => one.key === piece.key), (one) => nodes.get(one.key));
+    // (It goes on through what's read while it's open: the same list, made longer.)
+    const added = latest.current.showPicture(row, row.findIndex((one) => one.key === piece.key), (one) => nodes.get(one.key), () => setRun(null));
+    setRun({ pieces: row, add: (some) => (row.push(...some), added.then((viewer) => viewer?.more(some.map((one) => slideOf(one))))) });
+    return added;
   }, []);
+  useEffect(() => {
+    if (!run) return;
+    const row = rowsFor(tab).flatMap((one) => [...one.photos, ...one.films]);
+    const from = row.findIndex((one) => one.key === run.pieces.at(-1).key);
+    if (from >= 0 && from + 1 < row.length) run.add(row.slice(from + 1));
+  }, [run, rowsFor, tab]);
   const close = () => setOpen(null);
   const drop = () => {
     const { memory } = open;
@@ -364,13 +378,13 @@ function Shelves({ start = "all" }) {
     remove.mutate({ memory }, { onSuccess: () => said(keptWords({ keep: false })) });
   };
 
-  const filtered = filterOn(filter).length > 0;
-  const ready = !query.isPending && !query.isError;
+  const ready = !query.isPending && !query.isError && (rows.length > 0 || !unread);
+  const total = all.length + unread;
   return (
     <section ref={root} className="memos" id="memories" aria-label="our memories">
       <header className="memos__head">
         <h2>our memories</h2>
-        {all.length > 0 && <span>{filtered ? `${rowsFor("all").length} of ${all.length}` : `${all.length} kept`}</span>}
+        {total > 0 && <span>{filtered && !unread ? `${rowsFor("all").length} of ${total}` : `${total} kept`}</span>}
       </header>
       <div ref={tabs} className="mm-bar">
         <div className="mm-tabs" role="tablist" aria-label="kinds of memories" style={{ "--at": at }}>

@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from "react";
 import { openWhenWords } from "../../../../shared/letters.js";
 import EnvelopeArt, { lookOf } from "../Envelope.jsx";
+import { EnvelopeShut } from "../envelopes/Parts.jsx";
 import { byDay, clock, opensIn } from "../format.js";
 import { LetterSmall } from "../papers/LetterSmall.jsx";
 import { pairOf, useMailPeople } from "../people.js";
@@ -53,7 +54,7 @@ const LetterTile = memo(function LetterTile({ letter, people, alive, onOpen }) {
         <span className="mail-letter__art">
           {/* (Its place: the same one, whichever way the envelope lies in it, so what sets out from here comes back here.) */}
           <span className="nt-letter-place">
-            {isOpen(letter) ? <LetterSmall letter={letter} look={look} signature={signature} pair={pairOf(letter, people)} /> : <EnvelopeArt {...look} />}
+            {isOpen(letter) ? <LetterSmall letter={letter} look={look} signature={signature} pair={pairOf(letter, people)} /> : letter.locked ? <EnvelopeArt {...look} /> : <EnvelopeShut kind="letter" paper={look.stock} look={look} />}
           </span>
         </span>
         <span className="mail-letter__words">

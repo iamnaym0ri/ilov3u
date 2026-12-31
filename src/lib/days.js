@@ -19,6 +19,7 @@ import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/m
 import { feelingNotes, todayState } from "./feelingNotes.js";
 import { readCard, useCoreIsTheirs } from "./account.js";
 import { fromStore } from "./fromStore.js";
+import { midnight, soonest } from "./moments.js";
 import { tellTrouble } from "./optimistic.js";
 
 /** This phone's own day and zone: a check-in belongs to its author's day. */
@@ -56,7 +57,7 @@ export function useCheckin(whose = "mine", { enabled = true } = {}) {
     queryKey: [...checkinKey, whose],
     enabled: enabled && coreAvailable() && theirs,
     // A new day is a new check-in.
-    ...fromStore(CHECKIN_KINDS, { byTime: true }),
+    ...fromStore(CHECKIN_KINDS, { next: midnight }),
     queryFn: async () => {
       const items = await read(CHECKIN_KINDS);
       return checkinFrom(whose === "mine" ? await tidy(items) : items, phoneDay(), whose);
@@ -245,7 +246,7 @@ export function useDistance({ enabled = true } = {}) {
     queryKey: distanceKey,
     enabled: enabled && coreAvailable(),
     // A location is a day's (the core drops an older one).
-    ...fromStore([DISTANCE], { byTime: true }),
+    ...fromStore([DISTANCE], { next: (state, at) => soonest([state.mineAt, state.theirsAt].map((time) => (time ? time * 1000 + 86_400_000 : 0)), at) }),
     queryFn: async () => {
       const core = defaultCore();
       const [state, region, items] = await Promise.all([core.distance(), regionState(), core.items({ kinds: [DISTANCE] }).catch(() => [])]);
@@ -383,7 +384,8 @@ export function useStats({ enabled = true } = {}) {
   return useQuery({
     queryKey: statsKey,
     enabled: enabled && coreAvailable(),
-    ...fromStore(null, { byTime: true, calm: true }),
+    // (What it counts: ilov3u-core stats.rs COUNTED, the mended days and since when.)
+    ...fromStore(["chat", "signal", "letter", "note", "jar", "streak_fix", TOGETHER], { next: midnight, calm: true }),
     queryFn: () => defaultCore().stats(phoneDay(), -new Date().getTimezoneOffset()),
   });
 }

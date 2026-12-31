@@ -1,0 +1,20 @@
+/* What the letters' envelopes are shaded and lit with (envelopes/letters/): --le-sh a shadow in the paper's own hue, --le-hi the light on an edge.
+   Their colours are the stationery's own (stationery.css, papers.css). */
+.stationery[data-paper] { --le-sh: #7c4a20; --le-hi: rgb(255 255 255 / 0.95); }
+.stationery:is([data-paper="lined"], [data-paper="grid"], [data-paper="airmail"], [data-paper="snow"]) { --le-sh: #4059b4; }
+.stationery:is([data-paper="gingham"], [data-paper="monogram"], [data-paper="thread"]) { --le-sh: #7e2a34; }
+.stationery:is([data-paper="petals"], [data-paper="fern"], [data-paper="meadow"]) { --le-sh: #46562a; }
+.stationery[data-paper="dotted"] { --le-sh: #553596; }
+.stationery[data-paper="sea"] { --le-sh: #1f5468; }
+.stationery[data-paper="starry"] { --le-sh: #0a0f2c; --le-hi: rgb(176 190 255 / 0.28); }
+:root[data-scheme="dark"] .stationery { --le-sh: #0d0707; --le-hi: rgb(255 238 220 / 0.2); }
+:root[data-scheme="dark"] .stationery[data-paper="starry"] { --le-sh: #050818; --le-hi: rgb(176 190 255 / 0.3); }
+/* what isn't paper: fresh snow, foam, the library's book cloth, white cotton, a petal's pale foot, hemp cord */
+.stationery[data-paper] { --le-snow: #fdfeff; --le-foam: #ffffff; --le-cloth: #44675e; --le-stitch: #fffdf8; --le-blush: #f9d3cf; --le-cord: #c79560; --le-cord-high: #ecc896; --le-cord-low: #7d5230; }
+:root[data-scheme="dark"] .stationery { --le-snow: #cdd6ea; --le-foam: #8fb6c4; --le-cloth: #2f4a43; --le-stitch: #d9b3b8; --le-blush: #dba3a6; --le-cord: #a87b4c; --le-cord-high: #cba274; --le-cord-low: #4a2f1b; }
+/* the inks a lining is printed with: its light one, a pen's, and a deep ground where the paper has none */
+.stationery[data-paper] { --le-ink: #fffaf0; --le-pen: #4059b4; --le-rose: #c32344; --le-deep: #7f9bd1; --le-veil: transparent; }
+.stationery[data-paper="dotted"] { --le-deep: #8c64b7; }
+:root[data-scheme="dark"] .stationery { --le-ink: #dcc7ba; --le-pen: #aebbe0; --le-rose: #5f1f2e; --le-deep: #4b63a3; --le-veil: rgb(28 20 14 / 0.42); }
+:root[data-scheme="dark"] .stationery:is([data-paper="lined"], [data-paper="grid"], [data-paper="airmail"], [data-paper="snow"]) { --le-ink: #c5d0ea; }
+:root[data-scheme="dark"] .stationery[data-paper="dotted"] { --le-ink: #d6c6f4; --le-deep: #5d4391; }

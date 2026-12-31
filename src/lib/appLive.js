@@ -17,6 +17,7 @@ import { chatKey, refreshLatest, showSending } from "./chat.js";
 import { spaceLifeKey } from "./account.js";
 import { REWIND_COVERS_MS, caughtUpWithin, comeBack } from "./comeBack.js";
 import { keepCurrent } from "./firstFrame.js";
+import { watchMoments } from "./moments.js";
 import { refreshWidgets, setBadge } from "./native.js";
 
 /** This person's day (YYYY-MM-DD, their own zone): the jar's "fresh today" counts by it. */
@@ -33,12 +34,12 @@ export async function updateBadge() {
 
 /**
  * Whether a query reads something of `kinds` (its `meta.kinds`; without them, it reads them all). A
- * kind "" is an item not opened yet (a letter that waits): it may be anyone's.
+ * kind "" is an item not opened yet (a letter that waits): it may be anyone's. `meta.holds(id)`: single things it shows besides.
  */
-export const readsAny = (query, { all = false, kinds = [] } = {}) => {
+export const readsAny = (query, { all = false, ids = [], kinds = [] } = {}) => {
   const own = query.meta?.kinds;
   if (own && !own.length) return false;
-  return all || !own || kinds.some((kind) => !kind || own.includes(kind));
+  return all || !own || kinds.some((kind) => !kind || own.includes(kind)) || Boolean(query.meta.holds && ids.some(query.meta.holds));
 };
 
 /**
@@ -57,15 +58,23 @@ export async function reread(queryClient, news = { all: true, ids: [], kinds: []
     queryClient.invalidateQueries({ predicate: (query) => query !== chat && touched(query) && Boolean(query.meta?.calm), refetchType: "none" }),
   ]);
   restSoon(queryClient);
+  moments?.look(); // (a letter that just came may open in a minute)
 }
+/** The clock's news (lib/moments.js), while the app runs. */
+let moments = null;
 
 const REST_MS = 700;
+/** A total nobody looks at (`meta.calm`: all their messages, counted) waits for a real pause: it goes through everything. */
+const PAUSE_MS = 5000;
 let resting = 0;
+let pausing = 0;
 function restSoon(queryClient) {
+  // (`meta.asleep`: a page that isn't open reads again when it opens.)
+  const again = (some) => queryClient.refetchQueries({ predicate: (query) => query.queryKey[0] === "core" && query.state.isInvalidated && (query.isActive() || (!query.meta?.asleep && some(query))), type: "all" }).catch(() => {});
   clearTimeout(resting);
-  resting = setTimeout(() => {
-    queryClient.refetchQueries({ predicate: (query) => query.queryKey[0] === "core" && query.state.isInvalidated, type: "all" }).catch(() => {});
-  }, REST_MS);
+  clearTimeout(pausing);
+  resting = setTimeout(again, REST_MS, (query) => !query.meta?.calm);
+  pausing = setTimeout(again, PAUSE_MS, () => true);
 }
 
 /** How often the app catches up while there's no live connection. */
@@ -120,8 +129,14 @@ function useStoreNews() {
       }, 1000);
     });
     const stopSending = core.onSending((items) => showSending(queryClient, items));
+    const clock = (moments = watchMoments(queryClient, (due) => {
+      queryClient.invalidateQueries({ predicate: (query) => due.includes(query) }).catch(() => {});
+      restSoon(queryClient);
+    }));
     return () => {
       clearTimeout(timer);
+      clock.stop();
+      if (moments === clock) moments = null;
       stopChanged();
       stopSending();
     };

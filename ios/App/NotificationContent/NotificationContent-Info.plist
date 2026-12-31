@@ -33,6 +33,8 @@
 			<array>
 				<string>NOTE</string>
 				<string>LETTER</string>
+				<!-- A letter that opens later: no heart on it yet. -->
+				<string>LETTER_LATER</string>
 				<string>JAR</string>
 				<string>REMINDER</string>
 				<!-- Locked notifications: a neutral card that asks for Face ID first. -->

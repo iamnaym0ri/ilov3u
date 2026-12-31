@@ -1,4 +1,4 @@
-/* The middle-of-the-screen moment in notes & letters (Reveal.jsx, LetterScene.jsx, Reveals.jsx, Papers.jsx): a
+/* The middle-of-the-screen moment in notes & letters (Reveal.jsx, EnvelopeScene.jsx, Reveals.jsx, Papers.jsx): a
    quiet cream veil over everything, the paper centred between the status bar and the tab bar, and what
    goes under it. Transform and opacity only; nothing behind scrolls. */
 
@@ -43,8 +43,8 @@ html.mail-reveal-open body { overflow: hidden; }
   pointer-events: none;
 }
 .mail-reveal__stage > * { pointer-events: auto; }
-/* (On its way a note passes over the buttons, never under them.) */
-.mail-reveal[data-kind="note"] .mail-reveal__cards { z-index: 1; }
+/* (On its way a paper and its envelope pass over the buttons, never under them.) */
+.mail-reveal:is([data-kind="note"], [data-kind="letter"]) .mail-reveal__cards { z-index: 1; }
 
 .mail-reveal__close {
   position: absolute;
@@ -82,7 +82,7 @@ html.mail-reveal-open body { overflow: hidden; }
   width: min(100%, var(--reveal-w));
   pointer-events: none;
 }
-.reveal-card, .reveal-card__base, .reveal-paper, .reveal-page, .letter-scene, .letter-scene__window {
+.reveal-card, .reveal-card__base, .reveal-paper, .reveal-page {
   display: flex;
   flex-direction: column;
   flex: 0 1 auto;
@@ -138,25 +138,10 @@ html.mail-reveal-open body { overflow: hidden; }
 
 .reveal-fold__back .reveal-fold__heart { position: relative; }
 
-/* ---------- a letter and its envelope ---------- */
-.letter-scene { position: relative; transform-origin: 50% 50%; pointer-events: none; }
-/* The choreography measures from offsetTop, so the box itself sits there (no translate). */
-.letter-scene__env { --env: min(292px, 74vw); position: absolute; top: calc(50% - var(--env) * 0.375); left: calc(50% - var(--env) / 2); width: var(--env); aspect-ratio: 200 / 150; transform-origin: 50% 60%; }
-.letter-scene__env[data-gone] { visibility: hidden; }
-.letter-scene[data-phase="opening"], .letter-scene[data-phase="opening"] .letter-scene__env { pointer-events: auto; }
-.letter-scene__part { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
-.letter-scene__flap-in, .letter-scene__flap-out { transform-origin: 50% 21.333%; }
-.letter-scene__wax { transform-origin: 50% 64.667%; }
-.letter-scene__wax--l { clip-path: polygon(30% 40%, 52.2% 40%, 49.6% 52%, 52% 58%, 50% 64%, 52.6% 70%, 50.2% 90%, 30% 90%); }
-.letter-scene__wax--r { clip-path: polygon(51% 40%, 70% 40%, 70% 90%, 49% 90%, 51.4% 70%, 48.8% 64%, 50.8% 58%, 48.4% 52%); }
-.letter-scene__tag { transform-origin: 60% 68%; }
-.letter-scene__window { position: relative; }
-.letter-scene__sheet { transform-origin: 50% 0; }
-
 /* what was just written, going off over the page */
 .mail-sendoff { pointer-events: none; }
-.mail-sendoff__veil { position: absolute; inset: 0; background: var(--ground); opacity: 0; animation: reveal-goodbye 1500ms linear both; }
-.mail-sendoff[data-kind="note"] .mail-sendoff__veil { animation-duration: 960ms; }
+.mail-sendoff__veil { position: absolute; inset: 0; background: var(--ground); opacity: 0; animation: reveal-goodbye 1540ms linear both; }
+.mail-sendoff[data-kind="note"] .mail-sendoff__veil { animation-duration: 1200ms; }
 .mail-sendoff * { pointer-events: none !important; }
 
 /* ---------- what goes under the paper ---------- */

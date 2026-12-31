@@ -5,6 +5,8 @@ import SwiftUI
 
 struct SceneCard: View {
     let scene: CardScene
+    /// Whose envelope it is: another one takes its place softly.
+    let envelope: String
     let play: ScenePlay
     let fit: CardFit
     let heading: String, hint: String
@@ -20,6 +22,12 @@ struct SceneCard: View {
     /// The day a letter opens on.
     var day: Date?
     let pictures: [String: String]
+    /// This person's heart on the page, and the line under the shelf that says whether it went.
+    var heart: CardHeart?
+    var said: String?
+    var isSaidLoud = false
+    /// The least it may be high (the tray of signals lies over it).
+    var least: CGFloat = 0
     /// A tap anywhere on it.
     let press: () -> Void
 
@@ -33,19 +41,36 @@ struct SceneCard: View {
     }
 
     var body: some View {
-        let u = fit.u, grow = min(fit.grow, 1.2)
-        ScenePlayer(scene: scene, page: m, play: play, wide: fit.wide, u: u, dark: fit.dark, pictures: pictures) { layer, size in
-            switch layer.slot {
-            case "page": if let page { CardPage(plan: page) }
-            case "before": if let before { CardPage(plan: before) }
-            case "title": line(heading, 16 * u * grow, CardTone.ink(fit.dark).color)
-            case "hint": line(hint, 13.5 * u * grow, (isCalm ? CardTone.soft(fit.dark) : CardTone.press(fit.dark)).color)
-            case "count": if count > 0 { tag(u) }
-            case "day": if let day { date(day, u) }
-            default: EmptyView()
+        let u = fit.u, grow = min(fit.grow, 1.2), high = CGFloat(scene.high(open: isOpen, m, moves: settled != play))
+        ZStack(alignment: .topLeading) {
+            ScenePlayer(scene: scene, page: m, play: play, wide: fit.wide, u: u, dark: fit.dark, pictures: pictures) { layer, size in
+                switch layer.slot {
+                case "page": if let page { CardPage(plan: page, heart: heart) }
+                case "before": if let before { CardPage(plan: before) }
+                case "title": line(heading, 16 * u * grow, CardTone.ink(fit.dark).color)
+                case "hint": line(hint, 13.5 * u * grow, (isCalm ? CardTone.soft(fit.dark) : CardTone.press(fit.dark)).color)
+                case "count": if count > 0 { tag(u) }
+                case "day": if let day { date(day, u) }
+                default: EmptyView()
+                }
             }
+            .id(envelope)
+            .transition(.opacity)
         }
-        .frame(width: fit.wide, height: CGFloat(scene.high(open: isOpen, m, moves: settled != play)) * u, alignment: .topLeading)
+        .animation(.easeOut(duration: 0.25), value: envelope)
+        .frame(width: fit.wide, height: max(high + (heart == nil ? 0 : CardFit.said), least) * u, alignment: .topLeading)
+        .overlay(alignment: .topLeading) {
+            ZStack {
+                if let said {
+                    line(said, 13.5 * u * grow, (isSaidLoud ? CardTone.press(fit.dark) : CardTone.soft(fit.dark)).color)
+                        .contentTransition(.opacity)
+                        .transition(.opacity)
+                }
+            }
+            .frame(width: fit.wide, height: 20 * u)
+            .animation(.easeOut(duration: 0.2), value: said)
+            .offset(y: (high - 3) * u)
+        }
         .clipped()
         .contentShape(Rectangle())
         .onTapGesture(perform: press)
@@ -56,6 +81,7 @@ struct SceneCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: isOpen ? (page ?? before)?.words.spoken ?? heading : heading))
+        .accessibilityValue(Text(verbatim: said ?? ""))
         .accessibilityHint(Text(verbatim: isOpen ? "" : hint))
         .accessibilityAddTraits((isOpen ? page?.isCut == true : !isCalm) ? .isButton : [])
         .accessibilityAction(.default, press)

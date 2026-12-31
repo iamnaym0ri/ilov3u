@@ -16,7 +16,9 @@ import WidgetKit
 ///
 /// Little notes, letters and jar notes are content pushes too (phase 4a): the core words them,
 /// and they arrive with a drawn envelope or the jar (bundled here, nothing downloaded), so they look
-/// special next to an ordinary chat message. With locked notifications on, a note, letter, jar note
+/// special next to an ordinary chat message. A note's and a letter's envelope is its own paper's (Envelopes/, made by the web app's
+/// lab/env-export.mjs), and the card is told the paper, so it never shows another envelope first; a letter that opens later stays in the
+/// plain one and says nothing of its paper. With locked notifications on, a note, letter, jar note
 /// or signal keeps the neutral words and gets the LOCKED category: its card asks for Face ID first.
 ///
 /// The chat is on the core too (phase 5a): a message, a named signal or one of the seven arrives
@@ -81,6 +83,9 @@ final class NotificationService: UNNotificationServiceExtension {
         var screen = false
         /// A signal the two of them made: the core gives it no category, so without one of its own it had no card.
         var ownSignal = false
+        /// A note's or a letter's paper and seal, for its envelope: never for a letter whose day hasn't come (`later`).
+        var look: [String: String]?
+        var later = false
         /// A photo for the widget "latest from them": a sharper copy is made once the notification is out.
         var latest: (thing: LatestFromThem.Thing, host: CoreHost)?
     }
@@ -103,6 +108,10 @@ final class NotificationService: UNNotificationServiceExtension {
         if outcome.kind == "signal", !outcome.locked, (outcome.category ?? "").isEmpty, let itemId = outcome.itemId,
            let item = try? host.core.openItem(id: itemId) {
             opened.ownSignal = isOwnSignal(item.body)
+        }
+        if outcome.kind == "note" || outcome.kind == "letter", !outcome.locked, let itemId = outcome.itemId, let item = try? host.core.openItem(id: itemId) {
+            opened.later = outcome.kind == "letter" && TimeInterval(item.visibleAt ?? 0) > Date().timeIntervalSince1970
+            opened.look = envelope(item, later: opened.later)
         }
         if outcome.category == "SHRINE" || PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked, hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden) {
             opened.partner = RustCore.snapshot(host)?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -139,6 +148,23 @@ final class NotificationService: UNNotificationServiceExtension {
             keepForWidget(itemId, &opened, host)
         }
         return opened
+    }
+
+    /// What an envelope shows of its item: the paper, the colour an older note has instead, the seal. Nothing of one that's still closed by its
+    /// date, or whose words aren't on this phone yet.
+    static func envelope(_ item: CoreItem, later: Bool) -> [String: String]? {
+        guard !later, item.state == "open", let data = item.body?.data(using: .utf8),
+              let words = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        return ["paper", "colour", "seal"].reduce(into: [String: String]()) { look, key in
+            if let word = words[key] as? String, !word.isEmpty, word.count < 40 { look[key] = word }
+        }
+    }
+
+    /// Its little picture: the paper's own envelope, the plain paper's for one this phone doesn't know.
+    static func envelopePicture(_ kind: String?, _ look: [String: String]) -> URL? {
+        guard let kind else { return nil }
+        return [look["paper"], look["colour"], kind == "note" ? "butter" : "cream"].compactMap { $0 }.lazy
+            .compactMap { Bundle.main.url(forResource: "envelope-\(kind)-\($0)", withExtension: "jpg") }.first
     }
 
     /// The same small picture for the widget "latest from them", where one is on a Home Screen (Shared/LatestFromThem.swift).
@@ -230,7 +256,7 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         content.body = opened.words ?? outcome.body
         if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
-        if let category = opened.screen ? "SCREEN_DRAWING" : opened.ownSignal ? "TAP_OWN" : opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
+        if let category = opened.screen ? "SCREEN_DRAWING" : opened.ownSignal ? "TAP_OWN" : opened.later ? "LETTER_LATER" : opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
         if let thread = outcome.thread { content.threadIdentifier = thread }
         // What the app's handlers read (Notifications.swift): which item, which kind, which signal.
         var info = content.userInfo
@@ -241,6 +267,7 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         if let ref = opened.ledge?.ref { info["ref"] = ref }
         info["core"] = true
+        if let look = opened.look { info["look"] = look }
         if let doodle = opened.doodle {
             info["navigate"] = navigate(kind: "doodle", itemId: doodle)
         } else {
@@ -259,7 +286,7 @@ final class NotificationService: UNNotificationServiceExtension {
                 identifier: "thumb", url: thumbnail, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"]) {
                 content.attachments = [attachment]
             }
-        } else if let picture = outcome.picture, let attachment = attachment(named: picture) {
+        } else if let name = outcome.picture, let attachment = drawn(name, opened) {
             content.attachments = [attachment]
         }
         if outcome.kind == "letter" || outcome.kind == "note" { content.relevanceScore = 1.0 }
@@ -302,15 +329,25 @@ final class NotificationService: UNNotificationServiceExtension {
         handler(content)
     }
 
+    /// The drawing beside its words: the jar, or for a note and a letter their own envelope.
+    private static func drawn(_ name: String, _ opened: Opened) -> UNNotificationAttachment? {
+        if name == "envelope", let look = opened.look, let own = envelopePicture(opened.handled.outcome?.kind, look), let attachment = attachment(of: own) { return attachment }
+        return attachment(named: name)
+    }
+
     /// A temporary copy of a bundled picture (the system moves attachment files into its own store,
     /// and an extension's bundle is read-only).
     private static func attachment(named name: String) -> UNNotificationAttachment? {
-        guard let source = Bundle.main.url(forResource: name, withExtension: "png") else { return nil }
-        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).png")
+        Bundle.main.url(forResource: name, withExtension: "png").flatMap(attachment(of:))
+    }
+
+    private static func attachment(of source: URL) -> UNNotificationAttachment? {
+        let name = source.deletingPathExtension().lastPathComponent, type = source.pathExtension
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).\(type)")
         do {
             try FileManager.default.copyItem(at: source, to: copy)
             return try UNNotificationAttachment(identifier: name, url: copy,
-                                                options: [UNNotificationAttachmentOptionsTypeHintKey: "public.png"])
+                                                options: [UNNotificationAttachmentOptionsTypeHintKey: type == "jpg" ? "public.jpeg" : "public.png"])
         } catch {
             return nil
         }

@@ -36,7 +36,8 @@ export function useSurprises() {
   const queryClient = useQueryClient();
   const role = useSession().data?.me ? "signed-in" : null;
   const support = surpriseSupport();
-  const status = useQuery({ queryKey: pushStatusKey, queryFn: () => api("/push/status"), enabled: Boolean(role) });
+  // (The hours are both of theirs, and nothing tells when the other one moves them: looked up again after a minute, behind what's known.)
+  const status = useQuery({ queryKey: pushStatusKey, queryFn: () => api("/push/status"), enabled: Boolean(role), staleTime: 60_000 });
   const [state, setState] = useState(support === "ok" ? "checking" : "unavailable");
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);

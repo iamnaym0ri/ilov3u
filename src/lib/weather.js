@@ -12,6 +12,7 @@ import { registerPlugin } from "@capacitor/core";
 import { DISTANCE, newestDistance } from "../../shared/distance.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { fromStore, useSame } from "./fromStore.js";
+import { soonest } from "./moments.js";
 import { isNativeApp } from "./native.js";
 import { regionState } from "./region.js";
 
@@ -105,7 +106,7 @@ export function useShareWeather(active) {
   const { data: both } = useQuery({
     queryKey: ["core", "weather-both"],
     enabled: Boolean(active) && coreAvailable(),
-    ...fromStore([DISTANCE], { byTime: false }),
+    ...fromStore([DISTANCE]),
     queryFn: async () => bothShow(await defaultCore().items({ kinds: [DISTANCE] })),
   });
   useEffect(() => {
@@ -137,7 +138,7 @@ export function useWeather() {
   const { data } = useQuery({
     queryKey: weatherKey,
     enabled: coreAvailable(),
-    ...fromStore([DISTANCE], { byTime: true }),
+    ...fromStore([DISTANCE], { next: ({ mine, theirs }, at) => soonest([mine, theirs].map((one) => (one ? one.at * 1000 + WEATHER_OLD_MS : 0)), at) }),
     queryFn: async () => weathersOf(await defaultCore().items({ kinds: [DISTANCE] })),
   });
   return useSame(data ?? NONE);
