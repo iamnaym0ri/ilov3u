@@ -4,8 +4,8 @@
   `--scene-top` and `--scene-low` are a backdrop's first and last colour (the bars take them); the pictures
   themselves are in backdrops.css. `html` carries the same data-bg and data-side while a shrine is open.
 */
-@property --pulse { syntax: "<number>"; inherits: true; initial-value: 0; }
-@property --breath { syntax: "<number>"; inherits: true; initial-value: .5; }
+/* (How loud the song is: written on each thing that moves with it, useScene.js, and not handed down.) */
+@property --pulse { syntax: "<number>"; inherits: false; initial-value: 0; }
 
 /* ---------- the palette (lib/palette.js), the scheme picks a side ---------- */
 .shrine.shrine--stage,

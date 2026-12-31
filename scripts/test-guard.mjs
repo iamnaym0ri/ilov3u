@@ -59,7 +59,13 @@ test("a guard never writes an error's words, which may hold theirs", () => {
 });
 
 test("the app's own guard hides what stands outside React too: a photo in the viewer would stay in front of it", () => {
-  assert.match(read("shared/guard/Guard.css"), /body:has\(\.guard--app\) > :not\(#root\):not\(\.opening\) \{\s*display: none !important;/);
+  assert.match(read("shared/guard/Guard.css"), /body\[data-guarded\] > :not\(#root\):not\(\.opening\) \{\s*display: none !important;/);
+  // The mark comes with the page itself: broken from the start, or later, in the same step and before anything is painted.
+  const guard = read("shared/guard/Guard.jsx");
+  assert.match(guard, /componentDidMount\(\) \{\s*this\.cover\(this\.state\.broken\);/);
+  assert.match(guard, /componentDidUpdate\(\) \{\s*this\.cover\(this\.state\.broken\);/);
+  assert.match(guard, /cover\(on\) \{\s*if \(this\.props\.kind !== "app"[\s\S]{0,120}document\.body\.toggleAttribute\("data-guarded", on\);/);
+  assert.match(read("main.jsx"), /<Guard kind="app">/);
 });
 
 test("the pet that stepped aside gets its fresh chance on the next page", () => {

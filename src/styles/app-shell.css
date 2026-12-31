@@ -517,7 +517,7 @@ html.app-shell .app-screen__back::before {
 html.app-shell .app-screen__back:active {
   background: var(--app-press);
 }
-/* One page becoming another (AppFrame.jsx says how: data-nav, and --way: -1 to the left, 1 to the right).
+/* One page becoming another (AppFrame.jsx says how: data-nav, and data-way: left or right).
    A pushed screen comes from the right; a back button lets the page beneath come back from the left (the iPhone's
    edge swipe brings a move of its own); another tab arrives from its own side, a small step only, in the time it
    takes to lift the thumb. Only what's on the page moves: its ground and anything fixed stay. */
@@ -536,6 +536,11 @@ html.app-shell .app-screen__back:active {
     animation: app-tab-fade var(--t-small) var(--go) backwards;
   }
 }
+@property --way { syntax: "<number>"; inherits: false; initial-value: 1; }
+html[data-way="left"] .world-content > .app-section > :is(.app-section__head, .app-section__body, .us-page),
+html[data-way="left"] .shrines > .shrine--stage > .shrine-page,
+html[data-way="left"]::view-transition-old(root),
+html[data-way="left"]::view-transition-new(root) { --way: -1; }
 @keyframes app-screen-in { from { transform: translate3d(38%, 0, 0); opacity: 0.4; } }
 @keyframes app-come-back { from { translate: -9% 0; opacity: 0.5; } }
 /* (Never from nothing: an empty page between two full ones reads as a blink.) */

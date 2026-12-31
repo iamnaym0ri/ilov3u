@@ -239,7 +239,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
   const awake = onScreen && front && !placing && !picking;
   useEffect(() => {
     if (!awake || !root.current) return undefined;
-    return live(() => [...root.current.querySelectorAll(".ledge__slot")].map((slot) => ({ node: slot.querySelector(".ledge-thing__act"), n: Number(slot.dataset.n) })).sort((a, b) => a.n - b.n));
+    return live(() => [...(root.current?.querySelectorAll(".ledge__slot") ?? [])].map((slot) => ({ node: slot.querySelector(".ledge-thing__act"), n: Number(slot.dataset.n) })).sort((a, b) => a.n - b.n));
   }, [awake]);
 
   // ---------- arriving ----------

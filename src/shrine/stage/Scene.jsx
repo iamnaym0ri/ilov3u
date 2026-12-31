@@ -4,7 +4,7 @@
 // bar, so it has no border at any scroll position. Choosing another place fades it in over the one before.
 // Beside it, `useSceneOnBars` lends the scene to the app's bars while a shrine is open.
 import { createPortal } from "react-dom";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { setBarText } from "../../lib/native.js";
 import { useFilmBytes } from "../../lib/filmBytes.js";
 import { mediaUrl } from "../../lib/media.js";
@@ -135,7 +135,8 @@ export function BackdropThumb({ bg = "lilac", photo = null, size = 56, ratio = 1
 const PASSED_ON = ["--pal-soft-l", "--pal-soft-d", "--pal-line-l", "--pal-line-d"];
 /** While a shrine is open, html knows its scene: the tab bar, the top bar and the edges take its side. */
 export function useSceneOnBars({ background, side, palette }) {
-  useEffect(() => {
+  // (before it's painted: with the page, and with the picture a glide takes of it)
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const vars = paletteVars(palette ?? PALETTE_DEFAULT);
     root.dataset.shrine = "";

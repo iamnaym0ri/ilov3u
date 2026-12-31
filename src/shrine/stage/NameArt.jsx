@@ -79,6 +79,8 @@ const OVER = {
   ),
 };
 
+const naturals = new Map(); // how long a line is by itself, once its font is there: coming back, nothing has to be measured before the page stands
+
 export const NameArt = memo(function NameArt({ text, font = "flourish", colour = "plum", effect = "plain", size = 52, width = 330, sample = false }) {
   const root = useRef(null);
   const stack = useRef(null);
@@ -87,14 +89,20 @@ export const NameArt = memo(function NameArt({ text, font = "flourish", colour =
   useLayoutEffect(() => {
     const [box, line] = [root.current, stack.current];
     if (!box || !line) return undefined;
-    let fit = 1;
-    box.style.setProperty("--fit", 1);
+    const key = [font, effect, size, letters].join(" ");
+    const fitOf = (natural) => (natural > width ? Math.max(0.3, Math.floor((width / natural) * 1000) / 1000) : 1);
+    const known = naturals.get(key);
+    let fit = known ? fitOf(known) : 1;
+    box.style.setProperty("--fit", fit);
     const measure = () => {
       const natural = line.offsetWidth / fit;
-      const next = natural > width ? Math.max(0.3, Math.floor((width / natural) * 1000) / 1000) : 1;
-      if (natural && Math.abs(next - fit) > 0.004) box.style.setProperty("--fit", (fit = next));
+      if (!natural) return;
+      const next = fitOf(natural);
+      if (Math.abs(next - fit) > 0.004) box.style.setProperty("--fit", (fit = next));
+      if (document.fonts?.status === "loaded") naturals.set(key, natural);
     };
-    measure();
+    // (Known: the watch below looks again once the page is laid out, for nothing extra.)
+    if (!known || typeof ResizeObserver === "undefined") measure();
     if (typeof ResizeObserver === "undefined") return undefined;
     const watch = new ResizeObserver(measure);
     watch.observe(line);

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useSearchParams } from "react-router";
 import { useNames } from "../lib/account.js";
@@ -194,6 +194,16 @@ export default function ProfilePage() {
       clearTimeout(later);
       flushShrineNotices();
       document.removeEventListener("touchstart", touch);
+    };
+  }, []);
+  // The other one sleeps while this section is hidden (KeptTabs.jsx), and for as long as a glide back to it takes: only
+  // the one that's seen has to be laid out before anything can move. A finger that goes sideways wakes it at once (stage.css).
+  useLayoutEffect(() => {
+    const box = root.current;
+    const wake = setTimeout(() => box?.removeAttribute("data-asleep"), 640);
+    return () => {
+      clearTimeout(wake);
+      box?.setAttribute("data-asleep", "");
     };
   }, []);
   const turn = usePager({ root, whose, enabled: available && both && !tab, onFront: setFront, onSettle: stand });

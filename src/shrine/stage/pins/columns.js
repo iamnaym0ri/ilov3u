@@ -3,6 +3,7 @@
 // evenly round the cards of the shorter column, so it stands beside the other one instead of hanging from the top.
 // One card too many for that stands alone in the last row, in the middle.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { still } from "../items/motion.js";
 
 export const GAP = 16;
@@ -99,6 +100,8 @@ const placeIn = (root, node) => {
   for (let at = node; at && at !== root; at = at.offsetParent) [x, y] = [x + at.offsetLeft, y + at.offsetTop];
   return { x, y };
 };
+const keyOf = (cards) => cards.map((card) => card.id).join(" ");
+const remembered = new Map(); // the cards of a board → how tall they were, so coming back it stands at once and nothing is measured before
 const alike = (a, b) => Boolean(a && b) && a.size === b.size && [...a].every(([id, h]) => Math.abs((b.get(id) ?? -99) - h) < 1.2);
 
 /**
@@ -108,13 +111,19 @@ const alike = (a, b) => Boolean(a && b) && a.size === b.size && [...a].every(([i
  * When a card comes, grows or goes, the others glide to where they stand now (`glides`), and `onLaid` is told.
  */
 export function useBoard(grid, cards, guess, glides, onLaid = null) {
-  const [heights, setHeights] = useState(null); // as it was decided by
-  const [now, setNow] = useState(null); // as they are
+  const own = !onLaid; // (the editor lays a copy of the board over the page, where cards change all the time: that one measures as it goes, and leaves the page's heights alone)
+  const [last] = useState(() => (own && remembered.get(keyOf(cards))) || null);
+  const [heights, setHeights] = useState(last); // as it was decided by
+  const [now, setNow] = useState(last); // as they are
+  const [, look] = useState(0);
   const shared = useMemo(() => shareOut(cards, (card) => heights?.get(card.id) ?? guess(card)), [cards, heights]); // eslint-disable-line react-hooks/exhaustive-deps
   const fill = useMemo(() => fillUp(shared.sides, (card) => now?.get(card.id) ?? heights?.get(card.id) ?? guess(card)), [shared, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const decided = useRef({ cards: null, width: 0, faces: false });
   const was = useRef({ cards: null, places: null });
   const check = useRef(null);
+  const cardsNow = useRef(cards);
+  cardsNow.current = cards;
+  const trusted = useRef(Boolean(last)); // it stands as it stood: looked at once it's laid out (the watch below), not before
   /** True once everything stands where it should. */
   check.current = () => {
     const root = grid.current;
@@ -135,9 +144,13 @@ export function useBoard(grid, cards, guess, glides, onLaid = null) {
       setNow(tall);
       return false;
     }
+    if (own && faces) remembered.set(keyOf(cards), tall);
     return true;
   };
+  // (Its section was hidden, KeptTabs.jsx: when it's back, it stands as it stood.)
+  useLayoutEffect(() => () => void (trusted.current = own && remembered.has(keyOf(cardsNow.current))), []);
   useLayoutEffect(() => {
+    if (trusted.current && typeof ResizeObserver !== "undefined") return;
     if (!check.current()) return;
     const nodes = [...grid.current.querySelectorAll(".shrine-pin")];
     const { cards: before, places } = was.current;
@@ -154,7 +167,11 @@ export function useBoard(grid, cards, guess, glides, onLaid = null) {
   // (The hand arrives late, the phone is turned, a form opens in a card.)
   useLayoutEffect(() => {
     if (!grid.current || typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(() => check.current());
+    const watch = new ResizeObserver(() => {
+      if (!trusted.current) return void check.current();
+      trusted.current = false;
+      flushSync(() => look((n) => n + 1)); // (the effect above, now that it costs nothing; and before it's painted)
+    });
     watch.observe(grid.current);
     for (const node of grid.current.children) watch.observe(node);
     return () => watch.disconnect();

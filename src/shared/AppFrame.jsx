@@ -163,7 +163,7 @@ export function useAppNavigation() {
     tabs.set(tab, { path: pathOf(location), key: location.key });
     const root = document.documentElement;
     root.dataset.nav = pendingRestore ? (gliding() ? "glide" : "tab") : byButton ? "back" : type.toLowerCase();
-    root.style.setProperty("--way", Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(cameFrom)) || 1);
+    root.dataset.way = TAB_ORDER.indexOf(tab) < TAB_ORDER.indexOf(cameFrom) ? "left" : "right"; // (not a property on the root: every part of the page would be gone through for it)
     byButton = false;
 
     if (pendingRestore) {

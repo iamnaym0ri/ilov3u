@@ -6,7 +6,7 @@
 // coupons, a map, a scratch card, a photo strip and a doodle. Each pin is a sealed item; the designer edits and
 // removes their own, the person in the frame reacts. Two columns that end together, whatever is on them
 // (pins/columns.js); each pin settles in the first time it's seen.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
 import { mediaUrl } from "../../lib/media.js";
 import { ABOUT_LABELS } from "../../../shared/shrine.js";
@@ -168,15 +168,24 @@ export const stickerShape = (line) => {
 };
 
 let ruler = null;
+let face = null;
+const fits = new Map(); // line → how it stands, once the hand is there
 /**
  * How a line stands in a rosette: `{ size, rows }`, the biggest size (17 px at most) at which every word stays
  * whole and it takes two rows at most. (Two rows reach nearer the round edge, so they have a little less room.)
  */
 export function stickerFit(line) {
+  const known = fits.get(line);
+  if (known) return known;
+  const fit = fitting(line);
+  if (globalThis.document?.fonts?.status === "loaded") fits.set(line, fit);
+  return fit;
+}
+function fitting(line) {
   const words = String(line ?? "").trim().split(/\s+/);
   ruler ??= globalThis.document?.createElement?.("canvas")?.getContext?.("2d") ?? null;
-  const face = globalThis.getComputedStyle?.(document.documentElement).getPropertyValue("--font-hand") || "sans-serif";
-  if (ruler) ruler.font = `700 100px ${face}`;
+  face ||= globalThis.getComputedStyle?.(document.documentElement).getPropertyValue("--font-hand") || null;
+  if (ruler) ruler.font = `700 100px ${face ?? "sans-serif"}`;
   const wide = (text) => (ruler ? ruler.measureText(text).width / 100 : [...text].length * 0.56);
   for (let size = 17; size > 10; size -= 0.5) {
     if (wide(words.join(" ")) * size <= 56) return { size, rows: 1 };
@@ -506,7 +515,7 @@ function useSettling(root, key, on) {
  * The board. `front`: this shrine is the one in front. The editor's live board only: `editing`, and `focus`,
  * the pin being changed there (`{ id, line }`), and `onLaid`, told when the cards stand somewhere else.
  */
-export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, editing = false, focus = null, front = true, onLaid = null }) {
+export const AboutBoard = memo(function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, editing = false, focus = null, front = true, onLaid = null }) {
   const root = useRef(null);
   const grid = useRef(null);
   const { strip, rest } = useMemo(() => boardOrder(pins.filter(shows)), [pins]);
@@ -571,7 +580,7 @@ export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, 
       )}
     </section>
   );
-}
+});
 
 /** Nothing pinned yet: three cards that could be there, laid out as they would be; a tap shows the pencil. */
 function Empty({ name, editing }) {

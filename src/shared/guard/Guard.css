@@ -19,7 +19,9 @@
 }
 /* What stands on the page itself, outside React (a photo in the viewer, a question): it isn't taken away with the rest, and
    without the lock nothing of theirs may show. The opening stays: it leaves by itself. */
-body:has(.guard--app) > :not(#root):not(.opening) {
+/* (An attribute, Guard.jsx, not `:has(.guard--app)`: with that the browser goes through the whole page for every little thing
+   that comes, goes or changes anywhere in the app.) */
+body[data-guarded] > :not(#root):not(.opening) {
   display: none !important;
 }
 

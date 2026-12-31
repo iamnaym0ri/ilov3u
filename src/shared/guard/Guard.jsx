@@ -29,6 +29,22 @@ export default class Guard extends Component {
     return mayRetry(state.broken, state.at, at) ? { at, broken: false, missing: false } : { at };
   }
 
+  componentDidMount() {
+    this.cover(this.state.broken);
+  }
+  componentDidUpdate() {
+    this.cover(this.state.broken);
+  }
+  componentWillUnmount() {
+    this.cover(false);
+  }
+  /** The whole app is behind its page: what stands outside React goes too, before anything is painted (Guard.css). */
+  cover(on) {
+    if (this.props.kind !== "app" || Boolean(this.covers) === on) return;
+    this.covers = on;
+    document.body.toggleAttribute("data-guarded", on);
+  }
+
   componentDidCatch() {
     // (React itself writes what happened to the console.) Only the part's name here: an error's words may hold theirs.
     console.warn(`guard: ${this.props.name ?? this.props.kind} stepped aside`);

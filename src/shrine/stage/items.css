@@ -196,8 +196,10 @@
   opacity: 0;
   transition: opacity 1.2s ease-out, transform 1.5s var(--go);
 }
+/* (--glow: Safari doesn't look at a ::before again when only a property that isn't handed down has changed) */
+.ledge-halo { --glow: var(--pulse, 0); }
 .ledge-halo[data-on] { opacity: 1; transform: translate(calc(var(--x) * 1cqw - 50%), 50%); }
-.ledge-halo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 236 178 / .9), rgb(255 212 128 / .5) 20%, rgb(255 204 118 / .24) 46%, rgb(255 204 118 / .07) 74%, transparent); opacity: calc(.8 + var(--pulse, 0) * .2); }
+.ledge-halo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 236 178 / .9), rgb(255 212 128 / .5) 20%, rgb(255 204 118 / .24) 46%, rgb(255 204 118 / .07) 74%, transparent); opacity: calc(.8 + var(--glow, 0) * .2); }
 .ledge-halo[data-on]::before { animation: it-breathe 9s ease-in-out var(--off, 0s) infinite; }
 :root[data-scheme="dark"] .ledge-halo::before,
 .shrine--stage[data-side="dark"] .ledge-halo::before { background: radial-gradient(closest-side, rgb(255 206 122 / .52), rgb(248 170 72 / .32) 22%, rgb(240 154 60 / .17) 48%, rgb(236 146 54 / .05) 76%, transparent); }
