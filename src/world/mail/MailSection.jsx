@@ -20,6 +20,7 @@ import { useStats } from "../../lib/days.js";
 import { onItsWay, opensIn } from "./format.js";
 import "./Mail.css";
 import "./Reveal.css";
+import { onceItIsAway } from "../../shared/ask/hearBack.js";
 
 // The app's "notes & letters" section, the same on both phones: this person's note jar, the three things to
 // write, and all the letters and little notes the two of them sent each other, by the day.
@@ -324,6 +325,7 @@ export default function MailSection() {
         onDone={() => {
           setToast(sending?.words ?? "");
           setSending(null);
+          setTimeout(onceItIsAway, 1100);
         }}
       />
     </>

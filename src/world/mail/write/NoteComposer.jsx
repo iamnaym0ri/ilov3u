@@ -12,6 +12,7 @@ import StickerLayer from "./StickerLayer.jsx";
 import { Count } from "./LetterEditor.jsx";
 import { useMailGate } from "../../plus/mailGate.jsx";
 import { CutThumb, Hand, HandIcon, PaperIcon, StickersIcon, WhenIcon } from "./tools.jsx";
+import { beforeItGoes } from "../../../shared/ask/hearBack.js";
 
 // Writing a little note: the same desk as a letter's, with everything louder on it. A note is a sealed item through the
 // core (useMail.js); the partner's phone gets a content push and words it itself.
@@ -47,6 +48,7 @@ export default function NoteComposer({ open, onClose, onSent }) {
   const put = (patch) => setDraft((current) => ({ ...current, ...patch }));
   const stage = useRef(null);
   const body = useRef(null);
+  const time = useRef(null);
   const sticking = useStickers({ list: draft.stickers, setList: (stickers) => put({ stickers }), stage });
   const { mode, at } = draft;
   const hour = mode === "at" && at ? Number(at.slice(11, 13)) : null;
@@ -63,7 +65,7 @@ export default function NoteComposer({ open, onClose, onSent }) {
         {mode === "at" ? (
           <label className="mail-when__date">
             <span>it lands at</span>
-            <input type="datetime-local" value={at} min={localInput(new Date())} onChange={(event) => put({ at: event.target.value })} />
+            <input ref={time} type="datetime-local" value={at} min={localInput(new Date())} onChange={(event) => put({ at: event.target.value })} />
           </label>
         ) : (
           <p className="mail-when__says">{mode === "now" ? "the title and the first line or two show on their lock screen. all of it waits in their notes." : "a random moment inside their notification hours, later today or tomorrow. even you won’t know."}</p>
@@ -88,12 +90,18 @@ export default function NoteComposer({ open, onClose, onSent }) {
       onClose={onClose}
       title="a little note"
       saveLabel={mode === "now" ? "send ♡" : "schedule"}
-      saveDisabled={!draft.title.trim() || !draft.body.trim() || (mode === "at" && !at)}
+      needs={[
+        !draft.title.trim() && { at: () => stage.current?.querySelector('[aria-label="title"]'), say: "a few big words on top" },
+        !draft.body.trim() && { at: body, say: "your note under it" },
+        mode === "at" && !at && { at: time, say: "when it lands" },
+      ]}
+      so={mode === "now" ? "it can go" : "it’s on its way"}
       dirty={Boolean(draft.title.trim() || draft.body.trim() || draft.stickers.length)}
       fill
       onSave={async () => {
         const goes = await gate.look("note", draft); // (what isn't theirs yet asks here, once)
         if (!goes) return false;
+        await beforeItGoes();
         const note = { kind: draft.kind, title: draft.title.trim(), body: draft.body.trimEnd(), paper: goes.paper, font: goes.font, stickers: withoutIds(goes.stickers), look: 2 };
         const result = await send.mutateAsync({ ...note, when: mode === "at" ? { mode: "at", at: fromLocalInput(at).toISOString() } : { mode } });
         onSent?.(result, { to: "partner", mode, draft: note });

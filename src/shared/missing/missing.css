@@ -1,0 +1,15 @@
+/* What's still missing (missing.js): the free spot on a sticker page. Over everything, never in the finger's way. */
+.ms { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: none; }
+.ms-slot { position: absolute; left: 0; top: 0; display: block; box-sizing: border-box; }
+.ms-slot::before { content: ""; position: absolute; inset: 0; box-sizing: border-box; border: 2px dashed #d3435c; border-radius: 14px; background: #ffd79a2e; animation: ms-come 280ms cubic-bezier(.3, 1.4, .5, 1) both, ms-breathe 1500ms ease-in-out 320ms 2; }
+.ms-slot[hidden], .ms-card[hidden] { display: none; }
+.ms-card { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; width: max-content; max-width: min(310px, calc(100vw - 20px)); text-wrap: balance; margin: 0; padding: 8px 13px 8px 10px; box-sizing: border-box; border-radius: 13px; background: #fffaf3; color: #46152a; box-shadow: 0 1px 1px #46152a1f, 0 5px 16px -4px #46152a47; font: 650 14px/1.3 var(--font-ui, system-ui); animation: ms-card 340ms cubic-bezier(.3, 1.5, .5, 1) 60ms both; }
+.ms-card svg { flex: none; width: 15px; height: 14px; fill: #c2243f; }
+.ms[data-on] :is(.ms-slot::before, .ms-card) { animation-duration: 180ms; }
+.ms[data-leaving] { opacity: 0; transition: opacity 220ms linear; }
+:root[data-scheme="dark"] .ms-slot::before { border-color: #ff9aa9; background: #ffd79a1f; }
+@keyframes ms-come { from { opacity: 0; transform: scale(1.04, 1.12); } }
+@keyframes ms-breathe { 50% { opacity: .45; } }
+@keyframes ms-card { from { opacity: 0; transform: translateY(-6px) rotate(-2deg) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .ms-slot::before, .ms-card { animation: none; } }
+[data-little-motion="off"] :is(.ms-slot::before, .ms-card) { animation: none; }

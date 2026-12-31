@@ -63,7 +63,6 @@
 .us-sc-sits[data-lit] { animation: us-sc-blink 3.6s ease-in-out infinite; --seen: 1; }
 
 .us-sc-sample { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(var(--sky, transparent), transparent); animation: none; }
-.us-sc[data-resting] *, .us-home[data-covered] .us-sc * { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .us-sc *, .us-sc-settled, .us-sc-settled * { animation: none !important; } .us-sc-bit:not([style*="top:"]) { display: none; } }
 html[data-little-motion="off"] :is(.us-sc, .us-sc-settled) * { animation: none !important; }
 html[data-little-motion="off"] .us-sc-bit:not([style*="top:"]) { display: none; }

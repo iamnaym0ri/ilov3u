@@ -1,13 +1,14 @@
 /* A drawing as it arrives (ScreenDrawing.jsx): the ink over the page, or over this person's own wallpaper; and its way up
    into the book. */
-.arrive { --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-ink: #46152a; --desk-shade: #7c4a2429; position: fixed; inset: 0; z-index: 2147482300; overflow: hidden; outline: none; color: var(--desk-ink); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-:root[data-scheme="dark"] .arrive { --desk: #3d2823; --desk-grain: #48312a; --desk-ink: #fdeeed; --desk-shade: #1006085c; }
+.arrive { --desk: #fcf0e3; --desk-grain: #f5dccf; --desk-ink: #46152a; --desk-shade: #7c4a2429; position: fixed; inset: 0; z-index: 2147482300; overflow: hidden; outline: none; color: var(--desk-ink); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+:root[data-scheme="dark"] .arrive { --desk: #3b212b; --desk-grain: #472a35; --desk-ink: #fdeeed; --desk-shade: #1006085c; }
 /* over a page: dusk falls on it, and every ink reads */
 .arrive__ground { position: absolute; inset: 0; background: #2c0f1ac4; }
-.arrive[data-cold] .arrive__ground { background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 31% / 100% 1.5px no-repeat, linear-gradient(var(--desk-grain), var(--desk-grain)) 0 66% / 100% 1.5px no-repeat, var(--desk); }
+/* (the cloth our book lies on: sketchbook/desk.css) */
+.arrive[data-cold] .arrive__ground { background: linear-gradient(90deg, color-mix(in srgb, var(--desk-grain) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, linear-gradient(color-mix(in srgb, var(--desk-grain) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, var(--desk); }
 .arrive__wall { position: absolute; inset: 0; }
 .arrive__lift { position: absolute; inset: 0; }
-.arrive__book.book { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 9vh); width: min(calc(100vw - 28px), 392px); margin: 0 0 0 calc(min(calc(100vw - 28px), 392px) / -2); }
+.arrive__book.book { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 9vh); width: min(calc(100vw - 44px), 392px); margin: 0 0 0 calc(min(calc(100vw - 44px), 392px) / -2); }
 .arrive__slot { position: relative; display: block; }
 .arrive__book .book__pencil { animation: none; }
 .arrive__flyer { position: absolute; left: 50%; top: 50%; container-type: inline-size; }
@@ -15,7 +16,7 @@
 .arrive__ink { position: absolute; inset: 3.6cqw; overflow: hidden; border-radius: 14cqw; }
 .arrive[data-step="here"] .arrive__ink { border-radius: 0; overflow: visible; }
 .arrive__was { position: absolute; inset: 0; transform-origin: 0 0; }
-.arrive__in { position: absolute; left: 24px; right: 24px; top: calc(env(safe-area-inset-top) + 9vh + min(calc(100vw - 28px), 392px) * 0.655 + 26px); margin: 0; text-align: center; font: 700 28px/1.15 var(--font-hand); opacity: 0; transform: translateY(12px); transition: opacity var(--t-small) linear, transform var(--t-panel) var(--go); }
+.arrive__in { position: absolute; left: 24px; right: 24px; top: calc(env(safe-area-inset-top) + 9vh + min(calc(100vw - 44px), 392px) * 0.655 + 26px); margin: 0; text-align: center; font: 700 28px/1.15 var(--font-hand); opacity: 0; transform: translateY(12px); transition: opacity var(--t-small) linear, transform var(--t-panel) var(--go); }
 .arrive:is([data-step="in"], [data-step="gone"]) .arrive__in { opacity: 1; transform: none; }
 .arrive:not([data-cold]) .arrive__in { color: #fff3e2; }
 .arrive__slot .phone { opacity: 0; }

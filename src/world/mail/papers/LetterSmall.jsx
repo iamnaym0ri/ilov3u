@@ -18,12 +18,14 @@ export const LetterSmall = memo(function LetterSmall({ letter, look, signature, 
   const id = useArtId();
   const box = useRef(null);
   const sheet = useRef(null);
+  const known = useRef(null);
   useLayoutEffect(() => {
     const read = () => {
       const [art, page] = [box.current?.offsetWidth, sheet.current?.offsetWidth];
-      if (art && page) sheet.current.style.setProperty("--nt-lk", ((art * WIDE) / 200 / page).toFixed(5));
+      const scale = art && page && ((art * WIDE) / 200 / page).toFixed(5);
+      if (scale && scale !== known.current) sheet.current.style.setProperty("--nt-lk", (known.current = scale));
     };
-    read();
+    if (!known.current || typeof ResizeObserver === "undefined") read(); // (back again it's known: Page.jsx useTall)
     if (typeof ResizeObserver === "undefined") return undefined;
     const watch = new ResizeObserver(read);
     watch.observe(box.current);

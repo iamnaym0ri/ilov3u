@@ -10,6 +10,7 @@ import { MAX_DROPS, PAINTS, PASS, ROUNDS, closeness, mixDrops, newPalette, nextS
 import { dab, wood } from "./clubArt.js";
 import { GlassHeart, Pots, Thing } from "./Paint.jsx";
 import "./club.css";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 // Colour club: a paint table. Their half of a glass heart holds a colour; the droppers bring paint into yours (it mixes like real
 // pigment), then the two are compared. The colours hang on a thread on the wall; the stars are for matching in few tries, and the
@@ -233,7 +234,7 @@ export default function ColourClub({ onFinish }) {
               <>
                 <Tool icon="undo" label="tip out a drop" disabled={!total} onClick={tipOut} />
                 <Tool label="empty the glass" disabled={!total} onClick={empty} icon={<TipIcon />} />
-                <Go disabled={!total} onClick={compare}>
+                <Go onClick={(event) => !pointOut([!total && { at: event.currentTarget.closest(".club-tools")?.previousElementSibling, say: "a drop of paint" }], { so: "we compare" }) && compare()}>
                   compare
                 </Go>
               </>

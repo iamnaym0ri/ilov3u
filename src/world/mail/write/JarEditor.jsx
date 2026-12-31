@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "../../../lib/native.js";
 import { EditSheet } from "../../../shared/edit/EditPencil.jsx";
+import { pointOut } from "../../../shared/missing/missing.js";
 import { ReactionMark } from "../../../shared/ReactionBar.jsx";
 import { useJarEdit, useJarNotes } from "../useMail.js";
 import { onItsWay } from "../format.js";
@@ -74,6 +75,7 @@ export default function JarEditor({ open, onClose }) {
   const { add, change, remove } = useJarEdit();
   const gate = useMailGate();
   const [text, setText] = useState("");
+  const paper = useRef(null);
   const [feelings, setFeelings] = useState([]);
   const [editing, setEditing] = useState(null);
   const [added, setAdded] = useState(null);
@@ -102,7 +104,8 @@ export default function JarEditor({ open, onClose }) {
       onClose={onClose}
       title="the note jar"
       saveLabel="Add ♡"
-      saveDisabled={!text.trim()}
+      needs={[!text.trim() && { at: () => paper.current?.querySelector("textarea"), say: "a few words for the jar" }]}
+      so="it drops in"
       dirty={Boolean(text.trim())}
       onSave={async () => {
         if (!(await gate.room("jar", text))) return false;
@@ -131,7 +134,7 @@ export default function JarEditor({ open, onClose }) {
           )}
         </div>
       </div>
-      <div className="mail-onpaper note-art" data-note="cream">
+      <div ref={paper} className="mail-onpaper note-art" data-note="cream">
         <Growing className="mail-onpaper__body" value={text} maxLength={800} rows={3} onChange={(e) => setText(e.target.value)} placeholder="drink some water, cutie ♡" aria-label="a little note for their jar" />
         {text.length > 560 && <Count value={text.length} max={800} />}
       </div>
@@ -151,8 +154,8 @@ export default function JarEditor({ open, onClose }) {
                     <button
                       type="button"
                       className="mail-quiet mail-quiet--strong"
-                      disabled={!editing.text.trim() || change.isPending}
-                      onClick={() => change.mutate({ id: note.id, text: editing.text.trim(), feelings: editing.feelings }, { onSuccess: () => setEditing(null) })}
+                      disabled={change.isPending}
+                      onClick={(event) => !pointOut([!editing.text.trim() && { at: event.currentTarget.closest(".mail-jar-note")?.querySelector("textarea"), say: "a few words" }], { so: "it’s saved" }) && change.mutate({ id: note.id, text: editing.text.trim(), feelings: editing.feelings }, { onSuccess: () => setEditing(null) })}
                     >
                       save
                     </button>

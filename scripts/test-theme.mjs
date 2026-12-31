@@ -92,7 +92,7 @@ const EXCEPTIONS = [
   { files: /^src\/world\/me\/us\/((sides|air|wear|walk|landmarks|garden|heavens|passing|country|places|roadLand|blend|yearPlaces|hundredPlaces|littlePlaces|feastPlaces|celebrate|VictoryShelf|moodLand|roadHill|roadLife)\.jsx|(air|walk|roadPage|stops)\.css|(sky|roadLight)\.js|rings\/art\/\w+\.(js|css)|scenes\/((Scene|more)\.jsx|(scenes|more)\.css))$/, why: "round 4 and 5: the skies, the land, the road's places, the scenes and the rings round a picture are drawings" },
   { files: /^src\/shared\/music\/(driveIn\.jsx|cinema\.css|HowSheet\.jsx|how\.css)$/, why: "round 4: the drive-in and the three ways to listen are drawings" },
   { files: /^src\/world\/mail\/(Envelope\.jsx|(papers|stickers|home)\/.*)$/, why: "round 3: letters' and notes' papers, stickers, stamps and the small scenes are drawings" },
-  { files: /^src\/world\/sketchbook\/(art|marks|Phone)\.jsx$|^src\/world\/sketchbook\/\w+\.css$/, why: "round 3: the sketchbook and the drawn iPhone" },
+  { files: /^src\/world\/sketchbook\/(art|bookArt|seasonArt|marks|Phone|tools|Leaf)\.jsx$|^src\/world\/sketchbook\/\w+\.css$/, why: "round 3: the sketchbook and the drawn iPhone; round 11: the drawn tools, and the ribbon in the book" },
   { files: /^src\/shared\/ask\/art\.jsx$|^src\/world\/draw\/(PhoneScreen\.jsx|screen\.css|arrive\.css|setup\/(Setup|scenes)\.jsx|setup\/\w+\.css)$/, why: "round 4: the little phone of the setup film, the paper in a phone's shape, the things the iPhone looks after are drawings" },
   { files: /^src\/world\/me\/MeSection\.css$/, lines: /#ebe3fb|#6b4aa3|#413557/, why: "round 2: lavender is half of our logo, and one of the settings icons' tones" },
   { files: /^src\/shared\/stickers\/\w+\.jsx$/, why: "sticker art" },

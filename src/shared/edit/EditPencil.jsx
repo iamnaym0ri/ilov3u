@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useModal } from "./modal.js";
+import { clearMissing, left, pointOut } from "../missing/missing.js";
 import { TIME, drawnAt, still, useGlide } from "./motion.js";
 import "./EditPencil.css";
 
@@ -249,7 +250,9 @@ export function AskCard({ show, label, words, keep, go, onKeep, onGo }) {
  *   settles, closes itself when it resolves (resolve to `false` to stay open), and stays open with
  *   the error's message if it rejects. Or drive it yourself with `saving` and `error`.
  * - `error`: a string or an Error, shown at the bottom of the sheet.
- * - Optional: `saveDisabled`, `dirty` (a swipe or tap outside then asks before throwing the
+ * - `needs`: what must be there before it can be saved, as long as it isn't: [!title && { at: () => node, say: "a title" }, …]
+ *   (shared/missing). The button doesn't go grey for it: a tap leads to what's missing. `so`: what happens then ("it can go").
+ * - Optional: `saveDisabled` (only for what no hand can fill in: still loading, nothing changed), `dirty` (a swipe or tap outside then asks before throwing the
  *   changes away), `onDelete` + `deleteLabel` (a red action at the end of the sheet; it asks once
  *   before calling, in `deleteWarning`'s words), `subtitle`.
  *
@@ -267,6 +270,8 @@ export function EditSheet({
   saving = false,
   error = null,
   saveDisabled = false,
+  needs = null,
+  so = "it’s saved",
   dirty = false,
   onDelete,
   deleteLabel = "Delete",
@@ -363,8 +368,32 @@ export function EditSheet({
   useDragToDismiss({ sheet, panel, body, enabled: mounted && !leaving && !fixed, held, onDismiss: dragDismiss });
   useModal(panel, mounted && !leaving, () => (asking ? setAsking(null) : requestClose()));
 
+  // What was pointed out and is there now: on to the next thing, or the button says "now".
+  const missing = left(needs).map((need) => need.say ?? need.tell).join("|");
+  const pointed = useRef(false);
+  const [nod, setNod] = useState(false);
+  useEffect(() => {
+    if (!pointed.current) return undefined;
+    if (missing) return void pointOut(needs, { so, on: true });
+    pointed.current = false;
+    clearMissing();
+    setNod(true);
+    const timer = setTimeout(() => setNod(false), 700);
+    return () => clearTimeout(timer);
+  }, [missing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (open) return;
+    if (pointed.current) clearMissing();
+    pointed.current = false;
+  }, [open]);
+
   async function save() {
     if (!onSave || busy) return;
+    if (missing) {
+      pointed.current = true;
+      pointOut(needs, { so });
+      return;
+    }
     setOwnError(null);
     let result;
     try {
@@ -430,7 +459,7 @@ export function EditSheet({
             </div>
             {beside && <div className="edit-sheet__beside">{beside}</div>}
             {fixed ? null : onSave ? (
-              <button type="button" className="edit-sheet__save" onClick={save} disabled={busy || saveDisabled} data-busy={busy || undefined} data-done={finished || undefined}>
+              <button type="button" className="edit-sheet__save" onClick={save} disabled={busy || saveDisabled} data-busy={busy || undefined} data-done={finished || undefined} data-nod={nod || undefined}>
                 {/* (The words keep their room while the ring or the heart stands in it, so the title never shifts.) */}
                 <span className="edit-sheet__save-words">{busy ? <span className="edit-sheet__saving">Saving…</span> : saveLabel}</span>
                 <span className="edit-sheet__ring" aria-hidden="true" />

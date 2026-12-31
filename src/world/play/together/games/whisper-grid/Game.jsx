@@ -15,6 +15,7 @@ import { Bloom, Growth } from "../_words/Bloom.jsx";
 import { BladeArt, DewArt, MoundletArt, WeedArt, night, useCards } from "./field-art.jsx";
 import { useSeen } from "../_tables/seen.js";
 import "./whisper.css";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 // whisper grid, ours (phase 7b; shared/duo/whisper-grid.js, docs/phase-7.md "whisper grid, ours"):
 // a 4×6 garden of 24 nouns. Each of you holds a key of three pairs and two weeds (the keys never
@@ -409,6 +410,7 @@ function Compose({ duo }) {
   const ready = Boolean(clue) && !problem && !duo.pending;
   const send = async (event) => {
     event.preventDefault();
+    if (!clue && pointOut([{ at: input, say: "one word" }], { so: "it’s whispered" })) return;
     if (!ready) return;
     setRefused(null);
     let why = null;
@@ -449,7 +451,7 @@ function Compose({ duo }) {
           maxLength={CLUE_MAX + 4}
         />
       </label>
-        <button type="submit" className="duo-button wg-compose__send" onMouseDown={(event) => event.preventDefault()} disabled={!ready}>
+        <button type="submit" className="duo-button wg-compose__send" onMouseDown={(event) => event.preventDefault()} disabled={duo.pending}>
           whisper ♡
         </button>
       </div>

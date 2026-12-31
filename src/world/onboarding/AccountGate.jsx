@@ -24,6 +24,7 @@ import { arrive, beat, onTheWay, tellStage } from "./journey/journey.js";
 import { Choice, Go, InviteCornerContext, putKeyboardAway, Soft, Step, Wrong } from "./journey/ui.jsx";
 import { setJoining, useJoining } from "../../lib/joining.js";
 import "./Onboarding.css";
+import { pointOut } from "../../shared/missing/missing.js";
 
 // #344 B1: settings without a space, its own chunk (it draws Us → Settings' account screens).
 const GateSettings = lazy(() => import("./GateSettings.jsx"));
@@ -660,7 +661,7 @@ export function AgeStep({ onDone, oneTap = false, refusedBefore = null }) {
       line="ilov3u is for people 18 and over. we only keep the date you answered, not your birth year."
       busy={Boolean(busy)}
       foot={
-        <Go type="submit" form="onboard-age" busy={busy === "year"} said="checking…" disabled={Boolean(busy) || year.length !== 4}>
+        <Go type="submit" form="onboard-age" busy={busy === "year"} said="checking…" disabled={Boolean(busy)}>
           continue
         </Go>
       }
@@ -670,7 +671,7 @@ export function AgeStep({ onDone, oneTap = false, refusedBefore = null }) {
         className="jy-field"
         onSubmit={(event) => {
           event.preventDefault();
-          if (busy || year.length !== 4) return;
+          if (busy || pointOut([year.length !== 4 && { at: () => document.querySelector("#onboard-age .jy-year"), say: "all four numbers of your year" }], { so: "on we go" })) return;
           putKeyboardAway();
           send();
         }}
@@ -1076,7 +1077,7 @@ export function NameStep({ onDone, initial = null, title = "what should your per
       onSkip={canSkip ? () => finish({ name: "", skipName: true }) : undefined}
       skip={<span aria-label="Skip for now">not now</span>}
       foot={
-        <Go type="submit" form="onboard-card" disabled={!name.trim()}>
+        <Go type="submit" form="onboard-card">
           continue
         </Go>
       }
@@ -1086,7 +1087,7 @@ export function NameStep({ onDone, initial = null, title = "what should your per
         className="app-signin__form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!name.trim()) return;
+          if (pointOut([!name.trim() && { at: () => document.getElementById("onboard-name"), say: "your name" }], { so: "on we go" })) return;
           putKeyboardAway();
           if (keep()) next("picture");
         }}

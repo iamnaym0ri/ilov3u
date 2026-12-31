@@ -7,6 +7,7 @@
 import { decodeStroke, encodeStroke, simplify } from "../../../shared/duo/drawing.js";
 import { INKS, PAGE, SCREEN_TALL, SIZES } from "../draw/ink.js";
 import { lockInk } from "../draw/lockFrame.js";
+import { formPaths, isDetailed, isForm, isWay, pointsAlong } from "../studio/forms.js";
 
 export const WIDE = 800;
 /** The love pen's two widths on the plane: ink.js's nine and twenty-four on a page of a thousand. */
@@ -28,12 +29,22 @@ export const noteWindow = (aspect = NOTE_PAGE) => (aspect <= 1 ? pageWindow(1) :
 export const visible = (strokes) => strokes.slice(strokes.findLastIndex((stroke) => stroke.tool === "clear") + 1);
 
 // ---------- where the ink is ----------
+/** Points no part of it goes beyond: its own, or for a form the four corners of its box, as it's turned. */
+export function outerPoints(stroke) {
+  const points = stroke.points ?? [];
+  if (!isForm(stroke.tool) || isWay(stroke.tool) || points.length < 2) return points;
+  const [[ax, ay], [bx, by]] = [points[0], points.at(-1)];
+  const { turn = 0 } = stroke;
+  if (!turn) return [[ax, ay], [bx, by]];
+  const [cx, cy, c, s] = [(ax + bx) / 2, (ay + by) / 2, Math.cos(turn), Math.sin(turn)];
+  return [[ax, ay], [bx, ay], [bx, by], [ax, by]].map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]);
+}
 export function boundsOf(strokes) {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const stroke of visible(strokes)) {
     if (stroke.tool === "eraser") continue;
-    const pad = (stroke.size ?? 8) / 2;
-    for (const [x, y] of stroke.points ?? []) {
+    const pad = stroke.tool === "fill" ? 0 : (stroke.size ?? 8) / 2;
+    for (const [x, y] of outerPoints(stroke)) {
       for (const at of stroke.mirror ? [x, WIDE - x] : [x]) {
         x0 = Math.min(x0, at - pad);
         x1 = Math.max(x1, at + pad);
@@ -60,7 +71,8 @@ export function fitStrokes(strokes, win, margin = 28, pens = false) {
     // A mirrored line keeps its mirror only while the page's middle stays where it is.
     const still = k === 1 && Math.abs(x - box.x) < 0.5;
     const size = pens && k < 1 && stroke.size ? { size: stroke.tool === "eraser" ? stroke.size * k : PENS[stroke.size * k > (PENS[0] + PENS[1]) / 2 ? 1 : 0] } : null;
-    return { ...rest, ...size, ...(mirror && still ? { mirror } : {}), points: stroke.points.map(([px, py, ...more]) => [x + (px - box.x) * k, y + (py - box.y) * k, ...more]) };
+    const put = ([px, py, ...more]) => [x + (px - box.x) * k, y + (py - box.y) * k, ...more];
+    return { ...rest, ...size, ...(mirror && still ? { mirror } : {}), points: stroke.points.map(put), ...(stroke.holes ? { holes: stroke.holes.map((ring) => ring.map(put)) } : {}) };
   });
 }
 
@@ -70,64 +82,64 @@ export function cardWindow(win, tall = SCREEN_TALL) {
   const k = win.w / PAGE;
   return { x: win.x + box.x * k, y: win.y + box.y * k, w: box.w * k, h: box.h * k };
 }
+/** A stroke as the page's mirror shows it. */
+export function flipped({ mirror, ...stroke }) { // eslint-disable-line no-unused-vars
+  const over = ([x, ...more]) => [WIDE - x, ...more];
+  return { ...stroke, points: stroke.points.map(over), ...(stroke.holes ? { holes: stroke.holes.map((ring) => ring.map(over)) } : {}), ...(stroke.turn ? { turn: -stroke.turn } : {}) };
+}
 /** What's drawn, inside `card`; the same list if it is already. */
 export function intoCard(strokes, card) {
-  const flat = visible(strokes).flatMap(({ mirror, ...stroke }) => (mirror ? [stroke, { ...stroke, points: stroke.points.map(([x, ...more]) => [WIDE - x, ...more]) }] : [stroke]));
+  const flat = visible(strokes).flatMap(({ mirror, ...stroke }) => (mirror ? [stroke, flipped(stroke)] : [stroke]));
   const fitted = fitStrokes(flat, card, 0, true);
   return fitted === flat ? strokes : fitted;
 }
 
 // ---------- shapes, as lines ----------
-const isShape = (tool) => ["line", "rectangle", "ellipse", "heart", "star", "sparkle"].includes(tool);
-const bezier = ([ax, ay], [bx, by], [cx, cy], [dx, dy], steps = 10) =>
-  Array.from({ length: steps }, (_, i) => {
-    const t = (i + 1) / steps, u = 1 - t;
-    return [u ** 3 * ax + 3 * u * u * t * bx + 3 * u * t * t * cx + t ** 3 * dx, u ** 3 * ay + 3 * u * u * t * by + 3 * u * t * t * cy + t ** 3 * dy];
-  });
-
-/** A shape's edge as points on the plane (studio/drawingTools.js shapePath draws the same one). */
+/** A shape's edge as points on the plane: what studio/forms.js paints, its first part. */
 export function shapeEdge(stroke) {
-  const [a, b] = [stroke.points[0], stroke.points.at(-1)];
-  const tap = Math.hypot(b[0] - a[0], b[1] - a[1]) < 4;
-  const across = Math.max(28, stroke.size * 3);
-  const x = tap ? a[0] - across / 2 : Math.min(a[0], b[0]);
-  const y = tap ? a[1] - across / 2 : Math.min(a[1], b[1]);
-  const w = tap ? across : Math.max(1, Math.abs(a[0] - b[0]));
-  const h = tap ? across : Math.max(1, Math.abs(a[1] - b[1]));
-  if (stroke.tool === "line") return tap ? [[x, y + h], [x + w, y]] : [[a[0], a[1]], [b[0], b[1]]];
-  if (stroke.tool === "rectangle") return [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
-  if (stroke.tool === "ellipse") return Array.from({ length: 41 }, (_, i) => [x + w / 2 + (Math.cos((i / 40) * Math.PI * 2) * w) / 2, y + h / 2 + (Math.sin((i / 40) * Math.PI * 2) * h) / 2]);
-  if (stroke.tool === "heart") {
-    const p = (fx, fy) => [x + w * fx, y + h * fy];
-    return [p(0.5, 1), ...bezier(p(0.5, 1), p(0.4, 0.82), p(-0.15, 0.45), p(0.04, 0.15)), ...bezier(p(0.04, 0.15), p(0.18, -0.08), p(0.44, 0), p(0.5, 0.23)), ...bezier(p(0.5, 0.23), p(0.56, 0), p(0.82, -0.08), p(0.96, 0.15)), ...bezier(p(0.96, 0.15), p(1.15, 0.45), p(0.6, 0.82), p(0.5, 1))];
-  }
-  const sides = stroke.tool === "sparkle" ? 4 : 5;
-  return Array.from({ length: sides * 2 + 1 }, (_, i) => {
-    const angle = (Math.PI * i) / sides - Math.PI / 2, radius = i % 2 ? (sides === 4 ? 0.19 : 0.43) : 1;
-    return [x + w / 2 + ((Math.cos(angle) * w) / 2) * radius, y + h / 2 + ((Math.sin(angle) * h) / 2) * radius];
-  });
+  const { filled, lines } = formPaths(stroke);
+  return pointsAlong(filled[0]?.[0] ?? lines[0]);
 }
 
-/** An edge coloured in by hand: lines back and forth across it, `gap` apart. */
-export function colouredIn(edge, gap) {
-  const ys = edge.map(([, y]) => y);
+/**
+ * An edge coloured in by hand: lines back and forth across it, `gap` apart. `edge`: closed points, or several such rings (what lies
+ * inside the inner ones stays free). `inset`: how far the pen's middle stays from the edge.
+ */
+export function colouredIn(edge, gap, inset = 0) {
+  const rings = Array.isArray(edge[0]?.[0]) ? edge : [edge];
+  const ys = rings[0].map(([, y]) => y);
   const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  // As many rows as fit evenly, the first and last as far from the edge as the others are from each other.
+  const rows = Math.max(1, Math.round((bottom - top - gap * 0.7) / gap));
+  const each = (bottom - top - gap * 1.100) / Math.max(1, rows - 1);
   const runs = [];
-  const open = [];
-  for (let y = top + gap * 0.7, row = 0; y < bottom - gap * 0.4; y += gap, row += 1) {
+  let open = [];
+  for (let row = 0; row < rows; row += 1) {
+    const y = rows === 1 ? (top + bottom) / 2 : top + gap * 0.55 + row * each;
     const cuts = [];
-    for (let i = 1; i < edge.length; i += 1) {
-      const [[ax, ay], [bx, by]] = [edge[i - 1], edge[i]];
-      if (ay <= y !== by <= y) cuts.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
-    }
+    for (const ring of rings)
+      for (let i = 0; i < ring.length; i += 1) {
+        const [[ax, ay], [bx, by]] = [ring[i], ring[(i + 1) % ring.length]];
+        if (ay <= y !== by <= y) cuts.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
+      }
     cuts.sort((a, b) => a - b);
+    const next = [];
     for (let k = 0; k * 2 + 1 < cuts.length; k += 1) {
-      const pair = [[cuts[k * 2], y], [cuts[k * 2 + 1], y]];
-      if (row % 2) pair.reverse();
-      if (open[k]) open[k].push(...pair);
-      else runs.push((open[k] = pair));
+      const [from, to] = [cuts[k * 2], cuts[k * 2 + 1]];
+      const air = Math.min(inset, (to - from) / 2 - 0.5);
+      if (air < 0) continue;
+      // It goes on with the line that ended nearest above it, if the way there stays inside; else a new one begins.
+      const above = open.find((run) => !run.taken && run.from < to && run.to > from);
+      const ends = [[from + air, y], [to - air, y]];
+      const run = above ?? { points: [] };
+      if (above) above.taken = true;
+      else runs.push(run.points);
+      const last = run.points.at(-1);
+      if (last && Math.abs(last[0] - ends[1][0]) < Math.abs(last[0] - ends[0][0])) ends.reverse();
+      run.points.push(...ends);
+      next.push({ points: run.points, from, to });
     }
-    open.length = Math.min(open.length, Math.floor(cuts.length / 2));
+    open = next;
   }
   return runs;
 }
@@ -147,6 +159,24 @@ export function nearestInk(colour) {
     if (far < least) [best, least] = [i, far];
   });
   return { ink: best, exact: false };
+}
+
+/** The love pen runs a little behind the finger and cuts corners short: a line that isn't a finger's waits at each corner until the pen is there. */
+function steadied(points) {
+  const out = [];
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  points.forEach((point, i) => {
+    const [before, after] = [points[i - 1], points[i + 1]];
+    if (before && near(before, point) < 1.500 && after) return;
+    out.push(point);
+    if (!before || !after) return;
+    const bend = Math.abs(Math.atan2(Math.sin(Math.atan2(after[1] - point[1], after[0] - point[0]) - Math.atan2(point[1] - before[1], point[0] - before[0])), Math.cos(Math.atan2(after[1] - point[1], after[0] - point[0]) - Math.atan2(point[1] - before[1], point[0] - before[0]))));
+    const way = near(before, point);
+    if (bend < 0.35 || way < 12) return;
+    const [ux, uy] = [(point[0] - before[0]) / way, (point[1] - before[1]) / way];
+    for (const back of way > 60 ? [1.500, 0, 1.500] : [1.500, 0]) out.push([point[0] - ux * back, point[1] - uy * back]);
+  });
+  return out;
 }
 
 const STEP = 5; // how closely a line is looked at for what was rubbed out, in page units
@@ -190,7 +220,7 @@ export function toInk(drawn, win) {
   const k = PAGE / win.w;
   let lines = [];
   let simpler = false;
-  const put = (points, { ink, size, gapMs }) => points.length && lines.push({ ink, size, gapMs, points });
+  const put = (points, { ink, size, gapMs, exact = false }) => points.length && lines.push({ ink, size, gapMs, points, exact });
   for (const stroke of visible(drawn)) {
     const place = ([x, y]) => [(x - win.x) * k, (y - win.y) * k];
     const ways = stroke.mirror ? [(p) => place(p), ([x, y]) => place([WIDE - x, y])] : [(p) => place(p)];
@@ -201,19 +231,34 @@ export function toInk(drawn, win) {
     }
     const { ink, exact } = nearestInk(stroke.color);
     const size = width < (SIZES[0] + SIZES[1]) / 2 ? 0 : 1;
-    const shape = isShape(stroke.tool);
-    if (!exact || (stroke.tool !== "ink" && !shape) || (stroke.opacity ?? 1) < 0.95 || Math.abs(width - SIZES[size]) > SIZES[size] * 0.7) simpler = true;
+    const shape = isForm(stroke.tool), poured = stroke.tool === "fill";
+    if (!exact || stroke.look || (stroke.tool !== "ink" && !shape && !poured) || (stroke.opacity ?? 1) < 0.95 || (!poured && Math.abs(width - SIZES[size]) > SIZES[size] * 0.7)) simpler = true;
     for (const [i, way] of ways.entries()) {
       const gapMs = i ? 90 : (stroke.gap ?? 220);
-      if (shape) {
-        const edge = shapeEdge(stroke).map(way);
-        const timed = (points, each) => points.map(([x, y], n) => [x, y, n * each]);
-        put(timed(edge, 14), { ink, size, gapMs });
-        if (stroke.tool !== "line" && stroke.fill !== false) for (const run of colouredIn(edge, SIZES[1] * 0.62)) put(timed(run, 26), { ink, size: 1, gapMs: 40 });
+      const timed = (points, each) => points.map(([x, y], n) => [x, y, n * each]);
+      const exact = (points, how) => put(timed(steadied(points), 9), { ...how, exact: true });
+      const colour = (rings) => {
+        for (const run of colouredIn(rings, SIZES[1] * 0.4, SIZES[1] * 0.33)) exact(run, { ink, size: 1, gapMs: 40 });
+      };
+      if (poured) colour([stroke.points, ...(stroke.holes ?? [])].map((ring) => ring.map(way)));
+      else if (shape) {
+        // What's cut out of a stamp is finer than the pen: there it's a drawing in lines.
+        const lined = stroke.fill !== false && isDetailed(stroke.tool);
+        if (lined) simpler = true;
+        const { filled, lines: drawn } = formPaths(lined ? { ...stroke, fill: false } : stroke);
+        for (const [edge] of filled) {
+          const around = pointsAlong(edge, 12).map(way);
+          colour([around]);
+          exact(around, { ink, size: 0, gapMs: 60 });
+        }
+        for (const path of drawn) exact(pointsAlong(path, 12).map(way), { ink, size: lined ? 0 : size, gapMs });
       } else put(stroke.points.map((point, n) => [...way(point), stroke.t?.[n] ?? n * 12]), { ink, size, gapMs });
     }
   }
-  const strokes = lines.map((line) => encodeStroke({ ...line, points: simplify(line.points.map(([x, y, ms]) => [Math.round(x), Math.round(y), Math.max(0, Math.round(ms))]), 0.7) }));
+  const strokes = lines.map(({ exact, ...line }) => {
+    const points = line.points.map(([x, y, ms]) => [Math.round(x), Math.round(y), Math.max(0, Math.round(ms))]);
+    return encodeStroke({ ...line, points: exact ? points : simplify(points, 0.7) });
+  });
   return { strokes, simpler };
 }
 

@@ -19,7 +19,12 @@ export default function DraftSheet({ draft, tape = false, screen = null, tz }) {
     Object.assign(canvas, { width, height: Math.round((width * win.h) / win.w) });
     const ctx = canvas.getContext("2d");
     if (!onPhone) paintUnder(ctx, draft.paper, canvas);
-    paintPlane(ctx, visible(draft.drawing.strokes), win, canvas.width / win.w, onPhone);
+    // The ink on a layer of its own: the rubber takes no paper, and a colour poured in lies under its lines, not under the paper.
+    const over = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
+    paintPlane(over.getContext("2d"), visible(draft.drawing.strokes), win, canvas.width / win.w, onPhone);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(over, 0, 0);
+    over.width = 0;
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   if (onPhone)
     return (

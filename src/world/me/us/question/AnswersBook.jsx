@@ -10,6 +10,7 @@ import { leftOf, monthOf, monthsOf, pagesOf, questionWords, seeDays } from "../.
 import { Go, Heart, Reply } from "./art.jsx";
 import Pair from "./Pair.jsx";
 import { dayWords, monthWords } from "./words.js";
+import { rest } from "../../../../shared/rest.js";
 
 const Close = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>;
 
@@ -60,10 +61,10 @@ export default function AnswersBook({ book, start, today, me, partner, name, onW
   // The page under it rests while nobody can see it.
   useEffect(() => {
     const page = document.querySelector(".us-home");
-    page?.setAttribute("data-resting", "");
+    rest(page, true);
     // What opened before is no news any more once the book was in their hands. (The one it opens at is seen as it opens.)
     seeDays(Object.keys(book.days).filter((day) => day < today && day !== start && book.days[day].open));
-    return () => page?.removeAttribute("data-resting");
+    return () => rest(page, false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const day = start < today && scroll.current.querySelector(`[data-day="${start}"]`);

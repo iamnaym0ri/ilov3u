@@ -1,20 +1,21 @@
 import { WaxSeal, handOf, noteHandOf, useArtId } from "../stationery.jsx";
 import { LetterGround, SHEET } from "../papers/letterPapers.jsx";
 import { NOTE, NoteGround, noteLay } from "../papers/notePapers.jsx";
+import { drawnOnce } from "../papers/drawn.js";
 
 // What the tools and the trays of the writing desk show: always the real thing, small.
 
 /** A whole sheet of a letter's paper. */
-export function SheetThumb({ paper, pair, tall = 470 }) {
+export const SheetThumb = drawnOnce(function SheetThumb({ paper, pair, tall = 470 }) {
   const id = useArtId();
   return (
     <svg className="stationery mail-thumb" data-paper={paper} viewBox={`-2 -2 ${SHEET + 4} ${tall + 4}`} aria-hidden="true" focusable="false">
       <LetterGround paper={paper} h={tall} id={id} pair={pair} />
     </svg>
   );
-}
+});
 /** A little note's paper, whole. */
-export function CutThumb({ paper }) {
+export const CutThumb = drawnOnce(function CutThumb({ paper }) {
   const id = useArtId();
   const tall = Math.max(270, noteLay(paper).tall);
   return (
@@ -22,7 +23,7 @@ export function CutThumb({ paper }) {
       <NoteGround paper={paper} h={tall} id={id} />
     </svg>
   );
-}
+});
 export const Hand = ({ font, note = false, children }) => (
   <span className="mail-hand mail-hand--sample" data-font={font} style={{ "--hand": (note ? noteHandOf : handOf)(font) }}>
     {children}

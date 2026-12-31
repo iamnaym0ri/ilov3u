@@ -17,6 +17,7 @@ export function leanOf(id) {
 export const NoteSmall = memo(function NoteSmall({ note, signature, folded = false }) {
   const sheet = useRef(null);
   const [at, setAt] = useState(null);
+  const known = useRef(null);
   useLayoutEffect(() => {
     const node = sheet.current;
     const page = node.querySelector(".page-scroll").firstElementChild;
@@ -24,7 +25,8 @@ export const NoteSmall = memo(function NoteSmall({ note, signature, folded = fal
       const [width, full] = [node.offsetWidth, page.offsetHeight];
       if (width && full) setAt((was) => (was?.width === width && was.full === full ? was : foldOf(note, width, full)));
     };
-    read();
+    if (known.current !== note || typeof ResizeObserver === "undefined") read(); // (back again it's known: Page.jsx useTall)
+    known.current = note;
     if (typeof ResizeObserver === "undefined") return undefined;
     const watch = new ResizeObserver(read);
     watch.observe(page);

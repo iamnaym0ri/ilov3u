@@ -20,6 +20,7 @@ import { line } from "../_draw/strokes.js";
 import { comesOver, goesBack, triedFirst, turn } from "./folding.js";
 import { BookIcon, Cord, Die, Layers, Parts, Seal, usePapers } from "./Paper.jsx";
 import "./fold.css";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 // folded monsters: a tall paper folded in three, on a table they've scribbled on with wax crayons. Draw your part seeing only the strip
 // of the last part that peeks past the fold (marks show where its lines reach the edge), fold it back and pass it on. When the legs
@@ -553,7 +554,7 @@ function Reveal({ duo, onBook, booked }) {
   const submit = async (event) => {
     event.preventDefault();
     const value = cleanName(name);
-    if (!value || pending) return;
+    if (pending || pointOut([!value && { at: () => document.getElementById("fold-name"), say: "a name" }], { so: "it’s called that" })) return;
     document.activeElement?.blur?.();
     feel("tap");
     const item = await sealPart("folded-monsters", "name", { text: value }).catch(() => null);
@@ -625,7 +626,7 @@ function Reveal({ duo, onBook, booked }) {
               feel("set");
             }}
           />
-          <Go type="submit" className="fold__name-it" disabled={!name.trim() || pending} onPointerDown={keepTyping}>
+          <Go type="submit" className="fold__name-it" disabled={pending} onPointerDown={keepTyping}>
             name it
           </Go>
         </div>

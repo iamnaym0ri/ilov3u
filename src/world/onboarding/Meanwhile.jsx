@@ -11,6 +11,7 @@ import { NameStep, Screen } from "./AccountGate.jsx";
 import { goingBack, tellStage } from "./journey/journey.js";
 import { Go, Heart, putKeyboardAway } from "./journey/ui.jsx";
 import "./meanwhile.css";
+import { pointOut } from "../../shared/missing/missing.js";
 
 const LittleOne = lazy(() => import("./LittleOne.jsx"));
 const CritterSheet = lazy(() => import("../me/us/CritterSheet.jsx"));
@@ -189,7 +190,12 @@ function BirthdayStep({ born, onDone, onBack }) {
       line="just the month and the day. it’s sealed like your name, and ilov3u remembers it for you both."
       onBack={onBack}
       foot={
-        <Go onClick={() => onDone(birthdayOf(month, day))} disabled={!month || !day}>
+        <Go
+          onClick={() => {
+            const field = (label) => () => document.querySelector(`.birthday-fields [aria-label="${label}"]`);
+            if (!pointOut([!month && { at: field("Month"), say: "the month" }, !day && { at: field("Day"), say: "the day" }], { so: "it’s remembered" })) onDone(birthdayOf(month, day));
+          }}
+        >
           keep it
         </Go>
       }
@@ -232,7 +238,7 @@ function WordsStep({ words: kept, onWords, onDone, onBack }) {
       line="it waits on this phone, in your chat. once you’re both here, you send it."
       onBack={onBack}
       foot={
-        <Go type="submit" form="onboard-words" disabled={!words.trim()}>
+        <Go type="submit" form="onboard-words">
           keep it
         </Go>
       }
@@ -242,6 +248,7 @@ function WordsStep({ words: kept, onWords, onDone, onBack }) {
         className="jy-field"
         onSubmit={(event) => {
           event.preventDefault();
+          if (pointOut([!words.trim() && { at: () => document.getElementById("onboard-first-words"), say: "your first words" }], { so: "they wait for your person" })) return;
           putKeyboardAway();
           onDone();
         }}

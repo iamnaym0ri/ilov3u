@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EditPencil, EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { countdown, formatLocal, parseLocal, progress } from "../../../shared/meetCountdown.js";
 import { OWN_REGION_TEXT, PARTNER_REGION_TEXT, roundDistance } from "../../../shared/distance.js";
@@ -138,6 +138,8 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, meeting, mine]);
   const save = useSaveSpaceValue(MEETING);
+  const whenField = useRef(null);
+  const sinceField = useRef(null);
   const atInstant = parseLocal(at, zone);
   const sinceInstant = since ? parseLocal(since, zone) : null;
   const other = zone === mine ? theirs : mine;
@@ -155,7 +157,12 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
       subtitle="it counts down on both your phones"
       onClose={onClose}
       dirty={([zone, at, since].join("|") !== original && Boolean(at || since)) || place.trim() !== (meeting?.place ?? "")}
-      saveDisabled={!countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, previous: meeting })}
+      needs={[
+        (atInstant == null || gone) && { at: whenField, say: gone ? "a day that’s still to come" : "the day you meet" },
+        ahead && { at: sinceField, say: "a day that’s been" },
+        atInstant != null && !gone && !ahead && !countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, previous: meeting }) && { at: whenField, say: "another day" },
+      ]}
+      so="it counts down"
       saving={save.isPending}
       error={save.error?.message ?? null}
       onSave={() => (save.mutate(body()), Promise.resolve())}
@@ -178,13 +185,13 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
         label="when we meet"
         hint={gone ? "that’s already been. pick a day and time still to come." : atInstant ? (other !== zone ? `that’s ${when(atInstant, zone)} on ${zones[zone]}, ${when(atInstant, other)} on ${zones[other]}` : `that’s ${when(atInstant, zone)}`) : `on ${zones[zone]}`}
       >
-        <input type="datetime-local" value={at} min={nowLocal} aria-invalid={gone || undefined} onChange={(event) => setAt(event.target.value)} />
+        <input ref={whenField} type="datetime-local" value={at} min={nowLocal} aria-invalid={gone || undefined} onChange={(event) => setAt(event.target.value)} />
       </EditField>
       <EditField label="where (optional)">
         <input type="text" value={place} maxLength={80} onChange={(event) => setPlace(event.target.value)} />
       </EditField>
       <EditField label="the last time we were together (optional)" hint={ahead ? "that hasn’t happened yet. pick a day that’s been, or leave it empty." : "the bar fills from here. leave it empty and it fills from today."}>
-        <input type="datetime-local" value={since} max={nowLocal} aria-invalid={ahead || undefined} onChange={(event) => setSince(event.target.value)} />
+        <input ref={sinceField} type="datetime-local" value={since} max={nowLocal} aria-invalid={ahead || undefined} onChange={(event) => setSince(event.target.value)} />
       </EditField>
       {since && (
         <button type="button" className="me-link-button" onClick={() => setSince("")}>

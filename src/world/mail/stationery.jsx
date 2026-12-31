@@ -2,6 +2,7 @@ import { useId } from "react";
 import { LETTER_FONTS, NOTE_FONTS, PAPERS, fontOf, noteFontOf } from "../../../shared/letters.js";
 import "./stationery.css";
 import "./papers/papers.css";
+import { drawnOnce } from "./papers/drawn.js";
 
 // Everything notes & letters is made of, drawn flat and crisp: the papers' prints on their envelopes, the wax seals,
 // the "open when" tags, a little note as it lies in a list, and the two bundles that grow with every ten.
@@ -386,13 +387,13 @@ export function WaxMark({ seal = "heart", initial = "", pair = null, date = null
 }
 
 /** A seal on its own. */
-export function WaxSeal({ seal = "heart", initial = "", pair = null, date = null, size = 44, className = "", style }) {
+export const WaxSeal = drawnOnce(function WaxSeal({ seal = "heart", initial = "", pair = null, date = null, size = 44, className = "", style }) {
   return (
     <svg className={`wax-seal ${className}`.trim()} viewBox="-23 -23 46 47" width={size} height={size} style={style} aria-hidden="true" focusable="false">
       <WaxMark seal={seal} initial={initial} pair={pair} date={date} />
     </svg>
   );
-}
+});
 
 // ---------- "open when…": what each one is for ----------
 
@@ -476,13 +477,13 @@ const TOPIC = {
 };
 
 /** The little drawing of an open-when topic (shared/letters.js OPEN_WHEN), or a key for the writer's own words. */
-export function TopicIcon({ topic, size = 24, className = "" }) {
+export const TopicIcon = drawnOnce(function TopicIcon({ topic, size = 24, className = "" }) {
   return (
     <svg className={`topic-icon ${className}`.trim()} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
       {TOPIC[topic] ?? TOPIC.any}
     </svg>
   );
-}
+});
 /** The same drawing inside another SVG, centred on 0,0. */
 export const TopicMark = ({ topic, scale = 1 }) => <g transform={`scale(${scale}) translate(-12 -12)`}>{TOPIC[topic] ?? TOPIC.any}</g>;
 

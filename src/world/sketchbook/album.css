@@ -1,30 +1,51 @@
-/* The book, further in (Album.jsx): a page for each month, with its tab. */
+/* The book, further in (Album.jsx): on the same cloth, a page for each month, sewn between the same boards. */
+html.app-shell #root.sb-cloth::before { background: linear-gradient(90deg, color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, linear-gradient(color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, var(--dk-desk); }
+#root.sb-cloth .ambient-charms { display: none; }
 /* It comes in like any pushed screen, once: not again as a drawing opens or closes over it. */
 html.app-shell[data-nav] .scrapbook[data-in],
 html.app-shell[data-nav] .scrapbook[data-in] > :is(.app-section__head, .app-section__body) { animation: none; }
+/* Out of the book on the play page (outOfTheBook.js): one leaf comes up off it, and what's here waits for it. */
+html.app-shell[data-nav] .scrapbook[data-out],
+html.app-shell[data-nav] .scrapbook[data-out] > :is(.app-section__head, .app-section__body) { animation: none; }
+.scrapbook[data-out="fly"] > .app-section__body { opacity: 0; }
 .scrapbook .app-section__body { gap: 18px; padding-bottom: 26px; }
 .scrapbook__draw { background: var(--primary) !important; border-color: transparent !important; color: var(--text-on-primary) !important; }
 .scrapbook .app-action .pencil-mark { width: 21px; height: 21px; }
-.scrapbook__whose { display: flex; gap: 6px; margin-inline: calc(-1 * var(--app-gutter)); padding-inline: var(--app-gutter); overflow-x: auto; scrollbar-width: none; }
-.scrapbook__whose::-webkit-scrollbar { display: none; }
-.scrapbook__whose button { flex: none; max-width: 200px; min-height: 42px; padding: 0 16px; overflow: hidden; border: 0; border-radius: 99px; background: none; color: var(--text-muted); font: 650 14.5px/1.3 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.scrapbook :is(.app-section__title, .app-screen__back) { color: var(--dk-ink) !important; }
+/* what to look at, and "select": one strip of paper on the cloth */
+.scrapbook__sort { display: flex; align-items: center; min-width: 0; padding: 4px; border-radius: 15px; background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 5px 12px -8px var(--shadow); }
+.scrapbook__whose { flex: 1; display: flex; min-width: 0; }
+.scrapbook__sort button { position: relative; flex: 0 1 auto; min-width: 0; height: 38px; padding: 0 clamp(7px, 2.900vw, 15px); border: 0; border-radius: 11px; background: none; color: var(--text-muted); font: 650 14.5px/1.3 var(--font-ui); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.scrapbook__sort button::after { content: ""; position: absolute; inset: -4px 0; }
+.scrapbook__sort button > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.scrapbook__whose button:not(:nth-child(2)) { flex: none; }
 .scrapbook__whose button[aria-checked="true"] { background: var(--primary-soft); color: var(--primary-ink); }
-.scrapbook__landed { margin: 0; padding: 14px 18px; border-radius: 20px; background: var(--primary-soft); color: var(--on-primary-soft); font: 500 14.5px/1.4 var(--font-ui); animation: scrapbook-say var(--t-panel) var(--go) backwards; }
-.scrapbook__landed b { display: block; font: 700 21px/1.2 var(--font-hand); }
+.scrapbook__sort .scrapbook__select { flex: none; margin-left: 9px; color: var(--primary-ink); font-weight: 700; }
+.scrapbook__select::before { content: ""; position: absolute; left: -5px; top: 9px; bottom: 9px; width: 1px; background: var(--border); }
+.scrapbook__landed { margin: 0; padding: 2px 6px; color: var(--dk-ink); font: 500 14.5px/1.4 var(--font-ui); animation: scrapbook-say var(--t-panel) var(--go) backwards; }
+.scrapbook__landed b { display: block; font: 700 22px/1.2 var(--font-hand); }
 @keyframes scrapbook-say { from { opacity: 0; transform: translateY(-8px); } }
-.scrapbook__news { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); color: var(--text); font: 600 14.5px/1.3 var(--font-ui); cursor: pointer; }
 
-.scrapbook__month { position: relative; min-width: 0; padding-top: 30px; }
-.scrapbook__month > h2 { position: absolute; top: 0; left: 20px; height: 44px; margin: 0; padding: 5px 16px 0; border-radius: 12px 12px 0 0; background: var(--tab); color: #46152a; font: 700 19px/1.25 var(--font-hand); }
-/* the paper, and two more pages under it */
-.scrapbook__page { position: relative; display: grid; gap: 20px; padding: 26px 18px 18px; border-radius: 6px 18px 18px 6px; background: #fffaf0; color: #46152a; box-shadow: inset 14px 0 14px -14px #8a5a4a3d, 0 0 0 1px #e6d2b8, 0 4px 0 -0.5px #f4e6d1, 0 5px 0 #dcc6ac, 0 8px 0 -0.5px #eedcc4, 0 9px 0 #d0b797; margin-bottom: 9px; }
-:root[data-scheme="dark"] .scrapbook__page { background: #efe2d0; box-shadow: inset 14px 0 14px -14px #5a3a2e66, 0 4px 0 -0.5px #d9c6ad, 0 5px 0 #a58d76, 0 8px 0 -0.5px #c9b49a, 0 9px 0 #8f7863; }
+/* the boards: linen, with a line of stitches; the page lies on them, more pages under it, and its fold is on the left */
+.scrapbook__month { position: relative; min-width: 0; padding: 7px 8px 11px 0; border-radius: 4px 11px 12px 4px; background: repeating-linear-gradient(0deg, #ffffff0f 0 1px, #0000 1px 3px), repeating-linear-gradient(90deg, #00000012 0 1px, #0000 1px 3px), var(--dk-case); box-shadow: inset 0 1px 0 #ffffff3d, inset -1px -2px 0 var(--dk-case-deep), 0 2px 2px #5a1a2a33, 0 9px 14px -6px #5a1a2a52; }
+.scrapbook__month::before { content: ""; position: absolute; inset: 3px 3.500px 4.500px 0; border: 1px dashed var(--dk-stitch); border-left: 0; border-radius: 0 8px 9px 0; opacity: 0.6; pointer-events: none; }
+.scrapbook__page { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 12px 15px 20px 27px; border-radius: 0 5px 5px 0; background: var(--sb-thread) 6px 0 / 9px 66px repeat-y, linear-gradient(90deg, #7d3a3a57, #a8685a2e 9px, #c99a8414 24px, #0000 46px, #0000 calc(100% - 22px), #c99a841f), #fffaf0; color: #46152a; box-shadow: 1px 1px 0 #f3e4cf, 1.500px 1.500px 0 #cdb08f, 2.500px 3px 0 #f7ead7, 3px 3.500px 0 #cdb08f, 3.500px 5px 0 #f3e4cf, 4px 5.500px 0 #b8987a; }
+:root[data-scheme="dark"] .scrapbook__page { background: var(--sb-thread) 6px 0 / 9px 66px repeat-y, linear-gradient(90deg, #4a1c2487, #7d3a3a45 9px, #7d3a3a1c 24px, #0000 46px, #0000 calc(100% - 22px), #7d3a3a24), #efe2d0; box-shadow: 1px 1px 0 #d9c6ad, 1.500px 1.500px 0 #927a62, 2.500px 3px 0 #dccab2, 3px 3.500px 0 #927a62, 3.500px 5px 0 #cdb99e, 4px 5.500px 0 #7d6650; }
+/* the red thread it's sewn in with: in at one hole, out at the next */
+.scrapbook { --sb-thread: url("data:image/webp;base64,UklGRogFAABXRUJQVlA4WAoAAAAwAAAAGgAAxQAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIzwEAAA2QK9m2alX7GO7u7hI5RPC9RHyFu7u7wxPsSNXZNtc+90YkEeHAbdtIUhZGne2Fel7BfnMru7s6++Py9A1huP/j5iO7zj9c0NPct/HVXfK8XjSwsq+l97hokrGSvun39gPAdvJ5ducOMNpqKREOqPw61HOyOZHPCWdGG860v/ncXs7zXXf5g374P4djRcxlvpbvDI7rM+YEIN4Pn6DlxxMFwndFzEsKIuQa8r4SITVbBJLAUWFWTIBUZKkEQLwBiPgfCd4GNjIgiU3BiiCilyeAWYBiqJJoY0LaiCRSuBC20hgVUykkZWAwIRllOw2MqfdMkWWOQOBgUIxrQlKpTTe+ixlSCoopkR6eDI+U9NSk90wqoPRqx09tNiC6iazYACJ9J6QpmJCmSG1SCrExKpY0xbgkZsTCJKEU5NNiwZdhqN7TrKg2Sos2pVRPDW8fkUjK6O4ovSQm0heiEJxY0gY7hKYEjkgsOKAhSTJt3+W4PsSPx3ECQjvnP8LwlbBTQ+6Oftzct80EGd8/10rv8UUZ5zOr/gJor7flMMbOGhkLdGy12FO9Zf9PRoovSrTjk83+0oXHqr7/u42u3s9vZFdn3x14mVBAHzs3H+wXtBgAVlA4IMIBAAAwCgCdASobAMYAPi0Sh0KhoQ2KQAwBYliDcsFuM+Z6PMKQ3SvUQ1+u1DyfTeaIgC7kNS0s/u/D/CDFBA/onvrYQhSFNGmAgsn2UTq+xJAL8FIAYWYa/0gQSAAA/v9gGHj+Vb54asAt3VEPEBT6P5dNminlPy50UQwIecP5/8CvPC8/Z9PmwWj9pX/SxR/q5/NFkPwaupOoq1wYUtHBulnASvVlbkHDqLnLKLiH/ic1qJts9Mb9VkQMkRs/Roqi2UVXuKkh7CWRfsihIPpDR/iik7ULDNovdjCNFfCkXbSWYqM74rRo337XvUZZhmv+0309Xz5yLHqdMHYaw1EpW1cijcABhjnlwckw5ECE5fHcDmvY0WREjbJZFQKsayNQURtOrspHFP6Bk+jGG53GRMMy+BJwn39NhVd0rAzaAfocBuwMTqH0ixBfheIV2FLv0VHkyLgQMVZT9FP9p7YFAhiQ9vLNZ4M4NLOjXAQ9xsbDkF6assHEGxMQzvDw0oSzKFg4ERkQDXgxb2pqz80+/MXoG82ICyG25syd0H/WS942AZYtk83a4/MkC9hSv73k5bj5STTD0/GKiplH4BC9dPXAAAA="); }
+
+/* its month, written in, with something of the season beside it */
+.sb-when { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; margin-bottom: -6px; }
+.sb-when h2 { position: relative; min-width: 0; margin: 0; padding-bottom: 9px; color: #5a1a30; font: 700 33px/1.05 var(--font-hand); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.sb-when h2 svg { position: absolute; left: -3px; bottom: 0; width: calc(100% + 14px); height: 8px; overflow: visible; }
+.sb-season { flex: none; width: 80px; height: 61px; }
+.sb-season img { display: block; width: 100%; height: 100%; animation: piece-in 0.2s linear; }
 .scrapbook__row { display: flex; justify-content: space-between; align-items: start; }
 .scrapbook__row[data-loose] { justify-content: space-evenly; }
-.scrapbook__piece { position: relative; display: grid; gap: 7px; justify-items: center; min-width: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.scrapbook__piece { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; justify-items: center; min-width: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .scrapbook__near { display: block; width: 100%; transform: rotate(var(--tilt)); transition: transform var(--t-small) var(--go); }
 .scrapbook__piece:active .scrapbook__near { transform: rotate(var(--tilt)) scale(0.97); }
-.scrapbook__by { max-width: calc(100% + 18px); margin-inline: -9px; color: #7a5444; font: 700 14px/1.2 var(--font-hand); }
+.scrapbook__by { max-width: calc(100% + 8px); margin-inline: -4px; color: #7a5444; font: 700 14px/1.2 var(--font-hand); }
 .scrapbook__heart, .scrapbook__note { position: absolute; right: -7px; bottom: 15px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 20px; font-style: normal; transform: rotate(8deg); animation: scrapbook-heart var(--t-small) var(--pop) backwards; }
 @keyframes scrapbook-heart { from { opacity: 0; transform: scale(0.3); } }
 .scrapbook__piece[data-up] > i { opacity: 0; animation: none; }
@@ -34,17 +55,20 @@ html.app-shell[data-nav] .scrapbook[data-in] > :is(.app-section__head, .app-sect
 .scrapbook__piece[data-up] .piece, .scrapbook__games button[data-up] .piece { visibility: hidden; }
 .scrapbook__games { display: grid; gap: 8px; min-width: 0; padding-top: 14px; border-top: 1.5px dashed #dcc6ac; }
 .scrapbook__games > span { color: #7a5444; font: 700 15px/1 var(--font-hand); }
-.scrapbook__games ul { display: flex; gap: 10px; margin: 0 -18px; padding: 2px 18px 4px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.scrapbook__games ul { display: flex; gap: 10px; margin: 0 -15px 0 -10px; padding: 3px 15px 5px 10px; overflow-x: auto; list-style: none; scrollbar-width: none; }
 .scrapbook__games ul::-webkit-scrollbar { display: none; }
 .scrapbook__games button { position: relative; display: block; width: 66px; height: 66px; padding: 0; border: 0; background: none; color: #46152a; cursor: pointer; }
-.scrapbook__games .piece { height: 100%; border-radius: 10px; }
-.scrapbook__games .piece > .art-thumb { border-radius: 10px; }
+/* (cut out with a white rim, like stickers) */
+.scrapbook__games .piece { height: 100%; box-sizing: border-box; border: 3px solid #fffdf8; border-radius: 11px; }
+.scrapbook__games .piece > .art-thumb { border-radius: 8px; }
 .scrapbook__games button > svg { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 99px; background: #fffaf0; box-shadow: 0 0 0 1px #e6d2b8; }
 .scrapbook__end { height: 1px; }
 
-.scrapbook__empty { display: grid; justify-items: center; gap: 8px; padding: 12px 10px 24px; text-align: center; }
-.scrapbook__empty .book { width: min(300px, 82%); margin: 0 0 18px; container-type: inline-size; }
+.scrapbook__empty { display: grid; justify-items: center; gap: 8px; padding: 12px 10px 24px; color: var(--dk-ink); text-align: center; }
+.scrapbook__empty .book { width: min(300px, 82%); margin: 8px 0 34px; }
+.scrapbook__empty .sb-wait { left: 74.85%; top: 48%; }
+.scrapbook__empty .sb-wait:last-child { left: 25.15%; transform: translate(-50%, -50%) rotate(-2deg); }
 .scrapbook__empty strong { font: 700 25px/1.2 var(--font-hand); }
-.scrapbook__empty p { max-width: 280px; margin: 0; color: var(--text-muted); font: 500 15px/1.45 var(--font-ui); }
+.scrapbook__empty p { max-width: 280px; margin: 0; color: var(--dk-soft); font: 500 15px/1.45 var(--font-ui); }
 .scrapbook__empty button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 132px; height: 50px; margin-top: 12px; padding: 0 24px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17px/1 var(--font-ui); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .scrapbook__landed, .scrapbook__heart, .scrapbook__note { animation: none; } .scrapbook__near { transition: none; } }

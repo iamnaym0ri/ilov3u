@@ -1,13 +1,17 @@
-// What nobody can see doesn't move: while `ref` is off the screen it wears data-resting, and everything in it
-// stands still where it was (motion.css). It goes on from there as it comes back.
+// While `ref` is off the screen, everything in it stands still (rest.js says how).
 import { useEffect } from "react";
+import { rest, restBy } from "./rest.js";
 
+let eye = null; // one for all of them: they come and go in the same moment
 export function useResting(ref) {
   useEffect(() => {
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") return undefined;
-    const watcher = new IntersectionObserver((reports) => node.toggleAttribute("data-resting", !reports.at(-1).isIntersecting), { rootMargin: "60px 0px" });
-    watcher.observe(node);
-    return () => watcher.disconnect();
+    eye ??= new IntersectionObserver(restBy, { rootMargin: "60px 0px" });
+    eye.observe(node);
+    return () => {
+      eye.unobserve(node);
+      rest(node, false);
+    };
   }, [ref]);
 }

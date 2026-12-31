@@ -18,6 +18,14 @@ import { PlusMark, plusSaid, usePlusGate } from "../../plus/gate.jsx";
 import { Scene, SceneSample } from "./scenes/Scene.jsx";
 import { SCENE_GROUPS, isFreeScene, sceneOf } from "./scenes/list.js";
 import "./usTitle.css";
+import { rest } from "../../../shared/rest.js";
+
+/** While nothing under it can be seen, nothing under it is drawn, and it rests. */
+const cover = (page, on) => {
+  const home = page?.closest(".us-home");
+  home?.toggleAttribute("data-covered", on);
+  rest(home?.querySelector(".us-page"), on);
+};
 
 const SIZE = 36; // on the page
 const OPEN_MS = 500;
@@ -134,12 +142,12 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
     if (!still()) {
       clock.current = film();
       // (While nothing under it can be seen, nothing under it is drawn.)
-      clock.current.go(1).then((there) => there && !leaving.current && page.current?.closest(".us-home")?.setAttribute("data-covered", ""));
+      clock.current.go(1).then((there) => there && !leaving.current && cover(page.current, true));
     }
     const shown = page.current;
     return () => {
       clock.current?.end();
-      shown?.closest(".us-home")?.removeAttribute("data-covered");
+      cover(shown, false);
       if (shown) shown.style.opacity = "";
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -150,7 +158,7 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
     leaving.current = true;
     haptic("light");
     field.current?.blur();
-    page.current.closest(".us-home")?.removeAttribute("data-covered");
+    cover(page.current, false);
     const changed = !sameTitle(title, titleOf(draft));
     setDraft(title);
     if (still() || !clock.current) return void onGone();

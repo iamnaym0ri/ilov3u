@@ -103,6 +103,10 @@ function Mix({ duo }) {
       className="cc"
       title={`mix a colour for ${them ?? "them"}`}
       canSend={mix.total > 0 && clean.length > 0}
+      needs={[
+        !mix.total && { at: () => low.current?.querySelector(".cc-pots"), say: "a drop of colour" },
+        !clean && { at: () => low.current?.querySelector(".cc-label input"), say: "a name for it" },
+      ]}
       why={mix.total ? "give it a name, and it can go" : `tap the pots; ${them ?? "they"} will match it by eye`}
       sendLabel={`put it in a jar for ${them ?? "them"}`}
       tools={<Undo mix={mix} />}

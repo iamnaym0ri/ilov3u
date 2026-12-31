@@ -1,6 +1,7 @@
 // One drawing, big (round 3). It comes up out of where it lies (the open book on the play page, or its place further in)
-// and goes back there. Sideways is the next one, down is back, a tap plays it again as it was drawn. Under it, what
-// one can do with it: love it, draw back, put it on this phone's own screens again or on theirs (round 4), take it out.
+// and goes back there. Here it lies on a page of its own on the cloth, held by what held it there (round 11). Sideways is the
+// next one, down is back; a tap, or the tab at the page's edge, plays it again as it was drawn. Under it, what one can do
+// with it: draw back and love it, and quietly the rest: this phone's own screens again or theirs (round 4), take it out.
 // Everything stays in the book until somebody takes it out, so there's no "keep".
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -15,23 +16,32 @@ import { downloadBlob } from "../studio/drawingTools.js";
 import { KINDS } from "../play/gallery/kinds.js";
 import { useMarkNotesSeen } from "../play/gallery/useArtworks.js";
 import { LEAVE, MOVE, glide, onto, place, spotOf } from "./glide.js";
-import { CloseMark, LockMark, PhoneMark } from "./Colours.jsx";
+import { CloseMark } from "./Colours.jsx";
 import { HeartArt, PencilMark } from "./marks.jsx";
 import { inkOfPicture } from "./inPicture.js";
 import { dayOf, isFromGame, mayTakeOut, takeOutOf, takingOut } from "./pieces.js";
 import InkCanvas from "./InkCanvas.jsx";
 import NotesSheet from "./NotesSheet.jsx";
 import Sheet, { sheetRatio } from "./Sheet.jsx";
+import "./desk.css";
 import "./viewer.css";
 
-const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+// One pen for all of them, a little unsteady, like the lines on the pages.
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
+const PHONE = "M7.600 3.800c2.900-.3 5.900-.3 8.800 0 .9.1 1.300.6 1.400 1.500.3 4.500.3 9 0 13.500-.1.9-.5 1.400-1.400 1.500-2.900.2-5.900.2-8.800 0-.9-.1-1.300-.6-1.400-1.500-.3-4.500-.3-9 0-13.500.1-.9.5-1.400 1.400-1.500Z";
 const ICONS = {
-  pin: <path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5Zm3 8.5v8.5" />,
-  share: <path d="M12 3.5v11M8 7.2l4-3.7 4 3.7M7.5 10.5H6.4c-1 0-1.9.9-1.9 1.9v6.2c0 1 .9 1.9 1.9 1.9h11.2c1 0 1.9-.9 1.9-1.9v-6.2c0-1-.9-1.9-1.9-1.9h-1.1" />,
-  out: <path d="M4.5 7h15M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.5 0 .8.4.8.8V7M6.5 7l.9 12.2c.1.9.8 1.6 1.7 1.6h5.8c.9 0 1.6-.7 1.7-1.6L17.5 7" />,
-  note: <path d="M4.5 6.5h15v11h-8.2L7 20.5v-3H4.5ZM8.5 10.5h7M8.5 13.5h4" />,
+  pin: <path d="M9.200 3.900c2-.5 4-.5 5.900-.1l-.8 4.800 3.300 3.300c-3.700.6-7.500.6-11.200.1l3.400-3.500ZM12.100 12.500c.1 2.600 0 5.300-.2 8" />,
+  share: <path fill="none" d="M12.100 14.200c-.1-3.500-.1-7 0-10.400M8.200 7.300c1.400-1 2.700-2.200 3.900-3.600 1.100 1.300 2.400 2.500 3.800 3.500M7.600 10.600c-2-.2-3 .4-3.100 1.900-.1 2.100-.1 4.200.1 6.300.1 1.200.8 1.800 2 1.900 3.600.2 7.200.2 10.800 0 1.200-.1 1.900-.7 2-1.900.2-2.100.2-4.200.1-6.300-.1-1.500-1.100-2.100-3.100-1.900" />,
+  out: <path d="M4.600 7.200c4.900-.4 9.900-.4 14.800 0M9.400 6.900c-.1-2.200.5-3 2.600-3s2.700.8 2.600 3M6.500 7.300c.2 4 .5 8 .9 12 .1.9.7 1.400 1.600 1.500 2 .2 4 .2 6 0 .9-.1 1.500-.6 1.600-1.500.4-4 .7-8 .9-12M10.200 11c.1 2 .2 4 .4 6M13.800 11c-.1 2-.2 4-.4 6" />,
+  hide: <path d="M4 10.300c4.800 5.300 11.200 5.300 16 0M6.600 13l-1.600 2.500M10.300 14.300l-.6 3M13.800 14.300l.6 3M17.500 12.900l1.700 2.400" />,
+  note: <path d="M4.600 6.700c5-.4 9.900-.4 14.800 0 .2 3.500.2 7 0 10.500-2.600.2-5.200.3-7.800.2-1.500 1-3 2.100-4.400 3.300 0-1.200 0-2.300-.1-3.400l-2.500-.2c-.2-3.400-.2-6.900 0-10.400ZM8.500 10.600c2.300-.2 4.600-.2 7 0M8.500 13.600c1.300-.1 2.600-.1 4 0" />,
+  mine: <><path fill="none" d={PHONE} /><path d="M12 14.800c-1.800-1.300-3.300-2.600-3.100-4.200.2-1.700 2.200-2 3.100-.4.9-1.600 2.900-1.300 3.100.4.2 1.600-1.300 2.900-3.100 4.200Z" /></>,
+  theirs: <path d={`${PHONE}M8.900 12.200c2-.1 4-.1 6 0M12.700 9.700c.8.8 1.600 1.600 2.400 2.500-.8.9-1.600 1.700-2.400 2.500`} />,
 };
 const Icon = ({ name, on }) => <svg viewBox="0 0 24 24" {...line} fill={on ? "currentColor" : "none"} aria-hidden="true">{ICONS[name]}</svg>;
+
+/** The page it lies on is so much bigger than the drawing; under it, room for its tab. */
+const EDGE = { side: 16, top: 18, bottom: 50 };
 
 /** What it is, in a few words, with whoever drew it. */
 export function wordsOf(piece, name) {
@@ -79,6 +89,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   const stage = useRef(null);
   const [room, setRoom] = useState(null);
   const [play, setPlay] = useState(0);
+  const [drawing, setDrawing] = useState(false); // it's drawing itself just now
   const [asking, setAsking] = useState(false);
   const [noting, setNoting] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -97,12 +108,19 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   }, []);
   const sizeOf = (each) => {
     const ratio = sheetRatio(each);
-    const w = Math.min(room.w - 48, (room.h - 34) * ratio, 460);
-    return { w, h: w / ratio };
+    const free = room.h - EDGE.top - EDGE.bottom - 14; // between the page's own margins, with some cloth above it
+    const w = Math.min(room.w - EDGE.side * 2 - 28, free * ratio, 460);
+    // A wide page stays clear of the corner with the cross.
+    const low = w + EDGE.side * 2 > room.w - 116 ? 48 : 14;
+    const width = Math.min(w, (free + 14 - low) * ratio);
+    const h = width / ratio;
+    return { w: width, h, top: low + EDGE.top + Math.max(0, (room.h - low - EDGE.top - EDGE.bottom - h) / 2) };
   };
   const sheetNode = useCallback(() => track.current?.querySelector(`[data-look="${CSS.escape(live.current.id)}"] .piece`) ?? null, []);
   const live = useRef({});
   live.current = { id: piece.id, index };
+  // The page under it, with its tab and its heart: there when the drawing has landed, and still as it flies off.
+  const pageNode = () => track.current?.querySelector(`[data-look="${CSS.escape(live.current.id)}"] .sb-mount`) ?? null;
 
   // ---------- in, and back to where it lies ----------
   const opened = useRef(false);
@@ -122,6 +140,8 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
       glide(bar.current, {}, { ms: 240, ease: "linear", delay: 120 });
       glide(panel.current, {}, { ms: 440, delay: 70, fade: [160, 70] });
       glide(sheet, {}, { ms: 480 });
+      place(pageNode(), { transform: "translateY(14px) scale(.95)", opacity: "0" });
+      glide(pageNode(), {}, { ms: 420, delay: spot ? 130 : 0, fade: [180, spot ? 130 : 0] });
       onOut?.(piece.id);
     } else place(track.current, { transform: `translateX(${-live.current.index * room.w}px)` });
   }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -137,6 +157,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     const spot = prefersLessMotion() ? null : spotOf(home);
     glide(bar.current, { opacity: "0" }, { ms: 120, ease: "linear" });
     glide(panel.current, { transform: "translateY(70%)", opacity: "0" }, { ms: 240, ease: LEAVE });
+    glide(pageNode(), { opacity: "0" }, { ms: 150, ease: "linear" });
     glide(ground.current, { opacity: "0" }, { ms: 260, ease: "linear", delay: spot ? 100 : 0 });
     if (spot && sheet) {
       const at = getComputedStyle(sheet).transform; // a finger may have it half way down
@@ -149,7 +170,8 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   useImperativeHandle(ref, () => ({ close, sheet: sheetNode }));
 
   // ---------- sideways, down, and a tap ----------
-  const again = strokes?.plain ? () => setPlay((n) => n + 1) : null;
+  const again = strokes?.plain ? () => (setPlay((n) => n + 1), setDrawing(true)) : null;
+  const played = useCallback(() => setDrawing(false), []);
   const step = (by) => {
     const next = list[index + by];
     const w = room?.w ?? innerWidth;
@@ -159,9 +181,11 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     onStep(next.id);
     return glide(track.current, { transform: `translateX(${-(index + by) * w}px)` }, { ms: 380 });
   };
+  const lie = () => (glide(sheetNode(), {}, { ms: 320 }), glide(pageNode(), {}, { ms: 320 }));
   const drag = useRef(null); // { id, x, y, at, axis, seen: [[t, x, y], …] }
   const hold = {
     onPointerDown(event) {
+      if (event.target.closest(".sb-watch")) return;
       if (drag.current || leaving.current || !room || (event.pointerType === "mouse" && event.button !== 0)) return;
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, seen: [] };
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -177,7 +201,9 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
         place(track.current, { transform: `translateX(${-index * room.w + (edge ? mx * 0.3 : mx)}px)` });
       } else if (now.axis === "y") {
         const y = Math.max(0, my);
-        place(sheetNode(), { transform: `translateY(${y}px) scale(${1 - Math.min(y, 360) / 1600})` });
+        const transform = `translateY(${y}px) scale(${1 - Math.min(y, 360) / 1600})`;
+        place(sheetNode(), { transform });
+        place(pageNode(), { transform });
       }
     },
     onPointerUp(event) {
@@ -189,14 +215,14 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
       const speed = (k) => (last[k] - first[k]) / Math.max(16, last[0] - first[0]);
       const [mx, my] = [last[1], Math.max(0, last[2])];
       if (now.axis === "x") return step(Math.abs(mx) > 70 || (Math.abs(speed(1)) > 0.45 && Math.sign(speed(1)) === Math.sign(mx)) ? -Math.sign(mx) : 0);
-      return my > 110 || (speed(2) > 0.5 && my > 24) ? close() : glide(sheetNode(), {}, { ms: 320 });
+      return my > 110 || (speed(2) > 0.5 && my > 24) ? close() : lie();
     },
     onPointerCancel(event) {
       const now = drag.current;
       if (now?.id !== event.pointerId) return;
       drag.current = null;
       if (now.axis === "x") step(0);
-      else if (now.axis === "y") glide(sheetNode(), {}, { ms: 320 });
+      else if (now.axis === "y") lie();
     },
   };
   useEffect(() => {
@@ -211,6 +237,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   }, []);
   useEffect(() => {
     setPlay(0);
+    setDrawing(false);
     setAsking(false);
     setNaming(false);
     setTrouble("");
@@ -253,6 +280,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     const gone = piece.id;
     const next = list[index + 1] ?? list[index - 1];
     const sheet = sheetNode();
+    glide(pageNode(), { opacity: "0" }, { ms: 200, ease: "linear" });
     await glide(sheet, { transform: "translateY(60px) rotate(-7deg) scale(.6)", opacity: "0" }, { ms: 260, ease: LEAVE });
     const work = takeOutOf(piece, actions);
     if (next) onStep(next.id);
@@ -283,26 +311,35 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     !piece.mine && strokes && { key: "theirs", label: `${name}’s phone`, run: toPhone },
     !chat && piece.mine && { key: "pin", label: piece.pinned ? "pinned" : "pin it up", on: piece.pinned, run: pin },
     { key: "share", label: "share", run: share },
-    mayTakeOut(piece) && { key: "out", label: asking ? "sure?" : piece.mine ? "take out" : "hide", asking, run: takeOut },
+    mayTakeOut(piece) && { key: "out", icon: piece.mine ? "out" : "hide", label: asking ? "sure?" : piece.mine ? "take out" : "hide", asking, run: takeOut },
   ].filter(Boolean);
   const reaction = piece.mine && piece.reaction;
   const notes = piece.notes ?? [];
   const near = useMemo(() => list.map((each, i) => [each, i]).filter(([, i]) => Math.abs(i - index) <= 1), [list, index]);
   return createPortal(
-    <div ref={root} className="viewer" role="dialog" aria-modal="true" aria-label={wordsOf(piece, name)} tabIndex={-1} onKeyDown={(event) => (event.key === "Escape" ? close() : event.key === "ArrowRight" ? step(1) : event.key === "ArrowLeft" ? step(-1) : undefined)}>
-      <div ref={ground} className="viewer__ground" aria-hidden="true" />
+    <div ref={root} className="viewer dk" role="dialog" aria-modal="true" aria-label={wordsOf(piece, name)} tabIndex={-1} onKeyDown={(event) => (event.key === "Escape" ? close() : event.key === "ArrowRight" ? step(1) : event.key === "ArrowLeft" ? step(-1) : undefined)}>
+      <div ref={ground} className="viewer__ground dk-cloth" aria-hidden="true" />
       <header ref={bar} className="viewer__bar">
         <button type="button" aria-label="Close" onClick={close}><CloseMark /></button>
-        {again && <button type="button" className="viewer__again" onClick={again}>watch it being drawn</button>}
       </header>
       <div ref={stage} className="viewer__stage" {...hold}>
         <div ref={track} className="viewer__track">
           {room && near.map(([each, i]) => {
-            const { w, h } = sizeOf(each);
+            const { w, h, top } = sizeOf(each);
             return (
-              <div key={each.id} className="viewer__one" data-look={each.id} aria-hidden={i !== index} style={{ left: i * room.w + (room.w - w) / 2, top: (room.h - h) / 2, width: w, height: h }}>
-                <Sheet piece={each} eager play={i === index && each.drawing ? play : 0} screen={each.kind === "phone" ? screens?.[each.mine ? "theirs" : "mine"][each.drawing.on] : null} tz={each.mine ? clock.tz : undefined}>
-                  {each.from === "book" && i === index && <Full piece={each} strokes={strokes} play={play} />}
+              <div key={each.id} className="viewer__one" data-look={each.id} aria-hidden={i !== index} style={{ left: i * room.w + (room.w - w) / 2, top, width: w, height: h }}>
+                <span className="sb-mount" data-by={each.mine ? "me" : "them"}>
+                  {i === index && again && (
+                    <button type="button" className="sb-watch" data-on={drawing ? "" : undefined} aria-label="watch it being drawn" onClick={again}>
+                      <PencilMark />
+                      <svg viewBox="0 0 20 20" className="sb-watch__play" aria-hidden="true"><path d="M5.600 3.400c3.800 1.900 7.300 4 10.600 6.400.3.200.300.500 0 .7-3.300 2.300-6.800 4.400-10.500 6.200-.4.2-.7 0-.7-.4-.2-4.200-.2-8.300 0-12.500 0-.4.300-.6.600-.4Z" /></svg>
+                      watch
+                    </button>
+                  )}
+                </span>
+                <Sheet piece={each} eager play={i === index && each.drawing ? play : 0} onPlayed={played} screen={each.kind === "phone" ? screens?.[each.mine ? "theirs" : "mine"][each.drawing.on] : null} tz={each.mine ? clock.tz : undefined}>
+                  {each.from === "book" && i === index && <Full piece={each} strokes={strokes} play={play} onPlayed={played} />}
+                  {each.reaction && <i key={each.reaction} className="sb-loved" aria-hidden="true">{each.reaction === "heart" ? <HeartArt /> : each.reaction}</i>}
                 </Sheet>
               </div>
             );
@@ -317,13 +354,12 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
             <h2>{piece.title || wordsOf(piece, name)}</h2>
           )}
           <p>
-            <span key={where?.words ?? "when"} role="status">{where?.id === piece.id ? where.words : piece.title ? `${wordsOf(piece, name)}, ${dayOf(piece.at)}` : dayOf(piece.at)}</span>
+            <span key={where?.words ?? "when"} role="status">{where?.id === piece.id ? where.words : piece.title ? `${wordsOf(piece, name)}, ${dayOf(piece.at)}` : dayOf(piece.at)}{reaction && where?.id !== piece.id ? `. ${name} loves it` : ""}</span>
             {piece.mine && piece.kind === "page" && <button type="button" onClick={() => setNaming(true)}>{piece.title ? "rename" : "name it"}</button>}
           </p>
         </div>
-        {(reaction || notes.length > 0) && (
+        {notes.length > 0 && (
           <ul className="viewer__notes">
-            {reaction && <li><i>{reaction === "heart" ? <HeartArt /> : reaction}</i><span>{piece.mine ? `${name} loves it` : "you love it"}</span></li>}
             {notes.map((note) => (
               <li key={note.id}><span>“{note.body}”</span>{fresh.has(note.id) && <b>new</b>}</li>
             ))}
@@ -342,7 +378,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
         <div className="viewer__acts">
           {acts.map((act) => (
             <button key={act.key} type="button" data-asking={act.asking || undefined} aria-pressed={act.on} onClick={act.run}>
-              {act.key === "mine" ? <LockMark /> : act.key === "theirs" ? <PhoneMark /> : <Icon name={act.key} on={act.on} />}
+              <Icon name={act.icon ?? act.key} on={act.on} />
               <span>{act.label}</span>
             </button>
           ))}
@@ -357,14 +393,14 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
 }
 
 /** A book page at its full size, over its small copy; its strokes, when it's watched again. */
-function Full({ piece, strokes, play }) {
+function Full({ piece, strokes, play, onPlayed }) {
   const [there, setThere] = useState(false);
   const [playing, setPlaying] = useState(false);
   useEffect(() => setPlaying(play > 0), [play]);
   return (
     <>
       <img className="viewer__full" src={piece.url} alt="" draggable={false} data-there={there ? "" : undefined} onLoad={() => setThere(true)} />
-      {playing && strokes?.plain && <InkCanvas className="viewer__ink" strokes={strokes.strokes} h={strokes.h} paper={strokes.paper ? `book:${strokes.paper}` : "book:dots"} play={play} most={6000} onPlayed={() => setPlaying(false)} />}
+      {playing && strokes?.plain && <InkCanvas className="viewer__ink" strokes={strokes.strokes} h={strokes.h} paper={strokes.paper ? `book:${strokes.paper}` : "book:dots"} play={play} most={6000} onPlayed={() => (setPlaying(false), onPlayed?.())} />}
     </>
   );
 }

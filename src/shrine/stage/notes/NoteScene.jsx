@@ -18,6 +18,7 @@ import { perform } from "../taps/perform.js";
 import { clockwork, together } from "./clockwork.js";
 import { draftOf, dropNote, keepDraft } from "./openNote.js";
 import "./note.css";
+import { pointOut } from "../../../shared/missing/missing.js";
 
 export const NOTE_MAX = 280;
 const TOTAL = 1180;
@@ -501,6 +502,7 @@ export function NoteScene({ note }) {
             id={`note-${note.id}`}
             onSubmit={(event) => {
               event.preventDefault();
+              if (!text.trim() && !kept && pointOut([{ at: field, say: "a few words" }], { so: write?.label ? "it’s kept" : "it’s folded in" })) return;
               done();
             }}
           >
@@ -541,7 +543,7 @@ export function NoteScene({ note }) {
             <button type="button" className="note-up__pill" onClick={notNow}>
               not now
             </button>
-            <button type="submit" form={`note-${note.id}`} className="note-up__pill note-up__pill--first" disabled={!text.trim() && !kept}>
+            <button type="submit" form={`note-${note.id}`} className="note-up__pill note-up__pill--first" >
               {text.trim() || !kept ? (write.label ?? "fold it in") : (write.without ?? "take the note off")}
             </button>
           </>

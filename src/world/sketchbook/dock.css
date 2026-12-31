@@ -1,0 +1,65 @@
+/* Our pencil case at the foot of the canvas (Dock.jsx): a cream lining with a stitched hem, a raspberry pocket, a tin of paints. */
+.ez-dock {
+  --row: 46px; --tools: 60px; --lift: 15px; --art: 46px; --hem: 18px; --tin: 50px;
+  --lining: #fff7ec; --lining-lit: #fffcf6; --lining-line: #ecd2c4; --enamel: #fffaf2; --enamel-low: #f1dfcf;
+  --ink-lit: color-mix(in oklab, var(--ink), #fff 44%); --ink-deep: color-mix(in oklab, var(--ink), #4a1030 26%); --ink-line: color-mix(in oklab, var(--ink), #2c0a20 60%);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); background: linear-gradient(var(--lining-lit), var(--lining) 46px); box-shadow: 0 -1px 0 #7a2a3a2e, 0 -5px 10px -4px #7a2a3a26;
+}
+:root[data-scheme="dark"] .ez-dock { --lining: #55353f; --lining-lit: #5f3d47; --lining-line: #7a505b; --enamel: #6b4852; --enamel-low: #523540; box-shadow: 0 -1px 0 #12040899, 0 -6px 12px -4px #12040866; }
+/* the hem along its edge: a raspberry band, sewn on */
+.ez-dock::before { content: ""; height: 7px; background: linear-gradient(#e4657a 0 1px, var(--dk-case) 1px 5.5px, var(--dk-case-deep) 5.5px); }
+.ez-dock::after { content: ""; position: absolute; inset: 2.75px 0 auto; height: 1.5px; background: repeating-linear-gradient(90deg, var(--dk-stitch) 0 6px, transparent 6px 11px); opacity: 0.85; pointer-events: none; }
+
+.ez-row { display: flex; align-items: center; width: 100%; max-width: 520px; height: var(--row); margin: 0 auto; padding: 0 10px; box-sizing: border-box; }
+.ez-row__air { flex: 1; }
+.ez-thing { position: relative; flex: 0 0 48px; height: 44px; padding: 0; border: 0; display: grid; place-items: center; background: none; color: var(--dk-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go); }
+.ez-thing > svg { position: relative; width: 38px; height: 38px; }
+.ez-thing--back { flex-basis: 44px; }
+.ez-thing--back > svg { width: 27px; height: 27px; stroke-width: 2.500; }
+.ez-thing:active { transform: scale(0.92); }
+.ez-thing:disabled { opacity: 0.34; }
+/* its name, until it has been used once */
+.ez-thing > b { position: relative; margin-top: -3px; color: var(--dk-ink); font: 650 11px/1 var(--font-ui); }
+.ez-thing[data-named] { align-content: center; }
+.ez-thing[data-named] > svg { width: 30px; height: 30px; }
+/* what's in the hand lies on a white patch */
+.ez-thing::before { content: ""; position: absolute; inset: 1px 2px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1.5px #d5304f; opacity: 0; }
+.ez-thing:is([aria-pressed="true"], [aria-expanded="true"])::before { opacity: 1; }
+
+.ez-tools { position: relative; display: flex; justify-content: center; width: 100%; max-width: 440px; height: var(--tools); margin: 0 auto; padding: 0 8px; box-sizing: border-box; }
+.ez-tool { position: relative; flex: 1 1 0; min-width: 44px; max-width: 72px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ez-tool > span { position: absolute; top: 0; left: 50%; width: var(--art); margin-left: calc(var(--art) / -2); transform: translateY(var(--lift)); transition: transform var(--t-small) var(--pop); }
+.ez-tool[aria-checked="true"] > span { transform: none; }
+.ez-tool:active > span { transform: translateY(calc(var(--lift) * 0.55)); }
+.ez-tool[aria-checked="true"]:active > span { transform: translateY(2px); }
+.ez-art { display: block; width: 100%; stroke-width: 1; overflow: visible; }
+/* each stands in the shade of the pocket */
+.ez-tools::after { content: ""; position: absolute; inset: auto calc(50% - 50vw) 0; height: 9px; background: linear-gradient(transparent, #7a2a3a3d); pointer-events: none; }
+
+.ez-pocket { position: relative; z-index: 1; height: var(--hem); background: linear-gradient(#ee8292 0 1px, #cf3650 1px 2.5px, var(--dk-case) 2.5px 70%, var(--dk-case-deep)); }
+.ez-pocket::after { content: ""; position: absolute; inset: 6.5px 0 auto; height: 1.500px; background: repeating-linear-gradient(90deg, var(--dk-stitch) 0 6px, transparent 6px 11px); }
+
+.ez-tin { position: relative; z-index: 1; display: flex; padding: 0 max(0px, 50% - 300px) env(safe-area-inset-bottom); background: linear-gradient(#fff 0 1.5px, var(--enamel) 1.5px 40%, var(--enamel-low)); box-shadow: 0 -1.500px 0 #7a1228; }
+:root[data-scheme="dark"] .ez-tin { background: linear-gradient(#9a7079 0 1.5px, var(--enamel) 1.5px 40%, var(--enamel-low)); }
+.ez-tin__row { position: relative; flex: 1; min-width: 0; display: flex; padding: 0 4px; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+.ez-tin__row::-webkit-scrollbar { display: none; }
+.ez-pan { position: relative; flex: 0 0 44px; width: 44px; height: var(--tin); padding: 0; border: 0; display: grid; place-items: center; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ez-tin__row > .ez-pan:first-child { margin-left: auto; }
+.ez-tin__row > .ez-pan:last-child { margin-right: auto; }
+/* a pan pressed into the tin, wet paint in it with the window's light on it */
+.ez-pan > i { position: relative; width: 32px; height: 32px; border-radius: 11px; background: radial-gradient(120% 90% at 26% 16%, #ffffffa6 0 9%, #fff0 30%), linear-gradient(155deg, #fff0 52%, #4a103033), var(--paint); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paint), #2c0a20 38%), 0 0 0 2px #fff, 0 0 0 3px #7a2a3a40, 0 2px 3px 2px #7a2a3a1f; transition: transform var(--t-tap) var(--go); }
+.ez-pan:active > i { transform: scale(0.9); }
+.ez-pan[aria-checked="true"] > i { transform: scale(1.080); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paint), #2c0a20 38%), 0 0 0 2.500px #fff, 0 0 0 5px #d5304f; }
+.ez-pan--box { flex: 0 0 54px; width: 54px; border-left: 1px solid #7a2a3a24; }
+.ez-pan--box > svg { width: 40px; height: 40px; }
+.ez-pan--box:active > svg { opacity: 0.7; }
+.ez-pan--box:is([data-on], [aria-expanded="true"])::before { content: ""; position: absolute; inset: 3px 4px; border-radius: 13px; background: #fff; box-shadow: 0 0 0 1.500px #d5304f; }
+.ez-pan--box > svg { position: relative; }
+
+/* the card's three pens have the whole pocket: each a good deal larger */
+.ez-dock:not([data-rich]) .ez-tools { max-width: none; padding-inline: calc(50% - min(170px, 50% - 8px)); }
+.ez-dock:not([data-rich]) .ez-tool { max-width: none; }
+.ez-dock:not([data-rich]) .ez-tool > span { width: calc(var(--art) * 1.450); margin-left: calc(var(--art) * -0.725); }
+@media (min-height: 740px) { .ez-dock { --row: 52px; --tools: 84px; --lift: 20px; --art: 54px; --hem: 22px; --tin: 56px; } .ez-pan > i { width: 34px; height: 34px; } }
+@media (max-height: 620px) { .ez-dock { --row: 44px; --tools: 48px; --lift: 12px; --hem: 14px; --tin: 46px; } }
+@media (prefers-reduced-motion: reduce) { .ez-thing, .ez-tool > span, .ez-pan > i { transition: none; } }

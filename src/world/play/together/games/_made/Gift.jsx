@@ -12,6 +12,7 @@ import { useEdge } from "./edge.js";
 import { givenJustNow } from "./send.js";
 import { clockText } from "../../../../../../shared/phoneUnits.js";
 import "./gift.css";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 // A made thing on its way from one to the other: one wrapped object with two resting places, closed
 // and open, and everything between is CSS transitions, so the same film wraps it up for whoever made
@@ -213,13 +214,15 @@ export function Loved({ words = "i love it ♡", id }) {
  * Making one: the game's own table (`children`) with one button under it. While another one was
  * opened before, a quiet way back to it stands beside the button. `tools`: small keys beside it.
  */
-export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onStep, stepLabel, tools, children, className = "" }) {
+export function Making({ duo, title, needs = null, so = "it can go", canSend = true, sendLabel, why, onSend, onStep, stepLabel, tools, children, className = "" }) {
   const [busy, setBusy] = useState(false);
+  const table = useRef(null);
   const [error, setError] = useState(null);
   const sign = useSign(/\bbo-sign\b/.test(className));
   const them = duo.names?.[duo.them] || "them";
   async function send() {
-    if (busy || !canSend) return;
+    if (busy) return;
+    if (!canSend) return void pointOut(needs?.some(Boolean) ? needs : [{ at: table, tell: why }], { so });
     setBusy(true);
     setError(null);
     try {
@@ -234,7 +237,7 @@ export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onS
   return (
     <div className={`gift gift--make ${className}`} data-open>
       {title && <h3 className="gift__title" style={sign}>{title}</h3>}
-      <div className="gift__table">{children}</div>
+      <div ref={table} className="gift__table">{children}</div>
       <p className="gift__line" data-error={Boolean(error) || undefined} role={error ? "alert" : undefined}>
         {error ?? (canSend ? " " : (why ?? " "))}
       </p>
@@ -245,7 +248,7 @@ export function Making({ duo, title, canSend = true, sendLabel, why, onSend, onS
           </button>
         )}
         {tools && <span className="gift__tools">{tools}</span>}
-        <button type="button" className="duo-button duo-button--big" disabled={!canSend || busy || duo.pending} onClick={send}>
+        <button type="button" className="duo-button duo-button--big" disabled={busy || duo.pending} onClick={send}>
           {busy ? "wrapping it…" : (sendLabel ?? `send it to ${them} ♡`)}
         </button>
       </div>

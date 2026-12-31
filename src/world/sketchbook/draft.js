@@ -9,7 +9,17 @@ import { visible } from "./strokes.js";
 export const slotKey = { book: "sketchbook", card: "sketchbook:card", note: "sketchbook:note", back: "sketchbook:back" };
 const CHANGED = "ilov3u:sketch-draft";
 
-const tidy = (stroke) => (stroke.points ? { ...stroke, points: stroke.points.map(([x, y, p = 0.5]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(p * 100) / 100]), ...(stroke.t ? { t: stroke.t.map(Math.round) } : {}) } : stroke);
+const short = (n) => Math.round(n * 10) / 10;
+const tidy = (stroke) =>
+  stroke.points
+    ? {
+        ...stroke,
+        points: stroke.points.map(([x, y, p]) => (p === undefined && stroke.tool === "fill" ? [short(x), short(y)] : [short(x), short(y), Math.round((p ?? 0.5) * 100) / 100])),
+        ...(stroke.t ? { t: stroke.t.map(Math.round) } : {}),
+        ...(stroke.holes ? { holes: stroke.holes.map((ring) => ring.map((point) => point.map(short))) } : {}),
+        ...(stroke.was ? { was: tidy(stroke.was) } : {}),
+      }
+    : stroke;
 
 /** Until round 5 the book and the card were one drawing: one that was left on their phone is the card's. */
 function apart() {
@@ -34,7 +44,18 @@ export function writeDraft(slot, draft) {
     const pages = strokes.reduce((list, stroke, i) => (stroke.tool === "clear" ? [...list, i] : list), []);
     writeJson(slotKey[slot], { ...draft, drawing: { strokes: strokes.slice(pages.length > 1 ? pages.at(-2) : 0).map(tidy), undone: undone.slice(-30).map(tidy) } });
   }
-  globalThis.window?.dispatchEvent(new CustomEvent(CHANGED, { detail: slot }));
+  if (unsaid) unsaid.add(slot);
+  else say(slot);
+}
+const say = (slot) => globalThis.window?.dispatchEvent(new CustomEvent(CHANGED, { detail: slot }));
+let unsaid = null;
+/** While the canvas covers the page nobody there needs to hear of each line (it would read and paint the whole drawing again,
+ *  just as the next line is drawn): it's told once, as the canvas goes. */
+export function holdDrafts(on) {
+  if (on) return void (unsaid ??= new Set());
+  const slots = [...(unsaid ?? [])];
+  unsaid = null;
+  slots.forEach(say);
 }
 /** The card or the book's page with ink on it that isn't sent or kept yet (the later one), or null. */
 export function halfDrawn() {

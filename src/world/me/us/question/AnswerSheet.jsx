@@ -35,8 +35,9 @@ export default function AnswerSheet({ it, name, title = "today’s question", on
       title={title}
       onClose={onClose}
       dirty={text.trim() !== had}
-      saveDisabled={!text.trim() || text.trim() === had}
-      onSave={() => (haptic("light"), save.mutate({ day: day.day, question: day.question, text }), Promise.resolve())}
+      needs={[!text.trim() && { at: field, say: "your answer" }]}
+      so={day?.theirs ? "both open" : "it’s kept"}
+      onSave={() => (haptic("light"), text.trim() !== had && save.mutate({ day: day.day, question: day.question, text }), Promise.resolve())}
     >
       {day && (
         <div className="dq-write">

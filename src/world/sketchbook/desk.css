@@ -1,0 +1,5 @@
+/* The desk our sketchbook lies on, the same under the open book, the album, a drawing up close and the canvas, so what flies
+   from one to the other never changes its ground. A picnic cloth, cream with a little rose woven in, very quiet. */
+.dk { --dk-desk: #fcf0e3; --dk-weave: #f5dccf; --dk-shade: #7a2a3a24; --dk-ink: #46152a; --dk-soft: #7a4453; --dk-paper: #fffdf9; --dk-case: #c2243f; --dk-case-deep: #9c1a35; --dk-stitch: #ffd9d6; }
+:root[data-scheme="dark"] .dk { --dk-desk: #3b212b; --dk-weave: #472a35; --dk-shade: #1204085c; --dk-ink: #fdeeed; --dk-soft: #e6c4c6; --dk-paper: #fbf3ea; --dk-case: #a51f39; --dk-case-deep: #7d152c; --dk-stitch: #f3b9ba; }
+.dk-cloth { background: linear-gradient(90deg, color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, linear-gradient(color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, var(--dk-desk); }

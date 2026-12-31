@@ -71,6 +71,8 @@ function Maker({ duo }) {
       duo={duo}
       title={file ? "how small shall we cut it?" : `a photo for ${them} to put together`}
       canSend={Boolean(file)}
+      needs={[!file && { at: () => document.querySelector(".uip-pick"), say: "a photo" }]}
+      so="we cut it"
       why="only the two of you will ever see it"
       sendLabel={`box it up for ${them} ♡`}
       onSend={async () => {

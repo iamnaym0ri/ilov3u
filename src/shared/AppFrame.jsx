@@ -15,6 +15,7 @@ import LogoWord from "./LogoWord.jsx";
 // - a section's large title hands over to a small frosted bar once it scrolls away.
 
 const TAB_ORDER = ["home", "mail", "chat", "play", "me"]; // left to right, as in the tab bar
+let currentOver = false; // what's showing lies over the page before it (its state says `over`)
 const scrolls = new Map(); // history entry key → scrollY when partner A left it
 const tabs = new Map(); // tab → { path, key } of the last place partner A was in it
 let stack = []; // history keys of the screens pushed inside the current tab (root first)
@@ -130,6 +131,7 @@ export function useAppNavigation() {
   }, [redirecting, mapped, navigate, location.state]);
 
   useEffect(() => {
+    window.history.scrollRestoration = "manual"; // (this file does it: the browser's own comes a moment later and undoes it)
     let frame = 0;
     const onScroll = () => {
       if (frame) return;
@@ -158,6 +160,8 @@ export function useAppNavigation() {
       stack = at >= 0 ? stack.slice(0, at + 1) : [location.key];
     }
     pathByKey.set(location.key, location.pathname);
+    const wasOver = currentOver;
+    currentOver = Boolean(location.state?.over);
     currentKey = location.key;
     currentTab = tab;
     tabs.set(tab, { path: pathOf(location), key: location.key });
@@ -175,6 +179,11 @@ export function useAppNavigation() {
       return stop;
     }
     if (location.hash.length > 1) return scrollToAnchor(decodeURIComponent(location.hash.slice(1)));
+    // Back from what lay over this very page: it stayed, and it stands where it is (the canvas may have moved it to the phone).
+    if (type === "POP" && sameTab && wasOver) {
+      scrolls.set(location.key, window.scrollY);
+      return undefined;
+    }
     if (type === "POP") return restoreScroll(scrolls.get(location.key) ?? 0);
     // A sheet over this very page (a game): what's behind it stays where it is.
     if (sameTab && location.state?.over) {

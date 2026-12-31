@@ -1,42 +1,30 @@
-/* Our sketchbook on the play page (SketchSection.jsx): a desk with the open book on it, and the other one's phone
-   beside it. The desk follows the scheme; what lies on it is what it is. */
-.sketch {
-  --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-shade: #7c4a2429; --desk-ink: #46152a; --desk-soft: #6b4334;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
-  border: 1px solid #e6c99e;
-  border-radius: var(--r-card);
-  background: var(--desk);
-  color: var(--desk-ink);
-  container-type: inline-size;
-  isolation: isolate;
-}
-:root[data-scheme="dark"] .sketch { --desk: #47302a; --desk-grain: #523a31; --desk-shade: #1006085c; --desk-ink: #fdeeed; --desk-soft: #e3c8b8; border-color: #5e4237; }
-/* the wood: one seam, behind the book */
-.sketch::before { content: ""; position: absolute; inset: 0 0 auto; height: 74cqw; z-index: -1; background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 78% / 100% 1.5px no-repeat; }
+/* Our sketchbook on the play page (SketchSection.jsx): the cloth with the open book on it, and under it, quieter, the card for
+   the other one's lock screen. The cloth follows the scheme (desk.css); what lies on it is what it is. */
+.sketch { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; color: var(--dk-ink); }
+.sketch__desk { position: relative; border-radius: var(--r-card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-weave) 80%, var(--dk-soft) 14%); padding-bottom: 14px; container-type: inline-size; isolation: isolate; }
 
-.sketch__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 6px 0 18px; }
-.sketch__head h2 { margin: 0; font: 700 26px/1.1 var(--font-hand); letter-spacing: -0.01em; }
-.sketch__all { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--desk-ink); font: 650 14.5px/1 var(--font-ui); cursor: pointer; }
+.sketch__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 4px 6px 0 18px; }
+.sketch__head :is(h2, p) { margin: 0; font: 700 26px/1.1 var(--font-hand); letter-spacing: -0.01em; }
+.sketch__kept { color: var(--primary-ink); animation: sketch-say var(--t-panel) var(--go) backwards; }
+.sketch__all { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--dk-ink); font: 650 14.5px/1 var(--font-ui); cursor: pointer; }
 .sketch__all::after,
 .sketch__mine::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
 .sketch__all:active { opacity: 0.6; }
 
-/* ---------- the book ---------- */
-.book { position: relative; margin: 2px 12px 0; aspect-ratio: 354 / 232; container-type: inline-size; }
-.book__art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: none; }
-.book::before { content: ""; position: absolute; inset: 4.4% -0.4% -2.6% 1.2%; border-radius: 3.4cqw; background: var(--desk-shade); }
-.book__page { position: absolute; top: 5.2%; bottom: 7.2%; width: 46%; display: grid; grid-template-rows: minmax(0, 1fr) 7.4cqw; justify-items: center; align-items: center; padding-top: 2.6cqw; box-sizing: border-box; }
-.book__page[data-side="left"] { left: 3.8%; }
-.book__page[data-side="right"] { right: 3.9%; }
-.book__next { position: absolute; left: 50%; top: calc(2.6cqw + (100% - 10cqw) / 2); width: 32.4cqw; aspect-ratio: 0.8; transform: translate(-50%, -50%) rotate(1.4deg); pointer-events: none; }
-.book__sheet { position: relative; padding: 0; border: 0; background: none; cursor: pointer; transform: rotate(-2deg); transition: transform var(--t-small) var(--go); -webkit-tap-highlight-color: transparent; }
-.book__page[data-side="right"] .book__sheet { transform: rotate(1.4deg); }
-.book__page .book__sheet:active { transform: scale(0.97); }
-.book__name { align-self: center; max-width: 38cqw; color: #6b4334; font: 700 max(13px, 4.3cqw)/1.2 var(--font-hand); }
-.book__back { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 13px 0 9px; border: 0; border-radius: 99px; background: #ffe0e0; color: #b3213f; font: 700 13.5px/1 var(--font-ui); cursor: pointer; }
+/* ---------- the book, and what lies on its pages (book.css has the book itself) ---------- */
+/* (room for the tab above it, the pencil beside it and the ribbon below) */
+.sketch .book { margin: 4.4cqw 5.6cqw 6cqw 3.6cqw; }
+/* where the next page lies: the canvas opens out of it and goes back into it */
+.book__next { position: absolute; left: 74.85%; top: 42.4%; width: 34cqw; aspect-ratio: 0.8; transform: translate(-50%, -50%) rotate(1.4deg); pointer-events: none; }
+.book__sheet { position: relative; padding: 0; border: 0; background: none; cursor: pointer; transform: rotate(var(--tilt, -2deg)); transition: transform var(--t-small) var(--go); -webkit-tap-highlight-color: transparent; }
+.book__sheet[data-side="right"] { transform: rotate(var(--tilt, 1.4deg)); }
+.sb-face .book__sheet:active { transform: scale(0.97); }
+.book__name { align-self: center; max-width: 34cqw; color: #6b4334; font: 700 max(13px, 4.3cqw)/1.2 var(--font-hand); }
+/* (a corner that's rolled up leaves the words their room) */
+.sb-face[data-side="right"][data-curl] :is(.book__name, .book__back) { margin-right: 9cqw; }
+.sb-face[data-side="left"][data-curl] :is(.book__name, .book__back) { margin-left: 10.6cqw; }
+.book__back { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 6px; border: 0; border-radius: 99px; background: #ffe0e0; color: #b3213f; font: 700 12.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.book__back .pencil-mark { width: 15px; height: 15px; }
 .book__back::after { content: ""; position: absolute; inset: -8px -6px; }
 .book__back:active { transform: scale(0.96); }
 .pencil-mark { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -44,51 +32,38 @@
 .book__sheet[data-up] .book__heart { opacity: 0; animation: none; }
 @keyframes book-heart { from { opacity: 0; transform: rotate(-10deg) scale(0.3); } }
 .book__heart svg { width: 100%; height: 100%; }
-.book__quiet,
-.book__first { grid-row: 1 / 3; margin: 0; padding: 0; border: 0; background: none; display: grid; gap: 1.6cqw; justify-items: center; align-content: center; width: 100%; height: 100%; color: #8d5f4c; text-align: center; cursor: pointer; }
-.book__quiet { cursor: default; }
-.book__quiet span,
-.book__first span { font: 700 max(17px, 5.8cqw)/1.1 var(--font-hand); max-width: 38cqw; overflow-wrap: anywhere; }
-.book__quiet small,
-.book__first small { font: 500 max(12.5px, 3.7cqw)/1.2 var(--font-ui); }
-.book__first { color: #b3213f; }
-.book__first { transition: opacity 140ms linear; }
-/* The ink that shows what one can do comes up off this page: the words step aside for it, and are back when it has gone. */
-.sketch:has(.sketch__phone[data-step="fly"]) .book__first { opacity: 0; }
-/* the corner lifts by itself now and then: there's a fresh page under this one */
-.book__corner { position: absolute; right: 0.4%; bottom: 0.6%; width: 10cqw; height: 10cqw; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 100% 100%; transform: scale(0.72); animation: book-corner 13s 3.4s var(--move) infinite; }
-.book__corner svg { display: block; width: 100%; height: 100%; }
-.book__corner::after { content: ""; position: absolute; inset: -16px 0 0 -16px; }
-@keyframes book-corner { 0%, 100% { transform: scale(0.72); } 5% { transform: scale(1.34); } 8% { transform: scale(1.12); } 11% { transform: scale(1.26); } 16% { transform: scale(0.72); } }
-/* the pencil, left in the fold as one does: it rolls a little when nobody looks */
-.book__pencil { position: absolute; left: 31.5%; top: 48.5%; width: 37%; transform: rotate(-89deg); pointer-events: none; animation: book-pencil 17s 8s var(--move) infinite; }
-.book__pencil svg { position: relative; display: block; width: 100%; }
-.book__pencil::before { content: ""; position: absolute; inset: 14% 6% -26% 0; border-radius: 9px; background: #7c4a2433; }
-@keyframes book-pencil { 0%, 100% { transform: rotate(-89deg); } 1.6% { transform: translateX(-1.4%) rotate(-87deg); } 3.2% { transform: translateX(1.1%) rotate(-90.6deg); } 5% { transform: rotate(-89deg); } }
 
-.sketch__news { display: flex; align-items: center; gap: 9px; margin: 14px 12px 0; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #fffaf0; color: #46152a; font: 600 14px/1.3 var(--font-ui); text-align: left; cursor: pointer; }
-/* In the dark the slip is the scrapbook's own evening paper. */
-:root[data-scheme="dark"] .sketch__news { background: #efe2d0; }
-.sketch__news svg { flex: none; }
-.sketch__news span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* an empty page: four corners stuck on, waiting */
+.sb-first { grid-row: 1 / 3; position: relative; display: grid; gap: 1.4cqw; justify-items: center; align-content: center; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; color: #b3213f; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 140ms linear; }
+.sb-first[data-quiet] { color: #7a4a3a; cursor: default; }
+.sb-first span { font: 700 max(17px, 5.8cqw)/1.1 var(--font-hand); max-width: 32cqw; overflow-wrap: anywhere; }
+.sb-first small { font: 500 max(12.5px, 3.7cqw)/1.2 var(--font-ui); }
+.sb-first:active { opacity: 0.7; }
+.sb-wait { position: absolute; left: 50%; top: 46%; width: 34cqw; aspect-ratio: 0.8; border: 0 solid transparent; border-image: var(--sb-wait) 30% / 7cqw / 0 stretch; transform: translate(-50%, -50%) rotate(1.4deg); }
+.sb-first[data-quiet] .sb-wait { transform: translate(-50%, -50%) rotate(-2deg); }
+/* The ink that shows what one can do comes up off this page: the words step aside for it, and are back when it has gone. */
+.sketch[data-flying] .sb-first { opacity: 0; }
+
+.sketch .sb-slip { width: calc(100% - 34px); margin: 0 17px; }
 
 /* ---------- the card for their lock screen ---------- */
-.sketch__card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 14px; align-items: center; padding: 20px 18px 0; }
-.sketch__words { display: grid; gap: 5px; min-width: 0; }
+.sketch__lock { overflow: hidden; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 10px 26px -20px var(--shadow); color: var(--text); container-type: inline-size; }
+/* ("draw" stands over the phone: on a small screen it's in sight before anybody scrolls) */
+.sketch__card { display: grid; grid-template: "words draw" auto "words phone" 1fr / minmax(0, 1fr) min(40cqw, 210px); gap: 0 14px; padding: 0 18px; }
+.sketch__words { grid-area: words; display: grid; align-content: start; justify-items: start; gap: 6px; min-width: 0; padding: 18px 0; }
 .sketch__words h3 { margin: 0; font: 700 24px/1.1 var(--font-hand); overflow-wrap: anywhere; }
-.sketch__words p { margin: 0; color: var(--desk-soft); font: 450 14.5px/1.42 var(--font-ui); overflow-wrap: anywhere; }
-.sketch__words p b { font-weight: 700; color: var(--desk-ink); }
-.sketch__draw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 112px; height: 48px; padding: 0 22px 0 18px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: transform var(--t-tap) var(--go); }
+.sketch__words p { margin: 0; color: var(--text-muted); font: 450 14px/1.42 var(--font-ui); overflow-wrap: anywhere; }
+.sketch__words p b { font-weight: 700; color: var(--text); }
+.sketch__draw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; grid-area: draw; min-width: 0; height: 46px; margin-top: 16px; padding: 0 14px 0 10px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 16px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: transform var(--t-tap) var(--go); }
 .sketch__draw:active { transform: scale(0.96); }
-.sketch__draw .pencil-mark { width: 21px; height: 21px; }
+.sketch__draw .pencil-mark { width: 20px; height: 20px; }
 .book__sheet[data-just="phone"], .book__sheet[data-just="note"] { animation: sketch-lay var(--t-panel) 240ms var(--go) backwards; }
 @keyframes sketch-lay { from { opacity: 0; transform: translateY(-14px) rotate(5deg) scale(1.08); } }
 .sketch__landed { display: grid; gap: 7px; animation: sketch-say var(--t-panel) var(--go) backwards; }
 @keyframes sketch-say { from { opacity: 0; transform: translateY(8px); } }
 
-.sketch__phone { position: relative; grid-column: 1 / -1; justify-self: center; width: 78cqw; max-width: 340px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; container-type: inline-size; -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--go); }
+.sketch__phone { grid-area: phone; position: relative; align-self: end; width: 100%; margin-top: 14px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; container-type: inline-size; -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--go); }
 .sketch__phone:active { transform: translateY(3px); }
-.sketch__phone::before { content: ""; position: absolute; inset: 1.6cqw -2.4cqw 0 2.4cqw; border-radius: 15cqw 15cqw 0 0; background: var(--desk-shade); }
 /* the ink, over the card: it flies in from our page */
 .sketch__ink { position: absolute; top: 36cqw; left: 6.75cqw; width: 86.5cqw; height: 35.64cqw; overflow: hidden; border-radius: 6.6cqw; pointer-events: none; }
 
@@ -105,24 +80,21 @@
 .sketch[data-away] .book__sheet[data-draft],
 .book__sheet[data-up] .piece { visibility: hidden; }
 
-/* this person's own phone */
-.sketch__mine { position: relative; display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 78px; padding: 12px 16px 12px 18px; border: 0; border-top: 1px solid var(--desk-grain); background: var(--desk); color: var(--desk-ink); font-family: var(--font-ui); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* this person's own phone: a line of small print */
+.sketch__mine { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 52px; padding: 7px 18px; border: 0; border-top: 1px solid var(--divider, var(--border)); background: none; color: var(--text-muted); font-family: var(--font-ui); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sketch__mine::after { flex: none; width: 6px; height: 6px; opacity: 0.8; }
 /* a piece of this person's own lock screen, with a card on it */
-.sketch__mini { position: relative; display: block; height: 44px; overflow: hidden; border-radius: 13px; background: #8b98bb; }
+.sketch__mini { position: relative; flex: none; display: block; width: 34px; height: 30px; overflow: hidden; border-radius: 9px; background: #8b98bb; }
 .sketch__mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; }
-.sketch__mini i { position: absolute; inset: 11px 5px; display: grid; place-items: center; border-radius: 7px; background: #ffffff80; box-shadow: inset 0 0 0 1px #ffffff80; }
-.sketch__mini svg { width: 16px; height: 16px; }
+.sketch__mini i { position: absolute; inset: 7px 4px; display: grid; place-items: center; border-radius: 5px; background: #ffffff80; box-shadow: inset 0 0 0 1px #ffffff80; }
+.sketch__mini svg { width: 12px; height: 12px; }
 .sketch__mine:not([data-open]) .sketch__mini { filter: saturate(0.35); opacity: 0.75; }
-.sketch__state { display: grid; gap: 3px; min-width: 0; }
-.sketch__state b { font-weight: 650; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
-.sketch__state small { color: var(--desk-soft); font-size: 13.5px; line-height: 1.3; }
-.sketch__mine:active { background: var(--desk-grain); }
+.sketch__state { flex: 1; display: grid; min-width: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.sketch__state b { font-weight: 600; color: var(--text); }
+.sketch__mine:active { background: var(--primary-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .book__corner, .book__pencil, .sketch__landed, .book__sheet, .lkp__phone, .piece__tape, .book__name, .book__heart { animation: none; }
+  .sketch__landed, .sketch__kept, .book__sheet, .lkp__phone, .piece__tape, .book__name, .book__heart { animation: none; }
   .book__sheet, .sketch__phone { transition: none; }
 }
-html[data-little-motion="off"] :is(.book__corner, .book__pencil, .sketch__landed, .book__sheet, .lkp__phone) { animation: none; }
-
-/* Behind an open game nobody sees it move: the phone works for the game alone. */
-.app-section__body[inert] :is(.book__corner, .book__pencil) { animation-play-state: paused; }
+html[data-little-motion="off"] :is(.sketch__landed, .sketch__kept, .book__sheet, .lkp__phone) { animation: none; }

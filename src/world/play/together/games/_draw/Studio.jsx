@@ -5,6 +5,7 @@ import { Go } from "../../../games/_solo/Solo.jsx";
 import Kit, { InkLevel } from "./Kit.jsx";
 import Pad from "./Pad.jsx";
 import { dropDraft, loadDraft, saveDraft } from "./draft.js";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 /**
  * A drawing turn: the paper (with anything the game puts above it or over it), the kit, and the
@@ -41,15 +42,16 @@ export default function Studio({ draftKey, height, limits, kind = "felt", header
     saveDraft(draftKey, { strokes: next, ink, size });
     onStrokes?.(before, next);
   };
+  const box = useRef(null);
   const send = async () => {
     const all = pad.current?.strokes() ?? [];
-    if (!all.length || sending) return;
+    if (sending || pointOut([!all.length && { at: () => box.current?.querySelector("canvas"), say: "your drawing" }], { so: "it can go" })) return;
     const ok = await onSend(all);
     if (ok) dropDraft(draftKey);
   };
 
   return (
-    <div className={`studio ${className}`.trim()}>
+    <div ref={box} className={`studio ${className}`.trim()}>
       {header}
       <div className="studio__paper">
         {top}
@@ -100,7 +102,7 @@ export default function Studio({ draftKey, height, limits, kind = "felt", header
           feel("slide");
         }}
         action={
-          <Go className="ink-send" disabled={!strokes.length || sending} onClick={send}>
+          <Go className="ink-send" disabled={sending} onClick={send}>
             {sendLabel}
           </Go>
         }

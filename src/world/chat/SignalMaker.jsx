@@ -9,6 +9,7 @@ import { usePlusGate } from "../plus/gate.jsx";
 import { oneEmoji } from "./oneEmoji.js";
 import { SignalPicture, colourOf } from "./signalArt.jsx";
 import "./signalMaker.css";
+import { pointOut } from "../../shared/missing/missing.js";
 
 /** Its emoji, what it says when they give it no words, and how it moves and sounds. */
 const IDEAS = [
@@ -95,7 +96,7 @@ export default function SignalMaker({ one = null, mine = 0, onDone }) {
   const gate = usePlusGate();
   const save = async (event) => {
     event.preventDefault();
-    if (!words || work.isPending) return;
+    if (work.isPending || pointOut([!words && { at: () => document.querySelector(".sgm__name input"), say: "what it says" }], { so: "it’s yours" })) return;
     // Anybody can make one and look at it; keeping it is plus. (Closed again: it's still here, as they made it.)
     if (gate.on && !one && !(await gate.ask({ reason: "signal:own", name: "a signal of your own", art: <span className="pl-signal"><SignalPicture signal="own" emoji={emoji} sound={sound} colour={colour} life="still" /></span> }))) return;
     if (!one && mine >= SIGNAL_LIMITS.paid) return setError(`that’s all ${SIGNAL_LIMITS.paid} ♡ take one out first`);
@@ -144,7 +145,7 @@ export default function SignalMaker({ one = null, mine = 0, onDone }) {
       </div>
       {any && <AnyColour colour={colour} onChange={setColour} />}
       {error && <p className="sgm__error" role="alert">{error}</p>}
-      <button type="submit" className="sgm__save" disabled={!words || work.isPending}>{work.isPending ? "saving…" : "save it ♡"}</button>
+      <button type="submit" className="sgm__save" disabled={work.isPending}>{work.isPending ? "saving…" : "save it ♡"}</button>
     </form>
   );
 }

@@ -13,6 +13,7 @@ import { Face, useFaces } from "../../Players.jsx";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
 import Dial, { LIGHTS, LittleDial, isDark } from "./Dial.jsx";
 import "./between.css";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 // somewhere between: one arc of light goes from one word to the other. One of you sees where the spot lies between the two ends of the
 // card and writes a little clue under the arc; the other slides the ring there. Then the light pales and the spot opens in it. Six
@@ -146,7 +147,7 @@ function useWriter({ duo, view, own, setOwn }) {
   const left = CHANGES - view.changes;
   const send = async (event) => {
     event?.preventDefault();
-    if (duo.pending) return;
+    if (duo.pending || pointOut([!text.trim() && { at: () => field.current?.querySelector("textarea"), say: "your clue" }], { so: "it can go" })) return;
     // Checked here (the server can't read it), then sealed; the move names the item (phase 7a).
     const problem = clueProblem(text);
     if (problem) {
@@ -224,7 +225,7 @@ function useWriter({ duo, view, own, setOwn }) {
     ),
     below: (
       <form className="sb-write" onSubmit={send}>
-        <Go type="submit" onMouseDown={keepFocus} disabled={!text.trim() || duo.pending}>
+        <Go type="submit" onMouseDown={keepFocus} disabled={duo.pending}>
           send the clue ♡
         </Go>
         <div className="sb-tools">

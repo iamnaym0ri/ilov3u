@@ -16,11 +16,15 @@ import "./page.css";
 /** How tall the page is, in its own units. */
 export function useTall(ref, wide, least) {
   const [tall, setTall] = useState(least);
+  const known = useRef(false);
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return undefined;
     const read = () => node.offsetWidth && setTall(Math.max(1, Math.round((node.offsetHeight / node.offsetWidth) * wide * 2) / 2));
-    read();
+    // (Back from another section it's known already. The watcher looks once more before anything is seen, when the whole page is laid
+    // out: asked here, one page after the other, each asking laid it all out again.)
+    if (!known.current || typeof ResizeObserver === "undefined") read();
+    known.current = true;
     if (typeof ResizeObserver === "undefined") return undefined;
     const watch = new ResizeObserver(read);
     watch.observe(node);
@@ -164,19 +168,20 @@ export function NotePage({ note, signature, edit = null }) {
  */
 export function PageScroll({ still = false, children }) {
   const ref = useRef(null);
+  const known = useRef(false);
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return undefined;
     const mark = () => {
-      const inside = node.firstElementChild?.offsetHeight ?? 0;
-      const more = inside > node.clientHeight + 2;
-      node.dataset.more = more ? "1" : "";
-      node.dataset.below = more && node.scrollTop + node.clientHeight < inside - 2 ? "1" : "";
-      node.dataset.above = more && node.scrollTop > 2 ? "1" : "";
-      if (!still) node.tabIndex = more ? 0 : -1;
+      const [inside, room, at] = [node.firstElementChild?.offsetHeight ?? 0, node.clientHeight, node.scrollTop];
+      const more = inside > room + 2;
+      const now = { more: more ? "1" : "", below: more && at + room < inside - 2 ? "1" : "", above: more && at > 2 ? "1" : "" };
+      for (const key in now) if (node.dataset[key] !== now[key]) node.dataset[key] = now[key];
+      if (!still && node.tabIndex !== (more ? 0 : -1)) node.tabIndex = more ? 0 : -1;
     };
-    mark();
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(mark) : null;
+    if (!known.current || !watch) mark(); // (back again it's known: useTall)
+    known.current = true;
     if (!still) {
       node.addEventListener("scroll", mark, { passive: true });
       watch?.observe(node);

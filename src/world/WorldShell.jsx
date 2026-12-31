@@ -17,6 +17,7 @@ import Guard from "../shared/guard/Guard.jsx";
 import KeptTabs from "./KeptTabs.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
+import { startTurns } from "../shared/turns.js";
 import { tabOf } from "../lib/appLinks.js";
 import { isAppShell } from "../lib/native.js";
 import { ClosingBanner, ClosingUnshown, SafetyBanner, SafetyUnshown } from "./me/AccountScreens.jsx";
@@ -190,6 +191,8 @@ function AppShell({ pages }) {
       delete document.body.dataset.tab;
     };
   }, [tab]);
+  // The little drawings on every page move one after the other, never all at once.
+  useEffect(() => startTurns(), []);
   // The ribbon above the shrine dances only while the page is pulled down far enough to show it.
   const ribbon = useRef(null);
   useEffect(() => {

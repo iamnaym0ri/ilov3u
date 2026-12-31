@@ -1,5 +1,4 @@
 /* One motion language for the whole app (round 2). Only transform and opacity move. */
-[data-resting], [data-resting] :is(*, *::before, *::after) { animation-play-state: paused !important; } /* resting.js */
 :root {
   --go: cubic-bezier(.22, 1, .36, 1);        /* arriving: fast start, long soft landing */
   --leave: cubic-bezier(.5, 0, .75, 0);      /* leaving: always quicker than arriving */

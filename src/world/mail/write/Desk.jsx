@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "../../../lib/native.js";
 import { reducedMotion } from "../flight.js";
 import { Sticker, stickerName } from "../stickers/Sticker.jsx";
@@ -113,6 +113,14 @@ export function TrayGrid({ label, options, value, onChange, rows = 2, kind }) {
   const box = useRef(null);
   const at = options.findIndex(({ key }) => key === value);
   const settled = useRef(false);
+  // The ones in sight are drawn at once, the others when the tray has come: it opens under the finger, not after it.
+  const [all, setAll] = useState(options.length <= 10);
+  useEffect(() => {
+    if (all) return undefined;
+    const timer = setTimeout(() => startTransition(() => setAll(true)), 460);
+    return () => clearTimeout(timer);
+  }, [all]);
+  const near = Math.max(0, at);
   const centre = useCallback((smooth) => {
     const node = box.current;
     const chosen = node?.querySelector('[aria-checked="true"]');
@@ -127,7 +135,7 @@ export function TrayGrid({ label, options, value, onChange, rows = 2, kind }) {
   return (
     <div ref={box} className="mail-offers" data-kind={kind} role="radiogroup" aria-label={label} style={{ "--rows": rows, "--col": Math.floor(Math.max(0, at) / rows), "--row": Math.max(0, at) % rows }}>
       <span className="mail-offers__ring" aria-hidden="true" data-none={at < 0 || undefined} />
-      {options.map(({ key, label: name, art, mark }) => (
+      {options.map(({ key, label: name, art, mark }, i) => (
         <button
           key={key}
           type="button"
@@ -142,7 +150,7 @@ export function TrayGrid({ label, options, value, onChange, rows = 2, kind }) {
           }}
         >
           <span className="mail-offer__art" aria-hidden="true">
-            {art}
+            {all || Math.abs(i - near) < rows * 4 ? art : null}
           </span>
           <span className="mail-offer__name" aria-hidden="true">
             {name}

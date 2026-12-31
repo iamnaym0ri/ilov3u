@@ -25,10 +25,13 @@ export function wordsFor(done, { name, quiet, doors }) {
   return door ? { title: words, words: "it’s in our book too." } : { title: "on its way ♡", words: `${words}. it’s in our book too.` };
 }
 
+/** What opens lies over the page, which stays where it was (AppFrame.jsx). */
+const OVER = { over: true };
+
 /**
  * `base`: this page's own address ({ gallery: "1" }, or {}); `param`: the name its open drawing goes by. `list`: what
  * the viewer steps through. `placeOf(id)`: where a drawing lies on the page. `spots`: where the canvas goes back into
- * (Easel.jsx). Answers { draw, look, up, away, landed, inFront }: `up`: the id that's up.
+ * (Easel.jsx). Answers { draw, look, up, away, took, landed, inFront }: `up`: the id that's up; `took`: the canvas comes back with something sent or kept.
  */
 export function useDesk({ base = {}, param = "look", list, ready = true, placeOf, spots = {} }) {
   const navigate = useNavigate();
@@ -52,6 +55,7 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
   const [seen, setSeen] = useState(null); // the drawing that's up: { id }
   const [up, setUp] = useState(null); // whose place on the page is empty meanwhile
   const [away, setAway] = useState(null);
+  const [took, setTook] = useState(false); // the canvas is on its way back with something sent or kept
   const [landed, setLanded] = useState(null);
 
   const asked = params.get("sketchbook") === "1";
@@ -62,7 +66,7 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
     const next = new URLSearchParams({ ...base, ...more }).toString();
     return `/world/play${next ? `?${next}` : ""}`;
   };
-  const back = (steps = 1) => (tabDepth() >= steps ? navigate(-steps) : navigate(address(), { replace: true }));
+  const back = (steps = 1) => (tabDepth() >= steps ? navigate(-steps) : navigate(address(), { replace: true, state: OVER }));
 
   // ---------- one drawing ----------
   const known = wanted && list.some((piece) => piece.id === wanted) ? wanted : null;
@@ -87,7 +91,7 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
     if (!id || wanted || looking.current) return;
     looking.current = true;
     from.current = node?.querySelector?.(".piece") ?? node;
-    navigate(address({ [param]: id }));
+    navigate(address({ [param]: id }), { state: OVER });
   };
   const looked = () => {
     setSeen(null);
@@ -109,10 +113,11 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
   const draw = (next) => {
     if (asked || how.current) return; // a second tap on the way in
     how.current = next;
-    navigate(address({ ...(wanted ? { [param]: wanted } : {}), sketchbook: "1", ...(next.place === "phone" ? { on: "lock" } : {}) }));
+    navigate(address({ ...(wanted ? { [param]: wanted } : {}), sketchbook: "1", ...(next.place === "phone" ? { on: "lock" } : {}) }), { state: OVER });
   };
   const leaving = (target, done) => {
     setAway(target);
+    setTook(Boolean(done));
     // It has gone somewhere: the drawing it began from isn't waiting beneath any more.
     if (done && seen) {
       setSeen(null);
@@ -131,12 +136,13 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
     }
     setOpen(null);
     setAway(null);
+    setTook(false);
     const now = new URLSearchParams(window.location.search);
     if (now.get("sketchbook") === "1") back(done && now.get(param) ? 2 : 1);
   };
   const inFront = (
     <>
-      {seen && list.some((piece) => piece.id === seen.id) && <Viewer ref={viewer} list={list} id={seen.id} from={from.current} placeOf={placeOf} onStep={(id) => navigate(address({ [param]: id }), { replace: true })} onOut={setUp} onClose={looked} onDraw={draw} />}
+      {seen && list.some((piece) => piece.id === seen.id) && <Viewer ref={viewer} list={list} id={seen.id} from={from.current} placeOf={placeOf} onStep={(id) => navigate(address({ [param]: id }), { replace: true, state: OVER })} onOut={setUp} onClose={looked} onDraw={draw} />}
       {open && (
         <Easel
           key={open.key}
@@ -146,7 +152,7 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
           answer={open.answer ?? null}
           again={open.strokes ?? null}
           from={open.from}
-          spots={seen ? { page: (done) => (done ? spots.page?.(done) : viewer.current?.sheet()), phone: (done) => (done ? spots.phone?.() : (open.from ?? null)) } : { ...spots, page: (done) => (open.answer && !done ? open.from : spots.page?.(done, true)) }}
+          spots={seen ? { page: (done) => (done ? spots.page?.(done) : viewer.current?.sheet()), phone: (done) => (done ? spots.phone?.(done) : (open.from ?? null)) } : { ...spots, page: (done) => (open.answer && !done ? open.from : spots.page?.(done, true)) }}
           phone={{ name, tz: clock.tz, screens: screens.data, doors, quiet: quietNow }}
           askWallpaper={askWallpaper}
           paints={paints}
@@ -159,5 +165,5 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
       )}
     </>
   );
-  return { draw, look, up, away: open ? away : null, busy: Boolean(open) || Boolean(seen), landed, inFront };
+  return { draw, look, up, away: open ? away : null, took, busy: Boolean(open) || Boolean(seen), landed, inFront };
 }

@@ -99,10 +99,22 @@ async function work() {
 
 // ---------------------------------------------------------------- kept on this phone
 // Painting is quick, a whole room of it isn't: what has been painted once is there at once the next time. Only art, nothing of anybody's;
-// with a new version of the app all of it is painted anew. (In the lab nothing is kept: there the art changes under its name.)
+// after an update of the app a picture is used on if its drawing is still the same, line for line, and painted anew if it isn't.
+// (In the lab nothing is kept: there the art changes under its name.)
 /* global __APP_BUNDLE_VERSION__ */
 const VERSION = typeof __APP_BUNDLE_VERSION__ === "string" ? __APP_BUNDLE_VERSION__ : null;
 const [MOST, LARGEST] = [900, 2.5e6]; // pictures, bytes of one
+const WAY = "2"; // how a drawing becomes a picture, below: another number, and all of them are painted anew
+/** What tells one drawing from another: its text, boiled down. */
+export function markOf(text) {
+  let [a, b] = [0x811c9dc5, 0x9e3779b9];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b ^ (c + i), 2246822519);
+  }
+  return `${text.length}.${a >>> 0}.${b >>> 0}`;
+}
 const soonOr = (promise, ms) => Promise.race([promise, new Promise((go) => setTimeout(go, ms, null))]);
 let shelf = null;
 const opened = () => (shelf ??= !VERSION || typeof indexedDB === "undefined" ? Promise.resolve(null) : soonOr(new Promise((go) => {
@@ -115,7 +127,7 @@ const opened = () => (shelf ??= !VERSION || typeof indexedDB === "undefined" ? P
       db.onversionchange = () => (db.close(), (shelf = Promise.resolve(null)));
       of.onerror = () => go(null);
       of.onsuccess = () => {
-        if (of.result !== VERSION) (all.clear(), all.put(VERSION, "version"));
+        if (of.result !== WAY) (all.clear(), all.put(WAY, "version"));
         go(db);
       };
     };
@@ -136,10 +148,12 @@ const asked = async (mode, ask) => {
     }
   }), 900);
 };
-async function keep(name, blob, { box, wide, high }) {
-  if (!VERSION || blob.size > LARGEST || (await asked("readonly", (all) => all.count())) > MOST) return;
+async function keep(name, blob, { box, wide, high }, mark) {
+  if (!VERSION || blob.size > LARGEST) return;
+  // (Full: what older versions left lies there too. It starts again with what is used now.)
+  if ((await asked("readonly", (all) => all.count())) > MOST) await asked("readwrite", (all) => (all.clear(), all.put(WAY, "version")));
   const bytes = await blob.arrayBuffer();
-  await asked("readwrite", (all) => all.put({ bytes, box, wide, high }, name));
+  await asked("readwrite", (all) => all.put({ bytes, box, wide, high, mark, version: VERSION }, name));
 }
 
 /** What of a drawing isn't empty paper, in its own units, with a little air. */
@@ -175,10 +189,11 @@ export function picture(key, art, box, width, how = {}) {
   if (!one) {
     one = { url: null, box, wide: cut || within ? 1 : wide, high: cut || within ? 1 : high, users: 0, used: performance.now(), making: null };
     made.set(name, one);
+    const drawing = () => sheet(inked(art), box, wide, high);
     const paint = async () => {
       if (!one.users && !soon) return (made.delete(name), one); // (nobody waits for it any more: another drawer is open)
       try {
-        const canvas = document.createElement("canvas"), svg = sheet(inked(art), box, wide, high);
+        const canvas = document.createElement("canvas"), svg = drawing();
         if (cut || within) {
           const from = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
           try {
@@ -200,24 +215,39 @@ export function picture(key, art, box, width, how = {}) {
         await loaded(url); // ready to show at once, without a blink
         one.url = url;
         tidy();
-        keep(name, blob, one).catch(() => {});
+        keep(name, blob, one, markOf(svg)).catch(() => {});
       } catch {
         made.delete(name);
       }
       return one;
     };
-    one.making = !VERSION ? queue(paint, soon) : asked("readonly", (all) => all.get(name)).then(async (kept) => {
-      if (!kept?.bytes) return queue(paint, soon);
+    const take = async (kept) => {
       const url = URL.createObjectURL(new Blob([kept.bytes], { type: "image/png" }));
       try {
         await loaded(url);
       } catch {
         URL.revokeObjectURL(url);
-        return queue(paint, soon);
+        return null;
       }
       Object.assign(one, { url, box: kept.box, wide: kept.wide, high: kept.high });
       tidy();
       return one;
+    };
+    // Kept by an older version of the app: the drawing is written out once more and compared, which is far less than painting it.
+    const compare = async (kept) => {
+      if (!one.users && !soon) return paint();
+      try {
+        if (kept.mark !== markOf(drawing()) || !(await take(kept))) return paint();
+      } catch {
+        return paint();
+      }
+      asked("readwrite", (all) => all.put({ ...kept, version: VERSION }, name)).catch(() => {});
+      return one;
+    };
+    one.making = !VERSION ? queue(paint, soon) : asked("readonly", (all) => all.get(name)).then(async (kept) => {
+      if (!kept?.bytes) return queue(paint, soon);
+      if (kept.version !== VERSION) return queue(() => compare(kept), soon);
+      return (await take(kept)) ?? queue(paint, soon);
     });
   }
   one.used = performance.now();

@@ -11,6 +11,7 @@ import { goingBack, tellStage } from "./journey/journey.js";
 import { Go, InviteCornerContext, putKeyboardAway, Soft, Wrong } from "./journey/ui.jsx";
 import { setJoining } from "../../lib/joining.js";
 import { useMeanwhile } from "./Meanwhile.jsx";
+import { pointOut } from "../../shared/missing/missing.js";
 
 // The invite this phone made, kept in memory only: its link holds the secret, so it's never stored
 // and can't be shown again after the app closes (a new invite is one tap). `sent`: it has been shared.
@@ -588,7 +589,7 @@ function Join({ link, onBack, onJoined, onPaired }) {
       onBack={onBack}
       foot={
         <>
-          <Go {...(same ? { onClick: () => look(link) } : { type: "submit", form: "onboard-open" })} busy={busy === "open"} said="opening…" disabled={Boolean(busy) || !(same || pasted.trim())}>
+          <Go {...(same ? { onClick: () => look(link) } : { type: "submit", form: "onboard-open" })} busy={busy === "open"} said="opening…" disabled={Boolean(busy)}>
             {same ? "try again" : "open the invite"}
           </Go>
           {toolsAvailable() && (
@@ -604,7 +605,7 @@ function Join({ link, onBack, onJoined, onPaired }) {
         className="jy-field"
         onSubmit={(event) => {
           event.preventDefault();
-          if (busy) return;
+          if (busy || pointOut([!pasted.trim() && { at: () => document.getElementById("onboard-invite"), say: "the link your person sent" }], { so: "it opens" })) return;
           const clean = inviteLinkOf(pasted);
           if (!clean) {
             setError("that isn’t an ilov3u invite link.");

@@ -185,7 +185,7 @@ test("Its entry: a report the game sends is taken, the best is the board, and th
 
 test("Its card and its cover are there, and its files make no request and name no price", () => {
   const read = (file) => readFileSync(new URL(`../src/world/play/games/brain/red-thread/${file}`, import.meta.url), "utf8");
-  assert.ok(existsSync(new URL("../public/covers/red-thread.svg", import.meta.url)));
+  assert.ok(existsSync(new URL("../public/covers/red-thread.webp", import.meta.url)));
   assert.match(read("index.js"), /id: "red-thread",\s+shelf: "brain",/);
   for (const file of ["index.js", "Game.jsx", "Loom.jsx", "logic.js", "pairs.jsx", "yarn.js", "harp.js", "red-thread.css"]) assert.doesNotMatch(read(file), /fetch\(|https?:\/\/(?!www\.w3\.org)|\bplus\b.*(ilov3u|member)|\$\d/i, file);
 });

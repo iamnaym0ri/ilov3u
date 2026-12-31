@@ -169,7 +169,7 @@ test("Its entry: the report the game sends is taken, the best is the stamps, and
   assert.deepEqual(given({ score: 60, letters: 3 }), ["st-paper-plane", "st-stamp"]);
   assert.equal(countFinished("paper-plane", checkResult("paper-plane", { score: 33, letters: 1 }), {}).data.best, 33);
   assert.deepEqual(STICKERS.map((sticker) => sticker.id), ["st-paper-plane", "st-stamp"]);
-  assert.ok(existsSync(new URL("../public/covers/paper-plane.svg", import.meta.url)));
+  assert.ok(existsSync(new URL("../public/covers/paper-plane.webp", import.meta.url)));
   for (const file of ["index.js", "Game.jsx", "Scene.jsx", "engine.js", "logic.js", "art.js", "plane.css"]) assert.doesNotMatch(readFileSync(new URL(`../src/world/play/games/dexterity/paper-plane/${file}`, import.meta.url), "utf8"), /fetch\(|https?:\/\/(?!www\.w3\.org)|\$\d/i, file);
 });
 

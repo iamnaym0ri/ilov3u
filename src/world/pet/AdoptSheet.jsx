@@ -11,6 +11,7 @@ import Wardrobe from "./Wardrobe.jsx";
 import { BREEDS } from "./body/breeds.js";
 import { useAdopt } from "./usePet.js";
 import { BREED_LINES } from "./words.js";
+import { pointOut } from "../../shared/missing/missing.js";
 
 const offered = (species) => Object.keys(BREED_NAMES[species]).filter((key) => BREEDS[key]);
 
@@ -30,6 +31,7 @@ export default function AdoptSheet({ taken, partner, onClose }) {
     setTimeout(onClose, 300);
   };
   const take = async () => {
+    if (pointOut([!its && { at: () => document.querySelector(".pt-row input"), say: "a name" }], { so: "it comes home" })) return;
     haptic("medium");
     try {
       await adopt.mutateAsync({ species, breed, name: its, collar });
@@ -77,7 +79,7 @@ export default function AdoptSheet({ taken, partner, onClose }) {
             </label>
             <Wardrobe value={collar} name={its} species={species} onPick={setCollar} />
             <p className="pt-small">one pet for the two of you, and this is it, for good. its name and its collar can change later, but never who it is.</p>
-            <button type="button" className="pt-go" disabled={!its || adopt.isPending} onClick={take}>
+            <button type="button" className="pt-go" disabled={adopt.isPending} onClick={take}>
               {its ? `take ${its} home` : "take them home"}
             </button>
             <button type="button" className="pt-back" onClick={() => setNaming(false)}>

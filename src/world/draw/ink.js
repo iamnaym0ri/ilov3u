@@ -214,17 +214,22 @@ export function outline(points, size, done = true, bold = 1) {
   });
 }
 
-function fillOutline(ctx, ring) {
+/** A soft closed line round `ring`, into a context or a Path2D. */
+export function traceRing(to, ring) {
   if (ring.length < 3) return;
   const mid = (a, b) => (a + b) / 2;
-  ctx.beginPath();
-  ctx.moveTo(ring[0][0], ring[0][1]);
+  to.moveTo(ring[0][0], ring[0][1]);
   for (let i = 1; i < ring.length; i += 1) {
     const [x, y] = ring[i];
     const [nx, ny] = ring[(i + 1) % ring.length];
-    ctx.quadraticCurveTo(x, y, mid(x, nx), mid(y, ny));
+    to.quadraticCurveTo(x, y, mid(x, nx), mid(y, ny));
   }
-  ctx.closePath();
+  to.closePath();
+}
+function fillOutline(ctx, ring) {
+  if (ring.length < 3) return;
+  ctx.beginPath();
+  traceRing(ctx, ring);
   ctx.fill();
 }
 
@@ -244,8 +249,8 @@ const LIGHT_INKS = new Set(["#f7c63e", "#fff3e2"]);
 const EDGE = [[6, 0.3], [14, 0.14]];
 export const edgeOf = (colour) => (LIGHT_INKS.has(String(colour).toLowerCase()) ? "58,22,42" : "255,250,244");
 
-/** The edge of the line whose shape is on the context, under everything that's painted already. */
-export function paintEdge(ctx, colour, k = 1) {
+/** The edge of the line whose shape is on the context (or of `path`), under everything that's painted already. */
+export function paintEdge(ctx, colour, k = 1, path = null) {
   const tone = edgeOf(colour);
   ctx.save();
   ctx.globalCompositeOperation = "destination-over";
@@ -254,7 +259,8 @@ export function paintEdge(ctx, colour, k = 1) {
   for (const [wide, strong] of EDGE) {
     ctx.lineWidth = wide * k;
     ctx.strokeStyle = `rgba(${tone},${strong})`;
-    ctx.stroke();
+    if (path) ctx.stroke(path);
+    else ctx.stroke();
   }
   ctx.restore();
 }

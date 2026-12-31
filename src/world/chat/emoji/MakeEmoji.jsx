@@ -18,6 +18,7 @@ import Pad from "./Pad.jsx";
 import Photo, { ZOOM_MAX, openPhoto, placed, sourceOf } from "./Photo.jsx";
 import "./card.css";
 import "./maker.css";
+import { pointOut } from "../../../shared/missing/missing.js";
 
 const INKS = [
   ["ink", "#3a1b2c"],
@@ -296,7 +297,8 @@ export default function MakeEmoji({ origin, first = "", taken: names = [], keys,
 
   function off() {
     const bounds = source && boundsOf(source);
-    if (!bounds || step === "name") return;
+    if (step === "name") return;
+    if (!bounds) return void pointOut([{ at: () => nodes.current.page, say: from === "photo" ? "a photo" : "a little drawing" }], { so: "it peels off" });
     haptic("medium");
     coming.current?.seek(coming.current.total);
     // On its way back already, and nothing drawn since: it turns round where it is.
@@ -588,7 +590,7 @@ export default function MakeEmoji({ origin, first = "", taken: names = [], keys,
           </button>
         </div>
       </div>
-      <button ref={hold("next")} type="button" className="maker__next" inert={named} disabled={!source} onClick={off}>
+      <button ref={hold("next")} type="button" className="maker__next" inert={named} onClick={off}>
         {from === "photo" ? "cut it out" : "peel it off"}
       </button>
 

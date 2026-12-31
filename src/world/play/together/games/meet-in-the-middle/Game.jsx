@@ -15,6 +15,7 @@ import { Painted, PaintedIn } from "../../../games/_solo/paint.jsx";
 import { PegArt } from "../_tables/wood.jsx";
 import { BudArt, EarthArt, PacketArt, PetalArt, PotArt, TwigArt, night } from "./glass-art.jsx";
 import "./middle.css";
+import { pointOut } from "../../../../../shared/missing/missing.js";
 
 // meet in the middle: both type a word in secret; both show; now each types a word that sits between
 // those two, and again, until you say the same word. Two threads hang from the shelf, one a side, and
@@ -350,7 +351,7 @@ export default function Game({ duo: sealed }) {
   const send = async (event) => {
     event.preventDefault();
     const word = tidyWord(text);
-    if (!word) return;
+    if (!word) return void pointOut([{ at: row.current?.querySelector("input"), say: "a word" }], { so: "it’s locked in" });
     if (problem) {
       duo.showError(problem);
       nope(row.current);
@@ -422,7 +423,7 @@ export default function Game({ duo: sealed }) {
             spellCheck
             enterKeyHint="send"
           />
-          <Go type="submit" className="mim-send" onMouseDown={keepFocus} disabled={!text.trim() || duo.pending}>
+          <Go type="submit" className="mim-send" onMouseDown={keepFocus} disabled={duo.pending}>
             lock in ♡
           </Go>
         </div>

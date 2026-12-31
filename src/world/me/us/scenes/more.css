@@ -125,6 +125,5 @@
 .us-sc-settled > .us-sc-says { opacity: 0; }
 .us-sc-settled > .us-sc-rocket { transform-origin: 50% 100%; animation: us-sc-lift-off 11s ease-in-out infinite; }
 .us-sc-settled > .us-sc-boo { animation: us-sc-boo 16s var(--move) infinite; }
-.us-home[data-covered] :is(.us-sc, .us-sc-settled) *, :is(.us-sc, .us-sc-settled)[data-resting] * { animation-play-state: paused !important; }
 /* A thumbnail is a still. */
 .us-sc-sample * { animation: none !important; }

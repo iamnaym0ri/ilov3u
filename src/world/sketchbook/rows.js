@@ -1,8 +1,8 @@
 // How the drawings lie on the book's pages (round 3): in rows as wide as the page, each row as high as what's in it
 // makes it, so big ones and small ones come by themselves and nothing is cut. Pure (scripts/test-sketchbook.mjs).
 
-/** How wide a drawing (`ratio`: wide over high) lies on a page of the open book (art.jsx BookArt), in hundredths of the book's width. */
-const ROOM = { w: 34.5, h: 40.5 };
+/** How wide a drawing (`ratio`: wide over high) lies on a page of the open book (bookArt.jsx), in hundredths of the book's width. */
+const ROOM = { w: 36.5, h: 42.5 };
 export const sheetWide = (ratio) => Math.min(ROOM.w, ROOM.h * ratio);
 
 /** How high a row wants to be, one after the other: that's the scrapbook in it. */
@@ -35,9 +35,15 @@ export function rowsOf(ratios, { width, gap = 16, tall = 226 }) {
   return rows;
 }
 
-/** A small tilt of its own for each piece, always the same one. */
-export function tiltOf(id) {
+const luckOf = (id) => {
   let n = 7;
   for (const letter of String(id)) n = (n * 31 + letter.charCodeAt(0)) % 997;
+  return n;
+};
+/** What holds it on the page, always the same: a strip of tape, two at its corners, photo corners or a wire clip (holds.css). */
+export const holdOf = (id) => (id === "landed" ? "tape" : ["tape", "corners", "two", "tape", "clip", "corners", "two"][(luckOf(id) >> 2) % 7]);
+/** A small tilt of its own for each piece, always the same one. */
+export function tiltOf(id) {
+  const n = luckOf(id);
   return (((n % 37) / 36) * 3.2 - 1.6).toFixed(2);
 }

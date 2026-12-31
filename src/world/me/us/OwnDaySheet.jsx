@@ -48,6 +48,8 @@ export default function OwnDaySheet({ draft, since, list, them = null, onClose }
   const today = phoneDay();
   const start = useRef(NONE);
   const row = useRef(null);
+  const name = useRef(null);
+  const calendar = useRef(null);
   // (The kept day itself: on the road it may share its hill with another, or be there again every year.)
   const kept = draft?.of ?? (draft?.id ? { ...draft, title: draft.title ?? draft.label } : null);
   // (Only whoever wrote a thing can change it, here as everywhere: the other one looks at it.)
@@ -75,7 +77,12 @@ export default function OwnDaySheet({ draft, since, list, them = null, onClose }
         doneOnly={theirs}
         onClose={onClose}
         dirty={["title", "charm", "yearly"].some((key) => now[key] !== start.current[key]) || Boolean(kept && now.date !== kept.date)}
-        saveDisabled={!body || now.date < since}
+        needs={[
+          !now.title.trim() && { at: name, say: "what happened" },
+          (!now.date || now.date < since) && { at: calendar, say: now.date ? "a day since you two" : "its day" },
+          now.title.trim() && now.date && now.date >= since && !body && { at: name, say: "other words for it" },
+        ]}
+        so="it’s on your road"
         saving={save.isPending}
         error={save.error?.message ?? null}
         onSave={theirs ? undefined : () => save.mutateAsync({ id: kept?.id, ...now }).then(() => haptic("success"))}
@@ -85,7 +92,7 @@ export default function OwnDaySheet({ draft, since, list, them = null, onClose }
         <div className={`st-own__all${theirs ? " is-theirs" : ""}`} inert={theirs}>
         <div className="st-own__words">
           <EditField label="what happened, or will">
-            <input type="text" value={now.title} maxLength={TITLE_MAX} enterKeyHint="done" autoComplete="off" onChange={(event) => change({ title: event.target.value })} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
+            <input ref={name} type="text" value={now.title} maxLength={TITLE_MAX} enterKeyHint="done" autoComplete="off" onChange={(event) => change({ title: event.target.value })} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
           </EditField>
           {!kept && (
             <div className="st-own__row" data-sheet-no-drag="" role="group" aria-label="ideas">
@@ -98,7 +105,7 @@ export default function OwnDaySheet({ draft, since, list, them = null, onClose }
             </div>
           )}
         </div>
-        <div className="st-own__day">
+        <div ref={calendar} className="st-own__day">
           <MonthCalendar value={now.date} today={today} since={since} list={list} onChange={(date) => (document.activeElement?.matches?.("input") && document.activeElement.blur(), change({ date }))} />
           {now.date && (
             <p className="st-own__said" aria-live="polite">

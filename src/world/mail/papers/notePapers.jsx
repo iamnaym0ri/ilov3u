@@ -1,3 +1,4 @@
+import { drawnOnce } from "./drawn.js";
 // A little note's papers: cut, not only coloured. Each is an outline worked out for the size it gets (364 wide, NOTE),
 // with its few drawn things on it. In the list the same paper lies, only smaller (NoteSmall.jsx). Colours: papers.css
 // (`.note-cut`).
@@ -371,7 +372,7 @@ export const noteLay = (paper) => ({ pad: of(paper).pad, tall: of(paper).tall ??
 export const noteCut = (paper, w, h) => of(paper).cut(w, h);
 
 /** The paper for a box of `w` × `h` units, for an SVG of that size. */
-export function NoteGround({ paper, w = NOTE, h, id }) {
+export const NoteGround = drawnOnce(function NoteGround({ paper, w = NOTE, h, id }) {
   const { cut, Under, On, Over } = of(paper);
   const d = cut(w, h);
   return (
@@ -391,4 +392,4 @@ export function NoteGround({ paper, w = NOTE, h, id }) {
       {Over && <Over w={w} h={h} id={id} />}
     </g>
   );
-}
+});

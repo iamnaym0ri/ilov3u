@@ -1,0 +1,52 @@
+/* The open book (art.jsx, Book.jsx). Its box is the boards, 344 by 226; the pictures in it hang over that by as much as the tab,
+   the ribbon and the pencil do. Everything goes by the book's own width (cqw). */
+.book { position: relative; display: block; aspect-ratio: 344 / 226; container-type: inline-size; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sb-art { position: absolute; inset: 0; display: block; }
+.sb-plain { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sb-print { position: absolute; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.sb-print[data-is="base"] { left: -2.3256%; top: -7.9646%; width: 109.3023%; height: 123.8938%; }
+.sb-print[data-is="left"] { left: 2.6163%; top: 1.7699%; width: 47.3837%; height: 93.8053%; }
+.sb-print[data-is="right"] { left: 50%; top: 1.7699%; width: 47.3837%; height: 93.8053%; }
+.sb-print[data-is="thread"] { left: 44.186%; top: 6.1947%; width: 11.6279%; height: 88.4956%; z-index: 4; }
+
+/* a page: the paper, what lies on it, and the light on it while it's turned */
+.sb-face { position: absolute; top: 1.7699%; width: 47.3837%; height: 93.8053%; box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1fr) 7.6cqw; justify-items: center; align-items: center; visibility: hidden; }
+.sb-face[data-on] { visibility: visible; }
+.sb-face[data-side="left"] { left: 2.6163%; padding: 2.4cqw 3.4cqw 3.2cqw 1cqw; transform-origin: 100% 50%; }
+.sb-face[data-side="right"] { left: 50%; padding: 2.4cqw 1cqw 3.2cqw 3.4cqw; transform-origin: 0 50%; }
+.sb-face > * { position: relative; }
+/* (the same place where nobody turns anything: a drawing that arrives, world/draw/ScreenDrawing.jsx) */
+.book__page { position: absolute; top: 1.7699%; width: 47.3837%; height: 93.8053%; box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1fr) 7.6cqw; justify-items: center; align-items: center; }
+.book__page[data-side="left"] { left: 2.6163%; padding: 2.4cqw 3.4cqw 3.2cqw 1cqw; }
+.book__page[data-side="right"] { left: 50%; padding: 2.4cqw 1cqw 3.2cqw 3.4cqw; }
+.sb-leafpaper, .sb-face > .sb-bend, .sb-cast { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.sb-face > .sb-bend { opacity: 0; }
+.sb-cast { inset: 1.7699% auto auto; z-index: 2; width: 47.3837%; height: 93.8053%; visibility: hidden; }
+.sb-cast[data-side="left"] { left: 2.6163%; transform-origin: 100% 50%; }
+.sb-cast[data-side="right"] { left: 50%; transform-origin: 0 50%; }
+
+/* both their letters, sewn on the tab */
+.sb-initials { position: absolute; left: 76.45%; top: -4.9%; width: 12.94%; height: 6cqw; display: flex; align-items: center; justify-content: center; gap: 0.7cqw; color: #7d2038; font: 700 4.9cqw/1 var(--font-hand); white-space: nowrap; pointer-events: none; }
+.sb-initials i { color: #c32344; font: 400 2.9cqw/1 var(--font-ui); }
+
+/* the corners */
+.sb-corner { position: absolute; z-index: 5; bottom: 8.7%; width: 14.8256%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sb-corner[data-side="right"] { right: 2.9%; }
+.sb-corner[data-side="left"] { left: 2.9%; width: 11.4%; }
+.sb-corner img { display: block; width: 100%; height: 100%; transform-origin: 100% 100%; transition: transform var(--t-small) var(--go); -webkit-user-drag: none; }
+.sb-corner[data-side="left"] img { transform: scaleX(-1); transform-origin: 50% 100%; }
+/* (never less than 44 points for the finger) */
+.sb-corner::after { content: ""; position: absolute; bottom: -9px; width: max(100%, 47px); height: max(100% + 9px, 50px); }
+.sb-corner[data-side="right"]::after { right: -6px; }
+.sb-corner[data-side="left"]::after { left: -6px; }
+.sb-corner[data-side="right"]:active img { transform: scale(1.12); }
+
+/* a slip of paper that lies on the cloth (news of a note) */
+.sb-slip { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 46px; margin: 0; padding: 8px 14px; box-sizing: border-box; border: 0; border-radius: 5px 9px 7px 10px; background: #fffdf8; box-shadow: 0 0 0 0.6px #b98a7466, 0 1px 1px #7a3a3a24, 0 4px 7px -2px #7a3a3a3d; color: #46152a; font: 600 14px/1.3 var(--font-ui); text-align: left; transform: rotate(-0.5deg); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:root[data-scheme="dark"] .sb-slip { background: #efe2d0; }
+.sb-slip svg { flex: none; }
+.sb-slip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the leaf that becomes the album's first page (outOfTheBook.js) */
+.sb-leaf { position: fixed; z-index: 90; display: block; border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #7d3a3a57, #a8685a2e 9px, #c99a8414 24px, #0000 46px), #fffaf0; box-shadow: 0 0 0 1px #cdb08f, 0 10px 22px -8px #5a1a2a66; transform-origin: 0 0; pointer-events: none; }
+:root[data-scheme="dark"] .sb-leaf { background: linear-gradient(90deg, #4a1c2487, #7d3a3a45 9px, #7d3a3a1c 24px, #0000 46px), #efe2d0; box-shadow: 0 0 0 1px #927a62; }

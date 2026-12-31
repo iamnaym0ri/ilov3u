@@ -1,12 +1,12 @@
-// How the scene answers the music, and the scheme it stands in. The song's level is read eight times a
-// second and written as --pulse (0 quiet, 1 full) on the few things that move with it (MOVERS), which let a .25 s
+// How the scene answers the music, and the scheme it stands in. The song's level is read four times a
+// second and written as --pulse (0 quiet, 1 full) on the few things that move with it (MOVERS), which let a .4 s
 // transition smooth the steps. Never on the stage itself: a frame's thousands of little shapes would all be gone
 // through again for it (round 10).
 // Nothing runs while no song plays.
 import { useEffect, useSyncExternalStore } from "react";
 import * as audio from "../../lib/shrineAudio.js";
 
-const STEP = 125;
+const STEP = 250;
 const MOVERS = ".scene__glow, .fr-halo, .fp[data-beat] > svg, .fp[data-beat] > .fp-glow, .it-fire__lean, .ledge-halo";
 const little = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.littleMotion === "off";
 
@@ -33,7 +33,7 @@ export function useScenePulse(stage, playing) {
       const opening = Math.min(1, ms / 3000);
       const pulse = (Number.isFinite(level) ? level : steady(ms)) * opening + 0.5 * Math.sin(Math.PI * opening) * (1 - opening);
       const next = Math.round(Math.max(0, Math.min(1, pulse)) * 25) / 25;
-      const looked = tick++ % 8 === 0; // (a candle was lit, a frame has come)
+      const looked = tick++ % 4 === 0; // (a candle was lit, a frame has come)
       if (looked) movers = [...el.querySelectorAll(MOVERS)];
       if (next === last && !looked) return;
       last = next;

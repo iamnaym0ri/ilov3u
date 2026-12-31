@@ -240,14 +240,14 @@ export default function DrawPage() {
         }}
       />
     );
-  if (opened && !opened.mine && opened.drawing.on) return <main className="draw" data-mode="wait" aria-busy="true" />;
+  if (opened && !opened.mine && opened.drawing.on) return <main className="draw dk dk-cloth" data-mode="wait" aria-busy="true" />;
   // Reading what was tapped: nothing shows before the drawing does.
-  if (!opened && !missing) return <main className="draw" data-mode="wait" aria-busy="true" />;
+  if (!opened && !missing) return <main className="draw dk dk-cloth" data-mode="wait" aria-busy="true" />;
   const { on = null, h = PAGE, strokes = [], paper = "cream" } = opened?.drawing ?? {};
   const words = `a ${on ? "card" : "love note"} ${opened?.mine ? "you drew" : `from ${partner}`}${replaying ? ", playing; tap to skip" : ""}`;
   const paperNode = opened && <NotePaper ref={paperRef} tall={h} screen={on ? <span /> : null} paper={paper} under={under} rec={null} ink={0} size={0} replay={replaying ? strokes : null} onReplayDone={() => setReplaying(false)} onReady={onReady} label={words} />;
   return (
-    <main className="draw" data-on={on ?? undefined} data-mode="view" data-by={opened && !opened.mine ? "them" : "me"}>
+    <main className="draw dk dk-cloth" data-on={on ?? undefined} data-mode="view" data-by={opened && !opened.mine ? "them" : "me"}>
       <header className="draw__top">
         <button type="button" className="draw__close" aria-label="Close" onClick={leave}>
           <CloseMark />

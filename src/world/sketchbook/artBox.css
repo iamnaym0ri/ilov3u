@@ -1,36 +1,58 @@
-/* The drawer above the pencils (ArtBox.jsx). */
-.artbox { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 164px); max-width: 480px; margin-inline: auto; display: grid; gap: 10px; padding: 14px; border-radius: var(--r-card); background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border), 0 16px 34px -18px var(--shadow); max-height: calc(100dvh - env(safe-area-inset-top) - 250px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; box-sizing: border-box; }
-.artbox::-webkit-scrollbar { display: none; }
-.artbox__veil { position: absolute; inset: 0; z-index: 3; border: 0; background: #2c0f1a24; pointer-events: none; }
-.artbox__veil[data-open] { pointer-events: auto; }
-.artbox__row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
-.artbox__choice { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 60px; padding: 6px 2px 7px; border: 0; border-radius: 14px; background: var(--surface-sunken); color: var(--text); font: 600 12px/1.1 var(--font-ui); cursor: pointer; }
-.artbox__choice span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.artbox__choice svg { width: 42px; max-width: 100%; height: 23px; }
-.artbox__choice[aria-checked="true"] { background: var(--primary-soft); color: var(--primary-ink); }
-.artbox__choice:active { transform: scale(0.96); }
-.artbox__paper { width: 26px; height: 26px; border-radius: 4px; background: var(--paper); box-shadow: 0 0 0 1px var(--border); transform: rotate(-4deg); }
-.artbox__paper[data-kind="dots"] { background: radial-gradient(circle, var(--mark) 1.1px, transparent 1.4px) 0 0 / 6.5px 6.5px, var(--paper); }
-.artbox__paper[data-kind="lines"] { background: repeating-linear-gradient(transparent 0 5px, var(--mark) 5px 6px), var(--paper); }
-.artbox__slides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 2px 4px; }
-.artbox__slides label { display: grid; gap: 2px; color: var(--text-muted); font: 600 12.5px/1.2 var(--font-ui); }
-.artbox__slides input { width: 100%; height: 34px; margin: 0; accent-color: var(--primary); }
-.artbox__acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.artbox__acts button,
-.artbox__wide { flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--surface-sunken); color: var(--text); font: 650 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-.artbox__acts button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-ink); }
-.artbox__acts button:disabled { color: var(--text-disabled); }
-.artbox__paints { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; justify-items: center; }
-.artbox__paints button,
-.artbox__any { position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-/* a dab of paint, not a dot */
-.artbox__paints button::before,
-.artbox__any::before { content: ""; position: absolute; inset: 6px; border-radius: 56% 44% 50% 50% / 46% 54% 46% 54%; background: var(--paint); box-shadow: inset 0 0 0 1px #46152a26, inset 3px 4px 0 -1px #ffffff59; transform: rotate(-12deg); }
-.artbox__paints button:nth-child(3n)::before { border-radius: 48% 52% 42% 58% / 58% 46% 54% 42%; transform: rotate(14deg); }
-.artbox__paints button[aria-checked="true"]::before { box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 5px var(--primary); }
-.artbox__any::before { background: conic-gradient(#e96675, #edba69, #a7bf7c, #39968e, #365dd7, #f0649a, #e96675); }
-.artbox__any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.artbox__wait { margin: 0; padding: 30px 0; text-align: center; color: var(--text-muted); font: 500 15px/1.3 var(--font-ui); }
-.artbox .mixer { padding: 0; border-radius: 0; background: none; box-shadow: none; }
-.artbox .mixer__title { display: none; }
-@media (max-height: 700px) { .artbox { bottom: calc(env(safe-area-inset-bottom) + 156px); max-height: calc(100dvh - env(safe-area-inset-top) - 166px); } }
+/* The little sheets above the pencil case (ArtBox.jsx): a card of our paper with a thread along its edge, and a tail to what was tapped. */
+.ez-box { --card: #fffaf4; --line: #ecd2c4; --well: #f9ebdf; position: absolute; z-index: 6; transform-origin: var(--tail) 100%; color: var(--dk-ink); filter: drop-shadow(0 1px 1px #46152a33) drop-shadow(0 6px 12px #46152a33); }
+:root[data-scheme="dark"] .ez-box { --card: #543640; --line: #7a505b; --well: #452a34; }
+.ez-box::after { content: ""; position: absolute; left: calc(var(--tail) - 9px); bottom: -6px; width: 18px; height: 18px; border-radius: 3px; background: var(--card); transform: rotate(45deg); }
+.ez-box__in { position: relative; z-index: 1; display: grid; gap: 8px; max-height: inherit; padding: 11px; box-sizing: border-box; border-radius: 18px; background: var(--card); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ez-box__in::-webkit-scrollbar { display: none; }
+.ez-box__row { display: flex; align-items: center; gap: 8px; }
+.ez-box__row > * { flex: 1 1 0; min-width: 0; }
+.ez-box__word { margin: -2px 0 0; text-align: center; color: var(--dk-soft); font: 700 17px/1.15 var(--font-hand); }
+
+.ez-sample { display: block; width: 100%; aspect-ratio: 300 / 80; border-radius: 10px; background: #fffefb; box-shadow: inset 0 0 0 1px #ecd2c4; }
+.ez-slide { display: grid; gap: 0; color: var(--dk-soft); font: 650 12.5px/1.2 var(--font-ui); }
+.ez-slide input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: none; }
+/* a wedge for how thick, a wash for how strong */
+.ez-slide input::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: none; }
+.ez-slide[data-kind="strong"] input::-webkit-slider-runnable-track { background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 12%, var(--well)), var(--ink)); box-shadow: inset 0 0 0 1px #46152a24; }
+.ez-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -7px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 1px #46152a4d, inset 0 0 0 4px #fff; }
+.ez-slide { position: relative; }
+.ez-slide[data-kind="thick"]::before { content: ""; position: absolute; left: 6px; right: 6px; bottom: 10px; height: 16px; border-radius: 0 8px 8px 0; background: var(--line); clip-path: polygon(0 44%, 100% 0, 100% 100%, 0 56%); }
+.ez-slide input { position: relative; }
+
+.ez-pair { display: flex; padding: 3px; border-radius: 99px; background: var(--well); }
+.ez-pair button { flex: 1 1 0; min-width: 0; height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 99px; background: none; color: var(--dk-ink); font: 650 14px/1 var(--font-ui); cursor: pointer; }
+.ez-pair button[aria-checked="true"] { background: #fff; color: #46152a; box-shadow: 0 1px 3px #46152a33; }
+.ez-pair i { width: 30px; height: 4px; border-radius: 4px; background: currentColor; }
+.ez-pair i[data-nib="1"] { height: 10px; }
+
+.ez-forms { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ez-forms[data-of="stamps"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ez-forms button { display: grid; place-items: center; height: 46px; padding: 0; border: 0; border-radius: 13px; background: none; cursor: pointer; }
+.ez-forms[data-of="stamps"] button { height: 58px; }
+.ez-forms button:active { transform: scale(0.92); }
+.ez-forms button[aria-checked="true"] { background: #fff; box-shadow: 0 0 0 1.500px #d5304f; }
+.ez-form { width: 40px; height: 40px; overflow: visible; }
+.ez-forms[data-of="stamps"] .ez-form { width: 52px; height: 52px; }
+.ez-form { --edge: color-mix(in oklab, var(--ink), #2c0a20 55%); }
+.ez-form__in { fill: var(--ink); stroke: var(--edge); stroke-width: 0.700; stroke-linejoin: round; }
+.ez-form__line { fill: none; stroke: color-mix(in oklab, var(--ink), #2c0a20 22%); stroke-linecap: round; stroke-linejoin: round; }
+
+.ez-papers { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.ez-papers button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 4px 2px 3px; border: 0; border-radius: 12px; background: none; color: var(--dk-ink); font: 600 12px/1.2 var(--font-ui); cursor: pointer; }
+.ez-papers canvas { width: 100%; aspect-ratio: 1.550; border-radius: 3px 7px 7px 3px; box-shadow: 0 0 0 1px #b98a7480, 0 2px 3px #46152a2e; }
+.ez-papers button[aria-checked="true"] canvas { box-shadow: 0 0 0 2px #fff, 0 0 0 4.500px #d5304f; }
+
+.ez-act { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--well); color: var(--dk-ink); font: 650 14px/1.1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.ez-act:active { transform: scale(0.97); }
+.ez-act[aria-pressed="true"] { background: #c2243f; color: #fff8f3; }
+.ez-act:disabled { opacity: 0.45; }
+.ez-act--any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ez-act--any i { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#e96675, #edba69, #a7bf7c, #39968e, #365dd7, #f0649a, #e96675); box-shadow: 0 0 0 2px #fff; }
+
+.ez-paints { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.ez-paints button { position: relative; width: 44px; height: 42px; padding: 0; border: 0; background: none; cursor: pointer; }
+/* half pans, wet, as in the tin */
+.ez-paints button::before { content: ""; position: absolute; inset: 5px 6px; border-radius: 10px; background: radial-gradient(120% 90% at 26% 16%, #ffffffa6 0 9%, #fff0 30%), linear-gradient(155deg, #fff0 52%, #4a103033), var(--paint); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paint), #2c0a20 38%), 0 0 0 1.500px #fff, 0 0 0 2.500px #7a2a3a33; }
+.ez-paints button:active::before { transform: scale(0.9); }
+.ez-paints button[aria-checked="true"]::before { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paint), #2c0a20 38%), 0 0 0 2px #fff, 0 0 0 4.500px #d5304f; }
+@media (prefers-reduced-motion: reduce) { .ez-box button:active, .ez-act:active { transform: none; } }

@@ -8,6 +8,19 @@ import SketchSection from "./SketchSection.jsx";
 import { isFromGame, usePieces } from "./pieces.js";
 import { useDesk } from "./useDesk.jsx";
 
+/**
+ * The card lies further down than the book: if it can't be seen whole, the page moves to it, still covered by the canvas. So the
+ * drawing lands in sight, and so do the words that it's on its way.
+ */
+function inSight(phone) {
+  const card = phone?.closest(".sketch__card");
+  if (!card) return phone;
+  const [box, floor] = [card.getBoundingClientRect(), document.querySelector(".app-tabs")?.getBoundingClientRect().top ?? window.innerHeight];
+  const [over, under] = [box.bottom + 14 - floor, box.top - 96];
+  if (over > 0 || under < 0) window.scrollBy(0, over > 0 ? Math.min(over, under) : under);
+  return phone;
+}
+
 export default function Sketchbook({ onAll }) {
   const navigate = useNavigate();
   const root = useRef(null);
@@ -28,7 +41,7 @@ export default function Sketchbook({ onAll }) {
         node.toggleAttribute("data-blank", !inked && !done);
         return node;
       },
-      phone: () => places.phone.current,
+      phone: (done) => (done === undefined ? places.phone.current : inSight(places.phone.current)), // (asked without a word: on the way in)
     },
   });
   const queryClient = useQueryClient();
@@ -39,7 +52,7 @@ export default function Sketchbook({ onAll }) {
   }, []);
   return (
     <div ref={root}>
-      <SketchSection places={places} landed={desk.landed} away={desk.away} up={desk.up} inert={desk.busy} onAll={onAll} onOpen={desk.look} onDraw={desk.draw} onMine={() => navigate("/world/play?drawings=1")} />
+      <SketchSection places={places} landed={desk.landed} away={desk.away} took={desk.took} up={desk.up} inert={desk.busy} onAll={onAll} onOpen={desk.look} onDraw={desk.draw} onMine={() => navigate("/world/play?drawings=1")} />
       {desk.inFront}
     </div>
   );

@@ -1,3 +1,4 @@
+import { drawnOnce } from "./drawn.js";
 // A letter's stationery, drawn: every sheet from its own few lines, so it is as sharp on a chip in the tray as it is
 // open in the hands. All of them are 382 wide (SHEET) and as tall as their words; what stands at the top stays at
 // the top and what stands at the foot stays at the foot. Colours: papers.css and stationery.css (`.stationery`).
@@ -484,7 +485,7 @@ export const padOf = (paper) => PADS[paper] ?? PADS.cream;
  * The sheet itself, for a box of `h` units (it is always SHEET wide): paper, print, edge. Draw it in an SVG of that
  * size. `pair`: the two first letters, for the monogram.
  */
-export function LetterGround({ paper, h, id, pair }) {
+export const LetterGround = drawnOnce(function LetterGround({ paper, h, id, pair }) {
   const w = SHEET;
   const Print = PRINT[paper];
   const torn = paper === "deckle" ? tornEdge(w, h) : null;
@@ -500,4 +501,4 @@ export function LetterGround({ paper, h, id, pair }) {
       {torn ? <path d={torn} {...line("var(--pl)", 1.6)} /> : <rect x=".8" y=".8" width={w - 1.6} height={h - 1.6} rx="6.4" fill="none" stroke="var(--pl)" strokeWidth="1.6" />}
     </>
   );
-}
+});

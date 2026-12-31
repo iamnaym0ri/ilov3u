@@ -78,6 +78,8 @@ function Write({ duo }) {
       className="bo-fortunes bo-sign"
       title={`write ${duo.names?.[duo.them] ?? "their"}${duo.names?.[duo.them] ? "’s" : ""} fortune`}
       canSend={clean.length > 0}
+      needs={[!clean && { at: field, say: "their fortune" }]}
+      so="it’s baked in"
       why="only the two of you can read it"
       sendLabel="fold it in the cookie"
       onSend={async () => {

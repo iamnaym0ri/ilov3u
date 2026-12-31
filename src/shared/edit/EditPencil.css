@@ -171,6 +171,9 @@
 .edit-sheet__save[data-busy]:disabled { opacity: 1; }
 .edit-sheet__save:is([data-busy], [data-done]) .edit-sheet__save-words { opacity: 0; }
 .edit-sheet__save[data-busy] .edit-sheet__ring { opacity: 1; animation: edit-sheet-spin 700ms linear infinite; }
+/* The last thing that was missing is there: "now". */
+.edit-sheet__save[data-nod] .edit-sheet__save-words { animation: edit-sheet-nod 620ms var(--pop) both; }
+@keyframes edit-sheet-nod { 35% { transform: scale(1.16); } 65% { transform: scale(.97); } }
 .edit-sheet__save[data-done] .edit-sheet__tied { animation: edit-sheet-tied 260ms var(--pop) both; }
 
 .edit-sheet__body {

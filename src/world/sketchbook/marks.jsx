@@ -1,10 +1,23 @@
 // Small things more than one of the sketchbook's pages uses.
 import { dayOf } from "./pieces.js";
 
+// Saying a date is slow, and in the album the same day stands under many drawings: it's worked out once for each day.
+const days = new Map();
+let today = "";
+export function dayWords(at) {
+  const now = new Date().toDateString();
+  if (now !== today) days.clear();
+  today = now;
+  const date = new Date(at);
+  const key = (date.getFullYear() * 12 + date.getMonth()) * 31 + date.getDate();
+  if (!days.has(key)) days.set(key, dayOf(at));
+  return days.get(key);
+}
+
 /** Who and when, under a drawing: a long name gives way, never the day. */
 export const By = ({ who, at }) => (
   <span className="by">
-    <span>{who}</span>, {dayOf(at)}
+    <span>{who}</span>, {dayWords(at)}
   </span>
 );
 export const PencilMark = () => (

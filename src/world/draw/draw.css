@@ -1,15 +1,14 @@
 /* A drawing opened from the chat or a notification (DrawPage.jsx): on the sketchbook's desk. The canvas itself is
    sketchbook/easel.css. */
-.draw { --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-ink: #46152a; --desk-soft: #6b4334; position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 31% / 100% 1.5px no-repeat, linear-gradient(var(--desk-grain), var(--desk-grain)) 0 66% / 100% 1.5px no-repeat, var(--desk); color: var(--desk-ink); font-family: var(--font-ui); touch-action: manipulation; overflow: hidden; -webkit-user-select: none; user-select: none; }
-:root[data-scheme="dark"] .draw { --desk: #3d2823; --desk-grain: #48312a; --desk-ink: #fdeeed; --desk-soft: #e3c8b8; }
+.draw { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); color: var(--dk-ink); font-family: var(--font-ui); touch-action: manipulation; overflow: hidden; -webkit-user-select: none; user-select: none; }
 .draw__top { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 10px; padding: 6px 12px 8px; }
-.draw__close { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--desk-ink); display: grid; place-items: center; cursor: pointer; }
+.draw__close { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--dk-ink); display: grid; place-items: center; cursor: pointer; }
 .draw__close svg { width: 25px; height: 25px; }
 .draw__title { margin: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font: 700 27px/1.2 var(--font-hand); }
 .draw__desk { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px 20px; }
 .draw__sheet { position: relative; width: min(100%, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 250px) / var(--tall)), 520px); }
-.draw__caption { margin: 0; color: var(--desk-soft); font: 700 19px/1.2 var(--font-hand); }
-.draw__gone { margin: 0; color: var(--desk-soft); font: 700 24px/1.3 var(--font-hand); text-align: center; }
+.draw__caption { margin: 0; color: var(--dk-soft); font: 700 19px/1.2 var(--font-hand); }
+.draw__gone { margin: 0; color: var(--dk-soft); font: 700 24px/1.3 var(--font-hand); text-align: center; }
 .draw__foot { display: flex; justify-content: center; padding: 10px 20px 26px; }
 .draw__send { min-width: 172px; height: 50px; padding: 0 24px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go); }
 .draw__send:active { transform: scale(0.96); }

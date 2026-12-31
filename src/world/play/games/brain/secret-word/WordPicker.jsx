@@ -98,7 +98,6 @@ export default function WordPicker({ open, fresh = false, onClose, loadDictionar
   // A word set on another phone can move to another day as it is, or be replaced by a new word.
   const changed = Boolean(form) && (!form.id || word !== form.known?.word || note !== (form.known?.note ?? ""));
   // A word the guess dictionary doesn't have couldn't be typed on their phone, so it can't be set.
-  const valid = form && form.day && (changed ? isWordShape(word) && (!known || known.has(word)) : true);
   const startNew = (day) => setForm({ word: "", day: day ?? nextFreeDay(data?.queue, data?.today), note: "", known: null });
 
   const begun = useRef(!fresh);
@@ -117,7 +116,11 @@ export default function WordPicker({ open, fresh = false, onClose, loadDictionar
         title={form.id ? "change this word" : `a word for ${them}`}
         subtitle={form.day ? label(form.day) : undefined}
         onClose={() => setForm(null)}
-        saveDisabled={!valid}
+        needs={[
+          !(changed ? isWordShape(word) && (!known || known.has(word)) : true) && { at: () => document.querySelector(".sw-picker-word"), say: !word ? "a word" : isWordShape(word) ? "a word they can guess" : `${MIN_LENGTH} to ${MAX_LENGTH} letters` },
+          !form.day && { at: () => document.querySelector(".sw-picker-day"), say: "its day" },
+        ]}
+        so="it’s planted"
         dirty={Boolean(form.word || form.note)}
         onSave={async () => {
           await save.mutateAsync({ id: form.id, word, day: form.day, note, changed });
@@ -160,7 +163,7 @@ export default function WordPicker({ open, fresh = false, onClose, loadDictionar
           />
         </EditField>
         <EditField label="the day" hint={editingToday ? `once ${them} has started, today’s word stays as it is` : undefined}>
-          <input type="date" value={form.day} min={data?.today} onChange={(event) => setForm({ ...form, day: event.target.value })} />
+          <input className="sw-picker-day" type="date" value={form.day} min={data?.today} onChange={(event) => setForm({ ...form, day: event.target.value })} />
         </EditField>
         <EditField label="a little note, if you like" hint={`${them} sees it once the word is found. ${form.note.length}/${NOTE_MAX}`}>
           <textarea rows={3} maxLength={NOTE_MAX} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />

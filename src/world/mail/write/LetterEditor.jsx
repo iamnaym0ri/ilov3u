@@ -15,6 +15,7 @@ import StickerLayer from "./StickerLayer.jsx";
 import { Hand, HandIcon, PaperIcon, SealIcon, SheetThumb, StickersIcon, WhenIcon } from "./tools.jsx";
 import { useKept } from "./useKept.js";
 import { useMailGate } from "../../plus/mailGate.jsx";
+import { beforeItGoes } from "../../../shared/ask/hearBack.js";
 
 // Writing a letter, or changing one: on the real page (Page.jsx), so what they see is what their partner opens, word for
 // word and sticker for sticker. A letter is a sealed item through the core (useMail.js).
@@ -134,7 +135,12 @@ export default function LetterEditor({ open, letterId: asked = null, onClose, on
       onClose={onClose}
       title={letterId ? "change this letter" : "a new letter"}
       saveLabel={letterId ? "save" : "seal it ♡"}
-      saveDisabled={!ready || !draft.title.trim() || !draft.body.trim()}
+      saveDisabled={!ready}
+      needs={[
+        !draft.title.trim() && { at: () => stage.current?.querySelector('[aria-label="title"]'), say: "how it begins" },
+        !draft.body.trim() && { at: body, say: "your words" },
+      ]}
+      so={letterId ? "it’s saved" : "it can be sealed"}
       dirty={dirty}
       fill
       onSave={async () => {
@@ -143,6 +149,7 @@ export default function LetterEditor({ open, letterId: asked = null, onClose, on
         const dressed = await gate.look("letter", draft, was, { initial: people.me.initial, pair });
         const goes = dressed && (await gate.room("letter", dressed, was));
         if (!goes) return false;
+        if (!letterId) await beforeItGoes();
         const stickers = withoutIds(goes.stickers);
         const words = { title: draft.title.trim(), body: draft.body.trimEnd() };
         const saved = await save.mutateAsync({

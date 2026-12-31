@@ -1,112 +1,18 @@
-.mixer {
-  display: grid;
-  gap: var(--s-3);
-  padding: var(--s-5);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-}
-
-.mixer__title {
-  font-size: var(--t-lg);
-}
-
-.mixer__hint {
-  font-size: var(--t-sm);
-  color: var(--text-soft);
-  margin-top: -6px;
-}
-
-.mixer__wells {
-  display: grid;
-  gap: var(--s-2);
-}
-
-.mixer__well {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.mixer__legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  margin-bottom: 6px;
-  padding: 0;
-  font-size: var(--t-xs);
-  font-weight: 800;
-  color: var(--text-soft);
-}
-
-.mixer__legend-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
-}
-
-.mixer__swatch {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-  transition: transform var(--dur-1);
-}
-
-.mixer__swatch[aria-pressed="true"] {
-  transform: scale(1.12);
-  box-shadow:
-    0 0 0 2px var(--white),
-    0 0 0 4px var(--lead);
-}
-
-.mixer__ramp {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  height: 28px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-}
-
-.mixer__result {
-  display: grid;
-  gap: var(--s-2);
-}
-
-.mixer__result input {
-  width: 100%;
-  accent-color: var(--lead);
-}
-
-.mixer__use {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-.mixer__blob {
-  width: 44px;
-  height: 44px;
-  border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%;
-  box-shadow: inset 0 -4px 8px rgb(0 0 0 / 0.15), var(--shadow-1);
-}
-
-.mixer__use code {
-  flex: 1;
-  font-size: var(--t-sm);
-  color: var(--text-soft);
-}
-
-.mixer__credit {
-  font-size: 11px;
-  color: var(--text-faint);
-}
-
-.mixer__credit a {
-  color: inherit;
-}
+/* Mixing two paints (PaintMixer.jsx), inside the little paint sheet (sketchbook/artBox.css). */
+.ez-mix { display: grid; gap: 8px; }
+.ez-mix__top { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ez-mix__well { width: 54px; height: 54px; padding: 3px; border: 0; border-radius: 16px; background: none; cursor: pointer; }
+.ez-mix__well[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 1.500px #d5304f; }
+.ez-mix__blob { display: block; width: 48px; height: 48px; }
+.ez-mix__blob--big { width: 62px; height: 62px; }
+.ez-mix__blob path:first-child { fill: var(--paint); stroke: color-mix(in oklab, var(--paint), #2c0a20 38%); stroke-width: 1.200; }
+.ez-mix__blob path + path { fill: none; stroke: #ffffffa6; stroke-width: 4; stroke-linecap: round; }
+.ez-mix__sign { color: var(--dk-soft); font: 700 22px/1 var(--font-hand); }
+.ez-mix input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: none; }
+.ez-mix input::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: linear-gradient(90deg, var(--ez-way)); box-shadow: inset 0 0 0 1px #46152a24; }
+.ez-mix input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #46152a4d, 0 1px 3px #46152a4d; }
+.ez-mix__paints { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.ez-mix__paints button { position: relative; width: 44px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ez-mix__paints button::before { content: ""; position: absolute; inset: 4px 8px; border-radius: 8px; background: var(--paint); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paint), #2c0a20 38%); }
+.ez-mix__paints button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d5304f; }
+.ez-mix__use:not(:disabled) { background: #c2243f; color: #fff8f3; }

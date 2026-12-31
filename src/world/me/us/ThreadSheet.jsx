@@ -34,6 +34,7 @@ import { between } from "./sky.js";
 import { Blend } from "./blend.jsx";
 import WalkScene, { useHere } from "./walk.jsx";
 import "./roadPage.css";
+import { rest, restBy } from "../../../shared/rest.js";
 
 const number = (n) => n.toLocaleString("en-GB");
 
@@ -276,8 +277,8 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   useEffect(() => {
     if (!ready || !open) return undefined;
     const page = document.querySelector(".us-home");
-    page?.setAttribute("data-resting", "");
-    return () => page?.removeAttribute("data-resting");
+    rest(page, true);
+    return () => rest(page, false);
   }, [ready, open]);
 
   // ---------- what's on screen ----------
@@ -303,7 +304,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       }));
       if (--left > 0) rest = setTimeout(one, 90);
     }, 500);
-    const eye = new IntersectionObserver((reports) => reports.forEach((one) => one.target.toggleAttribute("data-resting", !one.isIntersecting)), { root: node, rootMargin: "-48px 0px" }); // (a sliver at the edge rests too)
+    const eye = new IntersectionObserver(restBy, { root: node, rootMargin: "-48px 0px" }); // (a sliver at the edge rests too)
     // The first time a hill is seen, what stands on it comes out of the ground (roadPage.css: `data-come`). Under a fast
     // flick it simply stands there: nothing is ever waited for.
     let last = null;
