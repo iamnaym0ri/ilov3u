@@ -3,13 +3,16 @@
 //   · it opens with what can be seen, and nothing else;
 //   · the rest is drawn in the quiet: nearest first, one after another, a few thousandths of a second in each picture of the
 //     screen, and never while a film plays, the road moves or a finger is on it;
-//   · only what's about to come into sight is drawn while it moves, well before it's there: nobody sees a hill appear;
-//   · what's drawn and far away takes no room (`data-far`, roadPage.css): it's there again long before it's seen, already moving.
+//   · while it moves, what lies on the way is drawn well before it's there: nobody sees a hill appear. Under a hard flick
+//     it doesn't run after those that are in sight and gone again: it makes the ones that can still be ready in time;
+//   · what's drawn and farther than a hard flick goes takes no room (`data-far`, roadPage.css): it's there again long before
+//     it's seen, already moving;
+//   · a hill that isn't there yet shows its bare ground with the road on it (roadBed.jsx), never one plain colour.
 // A new light goes the same way: first where one looks, then hill by hill.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { viewerOpen } from "../../chat/viewer.js";
-import { nextOf } from "./roadNext.js";
+import { nextOf, speedOf } from "./roadNext.js";
 
 export { firstOnes } from "./roadNext.js";
 
@@ -42,7 +45,7 @@ export function useDrawn(parts, key) {
  */
 export function useRoadDraw({ parts, scroll, stage, rows, look, on }) {
   const now = useRef(null);
-  now.current ??= { all: null, moved: 0, speed: 0, was: [0, 0], finger: false, until: 0, on: false, ask: () => {} };
+  now.current ??= { all: null, moved: 0, speed: 0, was: [0, 0], takes: 50, finger: false, until: 0, on: false, ask: () => {} };
   now.current.on = on;
 
   /** Where everything is, asked only when it may have changed. */
@@ -59,7 +62,7 @@ export function useRoadDraw({ parts, scroll, stage, rows, look, on }) {
   /** One thing. `at`: what's seen, asked before anything is changed (an answer after it costs the page's layout). */
   const step = (at, quiet) => {
     const all = find();
-    const one = nextOf(all, ...at, quiet ? 0 : now.current.speed, quiet);
+    const one = nextOf(all, ...at, quiet ? 0 : now.current.speed, quiet, now.current.takes);
     if (!one) return null;
     const part = all.find((it) => it.key === one.key);
     // (Drawn while it takes no room: that's one half of the work. It's laid out in the next picture, the other half.)
@@ -87,19 +90,26 @@ export function useRoadDraw({ parts, scroll, stage, rows, look, on }) {
   useEffect(() => {
     if (!on) return undefined;
     const [node, state] = [scroll.current, now.current];
-    let [frame, timer, open] = [0, 0, true];
+    let [frame, timer, open, busy] = [0, 0, true, 0];
+    state.was = [performance.now(), node.scrollTop];
     const pipe = new MessageChannel();
     const quiet = () => !state.finger && !document.hidden && performance.now() - state.moved > STILL && performance.now() > state.until && !viewerOpen();
+    /** When it was last seen where it is: a flick's speed is reckoned from there, not from the last time it moved. */
+    const stood = (at, y) => y === state.was[1] && (state.was = [at, y]);
     /** Right after a picture of the screen was made: what fits before the next one. */
     pipe.port1.onmessage = () => {
       if (!open) return;
       const [began, calm] = [performance.now(), quiet()];
+      // (How long one takes here, from picture to picture: the middle of the last few.)
+      if (busy) state.takes += (Math.min(200, began - busy) - state.takes) / 4;
       find();
       const at = seen();
+      stood(began, at[0]);
       let one = null;
       // (The browser still lays out what came in: that's done before the next question.)
       // (What's nearly in sight, all of it; anything else as long as there's time.)
       do one = step(at, calm); while (one && (one.now && one.far < CLOSE || (one.what !== "lay" && performance.now() - began < SLOT / 2)));
+      busy = one ? began : 0;
       if (one) ask();
       else if (!calm) later();
     };
@@ -109,11 +119,11 @@ export function useRoadDraw({ parts, scroll, stage, rows, look, on }) {
     const scrolled = () => {
       const [at, y] = [performance.now(), node.scrollTop];
       const [then, from] = state.was;
-      if (at - then > 4) (state.speed = at - then > 120 ? 0 : (y - from) / (at - then)), (state.was = [at, y]);
+      if (at - then > 4) (state.speed = speedOf(y - from, at - then)), (state.was = [at, y]);
       state.moved = at;
       ask();
     };
-    const down = () => (state.finger = true);
+    const down = () => ((state.finger = true), stood(performance.now(), node.scrollTop));
     const up = (event) => event.touches.length || ((state.finger = false), later());
     node.addEventListener("scroll", scrolled, { passive: true });
     node.addEventListener("touchstart", down, { passive: true });

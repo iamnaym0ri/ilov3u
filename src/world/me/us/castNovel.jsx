@@ -138,10 +138,10 @@ export const NOVEL = {
     },
     fx: (
       <g className="cr__steam" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M33 22C29.5 18.5 36 14.5 32.5 10" stroke={INK} strokeWidth="4.6" />
-        <path d="M33 22C29.5 18.5 36 14.5 32.5 10" stroke="#fff" strokeWidth="2.3" />
-        <path d="M74 23C70.5 19.5 77 15.5 73.5 11" stroke={INK} strokeWidth="4.6" />
-        <path d="M74 23C70.5 19.5 77 15.5 73.5 11" stroke="#fff" strokeWidth="2.3" />
+        <path className="cr__wisp" d="M33 22C29.5 18.5 36 14.5 32.5 10" stroke={INK} strokeWidth="4.6" />
+        <path className="cr__wisp" d="M33 22C29.5 18.5 36 14.5 32.5 10" stroke="#fff" strokeWidth="2.3" />
+        <path className="cr__wisp" d="M74 23C70.5 19.5 77 15.5 73.5 11" stroke={INK} strokeWidth="4.6" />
+        <path className="cr__wisp" d="M74 23C70.5 19.5 77 15.5 73.5 11" stroke="#fff" strokeWidth="2.3" />
       </g>
     ),
     face: { eyes: [[43, 57.5], [62.5, 57.5]], soul: true, mouth: [53, 63.6], cheeks: [[36.5, 65], [68.5, 64.5]], cheekFill: "#f0846b" },
@@ -174,9 +174,9 @@ export const NOVEL = {
     },
     fx: (
       <g className="cr__rain" stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
-        <path d="M36 79C38 81.7 38.8 83.4 38.8 85 38.8 86.7 37.6 87.8 36 87.8S33.2 86.7 33.2 85C33.2 83.4 34 81.7 36 79Z" fill="#7fbbe8" />
-        <path d="M52 81C54 83.7 54.8 85.4 54.8 87 54.8 88.7 53.6 89.8 52 89.8S49.2 88.7 49.2 87C49.2 85.4 50 83.7 52 81Z" fill="#7fbbe8" />
-        <path d="M68 79C70 81.7 70.8 83.4 70.8 85 70.8 86.7 69.6 87.8 68 87.8S65.2 86.7 65.2 85C65.2 83.4 66 81.7 68 79Z" fill="#7fbbe8" />
+        <path className="cr__drop" style={{ transformOrigin: "36px 79px" }} d="M36 79C38 81.7 38.8 83.4 38.8 85 38.8 86.7 37.6 87.8 36 87.8S33.2 86.7 33.2 85C33.2 83.4 34 81.7 36 79Z" fill="#7fbbe8" />
+        <path className="cr__drop" style={{ transformOrigin: "52px 81px" }} d="M52 81C54 83.7 54.8 85.4 54.8 87 54.8 88.7 53.6 89.8 52 89.8S49.2 88.7 49.2 87C49.2 85.4 50 83.7 52 81Z" fill="#7fbbe8" />
+        <path className="cr__drop" style={{ transformOrigin: "68px 79px" }} d="M68 79C70 81.7 70.8 83.4 70.8 85 70.8 86.7 69.6 87.8 68 87.8S65.2 86.7 65.2 85C65.2 83.4 66 81.7 68 79Z" fill="#7fbbe8" />
       </g>
     ),
     face: { eyes: [[45, 48.5], [64, 48.5]], soul: true, smile: [54.5, 54.6], cheeks: [[38.5, 55.5], [69.8, 55]], cheekFill: "#f49aa4" },

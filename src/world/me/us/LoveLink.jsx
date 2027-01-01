@@ -93,7 +93,9 @@ export default function LoveLink({ paired = true, play = false, run = 0 }) {
       <Yarn side="r" box="176 50 80 56" />
       <span className="us-link__charm swing">
         <span className="drop">
-          <Drawing className="beat" markup={HANGS} viewBox="155 90 44 50" width={44} height={50} />
+          <span className="beat">{/* (The beat on a box: on an <svg> it isn't handed to the screen everywhere.) */}
+            <Drawing markup={HANGS} viewBox="155 90 44 50" width={44} height={50} />
+          </span>
         </span>
       </span>
       <Drawing className="us-link__kn" markup={BOW} viewBox="0 0 354 150" width={354} height={150} />

@@ -6,6 +6,7 @@ import { SeasonSign } from "./SeasonSign.jsx";
 import { r } from "./road.jsx";
 import { Far, Field, Small } from "./roadLand.jsx";
 import { u } from "./roadLife.jsx";
+import { Bed } from "./roadBed.jsx";
 import { Joint, Line, RoadClip, RoadTones, Way } from "./roadPath.jsx";
 import { useDrawn } from "./roadDraw.js";
 import { layKept, signRight } from "./roadKept.js";
@@ -64,8 +65,10 @@ export const KeptHill = memo(function KeptHill({ name, id, row, last, next, i, x
   const { body } = look.land(row);
   const spots = useMemo(() => layKept(row, x, before, after), [row, x, before, after]);
   const turns = useMemo(() => turnsOf(spots), [spots]);
+  const bed = useMemo(() => wayOf(x, h, 0, before, after), [x, h, before, after]);
   return (
-    <li className="stop" data-row="" data-key={name} data-kept="" data-night={look.night || undefined} data-come={come || undefined} style={{ height: u(h), color: inkOn(body), zIndex: i + 2, background: drawn ? undefined : body }}>
+    <li className="stop" data-row="" data-key={name} data-kept="" data-bare={drawn ? undefined : ""} data-night={look.night || undefined} data-come={come || undefined} style={{ height: u(h), color: inkOn(body), zIndex: i + 2 }}>
+      <Bed i={i} h={h} way={bed} land={light.land(row)} tone={light.tones(row.season)} lines={light.lines} />
       {drawn && <Blend look={look}>{(now) => <Ground {...{ id, row, last, next, i, x, before, after, spots }} look={now} />}</Blend>}
       {row.newSeason && <SeasonSign season={row.sign} style={signRight(before, spots[0].side) ? { right: u(12) } : { left: u(12) }}>{row.title}</SeasonSign>}
       {drawn && (

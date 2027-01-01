@@ -198,11 +198,25 @@ export default function ProfilePage() {
   }, []);
   // The other one sleeps while this section is hidden (KeptTabs.jsx), and for as long as a glide back to it takes: only
   // the one that's seen has to be laid out before anything can move. A finger that goes sideways wakes it at once (stage.css).
+  // Waking is one long piece of work, so it waits until nobody touches the page or scrolls it.
   useLayoutEffect(() => {
     const box = root.current;
-    const wake = setTimeout(() => box?.removeAttribute("data-asleep"), 640);
+    const QUIET = 400;
+    const touches = ["touchstart", "touchmove", "touchend", "scroll"];
+    let last = -QUIET;
+    const touched = () => (last = performance.now());
+    const look = () => {
+      const left = last + QUIET - performance.now();
+      if (left > 0) return void (wake = setTimeout(look, left + 20));
+      box?.removeAttribute("data-asleep");
+      deaf();
+    };
+    let wake = setTimeout(look, 640);
+    const deaf = () => touches.forEach((kind) => removeEventListener(kind, touched, true));
+    touches.forEach((kind) => addEventListener(kind, touched, { passive: true, capture: true }));
     return () => {
       clearTimeout(wake);
+      deaf();
       box?.setAttribute("data-asleep", "");
     };
   }, []);

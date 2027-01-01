@@ -221,13 +221,16 @@ const Balloon = ({ light, cast }) => {
   );
 };
 const Plane = ({ night }) => (
-  <Bit x={0} y={0} w={64} h={14} className="pass__plane">
-    <path d="M2 9.500H40" stroke="#fff" strokeWidth="1.300" strokeLinecap="round" opacity={night ? 0.14 : 0.6} strokeDasharray="22 3 9 4" />
-    <path d="M44 9.500C46 7.600 52 7 57 7.300 60.500 7.500 62.500 8.600 62 9.600 61.500 10.500 58 10.800 54 10.800H47C45.500 10.800 44.300 10.300 44 9.500Z" fill={night ? "#8f97c4" : "#ffffff"} />
-    <path d="M44.300 9 42.500 4.500H44.800L48 7.800ZM52 9.600 47.500 13.500H50L56.500 9.700Z" fill={night ? "#7079aa" : "#d8e2ee"} />
-    <path d="M51 8.300h.01M53.500 8.300h.01M56 8.400h.01" stroke={night ? "#ffe39a" : "#8fa9c4"} strokeWidth="1" strokeLinecap="round" />
-    {night && <circle className="pass__blink" cx="48.500" cy="13" r="1.500" fill="#ff7d7d" />}
-  </Bit>
+  <span className="air pass__plane" style={{ left: 0, top: 0, width: `${(64 / W) * 100}%`, height: `${(14 / H) * 100}%` }}>
+    <svg className="air pass__sheet" viewBox="0 0 64 14" aria-hidden="true" focusable="false">
+      <path d="M2 9.500H40" stroke="#fff" strokeWidth="1.300" strokeLinecap="round" opacity={night ? 0.14 : 0.6} strokeDasharray="22 3 9 4" />
+      <path d="M44 9.500C46 7.600 52 7 57 7.300 60.500 7.500 62.500 8.600 62 9.600 61.500 10.500 58 10.800 54 10.800H47C45.500 10.800 44.300 10.300 44 9.500Z" fill={night ? "#8f97c4" : "#ffffff"} />
+      <path d="M44.300 9 42.500 4.500H44.800L48 7.800ZM52 9.600 47.500 13.500H50L56.500 9.700Z" fill={night ? "#7079aa" : "#d8e2ee"} />
+      <path d="M51 8.300h.01M53.500 8.300h.01M56 8.400h.01" stroke={night ? "#ffe39a" : "#8fa9c4"} strokeWidth="1" strokeLinecap="round" />
+    </svg>
+    {/* (Its light on a sheet of its own: blinking inside the drawing, the page would draw all of it anew each time.) */}
+    {night && <svg className="air pass__sheet pass__blink" viewBox="0 0 64 14" aria-hidden="true" focusable="false"><circle cx="48.500" cy="13" r="1.500" fill="#ff7d7d" /></svg>}
+  </span>
 );
 const Boat = ({ light, cast }) => {
   const t = (hex) => under(tone(hex, light), cast);

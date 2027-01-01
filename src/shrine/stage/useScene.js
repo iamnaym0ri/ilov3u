@@ -26,6 +26,10 @@ export function useScenePulse(stage, playing) {
     let last = -1;
     let tick = 0;
     let movers = [];
+    // (Kept from the scrolling itself: asked for here, the browser would lay out the whole page for it, four times a second.)
+    let away = null;
+    const scrolled = () => (away = scrollY > innerHeight * 1.2);
+    addEventListener("scroll", scrolled, { passive: true });
     const timer = setInterval(() => {
       // Nothing to see behind the open editor; its own live shrine goes on.
       if (document.hidden || (document.documentElement.classList.contains("edit-sheet-open") && !el.classList.contains("live-shrine"))) return;
@@ -33,7 +37,7 @@ export function useScenePulse(stage, playing) {
       const level = audio.songLevel?.();
       const opening = Math.min(1, ms / 3000);
       const pulse = (Number.isFinite(level) ? level : steady(ms)) * opening + 0.5 * Math.sin(Math.PI * opening) * (1 - opening);
-      if (scrollY > innerHeight * 1.2) return;
+      if (away ?? scrolled()) return;
       const next = Math.round(Math.max(0, Math.min(1, pulse)) * 25) / 25;
       const same = Math.abs(next - last) < SEEN;
       if (tick++ % 4 === 0) {
@@ -49,6 +53,7 @@ export function useScenePulse(stage, playing) {
     }, STEP);
     return () => {
       clearInterval(timer);
+      removeEventListener("scroll", scrolled);
       for (const one of el.querySelectorAll(MOVERS)) one.style.removeProperty("--pulse");
     };
   }, [stage, playing]);

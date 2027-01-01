@@ -24,6 +24,13 @@ export function mosaic(count) {
   }
 }
 
+/**
+ * In a row of three a photo is about a hundred points wide: the phone's own small copy (360 px, core: thumbnailEdge) is sharp
+ * there and takes a thirtieth of the memory of the whole one. Long ones aren't (a screenshot's small copy is too narrow), nor is
+ * one that was just sent from here: what it has on stays on.
+ */
+export const smallEnough = (item) => item.type === "image" && Boolean(item.thumb) && !item.localUrl && !item.under && Math.min(item.width, item.height) / Math.max(item.width, item.height) >= 0.7;
+
 /** A solo photo's shape in the bubble: its own aspect ratio, with panoramas and very tall shots gently capped. */
 export const soloRatio = (width, height) => (width && height ? Math.min(3, Math.max(0.42, width / height)) : 1);
 

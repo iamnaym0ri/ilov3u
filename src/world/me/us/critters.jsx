@@ -350,15 +350,16 @@ const Body = memo(function Body({ name }) {
 /** Asleep. */
 const Zzz = () => (
   <g className="cr__zzz" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M80 30h6L80 37h6" />
-    <path d="M88 17h7.5L88 25.5h7.5" />
+    <path className="cr__z" d="M80 30h6L80 37h6" />
+    <path className="cr__z" d="M88 17h7.5L88 25.5h7.5" />
   </g>
 );
 
 // Laid out in sheets (shared/layers.jsx), each part that moves on one of its own: for the ones that are on the screen for long, the pair that walks
 // their road and the two on Us. The screen moves those by itself, so they cost the page nothing, however much they do.
 const BOX = `0 0 ${WIDE} ${TALL}`;
-const LAID = { moves: MOVING, whole: new Set(["cf-loose", "cr__zzz", "cr__steam", "cr__rain", "cr2-twinkle"]), box: BOX };
+const LAID = { moves: MOVING, whole: new Set(["cf-loose", "cr2-twinkle"]), box: BOX };
+const ZZZ = laid(<Zzz />, LAID);
 const Laid = memo(function Laid({ name }) {
   return laid(<Body name={name} />, LAID);
 });
@@ -487,9 +488,7 @@ export function Critter({ name, size = 60, mood = "awake", walking = false, step
           <span ref={side} className="lay__p cr__turn" data-flip={flip || undefined}>
             <Laid name={who} />
           </span>
-          <svg className="lay__s" viewBox={BOX} aria-hidden="true" focusable="false">
-            <Zzz />
-          </svg>
+          {ZZZ}
         </span>
       ) : (
         <g className="cr__in">

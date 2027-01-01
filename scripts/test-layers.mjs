@@ -26,7 +26,7 @@ function moving(files) {
   return names;
 }
 // (Not parts of the drawing, or drawings that stay whole: what floats round them, and the paper they lie on.)
-const WHOLE = /^(cr|cr__in|cr__zzz|cr__steam|cr__rain|cr2-twinkle|cf-loose|mood|mood__in|lay|walk|walk__.*|us-.*)$/;
+const WHOLE = /^(cr|cr__in|cr2-twinkle|cf-loose|mood|mood__in|lay|walk|walk__.*|us-.*)$/;
 test("every part of the little ones and the faces that a stylesheet moves has a sheet of its own", () => {
   const missing = (files, list) => [...moving(files)].filter((name) => !WHOLE.test(name) && !list.has(name));
   assert.deepEqual(missing(["critters.css", "castBeasts.css", "castFolk.css"], MOVING), []);

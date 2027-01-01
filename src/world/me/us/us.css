@@ -315,8 +315,11 @@
 }
 .us-link__charm .beat {
   display: block;
-  overflow: visible;
   transform-origin: 22px 22.8px;
+}
+.us-link__charm .beat > svg {
+  display: block;
+  overflow: visible;
 }
 .us-link.is-playing .us-link__win--l {
   animation: us-wipe-l 280ms cubic-bezier(0.25, 0.75, 0.35, 1) both;
@@ -790,11 +793,11 @@
 }
 /* The hearts beat now and then: a double beat, then a long rest. */
 @keyframes us-idle-beat {
-  0%, 84%, 100% { scale: 1; }
-  87% { scale: 1.12; }
-  90% { scale: 0.98; }
-  93% { scale: 1.07; }
-  96% { scale: 1; }
+  0%, 84%, 100% { transform: none; }
+  87% { transform: scale(1.12); }
+  90% { transform: scale(0.98); }
+  93% { transform: scale(1.07); }
+  96% { transform: none; }
 }
 /* The numbers' little things: the plane floats, the jar's notes shuffle, the envelope glints, the
    controller's button gets pressed, the flame already flickers. */

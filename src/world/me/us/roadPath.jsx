@@ -9,7 +9,7 @@ import { between } from "./sky.js";
 
 const OVER = 13; // so far each hill's piece of the road reaches up over the edge of the hill
 export const ROAD = 27; // how wide it is, and with its edge:
-const EDGED = 31.5;
+export const EDGED = 31.5;
 
 /** One line along `d`. `colour` and `rim` may be gradients; `clip`: the name of its RoadClip, or none. */
 export const Line = ({ d, colour, rim, glow = 0, w = 3.8, cap = "round", clip }) => (

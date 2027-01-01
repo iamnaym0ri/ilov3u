@@ -14,9 +14,9 @@ export const MOVING = list(`
   cf-skirt cf-skirt-live cf-small--far cf-small--far-live cf-small--near cf-small--near-live cf-sparks__all cf-star cf-stars__all cf-tip--far-live
   cf-tip--near-live cf-wave cf-wave-live cf-wing--far cf-wing--far-live cf-wing--near cf-wing--near-live cr2-paw cr__all cr__arm--far cr__arm--near
   cr__bit cr__bit--foam cr__bit--legs cr__bit--wave cr__bit--wing cr__bit--wing-far cr__breath cr__brow cr__ear cr__ear--b cr__eyes cr__flap cr__hat
-  cr__haunch cr__head cr__lap cr__leg cr__leg--bf cr__leg--bn cr__leg--ff cr__leg--fn cr__live--bow cr__live--bug cr__live--crest cr__live--foam
+  cr__drop cr__haunch cr__head cr__lap cr__leg cr__leg--bf cr__leg--bn cr__leg--ff cr__leg--fn cr__live--bow cr__live--bug cr__live--crest cr__live--foam
   cr__live--limb cr__live--limb-far cr__live--pearl-a cr__live--pearl-b cr__live--spout cr__live--straw cr__live--tea cr__live--thread cr__live--wave
-  cr__live--wing cr__live--wing-far cr__nod cr__snout cr__sprig cr__swish cr__tail cr__tongue cr__torso cr__turn
+  cr__live--wing cr__live--wing-far cr__nod cr__snout cr__sprig cr__swish cr__tail cr__tongue cr__torso cr__turn cr__wisp cr__z
 `);
 
 export const MOOD_MOVING = list(`

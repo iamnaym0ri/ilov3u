@@ -6,7 +6,7 @@ import { mediaSrc, useMediaUrl } from "../../lib/chatMedia.js";
 import { sensitivity } from "../../lib/sensitive.js";
 import { Going, isGoing } from "./Going.jsx";
 import { ChatIcon } from "./parts.jsx";
-import { mosaic, soloRatio } from "./layout.js";
+import { mosaic, smallEnough, soloRatio } from "./layout.js";
 import { SpoilerPill, pointIn, useDust } from "./spoiler.jsx";
 
 export { mosaic };
@@ -44,14 +44,17 @@ function useFailed(src) {
  * in a ring from the finger: a sharp copy over the blurred one, its round mask growing (Telegram-like). A video opens full
  * screen and plays there (round 13): nothing here ever reads a film.
  */
-function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, veil = null, onUnveil = null }) {
+function Tile({ item, index, solo, third = false, onOpen, register, spoiler = null, onReveal, veil = null, onUnveil = null }) {
   const isVideo = item.type === "video";
   const src = useMediaUrl(item);
   const posterEntry = useMemo(() => (isVideo && item.poster ? item.poster : null), [isVideo, item.poster]);
   const poster = useMediaUrl(posterEntry);
-  const shown = isVideo ? poster : src;
+  const [whole, setWhole] = useState(false); // (its small copy didn't open)
+  const small = third && !whole && smallEnough(item) ? mediaSrc({ url: item.thumb }) : null;
+  const shown = isVideo ? poster : (small ?? src);
   const [loaded, onLoad, seen] = useLoaded(shown);
-  const [failed, onFailed] = useFailed(shown);
+  const [failed, onFail] = useFailed(shown);
+  const onFailed = small ? () => setWhole(true) : onFail;
   const box = useRef(null);
   const local = isVideo ? item.poster?.localUrl : item.localUrl;
   const uploading = isGoing(item);
@@ -75,8 +78,8 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
   const hidden = phase !== "shown";
 
   useEffect(() => {
-    register?.(index, { src, poster, element: box.current });
-  }, [register, index, src, poster]);
+    register?.(index, { src, poster, on: shown, element: box.current });
+  }, [register, index, src, poster, shown]);
 
   function tap(event) {
     if (uploading || nothing) return;
@@ -181,7 +184,7 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false, o
         src: urls.current[i]?.src ?? null,
         poster: urls.current[i]?.poster ?? null,
         thumb: item.type === "video" ? urls.current[i]?.poster : item.thumb && !item.localUrl ? mediaSrc({ url: item.thumb }) : urls.current[i]?.src,
-        shown: item.type === "video" ? null : urls.current[i]?.src, // (what the tile has on already)
+        shown: item.type === "video" ? null : urls.current[i]?.on, // (what the tile has on already)
         duration: item.duration ?? null,
         width: item.width,
         height: item.height,
@@ -213,7 +216,7 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false, o
     return (
       <div className="album album--feature">
         {items.map((item, i) => (
-          <Tile key={i} item={item} index={i} onOpen={open} register={register} spoiler={spoiler} onReveal={onReveal} veil={veils[i]} onUnveil={onUnveil} />
+          <Tile key={i} item={item} index={i} third={i > 0} onOpen={open} register={register} spoiler={spoiler} onReveal={onReveal} veil={veils[i]} onUnveil={onUnveil} />
         ))}
         {over}
       </div>
@@ -227,7 +230,7 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false, o
         return (
           <div key={row} className="album__row" data-count={count}>
             {items.slice(start, start + count).map((item, i) => (
-              <Tile key={start + i} item={item} index={start + i} onOpen={open} register={register} spoiler={spoiler} onReveal={onReveal} veil={veils[start + i]} onUnveil={onUnveil} />
+              <Tile key={start + i} item={item} index={start + i} third={count === 3} onOpen={open} register={register} spoiler={spoiler} onReveal={onReveal} veil={veils[start + i]} onUnveil={onUnveil} />
             ))}
           </div>
         );

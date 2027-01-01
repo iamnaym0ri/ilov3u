@@ -44,8 +44,9 @@
 @keyframes pass-flap { from { transform: scaleY(1.15); } to { transform: scaleY(-.35); } }
 .pass__plane { transform: translate(-110%, 520%); animation: pass-plane 96s linear 14s infinite; }
 @keyframes pass-plane { 0% { transform: translate(-110%, 640%) rotate(-3deg); } 14% { transform: translate(240%, 520%) rotate(-1deg); } 30%, 100% { transform: translate(640%, 555%) rotate(2.500deg); } }
-.pass__blink { animation: pass-blink 1.5s steps(1, end) infinite; }
-@keyframes pass-blink { 0% { opacity: 1; } 14%, 100% { opacity: .1; } }
+.pass__sheet { inset: 0; width: 100%; height: 100%; }
+.pass__blink { animation: pass-blink 1.5s linear infinite; }
+@keyframes pass-blink { 0%, 13.99% { opacity: 1; } 14%, 100% { opacity: .1; } }
 
 /* ---------- over the land and the water ---------- */
 .pass__balloon { transform: translate(-120%, 200%); animation: pass-balloon 210s linear -52s infinite; }

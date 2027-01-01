@@ -10,6 +10,7 @@ import { Landmark } from "./landmarks.jsx";
 import { airOf, moodLand } from "./moodLand.jsx";
 import { BigTree, Bush, House, Lamp, r } from "./road.jsx";
 import { Bow, Far, Field, Small, Strewn, Yard, setOf } from "./roadLand.jsx";
+import { Bed } from "./roadBed.jsx";
 import { Air, Birds, Smoke, u } from "./roadLife.jsx";
 import { Bridge, Joint, Lake, Line, RoadClip, RoadTones, Stream, Way, braid, bridgeOf, fordOf, streamOf } from "./roadPath.jsx";
 import { FIRST, highSign } from "./roadRows.js";
@@ -138,6 +139,7 @@ export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, 
   const y = h / 2;
   const picture = useMemo(() => (row.kept ? ownSpot(row, right) : null), [row, right]);
   const [before, after] = [useMemo(() => placeIn(over), [over]), useMemo(() => placeIn(under), [under])];
+  const bed = useMemo(() => wayOf(x, h, lowOf(row), before, after, high), [x, h, row, before, after, high]);
   const from = wordsFrom(row);
   const edge = right ? { right: u(WIDE - (x - from)) } : { left: u(x + from) };
   const outer = row.big && !["own", "half"].includes(row.mood); // the sign stands where no string hangs
@@ -156,7 +158,8 @@ export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, 
   );
   const wide = size.w;
   return (
-    <li className="stop" data-row="" data-key={name} data-big={row.big || undefined} data-mood={row.mood} data-night={look.night || undefined} data-come={come || undefined} style={{ height: u(h), color: ink, zIndex: i + 2, background: drawn ? undefined : body }}>
+    <li className="stop" data-row="" data-key={name} data-big={row.big || undefined} data-mood={row.mood} data-bare={drawn ? undefined : ""} data-night={look.night || undefined} data-come={come || undefined} style={{ height: u(h), color: ink, zIndex: i + 2 }}>
+      <Bed i={i} h={h} way={bed} land={light.land(row)} tone={light.tones(season)} lines={light.lines} />
       {drawn && <Blend look={look}>{(now) => <Scene {...{ id, row, last, next, i, x, high, before, after, picture }} look={now} />}</Blend>}
       {newSeason && <SeasonSign season={row.sign} style={{ ...(right !== outer ? { left: u(12) } : { right: u(12) }), ...(highSign(row, last) ? { top: u(-33) } : {}) }}>{title}</SeasonSign>}
       {drawn && picture && <Cards nth={turnsOf([picture])[0]} late={90} watch={watch} onOpen={onPicture} {...picture} />}
@@ -184,6 +187,11 @@ export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, 
  * other, under the arch and out behind it, and from there on it's one road with one line: pink.
  */
 const MEET = 238; // where the two ways meet
+/** The way up from there, and the two that come to it. `before`: the place above. */
+const homeWays = (before) => {
+  const [mid, from, a] = [WIDE / 2, -before.h / 2 + before.low, (before.h / 2 - before.low + 78) * 0.56];
+  return [`M${before.x} ${r(from - before.low)}V${r(from)}C${before.x} ${r(from + a)} ${mid} ${r(78 - a)} ${mid} 78`, `M${mid} ${MEET}C${mid} 292 142 262 92 284S22 316-22 318`, `M${mid} ${MEET}C${mid} 292 248 262 298 284S368 316 412 318`];
+};
 const FirstLand = memo(function FirstLand({ id, row, last, i, before: over, look }) {
   const { season } = row;
   const p = look.p;
@@ -192,9 +200,7 @@ const FirstLand = memo(function FirstLand({ id, row, last, i, before: over, look
   const { lines } = look;
   const mid = WIDE / 2;
   const before = placeIn(over);
-  const [from, a] = [-before.h / 2 + before.low, (before.h / 2 - before.low + 78) * 0.56];
-  const up = `M${before.x} ${r(from - before.low)}V${r(from)}C${before.x} ${r(from + a)} ${mid} ${r(78 - a)} ${mid} 78`;
-  const [left, right] = [`M${mid} ${MEET}C${mid} 292 142 262 92 284S22 316-22 318`, `M${mid} ${MEET}C${mid} 292 248 262 298 284S368 316 412 318`];
+  const [up, left, right] = homeWays(before);
   const wound = useMemo(() => braid(mid, MEET, 74, 6, 6.6), [mid]);
   const key = `${look.id}${id}first`;
   /** From its own colour into the one they share, as they go up. */
@@ -255,8 +261,10 @@ export function DayOne({ id, row, last, i, before, look: light, parts, story, co
   const look = drawn ?? light;
   const { season, date } = row;
   const land = look.land(row);
+  const bed = useMemo(() => homeWays(placeIn(before)), [before]);
   return (
-    <li className="stop stop--first" data-row="" data-part="first" data-come={come || undefined} style={{ color: inkOn(land.body), zIndex: i + 2, "--ground": land.body }}>
+    <li className="stop stop--first" data-row="" data-part="first" data-bare={drawn ? undefined : ""} data-come={come || undefined} style={{ color: inkOn(land.body), zIndex: i + 2, "--ground": land.body }}>
+      <Bed i={i} h={FIRST} way={`${bed[0]}V${MEET}${bed[1]}${bed[2]}`} land={light.land(row)} tone={light.tones(season)} lines={light.lines} />
       <span className="stop__first" style={{ height: u(FIRST) }}>
         {drawn && (
           <Blend look={look}>

@@ -22,13 +22,14 @@ import { moodOf } from "./occasions.js";
 import { FarSky, NextUp, Soon, WayAhead, WayDown } from "./roadAhead.jsx";
 import { DayOne, Hill } from "./roadHill.jsx";
 import { KeptHill } from "./KeptHill.jsx";
+import { bedOf } from "./roadBed.jsx";
 import { firstOnes, roadParts, useRoadDraw } from "./roadDraw.js";
 import { piecesAlong } from "./roadKept.js";
 import { useRoadPictures } from "./roadPictures.js";
 import { Lights } from "./roadLife.jsx";
 import { groundOn, lookOn } from "./roadLight.js";
 import { keyOf, rowsOf, sideIn, spotIn, steady } from "./roadRows.js";
-import { WIDE, sizeOf } from "./roadWay.js";
+import { WIDE, lowOf, placeIn, sizeOf, wayOf } from "./roadWay.js";
 import RoadBar from "./RoadBar.jsx";
 import RoadSpark from "./RoadSpark.jsx";
 import { useOurDays } from "./useOurDays.js";
@@ -149,6 +150,13 @@ function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
   plan.look = look;
   // The road goes from one side to the other; it comes up to them in the middle.
   const spot = (i) => { const { x, h, low, high } = spotIn(rows, i); return `${x} ${h} ${low} ${high}`; };
+
+  /** The first hills, bare, as tall as any phone: what lies behind the whole road (roadBed.jsx). */
+  const bed = useMemo(() => {
+    let high = 0;
+    const few = rows.slice(0, -1).filter((row) => (high += row.h) - row.h < 960);
+    return few.length ? bedOf(few.map((row, i) => ({ i, h: row.h, way: wayOf(sideIn(rows, i), row.h, lowOf(row), placeIn(spot(i - 1)), placeIn(spot(i + 1)), spotIn(rows, i).high), land: look.land(row), tone: look.tones(row.season), lines: look.lines }))) : "none";
+  }, [rows, look]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** What the bar lies over, all the way down (roadBar.js): the morning above them, their sky today, hill after hill, the shelf. */
   const tints = (plain) => {
@@ -440,7 +448,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
           <div ref={footIn} className="road-page__in">
             <div ref={head} className="road-page__clip road-page__clip--head">
               <div ref={headIn} className="road-page__in">
-                <div ref={scroll} className="road-page__scroll" style={{ backgroundColor: look.land(rows[Math.min(1, rows.length - 1)]).body }}>
+                <div ref={scroll} className="road-page__scroll" style={{ backgroundColor: look.land(rows[Math.min(1, rows.length - 1)]).body, "--rd-bed": bed }}>
                   <div ref={stage} className="road-page__stage">
                     <div className="road-page__ahead" data-row="">
                       <Blend look={above}>{(now) => <div className="road-page__paint" style={{ background: now.paint }} />}</Blend>
