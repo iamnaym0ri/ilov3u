@@ -13,6 +13,7 @@ import { phoneDay } from "../../../lib/days.js";
 import { localStore } from "../../../lib/deviceUser.js";
 import { haptic } from "../../../lib/native.js";
 import { useResting } from "../../../shared/resting.js";
+import { useNow } from "../../../shared/useNow.js";
 import { EASE, still } from "../../../shared/edit/motion.js";
 import { Party, useOnce } from "./celebrate.jsx";
 import { Charm } from "./charms.jsx";
@@ -32,16 +33,7 @@ export const nice = (date, options = { day: "numeric", month: "short", year: "nu
 export const inDays = (n) => (n === 1 ? "tomorrow" : `in ${number(n)} days`);
 
 /** The light changes slowly: looked at once a minute. */
-export function useSlowNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const look = () => !document.hidden && setNow(Date.now());
-    const timer = setInterval(look, 60_000);
-    document.addEventListener("visibilitychange", look);
-    return () => (clearInterval(timer), document.removeEventListener("visibilitychange", look));
-  }, []);
-  return now;
-}
+export const useSlowNow = () => useNow(60_000);
 
 /** "413 days together", in the sky over them: the same on the card and on the whole road. */
 export function Together({ day, since, today, rise = null }) {

@@ -6,6 +6,9 @@
    of it that isn't put by, again and again: arriving here had three pictures in its first second. (Nothing of either lies outside its box, and
    their sheets are dialogs, above it all. Anything else fixed to the screen doesn't belong in here: it would hang on the card.) */
 .us-page > .days, .us-page > .memos { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* And it keeps its layer: given one for each way in and out, and taken down again, all of it is painted anew each time. (opacity, not
+   transform: what's fixed in here stays fixed to the screen.) */
+.us-home > :is(.us-sc, .us-page) { will-change: opacity; }
 .us-hero { margin: 14px auto 6px; }
 /* A ring's tail or a pearl strand hangs below the picture: the names stand clear of it. */
 .us-half__photo { margin-bottom: 18px; }

@@ -1,10 +1,11 @@
 // The couple's pet on this phone: read from its own store, and cared for (what it all means: src/lib/pet.js).
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { localStore, onDeviceUser } from "../../lib/deviceUser.js";
 import { fromStore } from "../../lib/fromStore.js";
 import { tellTrouble } from "../../lib/optimistic.js";
+import { useNow } from "../../shared/useNow.js";
 import { ownItem } from "../me/widgetValues.js";
 import { PET, PET_CARE, PET_KINDS, careBody, caresOf, cleanName, collarKeyOf, howIsIt, nameOf, thePet } from "../../lib/pet.js";
 import { oldKeyOf } from "../../lib/petWear.js";
@@ -32,16 +33,7 @@ async function petNow() {
 }
 
 /** The clock, looked at once a minute while the app is in front (nothing here needs to be quicker). */
-export function useMinute() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const look = () => !document.hidden && setNow(Date.now());
-    const timer = setInterval(look, 60_000);
-    document.addEventListener("visibilitychange", look);
-    return () => (clearInterval(timer), document.removeEventListener("visibilitychange", look));
-  }, []);
-  return now;
-}
+export const useMinute = () => useNow(60_000);
 
 /** { ready, pet, cares, how, name, collar, now }: `ready` false: this app can't have one; `pet` null: nobody lives here yet. */
 export function usePet() {

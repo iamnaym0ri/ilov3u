@@ -10,6 +10,7 @@ import { useNotes } from "../../../lib/notes.js";
 import { usePartnerClock, useSession } from "../../../lib/session.js";
 import { keptCurrent, staleAfter } from "../../../lib/firstFrame.js";
 import { haptic } from "../../../lib/native.js";
+import { useNow } from "../../../shared/useNow.js";
 import { useLiveOrPoll } from "../../../lib/appLive.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
 import { todayOf } from "../../../../shared/feelings.js";
@@ -135,12 +136,7 @@ function useUsData() {
   const all = stats?.allTime;
   const both = (key) => (all ? (all.mine?.[key] ?? 0) + (all.theirs?.[key] ?? 0) : 0);
   const games = useGames();
-  const [, setTick] = useState(0);
-  // A tag clears at its author's midnight: look again each minute while the tab is open.
-  useEffect(() => {
-    const timer = setInterval(() => setTick((n) => n + 1), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  useNow(60_000); // (a tag clears at its author's midnight: look again each minute while the tab is open)
   const myToday = useMemo(() => todayOf(mine), [mine]);
   const theirToday = useMemo(() => todayOf(theirs), [theirs]);
   return {

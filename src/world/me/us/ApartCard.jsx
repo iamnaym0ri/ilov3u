@@ -9,6 +9,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFirstTime } from "../../../shared/firstTime.js";
 import { useResting } from "../../../shared/resting.js";
+import { useNow } from "../../../shared/useNow.js";
 import { still as calm } from "../../../shared/edit/motion.js";
 import { celebrate } from "../../../shared/effects.js";
 import Roll from "../../../shared/Roll.jsx";
@@ -115,18 +116,6 @@ const Thread = memo(function Thread({ id, stands, ups, hang, sent, spark, lit })
     </div>
   );
 });
-
-/** Now, looked at every fifteen seconds. */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const look = () => document.visibilityState === "visible" && setNow(Date.now());
-    const timer = setInterval(look, 15_000);
-    document.addEventListener("visibilitychange", look);
-    return () => (clearInterval(timer), document.removeEventListener("visibilitychange", look));
-  }, []);
-  return now;
-}
 
 /** "sunset 5:31 pm": what the light does next on a side. */
 function lightNext(sun, now, zone) {
@@ -697,7 +686,7 @@ function useKnown(there) {
 
 /** `meeting`: the space's `meeting` item or null; `distance`: useDistance()'s data; `onEdit`, `onPick`, `onLooks` open their sheets; `design`: how the countdown is drawn. */
 export default function ApartCard({ paired, me, partner, names, meeting, distance, partnerZone, design = null, onEdit, onPick, onLooks }) {
-  const now = useNow();
+  const now = useNow(15_000);
   const root = useRef(null);
   const until = useRef(null);
   useResting(root);
