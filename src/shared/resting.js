@@ -12,7 +12,9 @@ export function useResting(ref) {
     eye.observe(node);
     return () => {
       eye.unobserve(node);
-      rest(node, false);
+      // (Only its section is left: what rests rests on, and the eye says so when they're back. Woken here, all of it would be told to
+      // go, to stop and to go again with each visit.)
+      if (!node.isConnected) rest(node, false);
     };
   }, [ref]);
 }

@@ -51,6 +51,7 @@ let little = false;
 globalThis.matchMedia = () => ({ matches: little });
 const { arrived, gliding, goToTab, handOver, onGoing, onStands, pageShown, passing, setGo } = await import("../src/shared/glide.js");
 const { isOut, putAway, takeOut } = await import("../src/shared/shelf.js");
+const { rest } = await import("../src/shared/rest.js");
 
 const tick = () => new Promise((go) => setTimeout(go, 5));
 /** The next picture goes to the screen. */
@@ -246,7 +247,52 @@ test("what moves without end stops on the shelf, and goes on from there", async 
   await new Promise((go) => setTimeout(go, 950));
   assert.deepEqual([endless.playState, once.playState], ["paused", "running"]);
   takeOut(page);
+  assert.equal(endless.playState, "paused", "not while the page is on its way: to ask a drawing anything has all of it worked out");
+  await new Promise((go) => setTimeout(go, 560));
   assert.equal(endless.playState, "running");
+  // Back on the shelf before they've gone on: they rest, and go on when it stays.
+  putAway(page);
+  await new Promise((go) => setTimeout(go, 950));
+  takeOut(page);
+  putAway(page);
+  await new Promise((go) => setTimeout(go, 560));
+  assert.equal(endless.playState, "paused");
+  takeOut(page);
+  await new Promise((go) => setTimeout(go, 560));
+  assert.equal(endless.playState, "running");
+});
+
+test("as they go on, all are asked before any is told, and what lies in a card that rests by itself stays still", async () => {
+  const said = [], marks = new Set();
+  const card = { hasAttribute: (name) => marks.has(name), setAttribute: (name) => marks.add(name), removeAttribute: (name) => marks.delete(name), addEventListener() {}, removeEventListener() {}, getAnimations: () => [inCard], isConnected: true };
+  const target = { isConnected: true, closest: () => (marks.has("data-resting") ? card : null) };
+  const made = (on) => ({ state: "running", animationName: "sway", effect: { target: on, getTiming: () => ({ iterations: Infinity }) }, get playState() { said.push("ask"); return this.state; }, pause() { this.state = "paused"; }, play() { said.push("play"); this.state = "running"; } });
+  const free = [made({ closest: () => null }), made({ closest: () => null })];
+  const inCard = made(target);
+  const page = new Node("x");
+  page.getAnimations = () => [free[0], inCard, free[1]];
+  putAway(page);
+  await new Promise((go) => setTimeout(go, 950));
+  takeOut(page);
+  rest(card, true); // (the eye says so as the page is back: the card is further down)
+  said.length = 0;
+  await new Promise((go) => setTimeout(go, 560));
+  assert.deepEqual(said, ["ask", "ask", "ask", "play", "play"], "an answer after a change costs a pass over the whole page");
+  assert.deepEqual([free[0].state, free[1].state, inCard.state], ["running", "running", "paused"]);
+  rest(card, false);
+  assert.equal(inCard.state, "running", "it goes on once it's seen");
+});
+
+test("the page that's left is held before the one that's back is touched: nothing is asked while React has it hidden", async () => {
+  const was = [];
+  const note = pages.mail.removeAttribute.bind(pages.mail);
+  goToTab("mail"), await picture(), react(), await finish("sx-in");
+  goToTab("home"), await picture(), react(), await finish("sx-in");
+  assert.ok(pages.mail.hasAttribute("data-sx-away"));
+  pages.mail.removeAttribute = (name) => (was.push(pages.home.style.display), note(name));
+  goToTab("mail"), await picture(), react();
+  assert.ok(was.length && was.every((display) => display !== "none"), "home lies under it already");
+  await finish("sx-in");
 });
 
 test("a section's own pages are places of their own; a game only lies over the page", () => {

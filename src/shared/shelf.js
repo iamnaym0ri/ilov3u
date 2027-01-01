@@ -3,9 +3,12 @@
 // React hides such a page with `display: none`, and then the browser forgets everything it had worked out for it: coming back means
 // every style and every place on it again, thousands of things, while a finger waits. On the shelf it stays as it is, worked out and
 // in place, only not drawn (`content-visibility`, app-shell.css; where iOS doesn't know that yet it's taken off the page as before).
+import { keepsResting } from "./rest.js";
+
 const AWAY = "data-sx-away", OLD = "data-sx-old";
 const held = new WeakMap(); // a page on the shelf → its style, which mustn't be forgotten while it's held
 const resting = new WeakMap(); // a page on the shelf → its endless drawings, stopped
+const WAKE = 520; // ms after it's taken out: once it has come (glide.js TIME). To ask a drawing anything has the whole page worked out
 
 /** What moves without end on a page nobody sees stops where it is (not every iOS does that by itself), and goes on from there. */
 function rest(page) {
@@ -15,9 +18,12 @@ function rest(page) {
   resting.set(page, endless);
 }
 function wake(page) {
-  // (One that ended meanwhile, because what it was on has changed, stays ended.)
-  resting.get(page)?.forEach((one) => one.playState === "paused" && one.play());
+  if (held.has(page)) return; // (gone again meanwhile: it rests on)
+  // (First every question, then every change: each answer after a change costs a pass over the whole page, and Us has a hundred of
+  // them. One that ended meanwhile, because what it was on has changed, stays ended.)
+  const still = (resting.get(page) ?? []).filter((one) => one.playState === "paused");
   resting.delete(page);
+  still.forEach((one) => keepsResting(one) || one.play());
 }
 
 /** React hides a page once more whenever it has a moment for it: while we hold it, that's not its business. */
@@ -44,11 +50,11 @@ export function putAway(page) {
 export function takeOut(page) {
   const style = held.get(page);
   if (!style) return;
-  wake(page);
   delete style.setProperty;
   held.delete(page);
   page.removeAttribute(OLD);
   page.removeAttribute(AWAY);
   page.removeAttribute("aria-hidden");
+  setTimeout(wake, WAKE, page);
 }
 export const isOut = (page) => page.className !== "sx-ground" && page.style?.display !== "none" && !page.hasAttribute(AWAY) && !page.hasAttribute(OLD);

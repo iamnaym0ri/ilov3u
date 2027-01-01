@@ -2,6 +2,10 @@
    margin; the memories run from edge to edge. Only transform and opacity move. */
 .us-home::before { background: linear-gradient(var(--header-bg), var(--bg) 220px); }
 .us-page { gap: 16px; padding: 6px 0 0; }
+/* The two long ones below the first screen are only drawn when they're near. Us is ten screens tall, and while a page moves the iPhone draws all
+   of it that isn't put by, again and again: arriving here had three pictures in its first second. (Nothing of either lies outside its box, and
+   their sheets are dialogs, above it all. Anything else fixed to the screen doesn't belong in here: it would hang on the card.) */
+.us-page > .days, .us-page > .memos { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .us-hero { margin: 14px auto 6px; }
 /* A ring's tail or a pearl strand hangs below the picture: the names stand clear of it. */
 .us-half__photo { margin-bottom: 18px; }

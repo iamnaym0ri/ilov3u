@@ -197,8 +197,10 @@ export function handOver(page, comes, from, to, way = null) {
   one.ins = null;
   one.grounds.forEach((ground) => (ground.style.zIndex = -3));
   away(one.held);
-  if (comes) takeOut(comes);
+  // (First of all the page that's left, here too: React has just hidden it, and whoever asks the browser for anything before it's held
+  // has all of it thrown away and worked out again.)
   keepUnder((one.held = page));
+  if (comes) takeOut(comes);
   // (A field on the page that's left: the keyboard goes with it.)
   if (page.contains(document.activeElement)) document.activeElement.blur();
 }

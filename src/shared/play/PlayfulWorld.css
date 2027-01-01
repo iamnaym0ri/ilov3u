@@ -174,8 +174,9 @@ html.app-shell body[data-tab="chat"] .ambient-charms,
 html.app-shell.game-sheet-open .ambient-charms {
   visibility: hidden;
 }
-html.app-shell body[data-tab="chat"] .ambient-charms > span,
-html.app-shell.game-sheet-open .ambient-charms > span {
+/* (By their own name: a rule about html or body that ends in a bare "span" has every word of all five sections looked at again with each tap.) */
+html.app-shell body[data-tab="chat"] .ambient-charms > .ambient-charm,
+html.app-shell.game-sheet-open .ambient-charms > .ambient-charm {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {

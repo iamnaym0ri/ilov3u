@@ -63,6 +63,13 @@ export function restAll(nodes, on) {
 }
 export const rest = (node, on) => restAll([node], on);
 
+/** One that was stopped for another reason (shelf.js) may go on. Does it lie in something that rests? Then it's that one's now: true. */
+export function keepsResting(motion) {
+  const still = stopped.get(motion.effect?.target?.closest?.("[data-resting]"));
+  still?.add(motion);
+  return Boolean(still);
+}
+
 /** For an IntersectionObserver: whoever is out of sight rests, whoever is back goes on. (Its last word about each counts.) */
 export const restBy = (reports) => {
   const last = [...new Map(reports.map((one) => [one.target, one.isIntersecting]))];

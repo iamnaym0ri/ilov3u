@@ -167,7 +167,7 @@ function AmbientCharms() {
   return (
     <div className="ambient-charms" aria-hidden="true">
       {FLAKES.map((f, i) => (
-        <span key={i} style={{ "--x": `${f.x}%`, "--s": f.s.toFixed(2), "--o": f.o, "--v": f.v.toFixed(2), "--d": f.d, "--a": f.a, "--w": f.w }} />
+        <span key={i} className="ambient-charm" style={{ "--x": `${f.x}%`, "--s": f.s.toFixed(2), "--o": f.o, "--v": f.v.toFixed(2), "--d": f.d, "--a": f.a, "--w": f.w }} />
       ))}
     </div>
   );

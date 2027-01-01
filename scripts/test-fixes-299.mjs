@@ -45,7 +45,7 @@ test("A2 the charms drift behind the page in the app: no top layer, no portal, b
   assert.match(css, /\.ambient-charms \{[^}]*pointer-events: none;/);
   assert.match(css, /html\[data-little-motion="off"\] \.ambient-charms \{\s*display: none;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.ambient-charms \{\s*display: none;/);
-  assert.match(css, /html\.app-shell body\[data-tab="chat"\] \.ambient-charms > span,[^{]*\{\s*animation-play-state: paused;/);
+  assert.match(css, /html\.app-shell body\[data-tab="chat"\] \.ambient-charms > \.ambient-charm,[^{]*\{\s*animation-play-state: paused;/);
 });
 
 test("A3 each screen of the us tab names the screen its back link goes to", () => {
