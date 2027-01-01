@@ -151,6 +151,17 @@ pub const STREAK_FIX_DAYS: usize = 3;
 pub const DAY_ANSWER: &str = "day_answer";
 /// Its most characters.
 pub const DAY_ANSWER_MAX: usize = 500;
+/// An answer in the question game (round 14): `{ "question", "pick"?, "text"?, "setAt" }`, `question` being the question's own
+/// key, `pick` one of [`ASK_PICKS`] ("i" is its author; "skip" and "said" put the question away for both), `text` the words.
+/// One per person and question, edited by its author. The partner reads it once both have answered (the app keeps it covered
+/// until then). Quiet, but for the bell after a sitting: `{ "tell": { "n", "open" }, "setAt" }`, an item of its own that says how
+/// many and nothing else, so nothing that asks for a notification ever holds a word of a question or an answer.
+pub const ASK: &str = "ask";
+pub const ASK_PICKS: [&str; 6] = ["i", "you", "a", "b", "skip", "said"];
+/// An answer's most characters.
+pub const ASK_TEXT_MAX: usize = 500;
+/// The most answers a bell counts.
+pub const ASK_TELL_MAX: u64 = 50;
 /// The quiet kinds of a person's own day and settings (phase 5c).
 pub const DAY_QUIET: [&str; 3] = [MOOD, STATUS, DISTANCE];
 /// How many sealed files one item may carry (full sizes and thumbnails).
@@ -170,21 +181,22 @@ pub fn is_child_kind(kind: Option<&str>) -> bool {
 /// "together since", read receipts and the catalogue's named signals.
 pub fn is_quiet_kind(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(PET) | Some(PET_CARE) | Some(STREAK_FIX))
+        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(PET) | Some(PET_CARE) | Some(STREAK_FIX) | Some(ASK))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
 /// Whether a new item asks for a content push: every kind but the quiet ones, and (2l) a letter's
 /// opened mark, the one child that does (`{ "parent", "of": "letter" }`): the writer hears their
-/// letter was opened ("{name} opened your letter"). A note's or a jar note's opened mark stays quiet.
+/// letter was opened ("{name} opened your letter"). A note's or a jar note's opened mark stays quiet. Of the
+/// question game only the bell does (round 14, [`ASK`]).
 pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
-    !is_quiet_kind(kind) || (kind == Some(OPENED) && body.get("of").and_then(Value::as_str) == Some(LETTER))
+    !is_quiet_kind(kind) || (kind == Some(OPENED) && body.get("of").and_then(Value::as_str) == Some(LETTER)) || (kind == Some(ASK) && body.get("tell").is_some())
 }
 
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(SCREEN_WISH) | Some(PET) | Some(PET_CARE) | Some(STREAK_FIX) | Some(DAY_ANSWER))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(SCREEN_WISH) | Some(PET) | Some(PET_CARE) | Some(STREAK_FIX) | Some(DAY_ANSWER) | Some(ASK))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -400,7 +412,8 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
 pub const PIN_KINDS: [&str; 7] = ["openwhen", "countdown", "coupons", "places", "scratch", "strip", "drawing"];
 /// What an app may ask this core for, by name (the page: `core.knows`). "pin-kinds": the seven pins, a
 /// used coupon, and notices for gifts and candles with a note. "day-answer": the daily question. "pet": the couple's pet.
-pub const KNOWS: [&str; 3] = ["pin-kinds", "day-answer", "pet"];
+/// "ask": the question game.
+pub const KNOWS: [&str; 4] = ["pin-kinds", "day-answer", "pet", "ask"];
 /// A pin's drawing: about 8 KB of strokes as the app writes them, with a little room.
 const PIN_INK_MAX: usize = 10 * 1024;
 const PIN_LINE_MAX: usize = 400;
@@ -509,6 +522,28 @@ pub fn check_day_answer(body: &Value) -> Result<()> {
     let day = body.get("day").and_then(Value::as_str).is_some_and(|d| d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() }));
     if !day || !is_key(body.get("question")) || !(1..=DAY_ANSWER_MAX).contains(&chars(body, "text")) || !body.get("setAt").is_some_and(Value::is_i64) {
         return Err(CoreError::Format("an answer has its day, its question and 500 characters at most".into()));
+    }
+    Ok(())
+}
+
+/// The question game: an answer (its question, and a vote or words or both), or a bell (how many, and nothing else).
+pub fn check_ask(body: &Value) -> Result<()> {
+    let time = body.get("setAt").and_then(Value::as_i64).is_some_and(|t| t >= 0);
+    let whole = match body.get("tell") {
+        Some(tell) => {
+            // Only these fields, in it and around it: a word under any other name would travel with the bell.
+            let only = |v: &Value, fields: [&str; 2]| v.as_object().is_some_and(|o| o.keys().all(|k| fields.contains(&k.as_str())));
+            only(body, ["tell", "setAt"]) && only(tell, ["n", "open"]) && tell.get("n").and_then(Value::as_u64).is_some_and(|n| (1..=ASK_TELL_MAX).contains(&n)) && tell.get("open").is_some_and(Value::is_boolean)
+        }
+        None => {
+            let pick = body.get("pick").is_none_or(|p| p.as_str().is_some_and(|p| ASK_PICKS.contains(&p)));
+            let text = body.get("text").is_none_or(|_| (1..=ASK_TEXT_MAX).contains(&chars(body, "text")));
+            let says = body.get("pick").is_some() || body.get("text").is_some();
+            is_key(body.get("question")) && pick && text && says
+        }
+    };
+    if !time || !whole {
+        return Err(CoreError::Format("an answer has its question, and a vote or 500 characters at most; a bell only says how many".into()));
     }
     Ok(())
 }
@@ -950,6 +985,23 @@ mod tests {
         assert!(answer("2026-12-30", "the lake ♡").is_ok() && answer("2026-12-30", &"é".repeat(500)).is_ok());
         assert!(answer("soon", "x").is_err() && answer("2026-12-30", "").is_err() && answer("2026-12-30", &"x".repeat(501)).is_err());
         assert!(asks_for_push(Some(DAY_ANSWER), &Value::Null) && is_not_news(Some(DAY_ANSWER)) && !UNREAD_KINDS.contains(&DAY_ANSWER));
+        // Round 14: the question game. Its answers are quiet; only the bell tells the partner, and a bell holds no word of them.
+        let ask = |body: Value| check_ask(&body);
+        assert!(ask(json!({ "question": "ml-0012", "pick": "you", "setAt": 1 })).is_ok() && ask(json!({ "question": "tt-0012", "pick": "a", "text": "because", "setAt": 1 })).is_ok());
+        assert!(ask(json!({ "question": "dp-0012", "text": "é".repeat(500), "setAt": 1 })).is_ok() && ask(json!({ "question": "dp-0012", "pick": "said", "setAt": 1 })).is_ok());
+        assert!(ask(json!({ "question": "dp-0012", "text": "x".repeat(501), "setAt": 1 })).is_err() && ask(json!({ "question": "dp-0012", "text": "", "setAt": 1 })).is_err());
+        assert!(ask(json!({ "question": "ml-0012", "pick": "me", "setAt": 1 })).is_err() && ask(json!({ "question": "ml-0012", "pick": 1, "setAt": 1 })).is_err());
+        assert!(ask(json!({ "question": "ml-0012", "setAt": 1 })).is_err() && ask(json!({ "pick": "i", "setAt": 1 })).is_err() && ask(json!({ "question": "ml-0012", "pick": "i" })).is_err());
+        let bell = json!({ "tell": { "n": 6, "open": false }, "setAt": 1 });
+        assert!(check_ask(&bell).is_ok() && ask(json!({ "tell": { "n": 50, "open": true }, "setAt": 1 })).is_ok());
+        for bad in [json!({ "n": 0, "open": false }), json!({ "n": 51, "open": false }), json!({ "n": 6 }), json!({ "n": "6", "open": false }), Value::Null] {
+            assert!(ask(json!({ "tell": bad.clone(), "setAt": 1 })).is_err(), "{bad}");
+        }
+        assert!(ask(json!({ "tell": { "n": 6, "open": false }, "text": "the lake", "setAt": 1 })).is_err());
+        assert!(ask(json!({ "question": "ml-0012", "pick": "i", "tell": { "n": 6, "open": false }, "setAt": 1 })).is_err());
+        assert!(ask(json!({ "tell": { "n": 6, "open": false, "about": "the lake" }, "setAt": 1 })).is_err() && ask(json!({ "tell": { "n": 6, "open": false }, "about": "the lake", "setAt": 1 })).is_err());
+        assert!(asks_for_push(Some(ASK), &bell) && !asks_for_push(Some(ASK), &json!({ "question": "ml-0012", "pick": "i", "setAt": 1 })) && !asks_for_push(Some(ASK), &Value::Null));
+        assert!(is_quiet_kind(Some(ASK)) && is_not_news(Some(ASK)) && !UNREAD_KINDS.contains(&ASK) && KNOWS.contains(&"ask"));
         assert!([PET, PET_CARE, STREAK_FIX].iter().all(|k| !asks_for_push(Some(k), &Value::Null) && is_not_news(Some(k)) && !UNREAD_KINDS.contains(k)));
         assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": [[1, 2, 3]] })).is_ok());
         assert!(check_play(&json!({ "game": "Doodle Post", "part": "drawing" })).is_err());

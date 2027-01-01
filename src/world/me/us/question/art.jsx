@@ -44,6 +44,13 @@ export const Heart = ({ size = 20 }) => (
     <path d="M12 20.200S3.200 15 3.200 8.900A4.800 4.800 0 0 1 12 6.300a4.800 4.800 0 0 1 8.800 2.600c0 6.100-8.800 11.300-8.800 11.300Z" />
   </svg>
 );
+/** A box with a heart over it: into our memories, as in the question game (../../../play/ask/parts.jsx). */
+export const Keep = () => (
+  <svg className="dq-keep__mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M4.200 12.500v5.700a2 2 0 0 0 2 2h11.600a2 2 0 0 0 2-2v-5.700" />
+    <path className="dq-keep__heart" d="M12 15.200S6.600 12 6.600 8.100A3 3 0 0 1 12 6.400a3 3 0 0 1 5.400 1.700c0 3.900-5.400 7.100-5.400 7.100Z" />
+  </svg>
+);
 export const Reply = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M9.500 6 4 11.500 9.500 17M4.500 11.500H14c3.600 0 6 2.400 6 6.500" />

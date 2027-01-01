@@ -1,5 +1,5 @@
 // "Our memories" data (phase 5a): each memory is a sealed `memory` item, a child of what it keeps
-// ({ parent }: a chat message, a letter, a little note, a jar note; src/lib/chatItems.js), so it
+// ({ parent }: a chat message, a letter, a little note, a jar note, an answer to a question; src/lib/chatItems.js), so it
 // goes when what it keeps is deleted. The shelf is read from the core on this phone: the
 // memory items, then each kept item opened, a page at a time. Never persisted (opened words: ["core"] keys).
 import { useEffect, useMemo } from "react";
@@ -11,7 +11,7 @@ import { sessionKey } from "../../../lib/session.js";
 import { messageOf } from "../../../lib/chatItems.js";
 import { keptMap, keptOf } from "../../../lib/kept.js";
 import { useSaveMemory } from "../../../lib/chat.js";
-import { inOrder, pageOf } from "./shelf.js";
+import { inOrder, pageOf, questionSnapshot } from "./shelf.js";
 
 export { picturesOf, sortOf } from "./shelf.js";
 
@@ -26,8 +26,28 @@ function keepersOf(record, memory, people) {
   return [keeps(record.mine) && people.me, keeps(record.theirs) && people.partner].filter(Boolean);
 }
 
-/** One memory as the shelves draw it: { id, parent, kind, snapshot, savedBy, createdAt, parts }, or null. `parts`: which pictures of a bundle are kept (null: it isn't one). */
-export function memoryOf(memory, kept, people, record = null) {
+/**
+ * The questions a page needs: `of(item)` gives the card or the day an answer belongs to (the question game's, the daily question's), with what may be
+ * read of it and nothing else. Both books are only read when something of theirs is kept.
+ */
+async function questionsFor(core, items) {
+  const any = (kind) => items.some((item) => item?.kind === kind && item.state === "open");
+  const [game, daily] = await Promise.all([
+    any("ask") ? import("../../../lib/useAsk.js").then(({ readAsks }) => readAsks()) : null,
+    any("day_answer") ? import("../../../lib/question.js").then(async (q) => ({ days: q.bookOf(await core.items({ kinds: [q.DAY_ANSWER] })).days, words: q.questionWords })) : null,
+  ]);
+  return (item) => {
+    const body = bodyOf(item);
+    const card = item.kind === "ask" ? game?.cards.get(body.question) : item.kind === "day_answer" ? daily?.days[body.day] : null;
+    return card?.open ? { card, snapshot: questionSnapshot(card, daily?.words) } : null;
+  };
+}
+
+/**
+ * One memory as the shelves draw it: { id, parent, kind, snapshot, savedBy, createdAt, parts }, or null. `parts`: which pictures of a bundle are kept
+ * (null: it isn't one). `asked`: for an answer, what `questionsFor` says of it.
+ */
+export function memoryOf(memory, kept, people, record = null, asked = null) {
   if (!kept || kept.state !== "open") return null;
   const base = { id: memory.id, parent: kept.id, savedBy: memory.mine ? people.me : people.partner, keptBy: keepersOf(record, memory, people), createdAt: iso(memory.createdAt), caption: "" };
   // (Who wrote it: a letter, a note and a jar note say it by whose item they are, like a message does.)
@@ -44,7 +64,15 @@ export function memoryOf(memory, kept, people, record = null) {
   }
   if (kept.kind === "letter" || kept.kind === "note") return { ...base, kind: kept.kind, snapshot: { sender, at: iso(kept.createdAt), title: String(body.title ?? ""), body: String(body.text ?? "") } };
   if (kept.kind === "jar") return { ...base, kind: "jar", snapshot: { sender, at: iso(kept.createdAt), text: String(body.text ?? "") } };
+  // A question with both answers; not before both are in, and not when this phone doesn't know the question yet.
+  if (kept.kind === "ask" || kept.kind === "day_answer") return asked?.snapshot ? { ...base, kind: "question", snapshot: asked.snapshot } : null;
   return null;
+}
+
+/** A question is one memory, also when it was kept under both of its answers (somebody had answered it on two phones). */
+function once(memories) {
+  const seen = new Set();
+  return memories.filter(({ kind, snapshot }) => kind !== "question" || (!seen.has(snapshot.day ?? snapshot.question.key) && seen.add(snapshot.day ?? snapshot.question.key)));
 }
 
 /** How many kept things are opened at a time. */
@@ -81,12 +109,22 @@ export function useMemories() {
       const before = queryClient.getQueryData(memoriesKey("all"))?.pages.find((page) => page.after?.parent === after?.parent);
       // What both of them kept is one memory (lib/kept.js), and they're opened several at a time.
       const page = pageOf(inOrder(keptMap(await core.items({ kinds: ["memory"] }))), { after, through: before?.through, size: PAGE });
-      const items = await Promise.all(
-        page.records.map(([parent, record]) => {
+      const found = await Promise.all(
+        page.records.map(([parent]) => {
           opened.add(parent);
-          return core.known(parent).then((item) => memoryOf(record.newest, item, people, record), () => null);
+          return core.known(parent).catch(() => null);
         }),
       );
+      const askedOf = await questionsFor(core, found).catch(() => () => null);
+      const items = page.records.map(([, record], i) => {
+        const asked = found[i] ? askedOf(found[i]) : null;
+        asked?.card.ids.forEach((id) => opened.add(id)); // (both answers are on the shelf)
+        try {
+          return memoryOf(record.newest, found[i], people, record, asked);
+        } catch {
+          return null;
+        }
+      });
       return { items: items.filter(Boolean), after, through: page.through, left: page.left, until: page.until === null ? null : iso(page.until) };
     },
     initialPageParam: null,
@@ -95,7 +133,7 @@ export function useMemories() {
     notifyOnChangeProps: ["data", "isPending", "isError", "isFetching", "hasNextPage"],
   });
   const { data, hasNextPage, isFetching, isError, fetchNextPage } = query;
-  const all = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
+  const all = useMemo(() => once(data?.pages.flatMap((page) => page.items) ?? []), [data]);
   const last = data?.pages.at(-1);
   const useMore = (need) =>
     useEffect(() => {

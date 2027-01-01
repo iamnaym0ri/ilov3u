@@ -2,7 +2,7 @@
 // the newest day first, and in a day each kept thing in a row of its own (MemoryRows.jsx). The tabs show one kind by the same
 // rules; the filter beside them (MemoryFilter.jsx) works on all of them. The tabs stay at the top while it scrolls; a
 // picture opens full screen, words open on their paper.
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useSession } from "../../../lib/session.js";
 import { mediaSrc } from "../../../lib/chatMedia.js";
@@ -23,7 +23,8 @@ import { canSaveItem, canShareItem, saveSlide, shareSlide } from "../../chat/sav
 import { EmojiText, OurEmojiProvider } from "../../chat/emoji/EmojiText.jsx";
 import { dayKey, timeOf } from "../../chat/when.js";
 import { FilterButton, FilterChips, FilterSheet } from "./MemoryFilter.jsx";
-import { Day, Song, smallOf, wordsOf } from "./MemoryRows.jsx";
+import { Day, KeptLook, Song, smallOf, wordsOf } from "./MemoryRows.jsx";
+import { useAskReady } from "../../../lib/askTurn.js";
 import { dayOfDate } from "./milestones.js";
 import { useShelfTurn } from "./useShelfTurn.js";
 import "../../chat/theme/sheet.css";
@@ -64,6 +65,20 @@ const TABS = [
       </>
     ),
   },
+  // (Round 14: the question game's cards and the daily question, with both answers.)
+  {
+    key: "question",
+    label: "questions",
+    short: "questions",
+    icon: (
+      <>
+        <path d="M8.300 4.800 17 3.400a2 2 0 0 1 2.300 1.700l1.600 10.300a2 2 0 0 1-1.700 2.300l-.8.1" />
+        <rect x="3.700" y="6.800" width="11.800" height="14" rx="2.200" />
+        <path d="M7.700 12.100a1.950 1.950 0 1 1 2.900 1.700c-.7.400-1 .8-1 1.500" />
+        <path d="M9.600 17.800h.01" strokeWidth="2.300" />
+      </>
+    ),
+  },
 ];
 const Icon = ({ children, size = 23 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -76,6 +91,7 @@ const EMPTY = {
   video: ["no videos yet", "hold a video in the chat and keep it."],
   words: ["no words yet", "keep a message, a letter or a little note you never want to lose."],
   voice: ["no voice notes yet", "keep the ones you’d play again."],
+  question: ["no questions yet", "once you’ve both answered a card in questions, on play, or the question of the day, tap “keep”. it lands here with both answers."],
 };
 
 /** Who's who, for every memory: their name, their face as they dress it, and the lines about it. */
@@ -103,7 +119,7 @@ export function useWho() {
       small: (memory) => `${name(memory)}, ${timeOf(atOf(memory))}`,
       since: (memory) => `${when(atOf(memory))}${memory.savedBy === myId ? "" : `, kept by ${them}`}`,
       line: (memory) => {
-        const from = memory.kind === "message" ? (mine(memory) ? "from you" : `from ${them}`) : { note: "a little note", letter: "a letter", jar: "from the jar" }[memory.kind];
+        const from = memory.kind === "message" ? (mine(memory) ? "from you" : `from ${them}`) : { note: "a little note", letter: "a letter", jar: "from the jar", question: "from both of you" }[memory.kind];
         return `${from}, ${when(atOf(memory))}${memory.savedBy === myId ? "" : `, kept by ${them}`}`;
       },
     };
@@ -130,6 +146,15 @@ function TakeOut({ className, onRemove, first = "take it out" }) {
 }
 
 function Reading({ memory, meta, onClose, onRemove }) {
+  if (sortOf(memory) === "question") {
+    return (
+      <Suspense fallback={null}>
+        <KeptLook memory={memory} meta={meta} onClose={onClose}>
+          <TakeOut className="qa-leave" onRemove={onRemove} />
+        </KeptLook>
+      </Suspense>
+    );
+  }
   const words = sortOf(memory) === "words" ? wordsOf(memory) : null;
   return (
     <Sheet title={words ? (words.title ?? "words you kept") : "a voice note"} onClose={onClose} className="memo-sheet">
@@ -264,7 +289,11 @@ function Shelves({ start = "all" }) {
   const tabs = useRef(null);
   const under = useRef(null);
   const stage = useRef(null);
-  const at = KEYS.indexOf(tab);
+  // ("questions" is there with the question game, and wherever one of them is kept.)
+  const asks = useAskReady(), asked = asks || all.some((memory) => memory.kind === "question");
+  const kinds = useMemo(() => (asked ? TABS : TABS.filter((t) => t.key !== "question")), [asked]);
+  const keys = useMemo(() => kinds.map((t) => t.key), [kinds]);
+  const at = Math.max(0, keys.indexOf(tab));
   // The next page is here before anybody gets to it. All of them: for the filter's numbers, "the oldest first" and the viewer, which
   // counts them and swipes through them all.
   const filtered = filterOn(filter).length > 0;
@@ -274,7 +303,7 @@ function Shelves({ start = "all" }) {
     setVisited((was) => (was.has(key) ? was : new Set(was).add(key)));
     setTab(key);
   }, []);
-  const turn = useShelfTurn({ tabs, under, stage, keys: KEYS, at: tab, onTurn: show });
+  const turn = useShelfTurn({ tabs, under, stage, keys, at: tab, onTurn: show });
   const choose = (key) => key !== tab && (haptic("light"), turn(key));
   const more = useCallback((key) => setShown((was) => ({ ...was, [key]: (was[key] ?? FIRST) + MORE })), []);
 
@@ -369,7 +398,7 @@ function Shelves({ start = "all" }) {
   const drop = () => {
     const { memory } = open;
     close();
-    remove.mutate({ memory }, { onSuccess: () => said(keptWords({ keep: false })) });
+    remove.mutate({ memory }, { onSuccess: () => said({ ...keptWords({ keep: false }), ...(memory.kind === "question" ? { text: "both answers stay where they were" } : {}) }) });
   };
 
   const ready = !query.isPending && !query.isError && (rows.length > 0 || !unread);
@@ -381,8 +410,8 @@ function Shelves({ start = "all" }) {
         {total > 0 && <span>{filtered && !unread ? `${rowsFor("all").length} of ${total}` : `${total} kept`}</span>}
       </header>
       <div ref={tabs} className="mm-bar">
-        <div className="mm-tabs" role="tablist" aria-label="kinds of memories" style={{ "--at": at }}>
-          {TABS.map((t) => (
+        <div className="mm-tabs" role="tablist" aria-label="kinds of memories" style={{ "--at": at, "--of": kinds.length }}>
+          {kinds.map((t) => (
             <button key={t.key} type="button" role="tab" id={`memos-${t.key}`} aria-selected={t.key === tab} aria-controls={`memos-panel-${t.key}`} aria-label={t.label} onClick={() => choose(t.key)}>
               <Icon>{t.icon}</Icon>
             </button>
@@ -402,7 +431,7 @@ function Shelves({ start = "all" }) {
               <span className="memos__ghosts" aria-hidden="true">
                 {(tab === "all" ? [1, 2, 3] : [at, at, at]).map((t, i) => (
                   <i key={i} style={{ "--i": i }}>
-                    <Icon size={28}>{TABS[t].icon}</Icon>
+                    <Icon size={28}>{kinds[t].icon}</Icon>
                   </i>
                 ))}
               </span>
@@ -430,7 +459,7 @@ function Shelves({ start = "all" }) {
       {picking && (
         <FilterSheet
           filter={filter}
-          kinds={TABS.map((t) => ({ ...t, icon: <Icon>{t.icon}</Icon>, count: rowsFor(t.key).length }))}
+          kinds={kinds.map((t) => ({ ...t, icon: <Icon>{t.icon}</Icon>, count: rowsFor(t.key).length }))}
           kind={tab}
           months={months}
           them={who.them}

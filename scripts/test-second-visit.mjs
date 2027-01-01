@@ -24,6 +24,7 @@ const answers = {
   sending: () => ({ items: [] }),
   badge: () => ({ count: 0 }),
   unread: () => ({ count: 0, newest: null }),
+  knows: () => ({ knows: ["ask"] }),
 };
 const core = {
   addListener: async (name, fn) => {
@@ -77,6 +78,8 @@ store = [
   ...Array.from({ length: 180 }, (_, n) => item("chat", { text: `message ${n}` })),
   ...Array.from({ length: 60 }, (_, n) => item("memory", { parent: `chat-${n + 1}` })),
   ...["note", "letter", "jar", "signal", "mood", "day_answer", "milestone", "keep", "profile", "together", "meeting", "streak_fix"].flatMap((kind) => [item(kind, { text: kind, title: kind, day: "2026-12-01" }), item(kind, { text: kind, title: kind, day: "2026-12-02" })]),
+  // The question game: one of theirs that waits, one that's open.
+  item("ask", { question: "dp-0001", text: "their secret words", setAt: 5 }), item("ask", { question: "dp-0002", text: "their open words", setAt: 5 }), item("ask", { question: "dp-0002", text: "mine", setAt: 6 }, { mine: true }),
 ];
 
 const src = (path) => import(new URL(`../src/${path}`, import.meta.url));
@@ -86,8 +89,8 @@ keepCurrent(); // (as in the app: the catch-up and the live connection bring wha
 const createElement = react.createElement ?? react.default.createElement;
 const { createRoot } = await import("react-dom/client");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-const [chat, mail, days, account, memories, duo, play, drawn, surprises, weather, title, question, pieces, streak, live] = await Promise.all(
-  ["lib/chat.js", "world/mail/useMail.js", "lib/days.js", "lib/account.js", "world/chat/memories/useMemories.js", "world/play/together/useDuo.js", "world/play/playState.js", "lib/drawnScreens.js", "lib/surprises.js", "lib/weather.js", "lib/pageTitle.js", "lib/dayQuestion.js", "world/sketchbook/pieces.js", "world/streak/useStreak.js", "lib/appLive.js"].map(src),
+const [chat, mail, days, account, memories, duo, play, drawn, surprises, weather, title, question, pieces, streak, live, asks] = await Promise.all(
+  ["lib/chat.js", "world/mail/useMail.js", "lib/days.js", "lib/account.js", "world/chat/memories/useMemories.js", "world/play/together/useDuo.js", "world/play/playState.js", "lib/drawnScreens.js", "lib/surprises.js", "lib/weather.js", "lib/pageTitle.js", "lib/dayQuestion.js", "world/sketchbook/pieces.js", "world/streak/useStreak.js", "lib/appLive.js", "lib/useAsk.js"].map(src),
 );
 
 // What each page shows (the hooks its screens use).
@@ -100,7 +103,9 @@ const PAGES = {
   sketchbook: () => [pieces.usePieces()],
   settings: () => [surprises.useSurprises(), days.usePrefs(), account.useAccount(), drawn.useDrawnPrefs(), drawn.useScreens()],
   play: () => [play.usePlayState()],
+  questions: () => (asks.useAskReady(), [(seen.ask = asks.useAsk()), (seen.all = asks.useAnswered("all"))]),
 };
+const seen = {};
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
 queryClient.setQueryDefaults(["session"], { queryFn: async () => SERVER["/session"], staleTime: Infinity }); // (its own is lib/session.js; who's signed in isn't what's counted here)
@@ -160,6 +165,29 @@ test("news of one note asks for that note, and the pages have it", async () => {
   assert.ok(mails.some((text) => text.includes(id)), "the new note is on the page");
 });
 
+test("the question game: a covered answer never reaches a page; theirs turning up live opens the card", async () => {
+  // (A sitting also joins the live connection, which the app has open anyway.)
+  PAGES.sitting = () => [PAGES.questions(), (seen.sit = asks.useSitting({ set: "waiting" }))];
+  await visit("sitting");
+  assert.deepEqual([seen.ask.ready, seen.ask.waiting, seen.ask.both, seen.sit.cards.map((card) => card.key), seen.all.cards.map((card) => card.theirs.text)], [true, 1, 1, ["dp-0001"], ["their open words"]]);
+  const pages = JSON.stringify(queryClient.getQueriesData({}).map(([key, data]) => [key, data instanceof Object && "cards" in data ? [...data.cards] : data]));
+  assert.ok(pages.includes("their open words") && !pages.includes("their secret words"));
+  show("sitting");
+  await settled();
+  const before = seen.sit.cards[0];
+  assert.deepEqual([before.open, before.theirs], [false, { covered: true }]);
+  store.push(item("ask", { question: "dp-0001", text: "my words", setAt: 9 }, { mine: true })); // (from this person's other phone)
+  const news = { all: false, ids: [store.at(-1).id], kinds: ["ask"] };
+  for (const fn of ears.get("changed") ?? []) fn(news);
+  brought = 0;
+  live.reread(queryClient, news);
+  await settled();
+  assert.deepEqual([seen.sit.cards[0].open, seen.sit.cards[0].theirs.text, seen.ask.waiting, seen.ask.both], [true, "their secret words", 0, 2]);
+  assert.ok(brought <= 1, `one answer, not all of them: ${brought}`);
+  show(null);
+  await wait(10);
+});
+
 test("signed out: nothing of theirs is at hand any more, the next person's pages read for themselves", async () => {
   events.dispatchEvent(new Event("ilov3u:locked"));
   globalThis.dispatchEvent?.(new Event("ilov3u:locked"));
@@ -167,6 +195,8 @@ test("signed out: nothing of theirs is at hand any more, the next person's pages
   store = [];
   await visit("notes & letters");
   assert.ok(!queryClient.getQueriesData({}).some(([, data]) => JSON.stringify(data ?? null).includes("note-")), "nothing left");
+  await visit("questions");
+  assert.deepEqual([seen.ask.ready, seen.ask.both, seen.ask.theirTurn], [true, 0, 0]);
 });
 
 after(() => {

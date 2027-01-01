@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api.js";
 import { useNames } from "../../../lib/account.js";
+import { useAskTurn } from "../../../lib/askTurn.js";
 import { coreAvailable } from "../../../lib/core.js";
 import { haptic } from "../../../lib/native.js";
 import { joinDuoLive, sendDuoLive } from "./live.js";
@@ -75,7 +76,8 @@ export function useDuoSummary({ enabled = true } = {}) {
 }
 
 /**
- * How many games are waiting on this person's move (the play tab's count). It's on screen all the
+ * How many games are waiting on this person's move (the play tab's count); the question game is one of them, however many
+ * of its questions wait (lib/askTurn.js). It's on screen all the
  * time, so it listens for the summary too: a move changes its line there from what was said, and
  * only a match that began or ended is asked for.
  */
@@ -111,8 +113,9 @@ export function useDuoTurns({ enabled = true } = {}) {
     window.addEventListener("app:push", onPush);
     return () => window.removeEventListener("app:push", onPush);
   }, [enabled, queryClient]);
+  const asked = useAskTurn();
   const games = withMovesMade(query.data, entries)?.games ?? {};
-  return Object.values(games).filter((game) => game.live?.yourTurn).length;
+  return Object.values(games).filter((game) => game.live?.yourTurn).length + (asked ? 1 : 0);
 }
 
 // Closing a game says "I've left" a moment later, so reopening it straight away (or React's dev

@@ -1,7 +1,7 @@
 // The rows of "our memories" (round 7). Whatever was kept together stays together and has a row of its own: one picture
 // the whole row in its own shape, two half and half, more like an album in the chat (chat/layout.js `mosaic`), several films a
 // row to swipe through, a voice note, a letter, a note, a message. A day's rows stand under its date.
-import { memo, useMemo, useState } from "react";
+import { Suspense, lazy, memo, useMemo, useState } from "react";
 import { mediaSrc } from "../../../lib/chatMedia.js";
 import { useSongPreview } from "../../../lib/songCard.js";
 import { namedTap, tapByKey } from "../../../../shared/taps.js";
@@ -13,6 +13,10 @@ import { EmojiText } from "../../chat/emoji/EmojiText.jsx";
 import { Photo } from "./Photo.jsx";
 import NameTag from "./rings/NameTag.jsx";
 import { ringOf } from "./rings/list.js";
+
+// (The cards of the question game, loaded when one of them is kept.)
+const KeptCard = lazy(() => import("../../play/ask/Kept.jsx").then(({ KeptCard: one }) => ({ default: one })));
+export const KeptLook = lazy(() => import("../../play/ask/Kept.jsx").then(({ KeptLook: one }) => ({ default: one })));
 
 export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
@@ -235,6 +239,10 @@ export const Day = memo(function Day({ day, words, nth, rows, who, bared, onOpen
           <Bundle key={row.key} row={row} who={who} bared={bared} onOpen={onOpen} />
         ) : row.kind === "voice" ? (
           <VoiceRow key={row.key} memory={row.memory} who={who} onMore={onRead} />
+        ) : row.kind === "question" ? (
+          <Suspense key={row.key} fallback={<div className="mm-asked" aria-hidden="true" />}>
+            <KeptCard memory={row.memory} onOpen={onRead} />
+          </Suspense>
         ) : (
           <Paper key={row.key} memory={row.memory} who={who} onOpen={onRead} />
         ),

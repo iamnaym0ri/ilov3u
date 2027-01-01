@@ -19,6 +19,7 @@ import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/m
 import { feelingNotes, todayState } from "./feelingNotes.js";
 import { readCard, useCoreIsTheirs } from "./account.js";
 import { fromStore } from "./fromStore.js";
+import { recentCheckins } from "./recentMoods.js";
 import { midnight, soonest } from "./moments.js";
 import { tellTrouble } from "./optimistic.js";
 
@@ -59,7 +60,7 @@ export function useCheckin(whose = "mine", { enabled = true } = {}) {
     // A new day is a new check-in.
     ...fromStore(CHECKIN_KINDS, { next: midnight }),
     queryFn: async () => {
-      const items = await read(CHECKIN_KINDS);
+      const items = await recentCheckins(defaultCore());
       return checkinFrom(whose === "mine" ? await tidy(items) : items, phoneDay(), whose);
     },
   });
@@ -70,14 +71,14 @@ export function useSetMood() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (choice) => {
-      const items = await tidy(await read(CHECKIN_KINDS));
+      const items = await tidy(await recentCheckins(defaultCore()));
       const day = phoneDay();
       const today = moodOfDay(items, day, "mine");
       const status = latestStatus(items, "mine");
       const bodies = checkinBodies(choice, { day, zone: phoneZone(), status: status?.body ?? null, previous: today?.body ?? null });
       await saveOwn(MOOD, bodies.mood, today);
       if (bodies.status) await saveOwn(STATUS, bodies.status, status);
-      return checkinFrom(await read(CHECKIN_KINDS), day, "mine");
+      return checkinFrom(await recentCheckins(defaultCore()), day, "mine");
     },
     onSuccess: (data) => {
       queryClient.setQueryData([...checkinKey, "mine"], data);
@@ -96,14 +97,14 @@ export function useSetToday() {
   const key = [...checkinKey, "mine"];
   return useMutation({
     mutationFn: async (choice) => {
-      const items = await tidy(await read(CHECKIN_KINDS));
+      const items = await tidy(await recentCheckins(defaultCore()));
       const day = phoneDay();
       const today = moodOfDay(items, day, "mine");
       const body = todayBody(choice, { day, zone: phoneZone(), previous: today?.body ?? null });
       await saveOwn(MOOD, body, today);
       // The partner hears of it once it settles (the Us v2 SPEC section 7, src/lib/feelingNotes.js).
       tellPartner().changed(todayState(today?.body), todayState(body));
-      return checkinFrom(await read(CHECKIN_KINDS), day, "mine");
+      return checkinFrom(await recentCheckins(defaultCore()), day, "mine");
     },
     onMutate: async (choice) => {
       await queryClient.cancelQueries({ queryKey: key });

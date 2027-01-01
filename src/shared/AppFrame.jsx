@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { Capacitor } from "@capacitor/core";
 import { appPath, previousEntry, tabOf, tabRoot } from "../lib/appLinks.js";
-import { arrived, gliding } from "./glide.js";
+import { arrived, gliding, pageShown, passing, setGo } from "./glide.js";
 import { firstPlace, noteHere } from "../lib/here.js";
 import { holdOpening } from "./opening/index.js";
 import LogoWord from "./LogoWord.jsx";
@@ -16,7 +16,6 @@ import LogoWord from "./LogoWord.jsx";
 // - tapping the tab you're on pops back to its first screen, then scrolls to the top;
 // - a section's large title hands over to a small frosted bar once it scrolls away.
 
-const TAB_ORDER = ["home", "mail", "chat", "play", "me"]; // left to right, as in the tab bar
 let currentOver = false; // what's showing lies over the page before it (its state says `over`)
 const scrolls = new Map(); // history entry key → scrollY when partner A left it
 const tabs = new Map(); // tab → { path, key } of the last place partner A was in it
@@ -25,6 +24,7 @@ const pathByKey = new Map(); // history key → the pathname it showed (for a ba
 let currentKey = null;
 let currentTab = null;
 let byButton = false; // a back button was tapped: the page beneath comes back with a move (the edge swipe brings its own)
+export const backAsked = () => byButton;
 let pendingRestore = null; // { key, y } set by the tab bar for the switch it starts
 
 const pathOf = (location) => `${location.pathname}${location.search}${location.hash}`;
@@ -152,11 +152,25 @@ export function useAppNavigation() {
   const type = useNavigationType();
   const navigate = useNavigate();
   const mapped = appPath(location);
-  const redirecting = mapped !== pathOf(location);
+  const wrong = mapped !== pathOf(location);
+  // (Or it's only passed, on the way to where the last tap goes.)
+  const redirecting = wrong || passing(tabOf(location.pathname));
 
   useEffect(() => {
-    if (redirecting) navigate(mapped, { replace: true, state: location.state });
-  }, [redirecting, mapped, navigate, location.state]);
+    if (wrong) navigate(mapped, { replace: true, state: location.state });
+  }, [wrong, mapped, navigate, location.state]);
+
+  // How a section is changed, for the bar and for goToTab (glide.js).
+  useLayoutEffect(
+    () =>
+      setGo((key) => {
+        const { to, y } = tabTarget(key);
+        setPendingRestore(y);
+        navigate(to, { replace: true });
+        return to.split(/[?#]/)[0];
+      }),
+    [navigate],
+  );
 
   useEffect(() => {
     window.history.scrollRestoration = "manual"; // (this file does it: the browser's own comes a moment later and undoes it)
@@ -187,17 +201,23 @@ export function useAppNavigation() {
       const at = stack.indexOf(location.key);
       stack = at >= 0 ? stack.slice(0, at + 1) : [location.key];
     }
+    // (Back by the button to a page nothing in the history leads to any more: it was kept, and stands where it was left.)
+    const leftAt = byButton && type !== "POP" ? scrolls.get([...pathByKey.keys()].findLast((key) => pathByKey.get(key) === location.pathname)) : 0;
     pathByKey.set(location.key, location.pathname);
     const wasOver = currentOver;
     currentOver = Boolean(location.state?.over);
     currentKey = location.key;
     currentTab = tab;
     tabs.set(tab, { path: pathOf(location), key: location.key });
-    const root = document.documentElement;
-    root.dataset.nav = pendingRestore ? (gliding() ? "glide" : "tab") : byButton ? "back" : type.toLowerCase();
-    root.dataset.way = TAB_ORDER.indexOf(tab) < TAB_ORDER.indexOf(cameFrom) ? "left" : "right"; // (not a property on the root: every part of the page would be gone through for it)
+    // (Another section, or a page over a kept one: glide.js moves it, and nothing of its own does.)
+    document.documentElement.dataset.nav = pendingRestore || (cameFrom && !sameTab) || gliding() ? "tab" : byButton ? "back" : type.toLowerCase();
     byButton = false;
     noteHere();
+    const stop = place();
+    arrived(tab);
+    return stop;
+
+    function place() {
     const again = cameFrom === null ? firstPlace() : 0;
     if (again) return placeAgain(again);
 
@@ -205,10 +225,9 @@ export function useAppNavigation() {
       const { y } = pendingRestore;
       pendingRestore = null;
       scrolls.set(location.key, y);
-      const stop = restoreScroll(y);
-      arrived();
-      return stop;
+      return restoreScroll(y);
     }
+    if (leftAt) return restoreScroll(leftAt);
     if (location.hash.length > 1) return scrollToAnchor(decodeURIComponent(location.hash.slice(1)));
     // Back from what lay over this very page: it stayed, and it stands where it is (the canvas may have moved it to the phone).
     if (type === "POP" && sameTab && wasOver) {
@@ -223,6 +242,7 @@ export function useAppNavigation() {
     }
     window.scrollTo(0, 0);
     return undefined;
+    }
   }, [location.key, redirecting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return redirecting;
@@ -261,8 +281,6 @@ export function useKeyboardClass() {
   }, []);
 }
 
-/** The page on screen: the other tabs' pages stay in #world-main, hidden (world/KeptTabs.jsx). */
-const pageShown = (content) => [...(content?.children ?? [])].find((node) => node.style?.display !== "none") ?? content;
 const partOf = (page, selector) => (page?.matches?.(selector) ? page : page?.querySelector(selector));
 
 /**
@@ -282,7 +300,7 @@ export function AppTopBar() {
       frame = 0;
       // The strip behind the status bar is exactly the safe-area inset tall.
       safeTop ??= document.querySelector(".app-topbar-strip")?.getBoundingClientRect().height ?? 0;
-      const page = pageShown(document.getElementById("world-main"));
+      const page = pageShown();
       const mast = document.querySelector(".world > .world-mast");
       const screen = partOf(page, ".app-screen");
       // A page without a large title can name one element for the bar (the shrine's name, lists/101 B2).
@@ -325,7 +343,7 @@ export function AppTopBar() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   };
-  const goBack = () => partOf(pageShown(document.getElementById("world-main")), ".app-screen")?.querySelector(".app-screen__back")?.click();
+  const goBack = () => partOf(pageShown(), ".app-screen")?.querySelector(".app-screen__back")?.click();
 
   return (
     <>

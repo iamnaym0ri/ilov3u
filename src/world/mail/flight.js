@@ -104,7 +104,7 @@ export function atRest(element) {
 /** How far the window things come through must be moved so they aren't seen where the header or the tab bar covers `el`. */
 export function ajar(el) {
   const { top, bottom } = el.getBoundingClientRect();
-  const head = document.querySelector(".app-section__head, .app-screen__head")?.getBoundingClientRect().bottom ?? 0;
+  const head = document.querySelector("#world-main > :not([data-sx-away], [data-sx-old]) :is(.app-section__head, .app-screen__head)")?.getBoundingClientRect().bottom ?? 0;
   const tabs = document.querySelector(".app-tabs")?.getBoundingClientRect().top || innerHeight;
   if (top < head && bottom > head) return head;
   return bottom > tabs && top < tabs ? tabs - innerHeight : 0;

@@ -80,7 +80,7 @@ export function FilterSheet({ filter, kinds, kind, months, them, today, count, o
       onClose={onClose}
       className="mm-sheet"
     >
-      <div className="mm-kinds" role="radiogroup" aria-label="what kind">
+      <div className="mm-kinds" style={{ "--of": kinds.length }} role="radiogroup" aria-label="what kind">
         {kinds.map((one) => (
           <button key={one.key} type="button" role="radio" aria-checked={one.key === kind} aria-label={`${one.label}, ${one.count}`} onClick={() => one.key !== kind && (haptic("light"), onKind(one.key))}>
             <span>{one.icon}</span>

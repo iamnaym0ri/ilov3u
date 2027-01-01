@@ -13,6 +13,7 @@ import { Credits } from "../../shared/WorldPrimitives.jsx";
 import { StickerBook } from "../play/Stickers.jsx";
 import { usePlayState } from "../play/playState.js";
 import { openPet, usePet } from "../pet/usePet.js";
+import { openFirsts, openWhats, startTour } from "../first/open.js";
 import MeetCard from "./MeetCard.jsx";
 import DrawerCard from "./DrawerCard.jsx";
 import { companionLabel } from "./CharacterScreen.jsx";
@@ -219,6 +220,9 @@ function MySettings() {
         <Row onClick={() => setSheet("new")} icon="gift" tone="pink" label="what’s new" more>
           {unseen && <span className="set-dot" role="img" aria-label="something new" />}
         </Row>
+        {!closed && paired && <Row onClick={openFirsts} icon="box" tone="lilac" label="moving in" hint="your first things, and the room they fill" more />}
+        {!closed && paired && <Row onClick={startTour} icon="home" tone="butter" label="a look around" hint="all of ilov3u in under a minute" more />}
+        {!closed && paired && <Row onClick={openWhats} icon="question" tone="sky" label="what’s what" hint="the little things nobody tells you" more />}
         <LegalRow />
         <Row onClick={() => setSheet("friend")} icon="plane" tone="sky" label="tell a friend" hint="sends our page, never anything of yours" more />
         <Row onClick={() => setCredits(true)} icon="palette" tone="peach" label="art & credits" more />

@@ -2639,6 +2639,7 @@ fn check_body(kind: &str, body: &Value) -> Result<()> {
         items::PET => items::check_pet(body),
         items::PET_CARE => items::check_pet_care(body),
         items::DAY_ANSWER => items::check_day_answer(body),
+        items::ASK => items::check_ask(body),
         items::STREAK_FIX => items::check_streak_fix(body),
         items::SCREEN => items::check_screen(body),
         items::LOCATION => Err(CoreError::NotAllowed("a location is shared with share_location")),

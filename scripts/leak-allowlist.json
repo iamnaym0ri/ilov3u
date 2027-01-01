@@ -238,10 +238,10 @@
     "reason": "Request 491 (build 19): the Widgets extension's own binary, now with the Love note widget's types: exactly 1 place in __TEXT,__swift5_typeref, the table of Swift mangled type references, where three mangling letters right after a symbolic type reference (0x01 and a 4-byte relative offset ending 0xFF), before a zero byte, match a short case-insensitive pattern (masked context checked: compiler output, no text from the app's code). The same kind as App.app/App's above."
   },
   {
-    "file": "App.app.dSYM/Contents/Resources/DWARF/App",
-    "label": "<personal-5>",
-    "count": 2,
-    "section": "__LINKEDIT,__symtab",
-    "reason": "The app's own dSYM, looked at again for build 33 (request 691): exactly 2 places in the symbol table, each on a record's edge: the low three bytes of its string offset (a number; the names themselves live in the string table, which is never allowed), which match a short case-insensitive pattern. Not text, and a dSYM isn't in the app. Build 32's 2 in __apple_names are gone and so are their entries. One more, or one anywhere else, fails the archive."
+    "file": "App.app.dSYM/Contents/Resources/Relocations/aarch64/App.yml",
+    "label": "ip-29",
+    "count": 1,
+    "names": "^0x[0-9A-Fa-f]{6}$",
+    "reason": "The app's own dSYM, looked at again for build 35 (request 716): exactly 1 place in the relocation list, in a line's first field: hex digits inside an offset (a number), which match a short case-insensitive pattern. No symbol name in it, not text, and a dSYM isn't in the app. Only a six-digit hex number standing by itself fits; the label anywhere else in this file fails the archive, more of the same kind only warn. Build 33's 2 in the symbol table are gone and so is their entry."
   }
 ]

@@ -1,59 +1,67 @@
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { readCard, useAccount } from "../../lib/account.js";
-import { coreAvailable } from "../../lib/core.js";
-import { tabOf } from "../../lib/appLinks.js";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import Card from "../first/Card.jsx";
+import { onOpenFirsts, onOpenWhats, onStartTour } from "../first/open.js";
+import { useFirsts } from "../first/useFirsts.js";
+import { useTourDue } from "../first/useTour.js";
+import { usePlace } from "../first/place.js";
+import "../first/card.css";
 
-// Hidden with "later" until the app opens again.
-let later = false;
+const MovingIn = lazy(() => import("../first/MovingIn.jsx"));
+const WhatsWhat = lazy(() => import("../first/WhatsWhat.jsx"));
+const Tour = lazy(() => import("../first/Tour.jsx"));
 
 /**
- * request 445 A2: "finish setting up". Whoever came in by an invite went straight to their space; what can
- * wait waited: the spare key (the recovery code) and the name and picture their person sees. A small
- * card on home and on Us until each is done, never a wall in front of the space. (Notifications are
- * asked by iOS itself, a few seconds after the space first opens: lib/pushQuestion.js.)
+ * What waits for two who just came together (round 14; before that only the spare key and the name waited here, request 445 A2): once,
+ * a look around; then one small card on home and on Us, "moving in", and the list behind it (world/first). Never a wall in front of
+ * the space. Put away it's gone; the settings open all of it again, and "what's what" (first/open.js).
  */
 export default function FinishSetup() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const account = useAccount();
-  const [hidden, setHidden] = useState(later);
-  const tab = tabOf(location.pathname);
-  if (hidden || !coreAvailable() || !account.data || (tab !== "home" && location.pathname !== "/world/me")) return null;
-  const card = readCard();
-  const rows = [
-    ...(!account.data.hasRecovery ? [{ key: "key", label: "make your spare key", to: "/world/me/recovery" }] : []),
-    ...(!card?.name && !card?.unnamed ? [{ key: "name", label: "your name and picture", to: "/world/me?open=mine" }] : []),
-  ];
-  if (!rows.length) return null;
+  const { pathname } = useLocation();
+  const [sheet, setSheet] = useState(false);
+  const [asked, setAsked] = useState(false); // the sheet was opened once: from then on it's there, so it can go as it came
+  const [tour, setTour] = useState(null); // "first": it began by itself; "again": somebody asked for it
+  const [whats, setWhats] = useState(null); // (null: never opened)
+  const firsts = useFirsts({ wanted: sheet });
+  const open = useCallback(() => {
+    setAsked(true);
+    setSheet(true);
+  }, []);
+  useEffect(() => onOpenFirsts(open), [open]);
+  useEffect(() => onOpenWhats(() => setWhats(true)), []);
+  useEffect(() => onStartTour(() => setTour("again")), []);
+  const due = useTourDue(firsts, { touring: Boolean(tour), onStart: useCallback(() => setTour("first"), []) });
+  // (Before the first tour the card isn't there yet: one thing at a time.)
+  const want = Boolean(firsts.together && !due && tour !== "first" && (firsts.show || firsts.early || firsts.need));
+  const place = usePlace(want, { path: pathname, covered: sheet });
+  const box = useRef(null);
+  const tall = useRef(0);
+  useLayoutEffect(() => {
+    if (want && box.current) tall.current = box.current.offsetHeight;
+  });
+  if (!firsts.together) return null;
+  const here = /^\/world(\/me)?\/?$/.test(pathname);
   return (
-    <section className="finish-setup" aria-label="finish setting up" data-testid="finish-setup">
-      <svg className="finish-setup__art" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-        <path d="M24 41c-9.500-6.500-15-12-15-18.500A8 8 0 0 1 24 18a8 8 0 0 1 15 4.500C39 29 33.500 34.500 24 41Z" />
-        <path d="M17 12.500 19 9M24 10.500V6.500M31 12.500 29 9" />
-      </svg>
-      <div className="finish-setup__words">
-        <h2>finish setting up</h2>
-        <ul>
-          {rows.map((row) => (
-            <li key={row.key}>
-              <button type="button" onClick={() => navigate(row.to)}>
-                {row.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <button
-        type="button"
-        className="finish-setup__later"
-        onClick={() => {
-          later = true;
-          setHidden(true);
-        }}
-      >
-        later
-      </button>
-    </section>
+    <>
+      {here && place && (
+        <div ref={box} className="fs-place" style={want ? undefined : { height: tall.current }}>
+          {want && <Card firsts={firsts} quiet={Boolean(tour)} onOpen={open} />}
+        </div>
+      )}
+      <Suspense fallback={null}>
+        {asked && <MovingIn open={sheet} firsts={firsts} onClose={() => setSheet(false)} />}
+        {whats !== null && <WhatsWhat open={whats} name={firsts.name} onClose={() => setWhats(false)} />}
+        {tour && (
+          <Tour
+            name={firsts.name}
+            more={firsts.show === "list"}
+            onEnd={(then) => {
+              setTour(null);
+              if (then === "list") open();
+            }}
+          />
+        )}
+      </Suspense>
+    </>
   );
 }

@@ -106,6 +106,12 @@ test("shareWeatherNow: no answer writes nothing; nor does one that comes after t
   assert.equal(it.edits.length, 0);
 });
 
+test("shareWeatherNow: asked again while Apple is still answering (as the app opens), it's written once", async () => {
+  const it = aPhone(both());
+  assert.deepEqual(await Promise.all([phone.shareWeatherNow(NOW), phone.shareWeatherNow(NOW)]), [{ shared: true }, { shared: true }]);
+  assert.equal(it.edits.length, 1);
+});
+
 test("the card: no weather without Apple's mark, so an app from before shows none and no empty foot", () => {
   const card = fs.readFileSync(path.join(root, "src/world/me/us/ApartCard.jsx"), "utf8");
   assert.match(card, /const seen = shown && paired && mark \? weathers : null;/);

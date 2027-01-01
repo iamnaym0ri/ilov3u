@@ -1,47 +1,256 @@
-// From one section to the next: the page glides over, the tab bar and the pet that stands on it stay where they are
-// (styles/app-shell.css, "glide"). The browser holds a picture of the old page while the new one is put together; where it can't
-// (iOS 17), or without motion, the new page simply comes in as before.
+// From one section to the next, on every iPhone the same way (round 14; before it the browser's own view transitions, which hold
+// the old picture still until the new page is worked out, and a small animation where there are none).
+//
+//   the finger     the bar shows where it goes, and the page that was there begins to give way, in the very next picture
+//   the new page   is put together meanwhile. The screen itself moves the old one, so nothing of that work is seen
+//   it comes       its ground covers the old page where it lies, and then what's on it glides in from its own side
+//
+// Both pages are the real ones, no pictures of them: the old one lies under the new one a moment longer (`handOver`, KeptTabs.jsx)
+// and is put away when all stands. Only what lies on a page moves. Grounds, the tab bar, the pet on it and the strip at the top
+// stay. Another tap in the middle is obeyed from wherever everything is by then, and of many quick ones only the last has to be
+// worked out. Only `translate` and `opacity`, so the screen does it by itself.
 import { still } from "./edit/motion.js";
+import { isOut, keepUnder, putAway, takeOut } from "./shelf.js";
 
-let there = null; // the new page stands: go
-let running = null;
+const ORDER = ["home", "mail", "chat", "play", "me"]; // left to right, as in the tab bar
+const AWAY = 28; // px the old page gives way …
+const FROM = 48; // … and how far off the new one begins
+const LEAVE = "cubic-bezier(.25, .6, .35, 1)";
+const COME = "cubic-bezier(.22, .8, .24, 1)";
+// First the new page's ground covers the old page, only then does what's on it come: two pages seen through each other are a muddle,
+// and the dearest thing a screen can be asked to draw.
+const TIME = { leave: 460, ground: 90, seen: 150, come: 340, pet: 90 };
 
-/** On its way right now. */
-export const gliding = () => Boolean(running);
+/**
+ * What moves of a page, its ground (`over`: what of it lies elsewhere), and what comes up with the rest but stays in place (`front`).
+ * A page not named here: whatever lies on it moves.
+ */
+const PARTS = [
+  [".shrines", { move: ":scope > .shrine--stage:not([data-off]) > .shrine-page, :scope > .shrine-top", ground: ":scope > .shrine--stage:not([data-off]) > .shrine-back", over: ".scene-top", front: ":scope > .shrine--stage:not([data-off]) > .shrine-front" }],
+  [".chat", { move: ":scope > :not(.chat__backdrop)", ground: ":scope > .chat__backdrop" }],
+];
 
-/** The frame says so once the new page is in its place (AppFrame.jsx). */
-export function arrived() {
-  there?.();
-  there = null;
+/** The page on screen. (The other tabs' pages lie there too, hidden, and for a moment the one that's just being left.) */
+export const pageShown = () => [...(document.getElementById("world-main")?.children ?? [])].find(isOut) ?? null;
+
+function partsOf(page) {
+  const named = PARTS.find(([name]) => page.matches(name))?.[1];
+  const all = (selector, root = page) => (selector ? [...root.querySelectorAll(selector)] : []);
+  if (named) return { move: all(named.move), front: all(named.front), grounds: [...all(named.ground), ...all(named.over, document)].map((node) => [node]), bare: false };
+  const own = getComputedStyle(page, "::before");
+  const has = own.content !== "none" && own.position === "fixed";
+  return { move: [...page.children], front: [], grounds: has ? [[page, "::before"]] : [], bare: !has };
 }
 
-/** `go` changes the section. */
-export function glide(go) {
-  arrived();
-  if (typeof document.startViewTransition !== "function" || still() || document.hidden) return go();
-  const root = document.documentElement;
-  let one;
-  try {
-    root.dataset.glide = "";
-    running = one = document.startViewTransition(
-      () =>
-        new Promise((done) => {
-          there = done;
-          setTimeout(done, 400); // (whatever happens, nobody waits longer)
-          go();
-        }),
-    );
-  } catch {
-    running = null;
-    delete root.dataset.glide;
-    return go();
+// ---------- what's going on ----------
+// { key, page, way, phase, outs, ins, slides, pet, held, top, grounds, rest, done }. `phase`: "leaves" (the finger was there), "works" (the address has
+// changed), "comes" (the new page is there). `held`: the old page, under the new one. `grounds`: lent to pages that have none.
+// `rest`: what still moves from the change before, and may: it ends with this one.
+let now = null;
+let go = null; // the frame's way of changing the section
+let current = null; // the section that stands
+let y = 0; // how far down the page is, known without asking (asking lays it out)
+const tellers = new Set();
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("scroll", () => {
+    const by = window.scrollY - y;
+    y += by;
+    // (The new page found its place a little later: what's under it stays where it's seen.)
+    if (by && now?.phase === "comes" && now.held) now.held.style.top = `${(now.top += by)}px`;
+  }, { passive: true });
+  // A page on its way out takes no more taps.
+  window.addEventListener("click", (event) => {
+    if (!now || !event.target?.closest) return;
+    if (event.target.closest("[data-sx-old]") || (now.phase !== "comes" && now.key !== current && now.page.contains(event.target))) (event.preventDefault(), event.stopPropagation());
+  }, true);
+}
+
+/** On its way right now. */
+export const gliding = () => Boolean(now);
+/** The bar hears where it goes before the page is there: `tell(key)`; null when it's called off. */
+export const onGoing = (tell) => (tellers.add(tell), () => void tellers.delete(tell));
+const tell = (key) => tellers.forEach((one) => one(key));
+/** The frame says how a section is changed (AppFrame.jsx). */
+export function setGo(way) {
+  go = way;
+  return () => void (go === way && (go = null));
+}
+/** An address that's only passed on the way to where the last tap goes: nobody needs to see that page. */
+export const passing = (key) => now?.phase === "works" && key !== now.key && key !== current && now.says?.() === true;
+
+// Which way they came: by the tab bar (or back), or by a link, a notification for instance. The chat keeps its place for the one and
+// shows its newest for the other.
+let tapped = null;
+let linked = false;
+/** KeptTabs.jsx says what stands now, and whether it was a way back. */
+export function landed(key, back) {
+  linked = !back && tapped === null;
+  if (tapped === key) tapped = null;
+}
+export const cameByLink = () => linked;
+
+const sideOf = (from, to) => (ORDER.indexOf(to) < ORDER.indexOf(from) ? -1 : 1);
+const run = (name, [node, pseudo], frames, duration, more) => node.animate(frames, { id: `sx-${name}`, duration, fill: "both", ...more, ...(pseudo ? { pseudoElement: pseudo } : {}) });
+const slide = (name, node, from, to, duration, easing, more) => run(name, [node], [{ translate: `${from}px 0`, easing }, { translate: `${to}px 0` }], duration, more);
+/** Where it's drawn this moment, mid-way or not. */
+function drawn(node) {
+  const css = getComputedStyle(node);
+  return { x: parseFloat(css.translate) || 0, seen: Number(css.opacity) };
+}
+const UP = [{ opacity: 0, easing: "cubic-bezier(.2, .5, .4, 1)" }, { opacity: 1 }];
+const stop = (list) => list?.forEach((one) => one.cancel());
+
+/** When the next picture has gone to the screen. (What the screen moves by itself goes on then, however long the page thinks.) */
+function afterPicture(then) {
+  let done = false;
+  const once = () => void (done || ((done = true), then()));
+  requestAnimationFrame(() => {
+    const bell = new MessageChannel();
+    bell.port1.onmessage = () => (bell.port1.close(), once());
+    bell.port2.postMessage(0);
+  });
+  setTimeout(once, 100); // (nobody draws: the app is on its way to the background)
+}
+
+/** What a change takes over from the one before it. */
+const kept = (before) => ({ ins: before?.ins, slides: before?.slides, held: before?.held, grounds: before?.grounds ?? [], rest: before?.rest ?? [] });
+/** The page on screen begins to give way, from wherever it is. */
+function leave(one, before) {
+  const home = one.key === current && !one.inside;
+  const nodes = partsOf(one.page).move;
+  const from = before ? nodes.map(drawn) : nodes.map(() => ({ x: 0, seen: 1 }));
+  // (The same page, called elsewhere. Or the one that was just coming: it turns round where it is.)
+  if (before?.page === one.page) stop(before.outs);
+  else if (before) (one.rest = [...one.rest, ...(before.outs ?? [])]), stop(before.slides);
+  one.outs = nodes.map((node, i) => slide("out", node, from[i].x, home ? 0 : -AWAY * one.way, home ? 220 : TIME.leave, LEAVE));
+  const pet = document.querySelector(".pt-layer[data-page]"); // (on a card it goes with its page; on the bar it stays)
+  stop(before?.pet);
+  one.pet = pet && !home ? [slide("out", pet, 0, -AWAY * one.way, TIME.leave, LEAVE), run("out", [pet], [{ opacity: 1 }, { opacity: 0 }], TIME.pet)] : [];
+}
+
+/**
+ * To another section, just as a tap on the tab bar does it, from code too: `goToTab("mail")`. Keys: home, mail, chat, play, me.
+ * Resolves when that section stands (true), or when another tap took its place (false).
+ */
+export function goToTab(key) {
+  if (!go || !ORDER.includes(key)) return Promise.resolve(false);
+  if (now?.key === key) return now.done ?? Promise.resolve(true);
+  if (!now && key === current) return Promise.resolve(true);
+  const page = pageShown();
+  const before = now;
+  if (still() || document.hidden || !page?.animate) {
+    end();
+    tell(key);
+    tapped = key;
+    go(key);
+    return Promise.resolve(true);
   }
-  const over = () => {
-    if (running !== one) return;
-    running = null;
-    delete root.dataset.glide;
+  before?.say(false);
+  const one = { key, page, way: sideOf(current, key), phase: "leaves", ...kept(before), says: null };
+  one.done = new Promise((say) => (one.say = say));
+  now = one;
+  tell(key === current ? null : key);
+  leave(one, before);
+  const change = () => {
+    if (now !== one) return;
+    one.phase = "works";
+    tapped = key;
+    const address = go(key);
+    one.says = () => location.pathname === address;
   };
-  one.ready?.catch(() => {}); // (another tap came first, or the app went to the background: the page is there all the same)
-  one.finished.then(over, over);
-  return undefined;
+  // (Nothing has changed yet, and now nothing needs to: it only comes home. On the way already: no more waiting.)
+  if (key === current && before?.phase === "leaves") Promise.allSettled(one.outs.map((each) => each.finished)).then(() => now === one && end(true));
+  else if (before?.phase === "works") change();
+  else afterPicture(change);
+  watch(one);
+  return one.done;
+}
+/** Whatever happens, nothing of it stays. */
+const watch = (one) => setTimeout(() => now === one && end(), 5000);
+
+/**
+ * In the moment the new page takes the old one's place, before anything is measured (KeptTabs.jsx): the old one stays a moment
+ * longer, under it. `page`: the one that was shown; `comes`: the one that's back, if it was kept; `from`, `to`: the sections.
+ * A link that lands in another section glides too. So does a page that opens over its own section, and the way back: then `way` says
+ * from which side (1 right, -1 left, 0: it simply stands there, as after the iPhone's own edge swipe).
+ */
+export function handOver(page, comes, from, to, way = null) {
+  if (now?.phase !== "works" || now.page !== page) {
+    if (!page?.isConnected || still() || document.hidden || way === 0) {
+      end();
+      if (page) putAway(page);
+      if (comes) takeOut(comes);
+      return;
+    }
+    // (First of all: asked for anything while it's hidden, it would forget what it was doing, and begin anew.)
+    keepUnder(page);
+    now?.say?.(false);
+    const before = now;
+    now = { key: to, page, way: way ?? sideOf(from, to), inside: way !== null, phase: "works", ...kept(before), say() {} };
+    leave(now, before);
+    watch(now);
+  }
+  const one = now;
+  // What lay under it is done for. (If it's the one that comes back now, it only gets up.) What's still coming up on the page that
+  // lies down now goes on: nothing of it jumps.
+  one.rest.push(...(one.ins ?? []));
+  one.ins = null;
+  one.grounds.forEach((ground) => (ground.style.zIndex = -3));
+  away(one.held);
+  if (comes) takeOut(comes);
+  keepUnder((one.held = page));
+  // (A field on the page that's left: the keyboard goes with it.)
+  if (page.contains(document.activeElement)) document.activeElement.blur();
+}
+
+/** The new page is in its place, and as far down as it was (AppFrame.jsx). */
+export function arrived(key) {
+  const from = current;
+  current = key;
+  const was = y;
+  y = window.scrollY;
+  const one = now;
+  if (!one || one.phase !== "works") return;
+  stop(one.pet);
+  const page = pageShown();
+  if (!one.held || !page) return end(true); // (it never left)
+  // (Or it's one that was only to be passed, and was put up after all: it comes as well, and the next one over it.)
+  if (key === one.key) one.phase = "comes";
+  else (one.page = page), (one.way = sideOf(from, key));
+  one.held.style.top = `${(one.top = y - was)}px`;
+  const { move, front, grounds, bare } = partsOf(page);
+  if (bare) {
+    // (It has no ground of its own: for the moment it gets the app's.)
+    const ground = document.createElement("div");
+    ground.className = "sx-ground";
+    page.before(ground);
+    one.grounds.push(ground);
+    grounds.push([ground]);
+  }
+  const then = { delay: TIME.ground };
+  one.slides = move.map((node) => slide("in", node, FROM * one.way, 0, TIME.come, COME, then));
+  one.ins = [...one.slides, ...grounds.map((each) => run("in", each, UP, TIME.ground)), ...[...move, ...front].map((node) => run("in", [node], UP, TIME.seen, then))];
+  if (key === one.key) Promise.allSettled(one.slides.map((each) => each.finished)).then(() => now === one && end(true));
+  else one.way = sideOf(key, one.key);
+}
+
+function away(page) {
+  if (!page) return;
+  page.style.removeProperty("top");
+  putAway(page);
+}
+const standing = new Set();
+/** Calls `then` whenever all stands again, for what can wait until then. */
+export const onStands = (then) => (standing.add(then), () => void standing.delete(then));
+function end(arrivedWell = false) {
+  const one = now;
+  now = null;
+  if (!one) return;
+  away(one.held);
+  for (const list of [one.outs, one.pet, one.ins, one.rest]) stop(list);
+  one.grounds.forEach((ground) => ground.remove());
+  tell(null);
+  one.say(arrivedWell);
+  if (arrivedWell) tapped = null; // (away and straight back: nothing landed)
+  standing.forEach((then) => then());
 }

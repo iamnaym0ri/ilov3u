@@ -123,6 +123,8 @@ const EXCEPTIONS = [
   { files: /^src\/shared\/logo\/art\.js$/, why: "the logo's own pieces, copied from the kit (brand/logo/svg; the test below holds every colour to it)" },
   { files: /^src\/world\/me\/(drawn\/(icons|looks|pieces|workshop)|friend\/art|news\/art|Hours)\.jsx$/, why: "round 10: the settings' little chest and its pictures, the card to a friend, the theatre of what's new, the quiet hours' sky: drawings" },
   { files: /^src\/world\/me\/(settings|widgets\/widgetsPage)\.css$/, lines: /set-who|wg-demos/, why: "round 10: the lavender half of the pair, and the evening sky behind the small widgets" },
+  { files: /^src\/world\/first\/(things\.jsx|first\.css)$/, why: "round 14: the little room of \"moving in\" is a drawing: its lavender sofa, and the evening in its window" },
+  { files: /^src\/world\/play\/ask\/(deckArt\.jsx|(ask|kept|page|sitting)\.css|sets\.js)$/, why: "round 14: the question game's cards, box and cloth are drawings, and lavender, one half of our logo, is \"you\" on them" },
   { files: /^src\/styles\/palette\.css$/, why: "the palette's own lilac whisper: focus ring, logo outline, switches, the chip pink, the gradient's foot, the lavender tint" },
   { files: /^scripts\/(make-ios-assets|make-placeholder-icons)\.mjs$/, lines: /Night|night|paper\.png|#8a6bbf|#3a2350|#1f1430|#d9c8f5|#2b2350/, why: "the alternate app icons (left as they are, 2i)" },
 ];

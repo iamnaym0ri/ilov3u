@@ -59,6 +59,9 @@
 .dq-does button { display: flex; align-items: center; gap: 7px; min-height: 44px; border: 0; background: none; color: var(--primary-ink); font: 700 14.500px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .dq-does__heart { justify-content: center; width: 44px; }
 .dq-does__heart path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.dq-does .dq-keep { margin-left: auto; padding: 0 4px 0 10px; }
+.dq-keep__heart { transform-origin: 50% 60%; transition: transform var(--t-small) var(--pop); }
+.dq-keep[aria-pressed="true"] .dq-keep__heart { fill: var(--primary); stroke: var(--primary); transform: translateY(2px); }
 .dq-does__heart[aria-pressed="true"] path { fill: var(--primary); stroke: var(--primary); }
 
 .dq-foot { min-height: 16px; padding-bottom: 6px; }

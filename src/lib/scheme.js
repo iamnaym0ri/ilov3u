@@ -64,11 +64,12 @@ export function wearChat(colour, root = globalThis.document?.documentElement) {
   if (!root) return;
   const dark = isDark(colour);
   if (dark === null) {
+    // (Its colour stays written there, and nobody reads it: taking it off would make the browser go through the whole page.)
     delete root.dataset.chatTone;
-    root.style.removeProperty("--chat-tabs");
   } else {
     root.dataset.chatTone = dark ? "dark" : "light";
-    root.style.setProperty("--chat-tabs", String(colour).trim());
+    const tabs = String(colour).trim();
+    if (root.style.getPropertyValue?.("--chat-tabs") !== tabs) root.style.setProperty("--chat-tabs", tabs);
   }
 }
 

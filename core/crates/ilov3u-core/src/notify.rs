@@ -311,6 +311,24 @@ pub fn present_rotating(kind: Option<&str>, body: &Value, view_once: bool, from:
             thread: Some("question".into()),
             picture: None,
         },
+        // Round 14: the question game's bell, after a sitting. How many, never a word of a question or an answer.
+        Some("ask") => {
+            let tell = body.get("tell");
+            let n = tell.and_then(|t| t.get("n")).and_then(Value::as_u64).unwrap_or(1);
+            let open = tell.and_then(|t| t.get("open")).and_then(Value::as_bool) == Some(true);
+            Presentation {
+                title: Some("questions for you two ♡".into()),
+                body: match (open, n) {
+                    (true, _) => format!("{from} answered too. see what you both said"),
+                    (false, 1) => format!("{from} answered a question. your turn"),
+                    (false, n) => format!("{from} answered {n} questions. your turn"),
+                },
+                sound: Some("letter.caf".into()),
+                category: None,
+                thread: Some("ask".into()),
+                picture: None,
+            }
+        }
         // A change to the shrine, told to the partner (the parts themselves ask for no push): the
         // NOTIFICATIONS.md section 1 line for its type, or for a batch of them.
         Some("shrine_notice") => shrine_presentation(body, from, rotation),
@@ -988,6 +1006,13 @@ mod tests {
         let answer = present(Some("day_answer"), &json!({ "day": "2026-12-30", "question": "q-012", "text": "the lake" }), "Sam", false);
         assert!(answer.body == "Sam answered" && !format!("{answer:?}").contains("lake"));
         assert_eq!(present(Some("day_answer"), &json!({ "text": "the lake" }), "Sam", true), Presentation::fallback());
+        let bell = |n: u64, open: bool| present(Some("ask"), &json!({ "tell": { "n": n, "open": open }, "setAt": 1 }), "Sam", false).body;
+        assert_eq!(bell(6, false), "Sam answered 6 questions. your turn");
+        assert_eq!(bell(1, false), "Sam answered a question. your turn");
+        assert_eq!(bell(6, true), "Sam answered too. see what you both said");
+        let never = present(Some("ask"), &json!({ "question": "dp-0012", "text": "the lake", "setAt": 1 }), "Sam", false);
+        assert!(!format!("{never:?}").contains("lake") && !format!("{never:?}").contains("dp-0012"));
+        assert_eq!(present(Some("ask"), &json!({ "tell": { "n": 6, "open": false } }), "Sam", true), Presentation::fallback());
         assert_eq!(present(Some("mystery"), &json!({}), "Sam", false), Presentation::fallback());
         let note = present(Some("note"), &json!({ "text": "x".repeat(1000) }), "Sam", false);
         assert_eq!(note.picture.as_deref(), Some("envelope"));

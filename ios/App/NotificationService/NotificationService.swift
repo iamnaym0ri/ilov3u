@@ -216,6 +216,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "feeling_note": return "/world/me"
         // Today's question, answered by the partner: the question itself (their answer stays closed until this person's own).
         case "day_answer": return "/world/me?question=1"
+        // The question game's bell: the game itself, where what waits comes first.
+        case "ask": return "/world/play?ask=1"
         // lists/72: a shrine notice is about this person's own shrine (the one made for them).
         case "shrine_notice": return "/world?whose=mine"
         // request 522: a coupon was used: the shrine it was given on, the partner's.

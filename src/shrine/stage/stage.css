@@ -53,7 +53,11 @@ html.app-shell .shrines {
 .shrines > .shrine--stage[data-off] > :is(.shrine-back, .shrine-page, .shrine-front) { transform: translate3d(112%, 0, 0); }
 .shrines > .shrine--stage[data-off][data-page="theirs"] > :is(.shrine-back, .shrine-page, .shrine-front) { transform: translate3d(-112%, 0, 0); }
 .shrines:is([data-near], [data-moving]) > .shrine--stage[data-off] { overflow: visible; visibility: visible; }
-.shrines[data-asleep]:not([data-near], [data-moving]) > .shrine--stage[data-off] { display: none; }
+.shrines[data-asleep]:not([data-near], [data-moving]) > .shrine--stage[data-off] { content-visibility: hidden; }
+/* (Where iOS can't keep what it has worked out, before 18, it's off the page for as long.) */
+@supports not (content-visibility: hidden) {
+  .shrines[data-asleep]:not([data-near], [data-moving]) > .shrine--stage[data-off] { display: none; }
+}
 .shrines[data-moving] > .shrine--stage > :is(.shrine-back, .shrine-page, .shrine-front) { will-change: transform; }
 .shrines:not([data-moving]) > .shrine--stage[data-off] *,
 .shrines:not([data-moving]) > .shrine--stage[data-off] *::before,

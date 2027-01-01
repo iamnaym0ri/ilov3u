@@ -4,6 +4,7 @@ import { dayKey } from "../when.js";
 
 /** Which shelf a memory sits on. */
 export function shelfOf(memory) {
+  if (memory.kind === "question") return "questions";
   if (memory.kind !== "message") return "letters";
   const kind = memory.snapshot.kind;
   if (kind === "image" || kind === "gif" || kind === "sticker") return "pictures";
@@ -21,10 +22,11 @@ export function picturesOf(memory) {
   return [{ type: "image", ...s.media }];
 }
 
-/** What a memory is on the grid: "photo", "video", "voice" or "words" (a message, a letter, a note). */
+/** What a memory is on the grid: "photo", "video", "voice", "question" (with both answers) or "words" (a message, a letter, a note). */
 export function sortOf(memory) {
   const shelf = shelfOf(memory);
   if (shelf === "voice") return "voice";
+  if (shelf === "questions") return "question";
   if (shelf !== "pictures") return "words";
   return picturesOf(memory)[0]?.type === "video" ? "video" : "photo";
 }
@@ -34,6 +36,20 @@ export const piecesOf = (memories) =>
   memories
     .filter((memory) => shelfOf(memory) === "pictures")
     .flatMap((memory) => picturesOf(memory).map((item) => ({ key: `${memory.parent}:${item.part ?? 0}`, memory, item, part: memory.of ? item.part : null, kind: item.type === "video" ? "video" : "photo" })));
+
+/**
+ * What's kept of a question: `{ at, set, day?, question: { key, set, words | a, b }, mine, theirs, same }`, from a card of the question game
+ * (lib/ask.js) or from a day of the daily question (`set: "day"`, lib/question.js bookOf; `words(key)` gives its words). Null while it isn't
+ * open, or when this phone doesn't have the question yet. `at`: when the second of them answered.
+ */
+export function questionSnapshot(card, words = null) {
+  if (!card?.open) return null;
+  const said = ({ id: _id, hearted: _hearted, ...answer }) => answer; // eslint-disable-line no-unused-vars
+  const question = card.day ? { key: card.question, set: "day", words: words?.(card.question) } : card.question;
+  if (!question || !(question.words || question.a)) return null;
+  const at = Math.max(card.mine.at, card.theirs.at);
+  return { at: new Date(at * 1000).toISOString(), set: question.set, ...(card.day ? { day: card.day } : {}), question, mine: said(card.mine), theirs: said(card.theirs), same: card.same ?? null };
+}
 
 /** When it happened: the moment it was said or written, not when it was kept. */
 export const atOf = (memory) => memory.snapshot?.at ?? memory.createdAt;
@@ -81,7 +97,8 @@ export function mondayOf(day) {
 
 /** Does this one stay? `me`: this person's id; `today`: YYYY-MM-DD on this phone. */
 export function passes(memory, filter, { me, today }) {
-  if (filter.from !== "both" && (memory.snapshot?.sender === me) !== (filter.from === "me")) return false;
+  // (A question is from both of them.)
+  if (filter.from !== "both" && shelfOf(memory) !== "questions" && (memory.snapshot?.sender === me) !== (filter.from === "me")) return false;
   if (filter.by !== "both") {
     const by = memory.keptBy ?? [memory.savedBy];
     if (!by.some((id) => (id === me) === (filter.by === "me"))) return false;
@@ -99,7 +116,7 @@ export const monthsOf = (memories) => [...new Set(memories.map((memory) => dayKe
 // ---------- the rows and their days ----------
 
 /**
- * The rows of one tab, in the story's order: [{ key, day, memory, kind: "pictures" | "voice" | "words", photos, films }]. A
+ * The rows of one tab, in the story's order: [{ key, day, memory, kind: "pictures" | "voice" | "words" | "question", photos, films }]. A
  * bundle that has photos and films shows on both of their tabs, with only that kind.
  */
 export function rowsOf(memories, tab, filter = NO_FILTER, who = {}) {

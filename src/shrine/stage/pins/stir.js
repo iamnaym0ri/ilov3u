@@ -35,7 +35,8 @@ export function useStirring(root, on, key) {
     let last = null;
     const next = () => {
       const all = [...near].filter((node) => (node !== last || near.size === 1) && !performing(node));
-      if (all.length && !still() && document.visibilityState !== "hidden") {
+      // (No root: the section has just been left, and this is about to be stopped.)
+      if (root.current && all.length && !still() && document.visibilityState !== "hidden") {
         last = all[Math.floor(Math.random() * all.length)];
         STIRS[last.dataset.lively]?.(last);
       }

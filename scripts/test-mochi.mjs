@@ -241,6 +241,14 @@ test("the pet and the question of the day, round 7: care back, and one answer a 
   assert.equal(brain.dayAnswerFor("q-012", "2026-12-29"), brain.dayAnswerFor("q-012", "2026-12-29"));
 });
 
+test("the question game, round 14: every card answered once in its own way, and nothing said to one put away or to a bell", () => {
+  const does = (body, more = {}) => brain.answer({ item: { id: "q", kind: "ask", body }, ...more }, { counters: {}, memo: {} }).map((d) => d.do);
+  assert.deepEqual(does({ question: "ml-0012", pick: "i", setAt: 1 }), ["askAnswer"]);
+  assert.deepEqual(does({ question: "ml-0012", pick: "you", setAt: 2 }, { edited: true }), []);
+  assert.deepEqual([does({ question: "dp-0003", pick: "skip", setAt: 1 }), does({ question: "dp-0003", pick: "said", setAt: 1 }), does({ tell: { n: 3, open: false }, setAt: 1 })], [[], [], []]);
+  assert.ok(["i", "you"].includes(brain.askAnswerFor("ml-0012").pick) && ["a", "b"].includes(brain.askAnswerFor("wr-0007").pick) && brain.askAnswerFor("dp-0003").text);
+});
+
 // ---------- the welcome and the tour ----------
 
 test("the welcome: one message first, that says what it is and gives five things; then a space with something in it", async () => {

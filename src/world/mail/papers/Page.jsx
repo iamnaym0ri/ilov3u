@@ -5,6 +5,7 @@ import { TopicIcon, WaxSeal, handOf, noteHandOf, useArtId } from "../stationery.
 import { Stuck } from "../stickers/Sticker.jsx";
 import { LetterGround, SHEET, padOf } from "./letterPapers.jsx";
 import { NOTE, NoteGround, noteLay } from "./notePapers.jsx";
+import { askTogether, firstLook } from "../../../shared/askTogether.js";
 import { openWhenWords } from "../../../../shared/letters.js";
 import "./page.css";
 
@@ -20,15 +21,19 @@ export function useTall(ref, wide, least) {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return undefined;
-    const read = () => node.offsetWidth && setTall(Math.max(1, Math.round((node.offsetHeight / node.offsetWidth) * wide * 2) / 2));
+    const ask = () => {
+      const [w, h] = [node.offsetWidth, node.offsetHeight];
+      return w ? () => setTall(Math.max(1, Math.round((h / w) * wide * 2) / 2)) : null;
+    };
+    const read = firstLook(ask);
     // (Back from another section it's known already. The watcher looks once more before anything is seen, when the whole page is laid
     // out: asked here, one page after the other, each asking laid it all out again.)
-    if (!known.current || typeof ResizeObserver === "undefined") read();
+    const off = !known.current || typeof ResizeObserver === "undefined" ? askTogether(node, ask) : null;
     known.current = true;
-    if (typeof ResizeObserver === "undefined") return undefined;
+    if (typeof ResizeObserver === "undefined") return off ?? undefined;
     const watch = new ResizeObserver(read);
     watch.observe(node);
-    return () => watch.disconnect();
+    return () => (off?.(), watch.disconnect());
   }, [ref, wide]);
   return tall;
 }
@@ -172,15 +177,18 @@ export function PageScroll({ still = false, children }) {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return undefined;
-    const mark = () => {
+    const ask = () => {
       const [inside, room, at] = [node.firstElementChild?.offsetHeight ?? 0, node.clientHeight, node.scrollTop];
       const more = inside > room + 2;
       const now = { more: more ? "1" : "", below: more && at + room < inside - 2 ? "1" : "", above: more && at > 2 ? "1" : "" };
-      for (const key in now) if (node.dataset[key] !== now[key]) node.dataset[key] = now[key];
-      if (!still && node.tabIndex !== (more ? 0 : -1)) node.tabIndex = more ? 0 : -1;
+      return () => {
+        for (const key in now) if (node.dataset[key] !== now[key]) node.dataset[key] = now[key];
+        if (!still && node.tabIndex !== (more ? 0 : -1)) node.tabIndex = more ? 0 : -1;
+      };
     };
+    const mark = () => ask()();
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(mark) : null;
-    if (!known.current || !watch) mark(); // (back again it's known: useTall)
+    const off = !known.current || !watch ? askTogether(node, ask) : null; // (back again it's known: useTall)
     known.current = true;
     if (!still) {
       node.addEventListener("scroll", mark, { passive: true });
@@ -188,6 +196,7 @@ export function PageScroll({ still = false, children }) {
     }
     if (node.firstElementChild) watch?.observe(node.firstElementChild);
     return () => {
+      off?.();
       node.removeEventListener("scroll", mark);
       watch?.disconnect();
     };

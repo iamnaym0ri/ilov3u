@@ -2,7 +2,7 @@
 // of it in one walk, when the page has come to rest, never while it moves. And what lies under a finger that taps it.
 
 /** Never looked into: itself, and the bar it stands on. */
-const SKIP = "[data-companion-stage], .app-tabs, script, style, noscript, .cursor-sparkles";
+const SKIP = "[data-sx-old], [data-sx-away], [data-companion-stage], .app-tabs, script, style, noscript, .cursor-sparkles";
 /** Covered as a whole or not at all: faces, photos (also while they're still loading), drawings, and what a page says must stay clear. */
 const WHOLE = "img, video, .mm-tile, .mm-film, .msg__media, input, textarea, select, .cr, .ink-canvas, .us-photo, .mail-tabs, [class*=\"avatar\"], [class*=\"__face\"], [data-companion-avoid], [data-companion-never]";
 const BUTTON = "a[href], button, [role=button], [role=link], [role=tab], [role=switch], label, summary";
@@ -126,7 +126,7 @@ export function busyBoxes(top, bottom, root = document.body, edges = null) {
 }
 
 /** Where the cards on the screen are, in a word: as long as that changes, the page is still on its way. */
-export const lie = () => [...document.querySelectorAll(LEDGES)].map((el) => Math.round(el.getBoundingClientRect().top)).filter((y) => y > 0 && y < innerHeight).join();
+export const lie = () => [...document.querySelectorAll(LEDGES)].filter((el) => !el.closest("[data-sx-old], [data-sx-away]")).map((el) => Math.round(el.getBoundingClientRect().top)).filter((y) => y > 0 && y < innerHeight).join();
 
 /** A finger that has gone up at `x`, `y`: was it a tap (it may tremble), or did it stroke or hold? */
 export const isTap = (t, x, y, now) => !t.held && (!t.moved || (Math.hypot(x - t.at.x, y - t.at.y) < 10 && now - t.since < 280));

@@ -8,6 +8,7 @@ import { useModal } from "../../../../shared/edit/modal.js";
 import { still } from "../../../../shared/edit/motion.js";
 import { leftOf, monthOf, monthsOf, pagesOf, questionWords, seeDays } from "../../../../lib/dayQuestion.js";
 import { Go, Heart, Reply } from "./art.jsx";
+import KeepDay from "./KeepDay.jsx";
 import Pair from "./Pair.jsx";
 import { dayWords, monthWords } from "./words.js";
 import { rest } from "../../../../shared/rest.js";
@@ -26,6 +27,7 @@ function Day({ it, today, fresh, people, onWrite, onHeart, onReply }) {
             <button type="button" aria-pressed={it.theirs.hearted} aria-label={`heart ${name}’s answer from ${dayWords(it.day, today)}`} onClick={() => (haptic("light"), onHeart(it, !it.theirs.hearted))}>
               <Heart size={19} />
             </button>
+            <KeepDay it={it} when={dayWords(it.day, today)} />
             <button type="button" aria-label={`reply in the chat to ${name}’s answer from ${dayWords(it.day, today)}`} onClick={() => (haptic("light"), onReply(it))}>
               <Reply />
             </button>

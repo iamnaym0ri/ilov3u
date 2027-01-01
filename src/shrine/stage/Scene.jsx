@@ -134,22 +134,24 @@ export function BackdropThumb({ bg = "lilac", photo = null, size = 56, ratio = 1
 }
 
 const PASSED_ON = ["--pal-soft-l", "--pal-soft-d", "--pal-line-l", "--pal-line-d"];
-/** While a shrine is open, html knows its scene: the tab bar, the top bar and the edges take its side. */
+/**
+ * While a shrine is open (`data-shrine`), html knows its scene: the tab bar, the top bar and the edges take its side. The scene's own
+ * colours stay written there as it's left (`data-sx-scene`): they're handed down to the whole page, so taking them off and putting
+ * them on again would make the browser go through everything, twice, in the middle of a change of section. Nobody else reads them
+ * (scene.css takes them off the other pages).
+ */
 export function useSceneOnBars({ background, side, palette }) {
   // (before it's painted: with the page, and with the picture a glide takes of it)
   useLayoutEffect(() => {
     const root = document.documentElement;
     const vars = paletteVars(palette ?? PALETTE_DEFAULT);
-    root.dataset.shrine = "";
-    root.dataset.bg = background;
-    root.dataset.side = side;
-    for (const name of PASSED_ON) root.style.setProperty(name, vars[name]);
-    return () => {
-      delete root.dataset.shrine;
-      delete root.dataset.bg;
-      delete root.dataset.side;
-      for (const name of PASSED_ON) root.style.removeProperty(name);
-    };
+    const say = (name, value) => root.dataset[name] === value || (root.dataset[name] = value);
+    say("shrine", "");
+    say("sxScene", "");
+    say("bg", background);
+    say("side", side);
+    for (const name of PASSED_ON) if (root.style.getPropertyValue(name) !== vars[name]) root.style.setProperty(name, vars[name]);
+    return () => void delete root.dataset.shrine;
   }, [background, side, palette]);
   // The clock and the battery above it: white on a dark scene, dark on a light one, and the page's own
   // again as the shrine is left.

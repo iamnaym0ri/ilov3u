@@ -40,6 +40,7 @@ import { playChatSound } from "./theme/sounds.js";
 import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
 import PageLoader from "../../shared/PageLoader.jsx";
+import { cameByLink } from "../../shared/glide.js";
 import Guard from "../../shared/guard/Guard.jsx";
 import { useNamesById, usePartnerCard } from "../../lib/account.js";
 import Composer from "./Composer.jsx";
@@ -327,8 +328,25 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
   const answered = useMemo(() => new Set(list.filter((m) => m.kind === "tap" && m.sender === me && m.answering).map((m) => m.answering)), [list, me]);
   // Older pages come as partner A nears the top (not while the list is still settling at the bottom on open).
   const openedAt = useRef(performance.now());
+  // Left further up for another section, that's where they are again when they come back. (Out of sight the scroller measures nothing,
+  // takes itself for being at the end, and would go there.) A notification brings them to what's new, though.
+  const reading = useRef(null); // how far down they are, unless it's the end
+  useLayoutEffect(() => {
+    const [top, node] = [reading.current, viewport.current];
+    if (top === null || !node) return;
+    if (cameByLink()) return void queueMicrotask(() => scrollToEnd({ behavior: "auto" }));
+    const edge = node.getBoundingClientRect().top - node.scrollTop;
+    for (const row of content.current.querySelectorAll(".msg[data-id]")) {
+      const box = row.parentElement.getBoundingClientRect();
+      if (box.bottom - edge <= top) continue;
+      // (After the scroller's own look, and before anything is drawn.)
+      queueMicrotask(() => scrollToMessage(row.dataset.id, { align: "start", behavior: "auto", scrollMargin: box.top - edge - top }));
+      return;
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = (event) => {
     const box = event.currentTarget;
+    reading.current = box.scrollHeight - box.scrollTop - box.clientHeight > 24 ? box.scrollTop : null;
     if (unseen && box.scrollHeight - box.scrollTop - box.clientHeight < 24) setUnseen(0);
     if (performance.now() - openedAt.current < 900) return;
     // Read from this phone, well ahead of the thumb.

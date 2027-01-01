@@ -174,6 +174,19 @@ export default function ProfilePage() {
   const at = params.get("at");
   const together = useSpaceValues({ enabled: available }).data?.together;
   const [tab, setTab] = useState(null);
+  // `?edit=photo|song`: the editor for theirs, open there (a step of "moving in": world/first/steps.js). Once, when the shrine has its
+  // items; the address is put back at once, so coming back to the shrine doesn't open it again.
+  const edit = params.get("edit");
+  useEffect(() => {
+    if (!edit || !available || query.isPending) return;
+    if (whose !== "theirs") return void setHome("theirs");
+    setTab(edit === "song" ? "song" : "photo");
+    setParams((was) => {
+      const next = new URLSearchParams(was);
+      next.delete("edit");
+      return next;
+    }, { replace: true });
+  }, [edit, available, query.isPending, whose, setParams]);
   const [opening, setOpening] = useState(!opened);
   // The other shrine is made a moment after the first, so opening the app draws one.
   const [both, setBoth] = useState(opened);

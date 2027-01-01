@@ -1,0 +1,42 @@
+/* One question both have answered (Kept.jsx): small, in a list or among our memories, and large over the page. */
+.qa-small { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 11px; width: 100%; margin: 0; padding: 12px 15px 13px 12px; border: 0; border-radius: 16px; background: radial-gradient(120% 90% at 22% 0%, var(--qa-paper-2), var(--qa-paper) 62%); box-shadow: inset 0 0 0 1px #8c665633, 0 1px 1px #4a171f1f, 0 6px 12px -10px #4a171f80; color: var(--qa-write); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.qa-small:active { transform: scale(0.985); }
+.qa-small__art { display: grid; place-items: center; align-self: start; width: 42px; height: 42px; border-radius: 50%; background: var(--qa-soft); }
+.qa-small__words { display: grid; gap: 6px; min-width: 0; }
+.qa-small strong { font: 700 19px/1.16 var(--font-hand); overflow-wrap: anywhere; }
+.qa-small__said { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px; align-items: baseline; font: 500 14.5px/1.35 var(--font-ui); }
+.qa-small__said > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.qa-small__said i { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #5f4494; font: 700 13px/1.35 var(--font-ui); }
+.qa-small__said i[data-who="them"] { color: #a11f3d; }
+.qa-small__pick { display: flex; align-items: center; gap: 8px; font: 600 14.5px/1.3 var(--font-ui); overflow-wrap: anywhere; }
+.qa-small__pick > span { position: relative; flex: none; width: 24px; height: 21px; margin-right: 1px; }
+.qa-small__pick .qa-half { position: absolute; left: 1px; top: 0; width: 22px; height: 21px; }
+.qa-small__pick .qa-half path { stroke-width: 3; }
+.qa-small__pick > span:not([data-alike]) .qa-half[data-whose="me"] { transform: translate(-2.500px, 1px) rotate(-9deg); }
+.qa-small__pick > span:not([data-alike]) .qa-half[data-whose="them"] { transform: translate(2.500px, 1px) rotate(9deg); }
+.qa-small__kept { position: absolute; right: 9px; top: 9px; color: #c32344; }
+.qa-small__kept .qa-mark { fill: currentColor; }
+
+/* one of them, large */
+.qa-lift { position: fixed; inset: 0; z-index: 2147482500; display: grid; align-content: center; justify-items: center; gap: 4px; box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 8px); background: #1d1728ec; outline: none; animation: qa-veil 180ms linear backwards; }
+.qa-lift__card { width: 100%; max-width: 372px; height: min(74vh, 560px); border-radius: 22px; box-shadow: 0 18px 34px -14px #1009; animation: qa-lift var(--t-panel) var(--go) backwards; }
+.qa-lift .qa-foot { grid-area: auto; justify-content: center; animation: qa-say var(--t-panel) 60ms var(--go) backwards; }
+.qa-lift[data-leaving] { opacity: 0; transition: opacity 190ms linear; pointer-events: none; }
+@keyframes qa-veil { from { opacity: 0; } }
+@keyframes qa-lift { from { transform: translateY(34px) scale(0.93); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .qa-lift, .qa-lift * { animation: none !important; } }
+html[data-little-motion="off"] :is(.qa-lift, .qa-lift *) { animation: none !important; }
+.qa-lift__meta { margin: 10px 0 0; color: #f3e7ee; font: 550 13.5px/1.35 var(--font-ui); text-align: center; animation: qa-say var(--t-panel) 60ms var(--go) backwards; }
+.qa-leave__remove, .qa-leave__ask button { min-height: 52px; padding: 0 17px; border: 0; border-radius: 99px; background: none; color: #ffc9d1; font: 700 15px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+.qa-leave__ask { display: inline-flex; gap: 2px; }
+.qa-leave__ask [data-danger] { background: #ffc9d1; color: #6d1230; }
+
+/* among our memories */
+.qa-kept { display: block; width: 100%; min-height: 92px; }
+.qa-kept .qa-small { grid-template-columns: 46px minmax(0, 1fr); gap: 13px; padding: 17px 19px 18px 16px; border-radius: 20px; }
+.qa-kept .qa-small::before { content: ""; position: absolute; inset: 5px; border: 1.3px solid var(--qa-back); border-radius: 15.5px; opacity: .5; pointer-events: none; }
+.qa-kept .qa-small__art { width: 46px; height: 46px; }
+.qa-kept .qa-small strong { font-size: 21px; }
+.qa-kept .qa-small__said { font-size: 15.5px; }
+.qa-kept .qa-small__said > span { -webkit-line-clamp: 4; }
+.qa-kept .qa-small__pick { font-size: 15.5px; }

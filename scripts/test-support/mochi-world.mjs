@@ -91,6 +91,7 @@ const CHECKS = {
   pet: (b) => must(["dog", "cat"].includes(b.species) && isKey(b.breed) && isKey(b.collar) && chars(b.name) >= 1 && chars(b.name) <= 12 && int(b.setAt), "a pet"),
   pet_care: (b) => must(UUID.test(b.pet) && int(b.setAt) && ["fed", "water", "stroked", "played", "called"].every((act) => b[act] === undefined || (int(b[act]) && b[act] >= 0)), "a pet's care"),
   day_answer: (b) => must(isDay(b.day) && isKey(b.question) && chars(b.text) >= 1 && chars(b.text) <= 500 && int(b.setAt), "an answer to a day's question"),
+  ask: (b) => must(int(b.setAt) && (b.tell === undefined ? isKey(b.question) && (b.pick !== undefined || b.text !== undefined) && (b.pick === undefined || ["i", "you", "a", "b", "skip", "said"].includes(b.pick)) && (b.text === undefined || (chars(b.text) >= 1 && chars(b.text) <= 500)) : int(b.tell?.n) && b.tell.n >= 1 && b.tell.n <= 50 && typeof b.tell.open === "boolean" && [b.question, b.pick, b.text].every((v) => v === undefined)), "an answer in the question game, or its bell"),
   streak_fix: (b) => must(b.days?.length >= 1 && b.days.length <= 3 && b.days.every(isDay) && int(b.setAt), "a mended streak"),
   memory: (b) => must(typeof b.parent === "string", "a memory points at what it keeps"),
   jar: (b) => must(typeof b.text === "string", "a jar note"),

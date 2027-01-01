@@ -9,6 +9,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
 import { lockPrefs } from "../world/chat/lock/lockState.js";
 import { partnerCard } from "./account.js";
+import { ASK } from "./askItems.js";
+import { atAsk } from "./askTurn.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { doodleOf, lineOf, makeIncoming } from "./incomingItems.js";
 import { itemFileUrl } from "./media.js";
@@ -19,6 +21,8 @@ let path = globalThis.location?.pathname ?? "/";
 const list = makeIncoming({
   read: (id) => defaultCore().known(id),
   line: async (item) => {
+    // In the question game already: it turns up there by itself.
+    if (item.kind === ASK && atAsk()) return null;
     const words = await defaultCore()
       .words(item.id)
       // A build from before the core could say (19 and older): that something came, not what.

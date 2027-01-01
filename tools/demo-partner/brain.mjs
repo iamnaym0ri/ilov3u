@@ -79,6 +79,13 @@ export function dayAnswerFor(question, day = "") {
   return ANY_ANSWER[sum % ANY_ANSWER.length];
 }
 
+/** mochi's answer to a card of the question game (src/lib/ask.js): a vote or a side by the card's number, else one of the lines above. */
+export function askAnswerFor(question) {
+  const [set, place] = String(question).split("-");
+  const sides = { ml: ["i", "you"], tt: ["a", "b"], wr: ["a", "b"] }[set];
+  return sides ? { pick: sides[Number(place) % 2] } : { text: dayAnswerFor(question) };
+}
+
 /** The same signal back, as the app sends one: its key and, for one of their own, its name, emoji, sound and colour. */
 function sameSignal(body, extra) {
   const named = typeof body.name === "string" && body.name ? Object.fromEntries(["name", "emoji", "sound", "colour"].filter((field) => body[field]).map((field) => [field, body[field]])) : {};
@@ -216,6 +223,9 @@ export function answer(action, ctx) {
     }
     case "day_answer":
       return action.edited || memo.answered === b.day ? [] : [{ do: "dayAnswer", day: b.day, question: b.question }];
+    case "ask":
+      // (One put away, talked about or changed needs no answer, and a bell only says how many there were.)
+      return action.edited || !b.question || b.pick === "skip" || b.pick === "said" ? [] : [{ do: "askAnswer", question: b.question }];
     case "streak_fix":
       return [say("streakFix")];
     default:
@@ -245,7 +255,7 @@ export function plan(action, ctx) {
 /** What counts as an answer mochi writes or sends; receipts, reactions and its own settings don't. */
 const ANSWERS = new Set(["chat", "letter", "note", "jar", "voice", "signal", "comfort", "own", "candle", "flower", "card", "loveNote"]);
 /** Kept whatever the limits say: receipts, and what follows theirs. */
-const ALWAYS = new Set(["read", "viewed", "opened", "distance", "distanceOff", "bubbles", "wallpaper", "dayAnswer", "care"]);
+const ALWAYS = new Set(["read", "viewed", "opened", "distance", "distanceOff", "bubbles", "wallpaper", "dayAnswer", "askAnswer", "care"]);
 /** What a heart can go on (an unsent message or a changed chat look has nothing to heart). */
 const HEARTABLE = new Set(["chat", "signal", "letter", "note", "jar", "comment", "mood"]);
 export const AGAIN_MS = 60_000;

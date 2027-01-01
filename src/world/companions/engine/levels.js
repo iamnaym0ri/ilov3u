@@ -36,10 +36,13 @@ const BOTTOM_FIXED = ['[data-companion-edge="bottom"]', ".app-tabs"];
 const BOTTOM_FLOATING = [".daily-style-corner", "[data-companion-float]"];
 const BOTTOM_RIDING = [`${CHAT} > .composer`, `${CHAT} > .chat__credit`];
 
+/** On a section's page that isn't showing (shared/shelf.js): it's there, and measures as if it were seen. */
+const waits = (el) => Boolean(el.closest("[data-sx-away], [data-sx-old]"));
 function rects(selectors) {
   const out = [];
   for (const selector of selectors) {
     for (const el of document.querySelectorAll(selector)) {
+      if (waits(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) out.push({ el, r });
     }
@@ -268,7 +271,7 @@ export function hardElements() {
   // The page itself (the bars around it are outside the band; sheets hide the stage anyway).
   const root = document.getElementById("world-main") ?? document;
   for (const el of root.querySelectorAll(HARD_SELECTOR)) {
-    if (el.closest("[data-companion-stage]")) continue;
+    if (waits(el) || el.closest("[data-companion-stage]")) continue;
     if (!el.closest("[data-companion-never]")) {
       if (el.closest("[data-companion-ok]")) continue;
       if (el.closest(".bubble") && el.closest(".msg")) continue;

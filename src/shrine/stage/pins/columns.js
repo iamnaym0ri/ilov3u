@@ -165,17 +165,24 @@ export function useBoard(grid, cards, guess, glides, onLaid = null) {
     }
   });
   // (The hand arrives late, the phone is turned, a form opens in a card.)
+  const sizes = useRef(new WeakMap()); // each as it was when it was last looked at
   useLayoutEffect(() => {
     if (!grid.current || typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(() => {
+    const watch = new ResizeObserver((all) => {
+      const same = all.filter(({ target, contentRect: { width, height } }) => {
+        const size = `${width} ${height}`;
+        return sizes.current.get(target) === size || void sizes.current.set(target, size);
+      }).length === all.length;
       if (!trusted.current) return void check.current();
       trusted.current = false;
+      if (same && was.current.cards === cardsNow.current) return; // (back from another section, and nothing moved meanwhile)
       flushSync(() => look((n) => n + 1)); // (the effect above, now that it costs nothing; and before it's painted)
     });
     watch.observe(grid.current);
     for (const node of grid.current.children) watch.observe(node);
     return () => watch.disconnect();
   }, [grid, shared]);
-  useEffect(() => void document.fonts?.ready.then(() => check.current()), []);
+  // (Looked at with them already: then it needn't be again each time its section is back.)
+  useEffect(() => void (decided.current.faces || document.fonts?.ready.then(() => check.current())), []);
   return { ...shared, fill };
 }

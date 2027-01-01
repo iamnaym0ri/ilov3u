@@ -2,14 +2,14 @@
   The scene behind the shrine (Scene.jsx): the place, and the page's palette from the photo.
   What stands still is painted once; what lives is its own small layer and only ever moves or fades.
   `--scene-top` and `--scene-low` are a backdrop's first and last colour (the bars take them); the pictures
-  themselves are in backdrops.css. `html` carries the same data-bg and data-side while a shrine is open.
+  themselves are in backdrops.css. `html` carries the same data-bg and data-side, and `data-shrine` while a shrine is open.
 */
 /* (How loud the song is: written on each thing that moves with it, useScene.js, and not handed down.) */
 @property --pulse { syntax: "<number>"; inherits: false; initial-value: 0; }
 
 /* ---------- the palette (lib/palette.js), the scheme picks a side ---------- */
 .shrine.shrine--stage,
-html[data-shrine] {
+html[data-sx-scene] {
   --pal-ink: var(--pal-ink-l, var(--primary-ink));
   --pal-accent: var(--pal-accent-l, var(--mat-ruby));
   --pal-glow: var(--pal-glow-l, rgb(255 214 168 / .5));
@@ -22,7 +22,7 @@ html[data-shrine] {
   --own-ground: #fff6f4;
 }
 :root[data-scheme="dark"] .shrine.shrine--stage,
-:root[data-scheme="dark"][data-shrine] {
+:root[data-scheme="dark"][data-sx-scene] {
   --pal-ink: var(--pal-ink-d, var(--primary-ink));
   --pal-accent: var(--pal-accent-d, #f3a3b8);
   --pal-glow: var(--pal-glow-d, rgb(214 138 152 / .4));
@@ -35,7 +35,9 @@ html[data-shrine] {
   --own-ground: #1d1219;
 }
 .shrine.shrine--stage[data-side="dark"],
-html[data-shrine][data-side="dark"] { --own-ground: #1d1219; --pal-line: var(--pal-line-d, #63424f); --light: var(--light-d, #f0cba4); --shade: var(--shade-d, #140a11); }
+html[data-sx-scene][data-side="dark"] { --own-ground: #1d1219; --pal-line: var(--pal-line-d, #63424f); --light: var(--light-d, #f0cba4); --shade: var(--shade-d, #140a11); }
+/* (Written on html for the bars and for what opens over a shrine, and left there, Scene.jsx: the other sections don't know them.) */
+html[data-sx-scene] :is(#world-main > :not(.app-section--home), .rd, .ut) { --pal-ink: initial; --pal-accent: initial; --pal-glow: initial; --pal-soft: initial; --pal-line: initial; --pal-spark: initial; --dye: initial; --light: initial; --shade: initial; --own-ground: initial; --scene-top: initial; --scene-low: initial; --backdrop: initial; }
 /* (The line that waits for a caption, readable on a night scene too.) */
 .shrine--stage[data-side="dark"] .shrine-caption--empty { color: var(--pal-ink-d, #f2c4d0); text-decoration-color: color-mix(in oklch, var(--pal-ink-d, #f2c4d0) 45%, transparent); }
 .shrine--stage .shrine-stage { position: relative; z-index: 1; }
@@ -148,7 +150,7 @@ html:not([data-shrine]) .scene-top { display: none; }
 /* ---------- the bars belong to the scene ---------- */
 html[data-shrine] .ambient-charms { display: none; }
 html[data-shrine] .app-tabs { --tab-bar-bg: var(--scene-low) !important; }
-html[data-shrine][data-bg="custom"] { --scene-top: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); --scene-low: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); }
+html[data-sx-scene][data-bg="custom"] { --scene-top: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); --scene-low: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); }
 html[data-shrine][data-bg="custom"] .app-tabs { background: color-mix(in srgb, var(--scene-low) 74%, transparent); }
 /* (The scene has its own top edge: .scene-top.) */
 html[data-shrine] .app-topbar-strip[data-scrolled] { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

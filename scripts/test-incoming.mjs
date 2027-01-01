@@ -48,6 +48,15 @@ test("Never one's own, never older than 20 s, never a quiet kind, never on the c
   assert.equal(chat.list.newest(), null, "the chat was opened");
 });
 
+test("The question game: an answer comes quietly, only the bell after a sitting is told, and it opens the game", async () => {
+  const words = { title: "questions for you two ♡", body: "Robin answered 3 questions. your turn", category: null, picture: null, locked: false };
+  const { list } = island([item("a1", { kind: "ask", body: { question: "dp-0003", text: "the lake" } }), item("b1", { kind: "ask", body: { tell: { n: 3, open: false } } })], { words });
+  await list.news({ ids: ["a1"], kinds: ["ask"] });
+  assert.equal(list.newest(), null);
+  await list.news({ ids: ["b1"], kinds: ["ask"] });
+  assert.deepEqual([list.newest().title, list.newest().text, list.newest().navigate, list.newest().count], ["questions for you two ♡", "Robin answered 3 questions. your turn", "/world/play?ask=1", 1]);
+});
+
 test("One that isn't opened yet comes when it is; a scheduled note is new when its time comes", async () => {
   const { list, store, news } = island([item("m1", { state: "waiting", kind: null }), item("n1", { kind: "note", createdAt: seconds(86_400_000), visibleAt: seconds(2000) })]);
   await list.news({ ids: ["m1"], kinds: [""] });
@@ -86,7 +95,7 @@ test("A tap goes where the notification's does (NotificationService.swift naviga
   const swift = await readFile(new URL("../ios/App/NotificationService/NotificationService.swift", import.meta.url), "utf8");
   const body = swift.slice(swift.indexOf("static func navigate(kind:"), swift.indexOf("static func present("));
   const cases = [...body.matchAll(/case ((?:"\w+"(?:, )?)+): return (?:itemId\.map \{ )?"([^"]+)"/g)];
-  assert.equal(cases.length, 10);
+  assert.equal(cases.length, 11);
   for (const [, kinds, to] of cases) for (const [, kind] of kinds.matchAll(/"(\w+)"/g)) assert.equal(navigateOf(kind, "ID"), to.replace("\\($0.lowercased(", "id").replace("\\($0)", "ID").replace(/id\)+$/, "id"), kind);
 });
 

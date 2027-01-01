@@ -4,7 +4,7 @@
   `--backdrop` is the whole place as one still picture, for samples. The page itself draws the place live
   (Scene.jsx).
 */
-:is(.shrine.shrine--stage, .shrine-editor__bg, html[data-shrine]) { --scene-top: #fff6ec; --scene-low: #ffe2da; --backdrop: url("/backdrops/lilac.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #fff6ec 0%, #ffeee5 46%, #ffe2da 100%); }
+:is(.shrine.shrine--stage, .shrine-editor__bg, html[data-sx-scene]) { --scene-top: #fff6ec; --scene-low: #ffe2da; --backdrop: url("/backdrops/lilac.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #fff6ec 0%, #ffeee5 46%, #ffe2da 100%); }
 :is(.shrine.shrine--stage, .shrine-editor__bg, html)[data-bg="cream"] { --scene-top: #f8ecd6; --scene-low: #f2e0c2; --backdrop: url("/backdrops/cream.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #f8ecd6 0%, #f5e6cc 60%, #f2e0c2 100%); }
 :is(.shrine.shrine--stage, .shrine-editor__bg, html)[data-bg="mint"] { --scene-top: #d6efe0; --scene-low: #ffffff; --backdrop: url("/backdrops/mint.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #d6efe0 0%, #c9e8d6 54%, #bde0cb 100%); }
 :is(.shrine.shrine--stage, .shrine-editor__bg, html)[data-bg="peach"] { --scene-top: #ffe9d2; --scene-low: #ffc39c; --backdrop: url("/backdrops/peach.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #ffe9d2 0%, #ffdcbd 44%, #ffc9a4 100%); }
@@ -42,7 +42,7 @@
 
 /* ---------- the same places in the evening ---------- */
 :root[data-scheme="dark"] :is(.shrine.shrine--stage, .shrine-editor__bg),
-:root[data-scheme="dark"][data-shrine] { --scene-top: #2f1c21; --scene-low: #1f1116; --backdrop: url("/backdrops/lilac-d.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #2f1c21 0%, #27161b 46%, #1f1116 100%); }
+:root[data-scheme="dark"][data-sx-scene] { --scene-top: #2f1c21; --scene-low: #1f1116; --backdrop: url("/backdrops/lilac-d.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #2f1c21 0%, #27161b 46%, #1f1116 100%); }
 :root[data-scheme="dark"] :is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="cream"], :root[data-scheme="dark"][data-bg="cream"] { --scene-top: #2c2320; --scene-low: #271d1c; --backdrop: url("/backdrops/cream-d.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #2c2320 0%, #2a201e 60%, #271d1c 100%); }
 :root[data-scheme="dark"] :is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="mint"], :root[data-scheme="dark"][data-bg="mint"] { --scene-top: #1d322b; --scene-low: #54786a; --backdrop: url("/backdrops/mint-d.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #1d322b 0%, #20382f 54%, #243f35 100%); }
 :root[data-scheme="dark"] :is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="peach"], :root[data-scheme="dark"][data-bg="peach"] { --scene-top: #3b2222; --scene-low: #5b322a; --backdrop: url("/backdrops/peach-d.svg") 50% 100% / cover no-repeat, linear-gradient(180deg, #3b2222 0%, #4a2a26 44%, #5d342b 100%); }

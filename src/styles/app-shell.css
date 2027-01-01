@@ -94,7 +94,7 @@ html.app-shell .world-pulldown .birthday-ribbon {
   margin: 0;
 }
 /* One ground under every tab, the same as notes and us draw for themselves. */
-html.app-shell #root::before { background: linear-gradient(var(--header-bg), var(--bg) 220px); }
+html.app-shell #root::before, .sx-ground { background: linear-gradient(var(--header-bg), var(--bg) 220px); }
 /* Its dancers rest until someone pulls the page down (WorldShell.jsx). */
 html.app-shell .world-pulldown:not([data-pulled]) :is(*, *::before, *::after) {
   animation-play-state: paused !important;
@@ -517,10 +517,9 @@ html.app-shell .app-screen__back::before {
 html.app-shell .app-screen__back:active {
   background: var(--app-press);
 }
-/* One page becoming another (AppFrame.jsx says how: data-nav, and data-way: left or right).
-   A pushed screen comes from the right; a back button lets the page beneath come back from the left (the iPhone's
-   edge swipe brings a move of its own); another tab arrives from its own side, a small step only, in the time it
-   takes to lift the thumb. Only what's on the page moves: its ground and anything fixed stay. */
+/* One page becoming another inside a section (AppFrame.jsx says how: data-nav). A pushed screen comes from the right; a back button
+   lets the page beneath come back from the left (the iPhone's edge swipe brings a move of its own). Only what's on the page moves:
+   its ground and anything fixed stay. */
 @media (prefers-reduced-motion: no-preference) {
   html.app-shell[data-nav="push"] .app-screen {
     animation: app-screen-in var(--t-panel) var(--go) backwards;
@@ -528,48 +527,25 @@ html.app-shell .app-screen__back:active {
   html.app-shell[data-nav="back"] :is(.app-section, .app-screen) > :is(.app-section__head, .app-section__body, .us-page) {
     animation: app-come-back var(--t-panel) var(--go) backwards;
   }
-  html.app-shell[data-nav="tab"] .world-content > .app-section:not(.shrines) > :is(.app-section__head, .app-section__body, .us-page),
-  html.app-shell[data-nav="tab"] .shrines > .shrine--stage:not([data-off]) > .shrine-page {
-    animation: app-tab-come var(--t-small) var(--go) backwards;
-  }
-  html.app-shell[data-nav="tab"] .world-content > .chat {
-    animation: app-tab-fade var(--t-small) var(--go) backwards;
-  }
 }
-@property --way { syntax: "<number>"; inherits: false; initial-value: 1; }
-html[data-way="left"] .world-content > .app-section > :is(.app-section__head, .app-section__body, .us-page),
-html[data-way="left"] .shrines > .shrine--stage > .shrine-page,
-html[data-way="left"]::view-transition-old(root),
-html[data-way="left"]::view-transition-new(root) { --way: -1; }
 @keyframes app-screen-in { from { transform: translate3d(38%, 0, 0); opacity: 0.4; } }
 @keyframes app-come-back { from { translate: -9% 0; opacity: 0.5; } }
-/* (Never from nothing: an empty page between two full ones reads as a blink.) */
-@keyframes app-tab-come { from { translate: calc(var(--way, 1) * 12px) 0; opacity: .4; } }
-@keyframes app-tab-fade { from { opacity: .4; } }
 
-/* From one tab to another (shared/glide.js): the old page is a picture that gives way a little, the new one glides over it from its
-   own side. The tab bar stays, and so does the pet standing on it; one that sits on a card goes with its page. */
-html[data-glide] .app-tabs { view-transition-name: app-tabs; }
-html[data-glide] .pt-layer:not([data-page]) { view-transition-name: app-pet; }
-html[data-glide]::view-transition { pointer-events: none; }
-html[data-glide]::view-transition-group(*) { animation: none; }
-html[data-glide]::view-transition-image-pair(root) { isolation: auto; }
-html[data-glide]::view-transition-old(root),
-html[data-glide]::view-transition-new(root) { mix-blend-mode: normal; }
-html[data-glide]::view-transition-old(root) { animation: app-glide-out 340ms cubic-bezier(.22, .8, .24, 1) both; }
-html[data-glide]::view-transition-new(root) { animation: app-glide-in 340ms cubic-bezier(.22, .8, .24, 1) both; }
-html[data-glide]::view-transition-old(app-tabs) { animation-duration: 160ms; }
-html[data-glide]::view-transition-new(app-tabs) { animation-duration: 160ms; }
-html[data-glide]::view-transition-old(app-pet) { display: none; }
-html[data-glide]::view-transition-new(app-pet) { animation: none; }
-/* (Gone, or new: that side has no pet on its bar.) */
-html[data-glide]::view-transition-old(app-pet):only-child { display: block; animation: app-pet-out 160ms ease-out both; }
-@keyframes app-glide-out { to { transform: translate3d(calc(var(--way, 1) * -9%), 0, 0); } }
-@keyframes app-glide-in {
-  from { transform: translate3d(calc(var(--way, 1) * 26%), 0, 0); opacity: 0; }
-  45% { opacity: 1; }
+/* From one section to another (shared/glide.js moves both pages): the one that's left lies under the new one a moment longer, exactly
+   where it was on the screen, out of the page's length. */
+#world-main > [data-sx-old] { position: absolute; left: 0; right: 0; z-index: -2; }
+#world-main > .chat[data-sx-old] { position: fixed; left: 50%; right: auto; }
+/* How the other sections' pages wait (shared/shelf.js): worked out and in their place, only not drawn. Where iOS can't do that yet
+   (before 18) they're off the page, and worked out again when they're back. */
+@supports not (content-visibility: hidden) {
+  #world-main > [data-sx-away] { display: none !important; }
 }
-@keyframes app-pet-out { to { opacity: 0; } }
+@supports (content-visibility: hidden) {
+  #world-main > [data-sx-away] { content-visibility: hidden; clip-path: inset(100%); }
+  #world-main > [data-sx-away]:not(.chat) { position: absolute; top: 0; left: 0; right: 0; }
+}
+/* The ground for a page without one of its own, while the old page is under it: the same as the whole app's (further up). */
+.sx-ground { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 
 /* ---------- the website pieces the app never shows ---------- */
 html.app-shell .birthday-ribbon {

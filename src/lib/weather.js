@@ -70,8 +70,11 @@ export async function weatherHere() {
   return weatherOf(answer);
 }
 
-/** With distance on for both: this phone's weather goes into its own item again when it's getting old. */
-export async function shareWeatherNow(now = Date.now()) {
+let sharing = null;
+/** With distance on for both: this phone's weather goes into its own item again when it's getting old. One at a time: asked again while
+ * Apple is still answering (as the app opens, and a moment later as it's known that both show it), it's the same answer. */
+export const shareWeatherNow = (now = Date.now()) => (sharing ??= shareWeather(now).finally(() => (sharing = null)));
+async function shareWeather(now) {
   if (!coreAvailable() || !(await regionState()).distanceAllowed) return { shared: false, reason: "region" };
   const core = defaultCore();
   const items = await core.items({ kinds: [DISTANCE] });

@@ -12,7 +12,8 @@ export function NoteHost() {
     if (!up) return undefined;
     setBarText("dark");
     return () => {
-      const { side, scheme } = document.documentElement.dataset;
+      const { shrine, scheme, side: scene } = document.documentElement.dataset;
+      const side = shrine === undefined ? undefined : scene; // (html keeps the last scene's side, Scene.jsx)
       setBarText(side ?? (scheme === "dark" ? "dark" : "light"));
     };
   }, [up]);

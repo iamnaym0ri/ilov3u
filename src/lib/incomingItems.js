@@ -6,12 +6,14 @@
 // `words`). Only what is new: never this person's own (their other phone's), never the same one twice,
 // never what a catch-up brings from before.
 
+import { ASK, isBell } from "./askItems.js";
+
 /** The words of anything that mustn't be read over a shoulder (the core's FALLBACK). */
 export const NEUTRAL = "something new ♡";
 /** Older than this, it isn't arriving: the phone is catching up. */
 export const FRESH_MS = 20_000;
 /** The kinds that ask for a notification; "" is one not opened yet. Not the jar's: it never calls (request 519). */
-export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "meeting", "shrine_notice", "opened", "screen_wish", "day_answer"]);
+export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "meeting", "shrine_notice", "opened", "screen_wish", "day_answer", ASK]);
 /** Whose line is the title, when it isn't the partner's name: "{name} sent you a big hug 🤗". */
 const TITLE_SAYS = new Set(["signal", "meeting", "letter", "jar", "opened"]);
 const AT_ONCE = 12;
@@ -38,6 +40,8 @@ export function navigateOf(kind, id) {
       return "/world?whose=mine";
     case "day_answer":
       return "/world/me?question=1";
+    case ASK:
+      return "/world/play?ask=1";
     case "screen_wish":
       return "/world/me/drawings?give=1";
     case "coupon":
@@ -108,6 +112,8 @@ export function makeIncoming({ read, line, showing, now = Date.now }) {
     // Not opened yet: the store says so again once it is.
     if (!item || item.state === "waiting" || !item.kind) return void seen.delete(id);
     if (item.mine || item.state !== "open" || !NEWS_KINDS.has(item.kind)) return;
+    // (Of the question game only the bell after a sitting calls; its answers come quietly.)
+    if (item.kind === ASK && !isBell(item)) return;
     if (now() - arrivedAt(item) > FRESH_MS || !showing()) return;
     const made = await Promise.resolve(line(item)).catch(() => null);
     // Asked again: the person may have opened the chat, or left the app, meanwhile.

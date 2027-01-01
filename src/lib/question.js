@@ -6,6 +6,7 @@
 //
 // The partner's answer is on this phone as soon as they wrote it. Until this person has answered that day too, not a word of
 // it leaves this file: `bookOf` gives the screens only that there is one.
+import { withoutCoveredAsks } from "./askItems.js";
 import { BEFORE, ORDER, SINCE, SPARE } from "./questionOrder.js";
 import { QUESTIONS } from "./questions.js";
 
@@ -101,6 +102,7 @@ function byDay(items) {
 /**
  * What the screens get: `{ began, days }`, each day `{ day, question, open, mine, theirs }`. `mine` is
  * `{ id, text, at, hearted }`; `theirs` the same once the day is open, and before that only `{ covered: true }`.
+ * An open one also has `parent`, the older of the two answers, which it's kept in our memories under (keepQuestion.js), and both `ids`.
  * `question` is the key of the older answer, so both phones show the same one from the first answer on, whatever they
  * counted. An answer that was given to another question says so (`asked`).
  */
@@ -113,15 +115,15 @@ export function bookOf(items = []) {
     const question = first?.body.question ?? null;
     const said = (item, by) => ({ id: item.id, text: item.body.text, at: num(item.body.setAt), hearted: hearts[by].has(item.id), ...(item.body.question !== question ? { asked: item.body.question } : {}) });
     const reads = mayRead(mine, theirs);
-    days[day] = { day, question, open: reads, mine: mine ? said(mine, false) : null, theirs: !theirs ? null : reads ? said(theirs, true) : { covered: true } };
+    days[day] = { day, question, open: reads, mine: mine ? said(mine, false) : null, theirs: !theirs ? null : reads ? said(theirs, true) : { covered: true }, ...(reads ? { parent: [mine, theirs].sort(older)[0].id, ids: [mine.id, theirs.id] } : {}) };
   }
   return { began: beganOf(items), days };
 }
 
-/** `items` without the partner's answers that are still covered: for everything that hands items on (the zip of "your data"). */
+/** `items` without the partner's answers that are still covered, here and in the question game (askItems.js): for everything that hands items on (the zip of "your data"). */
 export function withoutCovered(items = []) {
   const days = byDay(items);
-  return items.filter((item) => item?.kind !== DAY_ANSWER || item.mine || mayRead(days.get(item.body?.day)?.mine, item));
+  return withoutCoveredAsks(items).filter((item) => item?.kind !== DAY_ANSWER || item.mine || mayRead(days.get(item.body?.day)?.mine, item));
 }
 
 // ---------- what the card and the book say ----------

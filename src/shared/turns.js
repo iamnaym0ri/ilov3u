@@ -72,7 +72,7 @@ export function startTurns(root = document) {
     const timer = setTimeout(() => (timers.delete(timer), go()), ms);
     timers.add(timer);
   };
-  const quiet = () => !document.hidden && performance.now() - touched > 1500 && !("glide" in document.documentElement.dataset);
+  const quiet = () => !document.hidden && performance.now() - touched > 1500 && !document.querySelector("[data-sx-old]");
   const here = () => location.pathname;
 
   // ---------- the watch ----------

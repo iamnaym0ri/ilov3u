@@ -103,7 +103,7 @@ final class LatestFromThemTests: XCTestCase {
     }
 
     func testNeverALetterOrAnAnswer() {
-        for kind in ["letter", "day_answer", "jar", "signal", "screen", "feeling_note", "pin", "memory"] {
+        for kind in ["letter", "day_answer", "ask", "jar", "signal", "screen", "feeling_note", "pin", "memory"] {
             XCTAssertFalse(shows(item(kind, ["type": "image", "title": "t", "text": "words", "album": [still]], media: files([(0, "image/jpeg")]))), kind)
         }
     }

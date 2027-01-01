@@ -21,7 +21,8 @@ export const CHECKIN_KINDS = Object.freeze([MOOD, STATUS]);
 
 export const SHARING_KEYS = ["address", "presentation", "feeling", "energy"];
 export const SHARING_DEFAULTS = { address: false, presentation: false, feeling: false, energy: false };
-export const HINT_KEYS = ["install", "sharing", "widget", "notifications"];
+// (`firsts`: "moving in" was finished or put away; `tour`: the little tour was seen: world/first. An older app keeps what it doesn't know.)
+export const HINT_KEYS = ["install", "sharing", "widget", "notifications", "firsts", "tour"];
 export const NOTE_MAX = 280;
 
 // Settings wording for each shareable part of the check-in.

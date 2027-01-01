@@ -1,5 +1,5 @@
 /* The book, further in (Album.jsx): on the same cloth, a page for each month, sewn between the same boards. */
-html.app-shell #root.sb-cloth::before { background: linear-gradient(90deg, color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, linear-gradient(color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, var(--dk-desk); }
+html.app-shell #root.sb-cloth::before, #root.sb-cloth .sx-ground { background: linear-gradient(90deg, color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, linear-gradient(color-mix(in srgb, var(--dk-weave) 62%, transparent) 50%, transparent 0) 0 0 / 44px 44px, var(--dk-desk); }
 #root.sb-cloth .ambient-charms { display: none; }
 /* It comes in like any pushed screen, once: not again as a drawing opens or closes over it. */
 html.app-shell[data-nav] .scrapbook[data-in],

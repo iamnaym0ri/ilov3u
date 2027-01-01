@@ -1,0 +1,48 @@
+/* The box's own page (AskPage.jsx) and one answered card, large, over it. */
+html.app-shell #root.qa-page-cloth::before { background: linear-gradient(90deg, #0000 9px, var(--qa-stripe) 0 10.500px, #0000 0 14px, var(--qa-stripe-2) 0 17px, #0000 0 20.500px, var(--qa-stripe) 0 22px, #0000 0) 50% 0 / 34px 100%, var(--qa-cloth); }
+#root.qa-page-cloth .ambient-charms { display: none; }
+.qa-page :is(.app-section__title, .app-screen__back) { color: var(--qa-onto) !important; }
+.qa-page .app-section__body { gap: 20px; padding-bottom: 26px; }
+.qa-page { color: var(--qa-onto); --qa-half-theirs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 46'%3E%3Cpath d='M24 11.500C30.500 19 17.500 27.500 24 40.500C24.800 40.500 43.500 29.200 43.500 15.800A10.200 10.200 0 0 0 24 11.500Z' fill='%23dc4260' stroke='%2397203f' stroke-width='2.600' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+.qa-waits { display: grid; gap: 9px; }
+.qa-waits .qa-slip { width: 100%; margin: 0; }
+.qa-waits .qa-pill { font-style: normal; }
+.qa-waits__theirs { margin: 0; padding: 0 6px; color: var(--qa-onto-soft); font: 600 14px/1.35 var(--font-ui); }
+
+/* three to a row: the box with the mix takes two places, the seven decks one each */
+.qa-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 14px; align-items: start; }
+.qa-pack, .qa-mix { display: grid; justify-items: center; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--go); }
+.qa-mix { grid-column: span 2; }
+.qa-pack:active, .qa-mix:active { transform: scale(0.97); }
+.qa-pack__name { max-width: 100%; margin-top: 9px; font: 700 18.5px/1.08 var(--font-hand); overflow-wrap: break-word; text-wrap: balance; }
+.qa-mix .qa-pack__name { margin-top: 4px; font-size: 22px; }
+.qa-pack small, .qa-mix small { margin-top: 3px; color: var(--qa-onto-soft); font: 600 12.500px/1.25 var(--font-ui); }
+.qa-pack__stack { position: relative; display: block; width: 100%; aspect-ratio: 120 / 156; padding-bottom: 2px; }
+.qa-pack__stack > :not(i, u) { position: relative; display: block; }
+.qa-pack__stack > i { position: absolute; inset: 0; border-radius: 9.2% / 7.1%; background: var(--qa-paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--qa-deep) 55%, transparent); transform: translate(calc(var(--k) * 0.700px), calc(var(--k) * 2.200px)); }
+.qa-pack__stack > i:first-child { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--qa-deep) 55%, transparent), 0 7px 10px -6px #2a1a3a80; }
+/* one of them waits for this person: it has been pulled out a little, and the other one's half of the heart is on it */
+.qa-pack__stack > u { position: absolute; inset: 1% 4% 4% 2%; border-radius: 9.200% / 7.100%; background: var(--qa-half-theirs) calc(100% - 4px) 4px / 16px 15.300px no-repeat, var(--qa-paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--qa-deep) 55%, transparent); transform: translate(9px, -18px) rotate(8deg); }
+.qa-pack[data-done] .qa-pack__stack { opacity: 0.6; }
+
+.qa-aloud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; width: 100%; min-height: 64px; margin: 0; padding: 12px 15px; border: 0; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--qa-onto) 12%, transparent); color: var(--text); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.qa-aloud b { display: block; font: 700 16px/1.2 var(--font-ui); }
+.qa-aloud small { display: block; margin-top: 2px; color: var(--text-muted); font: 500 13.500px/1.36 var(--font-ui); }
+.qa-aloud i { position: relative; width: 51px; height: 31px; border-radius: 99px; background: color-mix(in srgb, var(--text) 20%, var(--surface)); }
+.qa-aloud i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--primary); opacity: 0; transition: opacity var(--t-small) linear; }
+.qa-aloud i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0000003d; transition: transform var(--t-small) var(--go); }
+.qa-aloud[aria-checked="true"] i::before { opacity: 1; }
+.qa-aloud[aria-checked="true"] i::after { transform: translateX(20px); }
+
+.qa-look { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.qa-look h2 { margin: 6px 0 0 4px; font: 700 26px/1.1 var(--font-hand); }
+.qa-look__none { margin: 0 4px; color: var(--qa-onto-soft); font: 500 15px/1.45 var(--font-ui); }
+.qa-chips { display: flex; gap: 7px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+.qa-chips::-webkit-scrollbar { display: none; }
+.qa-chips button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 9px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--surface) 72%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--qa-onto) 14%, transparent); color: var(--qa-onto); font: 700 14px/1 var(--font-ui); cursor: pointer; }
+.qa-chips button[aria-checked="true"] { padding: 0 14px 0 10px; background: var(--qa-paper); box-shadow: inset 0 0 0 1.500px var(--qa-back, var(--primary)); color: var(--qa-ink, #a11f3d); }
+.qa-chips button:first-child[aria-checked="true"] { padding: 0 14px; }
+
+.qa-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.qa-more { justify-self: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--qa-onto) 12%, transparent); color: var(--text); font: 650 14.5px/1 var(--font-ui); cursor: pointer; }

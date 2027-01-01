@@ -17,6 +17,89 @@ const Boards = ({ top = "#e2b684", low = "#b98350", line = "#7f5236", at = 206 }
   </g>
 );
 
+// ---------------------------------------------------------------- questions (the box and the cards themselves: play/ask/boxArt.jsx, deckArt.jsx)
+/** The cloth of the question game, hung up: fine stripes, and a garland of paper hearts. */
+export const StripedCloth = () => (
+  <g strokeLinejoin="round" strokeLinecap="round">
+    <Lin id="cloth" stops={[[0, "#fdf3e6"], [1, "#f6e6d4"]]} />
+    <rect width="340" height="270" fill="url(#cloth)" />
+    {Array.from({ length: 11 }, (_, i) => (
+      <g key={i} transform={`translate(${i * 33 - 8} 0)`}>
+        <rect width="2" height="206" fill="#7d8fbf" opacity=".34" /><rect x="5" width="5" height="206" fill="#7d8fbf" opacity=".24" /><rect x="13" width="2" height="206" fill="#7d8fbf" opacity=".34" />
+      </g>
+    ))}
+    <path d="M30 52Q100 84 170 70T310 52" fill="none" stroke="#a8744f" strokeWidth="1.200" />
+    {[[52, 61, -12], [84, 70.500, -6], [118, 74, 3], [152, 72, 8], [188, 67.500, 9], [222, 64.500, 5], [256, 61.500, 8], [288, 57, 12]].map(([x, y, turn], i) => (
+      <g key={x} transform={`translate(${x} ${y + 8}) rotate(${turn}) scale(.72)`}>
+        <path d={HEART} fill="#4a171f" opacity=".16" transform="translate(1.400 2)" />
+        <path d={HEART} fill={["#dc4260", "#b49be2", "#f3a9b1", "#eab257"][i % 4]} stroke={["#7c1532", "#574089", "#a8475c", "#8a4d1c"][i % 4]} strokeWidth="1.100" />
+        <path d="M-7.500-4.500A3.200 3.200 0 0 1-4.600-7" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.500" />
+      </g>
+    ))}
+    <Boards top="#dcae80" low="#b07b4c" />
+  </g>
+);
+export const CARD = [0, 0, 120, 156];
+/** A question card's other side; its words are laid over it (acts.jsx). */
+export const CardPaper = () => (
+  <g strokeLinejoin="round" strokeLinecap="round">
+    <Lin id="paper" stops={[[0, "#fffefb"], [1, "#fdf3e4"]]} />
+    <rect x=".6" y=".6" width="118.800" height="154.800" rx="11" fill="url(#paper)" stroke="#8c6656" strokeWidth="1.200" />
+    <rect x="6" y="6" width="108" height="144" rx="6.500" fill="none" stroke="#eab257" strokeWidth="1.300" />
+  </g>
+);
+export const TWO = [0, 3, 48, 42];
+/** One heart of two halves: one for each of them. */
+export const TwoHalves = () => (
+  <g strokeLinejoin="round" strokeLinecap="round">
+    {[[LILAC, "M24 11.500C30.500 19 17.500 27.500 24 40.500C23.200 40.500 4.500 29.200 4.500 15.800A10.200 10.200 0 0 1 24 11.500Z", "M8.500 15.500A6.200 6.200 0 0 1 13 10.500"], [RUBY, "M24 11.500C30.500 19 17.500 27.500 24 40.500C24.800 40.500 43.500 29.200 43.500 15.800A10.200 10.200 0 0 0 24 11.500Z", "M29.500 13.500A6.200 6.200 0 0 1 33.500 11"]].map(([c, d, glint]) => (
+      <g key={c.line}><path d={d} fill={c.mid} stroke={c.line} strokeWidth="1.800" /><path d={glint} fill="none" stroke={c.glint} strokeWidth="2" /></g>
+    ))}
+  </g>
+);
+
+// ---------------------------------------------------------------- the little things (the small drawings on the signs: world/first/whats.jsx)
+/** An evening blue wall with small moons, so that what's light stands out. */
+export const QuietCloth = () => (
+  <g strokeLinejoin="round" strokeLinecap="round">
+    <Lin id="wall" stops={[[0, "#8d7bbd"], [1, "#b9a5dc"]]} />
+    <rect width="340" height="270" fill="url(#wall)" />
+    {Array.from({ length: 9 }, (_, i) => Array.from({ length: 6 }, (_, k) => (
+      <g key={`${i}${k}`} transform={`translate(${10 + i * 40 + (k % 2) * 20} ${44 + k * 29})`} fill="#f4ecff" opacity=".3">
+        {(i + k) % 3 ? <circle r="1.700" /> : <path d={HEART} transform="scale(.36)" />}
+      </g>
+    )))}
+    <Boards top="#dcae80" low="#b07b4c" />
+    <rect y="196" width="340" height="11" fill="#fff6ea" stroke="#8f6a8f" strokeWidth="1" />
+  </g>
+);
+export const SAYS = [0, 0, 190, 160];
+/** What somebody wrote in the chat, cut out of board, on a stand. */
+export const Says = () => (
+  <g strokeLinejoin="round" strokeLinecap="round">
+    <Lin id="bubble" stops={[[0, "#fffdfb"], [1, "#ffe6e4"]]} />
+    <Lin id="pole" x1="0" x2="1" y2="0" stops={tube(WOOD)} />
+    <ellipse cx="98" cy="153" rx="42" ry="5" fill="#3a130f" opacity=".28" />
+    <rect x="89" y="92" width="11" height="56" fill="url(#pole)" stroke={WOOD.line} strokeWidth="1.200" />
+    <path d="M62 153C62 147 70 145 79 145H110C119 145 127 147 127 153Z" fill={WOOD.mid} stroke={WOOD.line} strokeWidth="1.300" /><path d="M70 148.500Q94 145.500 118 148.500" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.200" />
+    <path d="M32 8H162Q182 8 182 28V78Q182 98 162 98H46C40 106 30 112 17 112 23 106 25 99 24 92Q12 89 12 78V28Q12 8 32 8Z" fill="#a8475c" transform="translate(2.600 3.400)" />
+    <path d="M32 8H162Q182 8 182 28V78Q182 98 162 98H46C40 106 30 112 17 112 23 106 25 99 24 92Q12 89 12 78V28Q12 8 32 8Z" fill="url(#bubble)" stroke="#a8475c" strokeWidth="1.500" />
+    <path d="M17 42V30Q17 13 34 13H120" fill="none" stroke="#fff" strokeWidth="2.400" />
+  </g>
+);
+export const KNACK = [0, 0, 56, 84];
+/** A little round sign on a stick; what's on it is laid over it. */
+export const Knack = () => (
+  <g strokeLinejoin="round" strokeLinecap="round">
+    <Rad id="disc" cx=".4" cy=".34" r=".8" stops={[[0, "#fffefb"], [0.7, "#fff7ec"], [1, "#f3dfc8"]]} />
+    <Lin id="stick" x1="0" x2="1" y2="0" stops={tube(WOOD)} />
+    <ellipse cx="29" cy="80.500" rx="10" ry="2.400" fill="#3a130f" opacity=".3" />
+    <rect x="25.500" y="46" width="5" height="34" rx="1.500" fill="url(#stick)" stroke={WOOD.line} strokeWidth="1" />
+    <circle cx="29.400" cy="29.600" r="26" fill="#3a130f" opacity=".2" />
+    <circle cx="28" cy="28" r="26" fill="url(#disc)" stroke="#a8744f" strokeWidth="1.300" /><circle cx="28" cy="28" r="23" fill="none" stroke="#eab257" strokeWidth="1" />
+  </g>
+);
+
 // ---------------------------------------------------------------- one: flowers
 export const GardenCloth = () => {
   const r = seeded(77);

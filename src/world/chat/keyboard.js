@@ -167,7 +167,9 @@ export function useKeyboardLift({ shell, viewport, enabled }) {
         const hidden = await Keyboard.addListener("keyboardWillHide", () => board(0));
         // The page itself never scrolls while the chat is open (the chat moves for the keyboard on
         // its own). If iOS nudges it anyway to show the field, put it straight back.
-        const settle = () => (window.scrollY || document.documentElement.scrollTop) && window.scrollTo(0, 0);
+        // (Left for another section it still hears this for a moment: that page's place is not the chat's to put back, shared/shelf.js.)
+        const left = () => root.closest("[data-sx-old], [data-sx-away]");
+        const settle = () => !left() && (window.scrollY || document.documentElement.scrollTop) && window.scrollTo(0, 0);
         const shownDone = await Keyboard.addListener("keyboardDidShow", settle);
         const hiddenDone = await Keyboard.addListener("keyboardDidHide", settle);
         window.addEventListener("scroll", settle, { passive: true });

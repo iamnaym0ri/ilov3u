@@ -19,6 +19,8 @@ test("Notification, widget and shortcut paths land on the right tab", () => {
     ["/world#play-desk", "/world/play", "play"],
     ["/world?gallery=1&doodle=d1#play-desk", "/world/play?doodle=d1&gallery=1", "play"],
     ["/world?paint=%23fff#play-desk", "/world/play?paint=%23fff", "play"],
+    ["/world?ask=1", "/world/play?ask=1", "play"],
+    ["/world/play?ask=1", "/world/play?ask=1", "play"],
     ["/world/settings", "/world/me", "me"],
     ["/world/settings?tab=phone#widgets", "/world/me?tab=phone#widgets", "me"],
     ["/world/chat", "/world/chat", "chat"],

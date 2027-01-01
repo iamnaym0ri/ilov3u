@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { NAME, dayAnswerFor, line } from "./brain.mjs";
+import { NAME, askAnswerFor, dayAnswerFor, line } from "./brain.mjs";
 import { comfortSignal } from "../../shared/feelings.js";
 import { letterBody } from "../../shared/letters.js";
 
@@ -188,6 +188,7 @@ const DO = {
     h.a.memo.answered = d.day;
     await h.send("day_answer", { day: d.day, question: d.question, text: dayAnswerFor(d.question, d.day), setAt: seconds(h.now()) });
   },
+  askAnswer: (h, d) => h.send("ask", { question: d.question, ...askAnswerFor(d.question), setAt: seconds(h.now()) }),
 };
 export const KNOWN = Object.freeze(Object.keys(DO));
 

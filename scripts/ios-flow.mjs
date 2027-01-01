@@ -382,7 +382,7 @@ const PLUS = process.env.ILOV3U_FLOW_PLUS === "1";
 const B12 = process.env.ILOV3U_FLOW_B12 === "1";
 // ILOV3U_FLOW_B14=1 (lists/142, request 445: build 14): the first phone signs up as seat a (bun) and
 // makes an invite; the second, a fresh install, comes in by "i have an invite" (the sign-in, 18 or
-// over in one tap, the join screen), joins, and both see the safety code; "finish setting up" on the
+// over in one tap, the join screen), joins, and both see the safety code; the tour begins ("a look around", world/first) on the
 // second; the shrine's candle timed on the first (visible / confirmed); an emoji drawn; Us; then the
 // first signs out and in again as seat a, lands in the same space, and a message still reaches the
 // second. To ~/ilov3u-agent/reports/p2v-build14.
@@ -1906,7 +1906,7 @@ try {
     results.push({ name: "05-safety-codes-match", ok: true, note: "60 digits, equal on both phones" });
     step("05-continue-a", A, "testCompareLater");
     step("05-continue-b", B, "testCompareLater");
-    step("06-finish-setup-b", B, "testSees", { FLOW_SHOWING: "finish setting up", ...snaps("06-finish-setup-b") }, { open: "ilov3u://open/world" });
+    step("06-finish-setup-b", B, "testSees", { FLOW_SHOWING: "skip", FLOW_WAIT: "60", ...snaps("06-finish-setup-b") }, { open: "ilov3u://open/world" });
     const timed = step("07-shrine-timing-a", A, "testShrineTiming", {}, { open: "ilov3u://open/world?at=ledge" });
     const candle = timed.match(/FLOW-TIMING candle (\S+)\/(\d+)/);
     results.push({ name: "07-shrine-candle-ms", ok: Boolean(candle), note: candle ? `visible ${candle[1]} ms, confirmed ${candle[2]} ms` : "no reading" });

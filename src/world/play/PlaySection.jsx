@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { tabDepth } from "../../shared/AppFrame.jsx";
 import { api } from "../../lib/api.js";
@@ -9,6 +9,8 @@ import { tappedDoor } from "./games/door.js";
 import Cover from "./Cover.jsx";
 import PlayScore from "./PlayScore.jsx";
 import Sketchbook from "../sketchbook/Sketchbook.jsx";
+import { useAskReady } from "../../lib/askTurn.js";
+import SittingDoor from "./ask/SittingDoor.jsx";
 import { StickerMoment } from "./Stickers.jsx";
 import { openFrom } from "./together/outOfCard.js";
 import TogetherSection, { TogetherWaiting } from "./together/TogetherSection.jsx";
@@ -21,12 +23,15 @@ import { lately, playedNow } from "./lately.js";
 import "./PlaySection.css";
 
 const Album = lazy(() => import("../sketchbook/Album.jsx"));
+const AskSection = lazy(() => import("./ask/AskSection.jsx")); // (it brings the library of questions with it)
+const AskPage = lazy(() => import("./ask/AskPage.jsx"));
 const ScreenSettings = lazy(() => import("../draw/ScreenSettings.jsx"));
 
 // Our sketchbook is the first thing here (../sketchbook/): ?sketchbook=1 is its canvas, colour-club paints
 // (?paint=) open that with them on the brush. The whole book is a pushed screen: ?gallery=1, and ?doodle=<id> (a
 // note's notification) opens one drawing in it (lib/appLinks.js maps the website's
 // /world?gallery=1&doodle=<id>#play-desk here). ?drawings=1: may the partner's drawings land on this phone.
+// The question game (round 14, ./ask/) is right after it: ?ask=1 is its own page, ?sit=<deck> a sitting over whichever of the two is there.
 const SKETCH_PARAMS = ["paint"];
 
 /**
@@ -101,6 +106,12 @@ export default function PlaySection() {
     else navigate("/world/play", { replace: true });
   }, [navigate]);
 
+  const asks = useAskReady();
+  const askPage = asks && !game && !duoGame && !gallery && params.get("ask") === "1";
+  const sitting = asks && !game && !duoGame && !gallery ? params.get("sit") : null;
+  // (Two decks tapped before the first one is there: one sitting.)
+  const sit = useCallback((set, aloud = false) => new URLSearchParams(window.location.search).has("sit") || open({ ask: askPage ? 1 : null, sit: set, aloud: aloud ? 1 : null }, true), [open, askPage]);
+
   const openGame = (id) => {
     open({ game: id }, true);
   };
@@ -173,7 +184,18 @@ export default function PlaySection() {
     );
   }
 
-  const covered = Boolean(game) || Boolean(duoGame);
+  if (askPage) {
+    return (
+      <>
+        <Suspense fallback={<PageLoader />}>
+          <AskPage onPlay={sit} covered={Boolean(sitting)} />
+        </Suspense>
+        <SittingDoor set={sitting} aloud={params.get("aloud") === "1"} onClose={close} />
+      </>
+    );
+  }
+
+  const covered = Boolean(game) || Boolean(duoGame) || Boolean(sitting);
   return (
     <div className="app-section app-section--play">
       {/* While a game or the sketchbook is open, the hub behind it is out of reach (VoiceOver, taps). */}
@@ -183,6 +205,7 @@ export default function PlaySection() {
       <div className="app-section__body" inert={covered}>
         <TogetherWaiting onOpen={openDuo} />
         <Sketchbook onAll={() => open({ gallery: 1 })} />
+        {asks && <Suspense fallback={<section className="play-asks" aria-hidden="true" />}><AskSection onPlay={sit} onAll={() => open({ ask: 1 })} /></Suspense>}
         <PlayScore />
         <Lately onOpen={openGame} onOpenDuo={openDuo} />
         <TogetherSection onOpen={openDuo} seen={seen} ready={state.isSuccess} />
@@ -191,6 +214,7 @@ export default function PlaySection() {
       </div>
 
       <DuoStage card={duoGame} onClose={close} />
+      <SittingDoor set={sitting} aloud={params.get("aloud") === "1"} onClose={close} />
       <GameStage game={game} onClose={close} onFinish={onFinish} onSticker={onSticker} />
       <StickerMoment moment={moment} onDone={endMoment} />
     </div>
@@ -218,7 +242,9 @@ function GameStage({ game, onClose, onFinish, onSticker }) {
 /** What was played last, solo or together: one tap back in. The row is as it was when the page came up,
  * so nothing moves under a finger (or under a game that closes back into its picture). */
 function Lately({ onOpen, onOpenDuo }) {
-  const [ids] = useState(lately);
+  const [ids, setIds] = useState(lately);
+  // (Back from another section, where the page waited as it was: the row is looked at anew before it's seen.)
+  useLayoutEffect(() => setIds((was) => (was.join() === lately().join() ? was : lately())), []);
   const games = ids.map((id) => ({ solo: gameById(id), duo: duoGameById(id) })).filter(({ solo, duo }) => solo || duo).slice(0, 5);
   if (!games.length) return null;
   return (

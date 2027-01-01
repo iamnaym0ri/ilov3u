@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useChatSummary } from "../lib/chat.js";
 import { useNotes } from "../lib/notes.js";
 import { haptic } from "../lib/native.js";
 import { tabOf, tabRoot } from "../lib/appLinks.js";
-import { setPendingRestore, tabDepth, tabTarget } from "./AppFrame.jsx";
-import { glide } from "./glide.js";
+import { tabDepth } from "./AppFrame.jsx";
+import { goToTab, onGoing } from "./glide.js";
 import "./AppTabBar.css";
 import { useDuoTurns } from "../world/play/together/useDuo.js";
 import { useCard } from "../lib/account.js";
@@ -128,7 +128,11 @@ function TabIcon({ name }) {
 export default function AppTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const current = tabOf(location.pathname);
+  const at = tabOf(location.pathname);
+  // Where it goes, from the tap on: the page itself takes a moment longer.
+  const [going, setGoing] = useState(null);
+  useEffect(() => onGoing(setGoing), []);
+  const current = going ?? at;
   // Unread little notes and letters, from the core on this phone. What waits in the jar isn’t news
   // (request 519): it’s there whenever they want one.
   const notes = useNotes().data?.unread ?? 0;
@@ -147,14 +151,7 @@ export default function AppTabBar() {
   function choose(event, key) {
     event.preventDefault();
     haptic("light");
-    if (key !== current) {
-      glide(() => {
-        const { to, y } = tabTarget(key);
-        setPendingRestore(y);
-        navigate(to, { replace: true });
-      });
-      return;
-    }
+    if (going || key !== at) return void goToTab(key);
     // The tab partner A is on: back to its first screen, then to the top.
     const depth = tabDepth();
     const root = tabRoot(key);

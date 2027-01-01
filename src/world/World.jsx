@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
 import { useSession } from "../lib/session.js";
@@ -10,25 +10,34 @@ import AlreadyPaired from "./onboarding/AlreadyPaired.jsx";
 // The shrine is home (phase 5b): src/shrine/ProfilePage.jsx.
 import ShrineHome from "../shrine/ProfilePage.jsx";
 import { prepareAhead } from "../lib/ahead.js";
+import { tabOf } from "../lib/appLinks.js";
 import { isAppShell } from "../lib/native.js";
 import "../styles/japanese-fonts.css";
 
+/** A page's file: once it's here (prepareAhead fetches the tabs' own) the page is put up with no empty moment first. */
+function page(load) {
+  let there = null;
+  const fetchIt = () => load().then((file) => ((there = file.default), file));
+  const Later = lazy(fetchIt);
+  function Page(props) {
+    const [Now] = useState(() => there ?? Later); // (the same one for as long as it stands)
+    return <Now {...props} />;
+  }
+  return Object.assign(Page, { fetchIt });
+}
 const LettersPage = lazy(() => import("./letters/LettersPage.jsx"));
 const StudioPage = lazy(() => import("./studio/StudioPage.jsx"));
 const SettingsPage = lazy(() => import("./settings/SettingsPage.jsx"));
 const NotesPage = lazy(() => import("./notes/NotesPage.jsx"));
-const tabPages = {
-  chat: () => import("./chat/ChatPage.jsx"),
-  mail: () => import("./mail/MailSection.jsx"),
-  play: () => import("./play/PlaySection.jsx"),
-  me: () => import("./me/MeSection.jsx"),
-};
-const ChatPage = lazy(tabPages.chat);
+const ChatPage = page(() => import("./chat/ChatPage.jsx"));
 // The app's five sections: home, chat, play, notes & letters, and
 // the last one named after whoever is signed in.
-const MailSection = lazy(tabPages.mail);
-const PlaySection = lazy(tabPages.play);
-const MeSection = lazy(tabPages.me);
+const MailSection = page(() => import("./mail/MailSection.jsx"));
+const PlaySection = page(() => import("./play/PlaySection.jsx"));
+const MeSection = page(() => import("./me/MeSection.jsx"));
+const tabPages = [ChatPage, MailSection, PlaySection, MeSection].map((one) => one.fetchIt);
+// Opened straight in a section (a notification, a link): its file comes along with this one, not only once the world stands.
+if (isAppShell()) ({ chat: ChatPage, mail: MailSection, play: PlaySection, me: MeSection })[tabOf(globalThis.location?.pathname ?? "")]?.fetchIt().catch(() => {});
 // Dev-only labs for building characters and games.
 const CompanionLab = import.meta.env.DEV ? lazy(() => import("./companions/Lab.jsx")) : null;
 const GameLab = import.meta.env.DEV ? lazy(() => import("./play/games/GameLab.jsx")) : null;
@@ -70,7 +79,7 @@ export default function World() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const inSpace = Boolean(session.data?.space);
-  useEffect(() => (inSpace && isAppShell() ? prepareAhead(queryClient, Object.values(tabPages)) : undefined), [inSpace, queryClient]);
+  useEffect(() => (inSpace && isAppShell() ? prepareAhead(queryClient, tabPages) : undefined), [inSpace, queryClient]);
 
   if (session.isPending) return <PageLoader />;
   if (!session.data?.me) {

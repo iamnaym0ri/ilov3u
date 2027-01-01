@@ -1,0 +1,19 @@
+// The library of the question game, set by set. `editions` are the sizes of the parts as they were released: new questions go at the
+// end of their file and their number goes on as a new edition here. They must add up (scripts/test-asks.mjs looks).
+import { ML } from "./ml.js";
+import { TT } from "./tt.js";
+import { WR } from "./wr.js";
+import { FN } from "./fn.js";
+import { US } from "./us.js";
+import { DP } from "./dp.js";
+import { CL } from "./cl.js";
+
+export const SETS = Object.freeze({
+  ml: Object.freeze({ words: ML, editions: Object.freeze([422]) }),
+  tt: Object.freeze({ words: TT, editions: Object.freeze([323]) }),
+  wr: Object.freeze({ words: WR, editions: Object.freeze([265]) }),
+  fn: Object.freeze({ words: FN, editions: Object.freeze([261]) }),
+  us: Object.freeze({ words: US, editions: Object.freeze([260]) }),
+  dp: Object.freeze({ words: DP, editions: Object.freeze([300]) }),
+  cl: Object.freeze({ words: CL, editions: Object.freeze([180]) }),
+});

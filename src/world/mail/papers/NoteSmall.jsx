@@ -4,6 +4,7 @@ import { EnvelopeShut } from "../envelopes/Parts.jsx";
 import { NotePaper } from "../Papers.jsx";
 import { noteHandOf } from "../stationery.jsx";
 import { measured } from "./Fold.jsx";
+import { askTogether, firstLook } from "../../../shared/askTogether.js";
 import "./small.css";
 
 // A little note as it lies in the list: not a picture of it but the note itself, laid out at the size it has open in the
@@ -32,16 +33,17 @@ export const NoteSmall = memo(function NoteSmall({ note, signature }) {
   useLayoutEffect(() => {
     const node = sheet.current;
     const page = node.querySelector(".page-scroll").firstElementChild;
-    const read = () => {
+    const ask = () => {
       const [width, full] = [node.offsetWidth, page.offsetHeight];
-      if (width && full) setAt((was) => (was?.width === width && was.full === full ? was : measured(note, width, full)));
+      return width && full ? () => setAt((was) => (was?.width === width && was.full === full ? was : measured(note, width, full))) : null;
     };
-    if (known.current !== note || typeof ResizeObserver === "undefined") read(); // (back again it's known: Page.jsx useTall)
+    const read = firstLook(ask);
+    const off = known.current !== note || typeof ResizeObserver === "undefined" ? askTogether(node, ask) : null; // (back again it's known: Page.jsx useTall)
     known.current = note;
-    if (typeof ResizeObserver === "undefined") return undefined;
+    if (typeof ResizeObserver === "undefined") return off ?? undefined;
     const watch = new ResizeObserver(read);
     watch.observe(page);
-    return () => watch.disconnect();
+    return () => (off?.(), watch.disconnect());
   }, [note]);
   return (
     <span className="nt-small" style={{ "--nt-h": at?.tall, "--nt-r": `${leanOf(note.id)}deg` }}>

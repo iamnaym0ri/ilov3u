@@ -8,6 +8,7 @@ import { haptic } from "../../../../lib/native.js";
 import { questionWords, seeDays, seenDays } from "../../../../lib/dayQuestion.js";
 import { Photo } from "../Photo.jsx";
 import { Go, Heart, Pencil, Reply, Seal } from "./art.jsx";
+import KeepDay from "./KeepDay.jsx";
 
 /** The film, in ms (the rest of it is question.css): the halves have met; what lies below makes room; it's over. */
 const MET = 380;
@@ -181,6 +182,7 @@ export default function Pair({ it, name, me, partner, quiet = false, plain = fal
                 <Reply />
                 reply in the chat
               </button>
+              <KeepDay it={it} />
             </div>}
           </div>
         ) : (

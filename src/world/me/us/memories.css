@@ -10,14 +10,14 @@
 /* (Its ground is the page's own colour up there, and only there once it's at the top: before, nothing goes under it.) */
 .mm-bar::before { --mm-ground: color-mix(in srgb, var(--header-bg) 45%, var(--bg)); content: ""; position: absolute; z-index: -1; inset: 0 0 -14px; background: linear-gradient(var(--mm-ground) var(--mm-bar), color-mix(in srgb, var(--mm-ground) 0%, transparent)); opacity: 0; transition: opacity 120ms linear; pointer-events: none; }
 .mm-bar[data-docked]::before { opacity: 1; }
-.mm-tabs { position: relative; flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); }
+.mm-tabs { position: relative; flex: 1; display: grid; grid-template-columns: repeat(var(--of, 5), minmax(0, 1fr)); }
 .mm-tabs button { display: grid; place-items: center; padding: 0 0 3px; border: 0; background: none; color: var(--text-faint); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--t-small); }
 .mm-tabs button svg { transition: transform var(--t-small) var(--pop); }
 .mm-tabs button:active svg { transform: scale(.86); }
 .mm-tabs [aria-selected="true"] { color: var(--primary-ink); }
 .mm-tabs [aria-selected="true"] svg { transform: scale(1.08); }
 /* (Under its icon, inside the bar.) */
-.mm-tabs__under { position: absolute; left: 0; bottom: 4px; width: 20%; height: 3px; transform: translateX(calc((var(--at) + var(--pull, 0)) * 100%)); transition: transform 260ms var(--go); pointer-events: none; }
+.mm-tabs__under { position: absolute; left: 0; bottom: 4px; width: calc(100% / var(--of, 5)); height: 3px; transform: translateX(calc((var(--at) + var(--pull, 0)) * 100%)); transition: transform 260ms var(--go); pointer-events: none; }
 .mm-tabs__under::before { content: ""; position: absolute; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--primary); }
 .mm-bar[data-held] .mm-tabs__under { transition: none; }
 .mm-filter { position: relative; flex: none; display: grid; place-items: center; width: 58px; padding: 0 0 3px; border: 0; background: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -116,6 +116,9 @@
 .paper[data-paper="say"][data-song] { width: 224px; }
 .paper[data-paper="say"] .paper__text { font: 600 17px/1.38 var(--font-ui); }
 
+/* A question with both answers (../../play/ask/kept.css), until its card is loaded. */
+.mm-asked { height: 124px; border-radius: 20px; background: var(--surface-sunken); }
+
 /* A song they sent: its cover on the paper. */
 .paper__song { display: grid; gap: 3px; justify-items: start; }
 .paper__song b { margin-top: 5px; font: 750 15px/1.25 var(--font-ui); }
@@ -162,9 +165,9 @@ html.mm-held body { overflow: visible !important; overflow-x: clip !important; }
 .mm-sheet .mail-tabs, .mm-kinds button > span, .mm-whens button { background: var(--mm-well); }
 .mm-sheet .mail-tabs button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-scheme="dark"] .mm-sheet .mail-tabs__thumb { background: color-mix(in srgb, var(--text) 15%, var(--surface-raised)); }
-.mm-kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.mm-kinds { display: grid; grid-template-columns: repeat(var(--of, 5), minmax(0, 1fr)); gap: 4px; }
 .mm-kinds button { display: grid; justify-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.mm-kinds button > span { display: grid; place-items: center; width: 52px; height: 46px; border-radius: 17px; transition: background-color var(--t-small), color var(--t-small), transform var(--t-small) var(--pop); }
+.mm-kinds button > span { display: grid; place-items: center; width: min(52px, 100%); height: 46px; border-radius: 17px; transition: background-color var(--t-small), color var(--t-small), transform var(--t-small) var(--pop); }
 .mm-kinds button:active > span { transform: scale(.93); }
 .mm-kinds [aria-checked="true"] { color: var(--primary-ink); font-weight: 750; }
 .mm-kinds [aria-checked="true"] > span { background: var(--primary-soft); color: var(--on-primary-soft); }
@@ -174,6 +177,7 @@ html.mm-held body { overflow: visible !important; overflow-x: clip !important; }
 .mm-whens::-webkit-scrollbar { display: none; }
 .mm-whens button { flex: none; height: 42px; padding: 0 15px; border: 0; border-radius: 21px; color: var(--text-muted); font: 600 14.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--t-small), color var(--t-small); }
 .mm-whens [aria-checked="true"] { background: var(--primary-soft); color: var(--on-primary-soft); font-weight: 700; }
+@media (max-width: 350px) { .mm-kinds button { font-size: 11px; letter-spacing: -.02em; } }
 @media (max-height: 700px) { .mm-sheet .chat-sheet__body { gap: 8px; } .mm-kinds button > span { height: 40px; } .mm-kinds button { gap: 4px; } }
 .mm-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mm-switch > span { display: grid; gap: 3px; }

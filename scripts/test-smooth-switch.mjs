@@ -24,12 +24,13 @@ test("the song's beat is written on the few things that move with it, never on t
   }
 });
 
-test("which way a section comes from is a mark on the page, not a property handed down to all of it", () => {
-  assert.doesNotMatch(read("shared/AppFrame.jsx"), /setProperty\("--way"/);
-  assert.match(read("shared/AppFrame.jsx"), /root\.dataset\.way = /);
-  const css = read("styles/app-shell.css");
-  assert.match(css, /@property --way \{[^}]*inherits: false/);
-  assert.match(css, /html\[data-way="left"\]::view-transition-new\(root\) \{ --way: -1; \}/);
+test("the way from one section to the next is moved by the screen, and nothing about it is written on the whole page", () => {
+  const glide = read("shared/glide.js");
+  assert.doesNotMatch(glide, /startViewTransition|documentElement|setProperty\("--/);
+  // Only what the screen can move by itself while the page is thinking.
+  for (const [, frames] of glide.matchAll(/\[\{([^\]]*)\}\]/g)) assert.match(frames, /^ ?(translate|opacity)/);
+  assert.doesNotMatch(read("shared/AppFrame.jsx"), /--way|dataset\.way/);
+  assert.doesNotMatch(bare(read("styles/app-shell.css")), /view-transition|data-glide|data-nav="tab"/);
 });
 
 test("the shrine that isn't seen sleeps until the glide is over, and a finger wakes it", () => {

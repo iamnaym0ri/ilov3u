@@ -243,7 +243,7 @@ export function createCore(backend, { request = appApi } = {}) {
       // `before` (phase 5a): only items learned before that place (an item's `place`): the page before.
       const filter = { ...(kinds?.length ? { kinds } : {}), ...(at != null ? { since: at } : {}), ...(limit != null ? { limit } : {}), ...(before != null ? { before } : {}) };
       if (Object.keys(filter).length === 1 && filter.kinds && !filter.kinds.some((kind) => WIDE.has(kind))) return memory.get(filter.kinds);
-      if (Object.keys(filter).length === 2 && filter.limit && filter.kinds?.every((kind) => WIDE.has(kind))) return memory.last(filter.kinds, filter.limit);
+      if (Object.keys(filter).length === 2 && filter.limit && filter.kinds?.every((kind) => WIDE.has(kind) || kind === "mood")) return memory.last(filter.kinds, filter.limit);
       return readItems(filter);
     },
     /**

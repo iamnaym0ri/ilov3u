@@ -4,6 +4,9 @@ import { Painted } from "../../play/games/_solo/paint.jsx";
 import { DrawnIcon } from "../drawn/icons.jsx";
 import { Bird, Lamp, LampGlow } from "../drawn/pieces.jsx";
 import { LILAC, RUBY } from "../drawn/workshop.jsx";
+import { BACK, BOX as DECK, BackArt, DeckArt } from "../../play/ask/deckArt.jsx";
+import { BOX as CASE, BoxArt } from "../../play/ask/boxArt.jsx";
+import { Drawn } from "../../first/whats.jsx";
 import * as art from "./art.jsx";
 
 /** One thing on the stage (340 x 270): `x` `y` its corner, `w` its width; `move` how it comes on, `late` when (ms), `long` how long. */
@@ -18,6 +21,78 @@ function Bit({ is: Art, name, box, x, y, w, move, late = 0, long, from, children
   );
 }
 const Cloth = (props) => <Bit box={art.CLOTH} x={0} y={0} w={340} {...props} />;
+
+// ---- the box opens, three cards come out of it, and one turns over
+const Card = ({ set, x, y, w, turn = 0, fromX, late, children }) => (
+  <span className="set-bit set-bit--deal" style={{ left: x, top: y, "--set-x": `${fromX}px`, animationDelay: `${late}ms` }}>
+    <span className="set-lean" style={{ transform: `rotate(${turn}deg)` }}>
+      <span className={children ? "set-bit--under" : undefined}>
+        <Painted id={`set:new:back:${set}`} box={BACK} width={w}>
+          <BackArt set={set} />
+        </Painted>
+      </span>
+      {children}
+    </span>
+  </span>
+);
+const Questions = () => (
+  <>
+    <Cloth is={art.StripedCloth} name="stripes" />
+    <Bit is={BoxArt} name="case" part="lid" box={CASE} x={82} y={86} w={176} move="lid" late={860} from="50% 41.300%" />
+    <Bit is={BoxArt} name="case" part="well" box={CASE} x={82} y={86} w={176} />
+    <Bit is={BoxArt} name="case" part="cards" box={CASE} x={82} y={86} w={176} move="rise" late={1120} />
+    <Bit is={BoxArt} name="case" part="front" box={CASE} x={82} y={86} w={176} />
+    <Bit is={BoxArt} name="case" part="shut" box={CASE} x={82} y={86} w={176} move="unlid" late={680} from="50% 44%" />
+    <Card set="us" x={56} y={148} w={66} turn={-11} fromX={74} late={1520} />
+    <Card set="wr" x={218} y={148} w={66} turn={11} fromX={-74} late={1660} />
+    <Card set="ml" x={122} y={109} w={96} fromX={0} late={1800}>
+      <span className="set-bit--over">
+        <Painted id="set:new:question" box={art.CARD} width={96}>
+          <art.CardPaper />
+        </Painted>
+        <span className="set-question">
+          <Painted id="set:new:rosette" box={DECK} width={23}>
+            <DeckArt set="ml" />
+          </Painted>
+          <small>who’s most likely to</small>
+          <b>say sorry first?</b>
+        </span>
+        <span className="set-bit--beat">
+          <Painted id="set:new:two" box={art.TWO} width={29}>
+            <art.TwoHalves />
+          </Painted>
+        </span>
+      </span>
+    </Card>
+  </>
+);
+
+// ---- two taps on a message, and it has a heart; and there's more where that came from
+const KNACKS = [
+  { of: "turn", x: 51, y: 158 },
+  { of: "thumbs", x: 97, y: 169 },
+  { of: "wait", x: 194, y: 169 },
+  { of: "half", x: 240, y: 158 },
+];
+const LittleThings = () => (
+  <>
+    <Cloth is={art.QuietCloth} name="quiet" />
+    <Bit is={art.Says} name="says" box={art.SAYS} x={75} y={70} w={190} move="stand" late={150} from="50% 96%">
+      <b className="set-message">i made us soup</b>
+    </Bit>
+    <Bit is={art.Love} name="love" box={art.LOVE} x={221} y={133} w={40} move="given" late={1680} />
+    {KNACKS.map(({ of, x, y }, i) => (
+      <Bit key={of} is={art.Knack} name="knack" box={art.KNACK} x={x} y={y} w={50} move="stand" late={2150 + i * 130}>
+        <span className="set-knack">
+          <Painted id={`set:new:knack:${of}`} box={[0, 0, 56, 45]} width={34}>
+            <Drawn of={of} />
+          </Painted>
+        </span>
+      </Bit>
+    ))}
+    <Bit is={art.Hand} name="hand" box={art.HAND} x={188} y={124} w={54} move="twice" late={700} />
+  </>
+);
 
 // ---- a rose opens: three rings of petals round its heart, the outer ones first
 const RINGS = [
@@ -171,6 +246,8 @@ export const Bows = () => (
  * changes this list and NEWS_ROUND (seen.js): then the dot on settings' row is there again until it was opened once.
  */
 export const NEWS = [
+  { key: "questions", title: "questions for the two of you", words: "you both answer, and the card turns over. in play, under your sketchbook.", Scene: Questions, needs: "ask" },
+  { key: "little", title: "little things nobody tells you", words: "tap twice on a message: a heart. there’s more in “what’s what”, further down.", Scene: LittleThings },
   { key: "flowers", title: "flowers that look like flowers", words: "petals, veins and all. send one, and look closely.", Scene: Flowers },
   { key: "wardrobe", title: "a whole new wardrobe", words: "dresses, coats, something for the stars. the paper doll won’t know what to pick.", Scene: Wardrobe },
   { key: "places", title: "games that feel like places", words: "every one has a little world of its own now, not only a board.", Scene: Places },

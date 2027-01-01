@@ -1,7 +1,7 @@
 // request 445 A2: "i have an invite", at the top left of every screen from the first intro page until the
 // person is in a space. Tapped, this phone is "joining": the sign-in, then only the age, then the
 // invite (pasted, scanned, or the link already opened), then the space. The recovery code and the
-// rest come after, as the space's "finish setting up" card (world/me/FinishSetup.jsx).
+// rest come after, as steps of "moving in" (world/me/FinishSetup.jsx, world/first).
 //
 // Only the choice is kept (one flag, no link and nothing personal), so an app closed halfway comes
 // back on the same path. It goes once they're in a space, or when they go back from the invite.

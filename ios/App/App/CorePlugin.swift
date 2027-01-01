@@ -1062,12 +1062,18 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
                 let every: [CoreItem] = try queue.sync {
                     try opened().core.items().filter { $0.state == "open" || $0.state == "viewed" }
                 }
-                // The daily question: the partner's answer stays covered here too, until this person has answered that day.
-                func day(_ item: CoreItem) -> String? {
-                    (item.body.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any])?["day"] as? String
+                // The daily question and the question game: the partner's answer stays covered here too, until this person has
+                // answered the same (src/lib/question.js withoutCovered). One put away ("skip", "said") opens nothing.
+                let covers: Set<String> = ["day_answer", "ask"]
+                func asked(_ item: CoreItem) -> String? {
+                    guard let kind = item.kind, covers.contains(kind),
+                          let body = item.body.flatMap({ try? JSONSerialization.jsonObject(with: Data($0.utf8)) }) as? [String: Any] else { return nil }
+                    if kind == "day_answer" { return body["day"] as? String }
+                    if let pick = body["pick"] as? String, pick == "skip" || pick == "said" { return nil }
+                    return body["question"] as? String
                 }
-                let answered = Set(every.filter { $0.kind == "day_answer" && $0.mine }.compactMap(day))
-                let items = every.filter { $0.kind != "day_answer" || $0.mine || answered.contains(day($0) ?? "") }
+                let answered = Set(every.filter { $0.mine }.compactMap(asked))
+                let items = every.filter { !covers.contains($0.kind ?? "") || $0.mine || answered.contains(asked($0) ?? "") }
                 let protected: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
                 try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: protected)
                 for sub in ["items", "media"] { try fm.createDirectory(at: folder.appendingPathComponent(sub), withIntermediateDirectories: true, attributes: protected) }

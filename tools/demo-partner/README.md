@@ -114,6 +114,7 @@ While the tour runs, a first signal or card is answered with the tour's words; a
 | home | adopts a pet (**when the feature is out**) | strokes it, and a line | 2 to 7 seconds |
 | home | feeds, waters, strokes or plays with the pet, or calls it home (**when the feature is out**) | one small act of care back (called: it calls too) | 2 to 7 seconds |
 | home | answers the question of the day (**when the feature is out**) | its own ready-made answer to the same question, so both open | 2 to 7 seconds |
+| play | answers a card of the question game (**when the feature is out**) | its own ready-made answer to the same card, so both open | 2 to 7 seconds |
 | home | mends the streak (**when the feature is out**) | a line | 2 to 7 seconds |
 
 Each kind of answer has four or more lines, taken in turn. Gentle limits (`gentle()` in `brain.mjs`): the same kind of thing
@@ -121,7 +122,7 @@ again within a minute gets a heart (a typed message is talk, never "the same aga
 seconds and at most 3 in one look, the rest a heart or nothing, so there's never a queue. An answer more than ten minutes late
 (it was restarted) says that it's late.
 
-The pet, the question of the day and the mended streak are prepared for items of kinds `pet`, `pet_care`, `day_answer` and
+The pet, the question of the day and the mended streak are prepared for items of kinds `pet`, `pet_care`, `day_answer`, `ask` and
 `streak_fix` (`core/crates/ilov3u-core/src/items.rs`); nothing happens until the app sends them. Its answers to the question
 of the day fit any question; answers for certain questions go into `BY_KEY` in `brain.mjs`, by the question's key.
 

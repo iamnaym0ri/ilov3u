@@ -313,7 +313,11 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     const one = kept.current;
     // (On to a page it doesn't live on, a game: its layer has just gone, and the effect above tidies up after it.)
     if (!one || !refs.layer.current) return;
-    one.cross(way || 1);
+    // (On a card it goes with its page, at once. On the bar it looks round on the new page a moment later: that's work, the page is just
+    // beginning to glide in, and when they only leaf through the sections nobody needs it.)
+    if (one.ledge) return void one.cross(way || 1);
+    const bell = setTimeout(() => kept.current === one && one.cross(way || 1), 90);
+    return () => clearTimeout(bell);
   }, [pathname]);
 
   useEffect(() => {

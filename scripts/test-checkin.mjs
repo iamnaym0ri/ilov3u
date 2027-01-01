@@ -245,7 +245,7 @@ test("The app tidies a day's superseded Shortcut moods: one mood item a day stay
   assert.match(days, /const removeMood = onceEach\(\(id\) => defaultCore\(\)\.delete\(id\)\);/);
   assert.match(days, /tidyMoods\(items, removeMood\)/);
   assert.match(days, /whose === "mine" \? await tidy\(items\)/, "on reading this person's check-in");
-  assert.match(days, /const items = await tidy\(await read\(CHECKIN_KINDS/, "and before saving one");
+  assert.match(days, /const items = await tidy\(await recentCheckins\(/, "and before saving one");
 });
 
 test("lists/110 fix 3: the jar reads the Us battery in its five steps; today's colour tints nothing", async () => {

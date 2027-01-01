@@ -25,10 +25,10 @@ export function appPath(to) {
     // An event's notification: /world?event=<id>#events → that event's own page (events-ui).
     const event = params.get("event");
     if (event) return `/world/events/${encodeURIComponent(event)}`;
-    // A note on one of partner A's doodles: /world?gallery=1&doodle=<id>#play-desk → play, doodle open.
-    if (anchor === "play-desk" || params.has("doodle") || params.has("gallery") || params.has("paint")) {
+    // A note on one of partner A's doodles: /world?gallery=1&doodle=<id>#play-desk → play, doodle open. The question game: /world?ask=1.
+    if (anchor === "play-desk" || params.has("doodle") || params.has("gallery") || params.has("paint") || params.has("ask")) {
       const next = new URLSearchParams();
-      for (const key of ["doodle", "gallery", "paint"]) if (params.has(key)) next.set(key, params.get(key));
+      for (const key of ["doodle", "gallery", "paint", "ask"]) if (params.has(key)) next.set(key, params.get(key));
       const query = next.toString();
       return `/world/play${query ? `?${query}` : ""}`;
     }

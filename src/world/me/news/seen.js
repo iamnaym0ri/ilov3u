@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { localStore } from "../../../lib/deviceUser.js";
 
 /** Which news acts.jsx tells: a new word here with every new round of them. */
-const NEWS_ROUND = "2026-12-30";
+const NEWS_ROUND = "2027-01-01";
 const KEY = "ilov3u:news-seen";
 const listeners = new Set();
 const read = () => {

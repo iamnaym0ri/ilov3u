@@ -1,0 +1,210 @@
+/* "moving in", the sheet (world/first/MovingIn.jsx; what it shares with the card is in card.css). Colours of the room's own things are the things' (things.jsx); what the room is made of is
+   here, for the light and for the dark. Only transform and opacity ever move. */
+
+/* ---------- the room ---------- */
+.fs-room {
+  --fs-wall: #ffeadf;
+  --fs-heart: #f9d3c7;
+  --fs-wood: #e3b88c;
+  --fs-wood-deep: #a9754e;
+  --fs-wood-line: #83563a;
+  --fs-floor: #eec9a4;
+  --fs-floor-line: #d3a47b;
+  --fs-skirt: #fff7ef;
+  --fs-cloth: #f9bfc4;
+  --fs-cloth-fold: #e0909a;
+  --fs-sofa: #c9b3ef;
+  --fs-sofa-side: #ab90dc;
+  --fs-sofa-seat: #d9c8f6;
+  --fs-sofa-line: #614a99;
+  --fs-rug-a: #e06a7c;
+  --fs-rug-b: #f3a9b1;
+  --fs-rug-c: #b34056;
+  --fs-pencil: #a5776b;
+  position: relative;
+  aspect-ratio: 360 / 296;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(#fff2e8, var(--fs-wall) 70%);
+  box-shadow: inset 0 0 0 1px rgb(131 86 58 / .16);
+  contain: paint;
+}
+:root[data-scheme="dark"] .fs-room {
+  --fs-wall: #4d3040;
+  --fs-heart: #5e3c4c;
+  --fs-wood: #a97a5b;
+  --fs-wood-deep: #6e4936;
+  --fs-wood-line: #43281f;
+  --fs-floor: #6a4840;
+  --fs-floor-line: #523430;
+  --fs-skirt: #745060;
+  --fs-cloth: #a85a70;
+  --fs-cloth-fold: #7f3f54;
+  --fs-sofa: #8b74bd;
+  --fs-sofa-side: #6b559c;
+  --fs-sofa-seat: #9d87cc;
+  --fs-sofa-line: #2f2250;
+  --fs-rug-a: #a3475a;
+  --fs-rug-b: #c26b7b;
+  --fs-rug-c: #6b2838;
+  --fs-pencil: #d3aeb0;
+  background: linear-gradient(#452a39, var(--fs-wall) 70%);
+  box-shadow: inset 0 0 0 1px rgb(255 235 225 / .10);
+}
+.fs-room svg { display: block; overflow: visible; }
+.fs-room__base { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fs-paper { fill: var(--fs-heart); }
+.fs-sky--day { fill: #a9d8f5; }
+.fs-sky--dusk { fill: #f7a58c; }
+.fs-sky--night { fill: #34406f; }
+.fs-wood { fill: var(--fs-wood); stroke: var(--fs-wood-line); }
+.fs-wood-in { fill: none; stroke: var(--fs-wood-deep); }
+.fs-wood-line { stroke: var(--fs-wood); }
+.fs-wood-edge { stroke: var(--fs-wood-line); }
+.fs-wood-dark-line { stroke: var(--fs-wood-line); }
+.fs-brass { fill: #f6c866; stroke: #99591d; }
+.fs-brass-line { stroke: #b87a35; }
+.fs-cloth { fill: var(--fs-cloth); stroke: var(--fs-cloth-fold); stroke-width: 1.2; }
+.fs-cloth-fold { stroke: var(--fs-cloth-fold); }
+.fs-floor { fill: var(--fs-floor); }
+.fs-floor-line { stroke: var(--fs-floor-line); }
+.fs-skirt { fill: var(--fs-skirt); }
+.fs-dark { fill: #4a171f; opacity: .16; }
+.fs-rug-a { fill: var(--fs-rug-a); }
+.fs-rug-b { fill: var(--fs-rug-b); opacity: .55; }
+.fs-rug-c { fill: var(--fs-rug-c); }
+.fs-rug-stitch { stroke: #ffe3e0; opacity: .8; }
+.fs-rug-fringe { stroke: var(--fs-rug-b); }
+.fs-room__sofa { position: absolute; left: 30%; top: 46.62%; width: 41.67%; }
+.fs-sofa { fill: var(--fs-sofa); stroke: var(--fs-sofa-line); }
+.fs-sofa-side { fill: var(--fs-sofa-side); }
+.fs-sofa-seat { fill: var(--fs-sofa-seat); stroke: var(--fs-sofa-line); }
+.fs-sofa-line { stroke: var(--fs-sofa-line); opacity: .7; }
+.fs-sofa-lit { stroke: #fff; opacity: .55; }
+
+/* each thing on its spot: an outline in pencil, then the thing itself */
+.fs-spot { position: absolute; display: block; }
+.fs-spot > .fs-edge, .fs-spot__fly, .fs-spot__in, .fs-spot__it { position: absolute; inset: 0; }
+.fs-edge { fill: rgb(255 255 255 / .30); stroke: var(--fs-pencil); stroke-width: 1.5; stroke-dasharray: 3.5 3.6; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-scheme="dark"] .fs-edge { fill: rgb(255 255 255 / .05); }
+.fs-spot__it > .fs-thing { position: absolute; inset: 0; height: 100%; }
+.fs-spot[data-thing="note"] { z-index: 1; }
+.fs-pet { position: absolute; left: 0; bottom: 22%; width: 100%; aspect-ratio: 92 / 60; }
+.fs-face { position: absolute; top: 31%; width: 29.2%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--primary-soft); color: var(--on-primary-soft); }
+.fs-face[data-side="mine"] { left: 10.4%; }
+.fs-face[data-side="theirs"] { left: 60.4%; }
+.fs-face img { width: 100%; height: 100%; object-fit: cover; }
+.fs-face b { font: 700 15px/1 var(--font-ui); }
+
+/* the string of lamps */
+.fs-lamps { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 360 / 40; }
+.fs-lamps > svg { width: 100%; }
+.fs-wire { fill: none; stroke: #7a5060; stroke-width: 1.5; }
+:root[data-scheme="dark"] .fs-wire { stroke: #c59aa6; }
+.fs-lamp { fill: #fffaf2; stroke: #a5776b; stroke-width: 1.1; }
+.fs-lamp__cap { fill: #8f6170; }
+:root[data-scheme="dark"] .fs-lamp { fill: #6b4757; stroke: #c59aa6; }
+.fs-glow { position: absolute; width: 7.78%; aspect-ratio: 1; margin: -3.89% 0 0 -3.89%; opacity: 0; border-radius: 50%; background: radial-gradient(circle, rgb(255 226 140 / .85) 18%, rgb(255 214 120 / .32) 44%, rgb(255 214 120 / 0) 70%); }
+.fs-glow[data-on] { opacity: 1; }
+
+/* the boxes still to unpack */
+.fs-crate { position: absolute; width: 17.4%; aspect-ratio: 64 / 52; }
+.fs-crate > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fs-crate[data-n="0"] { left: 78%; top: 79.5%; z-index: 3; }
+.fs-crate[data-n="1"] { left: 62.5%; top: 80.5%; z-index: 2; }
+.fs-crate[data-n="2"] { left: 77%; top: 69%; z-index: 1; }
+/* (The box stays until its last thing is out.) */
+.fs-crate { transition: opacity 380ms linear 1500ms, transform 560ms cubic-bezier(.5, 0, .75, 0) 1260ms; transform-origin: 50% 100%; }
+.fs-crate[data-state="gone"] { opacity: 0; transform: translate3d(0, 6px, 0) scale(.7, .5); }
+
+/* ---------- a thing flies out of its box onto its dotted place, and its lamp goes on ---------- */
+.fs-spot[data-comes] { z-index: 4; }
+.fs-spot[data-comes][data-done] .fs-spot__fly { animation: fs-fly-x 700ms 1ms cubic-bezier(.35, .1, .4, 1) both; }
+.fs-spot[data-comes][data-done] .fs-spot__in { animation: fs-fly-y 700ms 1ms linear both; }
+.fs-spot__it { transform-origin: 50% 100%; }
+.fs-spot[data-hangs] .fs-spot__it { transform-origin: 50% 0; }
+.fs-spot[data-comes][data-done] .fs-spot__it { animation: fs-stands 560ms 690ms ease-in-out both; }
+.fs-spot[data-comes][data-done][data-hangs] .fs-spot__it { animation-name: fs-hangs; animation-duration: 1100ms; }
+.fs-spot[data-comes][data-done] > .fs-edge { animation: fs-gone 200ms 640ms linear both; }
+.fs-burst { position: absolute; left: 50%; top: 50%; width: 22.2cqw; max-width: none; height: 22.2cqw; margin: -11.1cqw 0 0 -11.1cqw; fill: var(--primary); stroke: #f2a93b; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+.fs-burst path[d^="M0-15"] { stroke: #f2a93b; }
+.fs-burst__one[data-heart] { stroke: none; }
+.fs-burst__one { opacity: 0; animation: fs-burst 620ms 690ms cubic-bezier(.15, .7, .4, 1) both; }
+.fs-glow { transition: opacity 380ms linear 760ms; }
+.fs-glow > svg { position: absolute; left: 50%; top: 50%; width: 100%; transform: translate(-50%, -50%); }
+@keyframes fs-fly-x { from { transform: translate3d(var(--fs-dx), 0, 0); } }
+@keyframes fs-fly-y {
+  0% { opacity: 0; transform: translate3d(0, var(--fs-dy), 0) scale(.3) rotate(-14deg); animation-timing-function: cubic-bezier(.2, .7, .5, 1); }
+  10% { opacity: 1; }
+  52% { transform: translate3d(0, var(--fs-peak), 0) scale(1.12) rotate(6deg); animation-timing-function: cubic-bezier(.5, 0, .85, .5); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes fs-stands { 0% { transform: none; } 22% { transform: scale(1.14, .82); } 52% { transform: translate3d(0, -4%, 0) scale(.95, 1.07); } 78% { transform: scale(1.03, .98); } 100% { transform: none; } }
+@keyframes fs-hangs { 0% { transform: none; } 16% { transform: rotate(9deg) scale(1.05); } 38% { transform: rotate(-6.5deg); } 60% { transform: rotate(4deg); } 80% { transform: rotate(-2deg); } 100% { transform: none; } }
+@keyframes fs-gone { to { opacity: 0; } }
+@keyframes fs-burst { 0% { opacity: 0; transform: translate3d(0, 7px, 0) scale(.4); } 25% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate3d(0, -13px, 0) scale(1); } }
+
+/* a small life of its own: whoever sleeps in the basket breathes */
+.fs-pet { transform-origin: 50% 90%; animation: fs-sleeps 3.8s ease-in-out infinite; }
+@keyframes fs-sleeps { 50% { transform: scale(1.012, 1.045); } }
+
+/* ---------- evening: everything is in. It gets dark outside, the lamps come on along the string, and the two sit down ---------- */
+.fs-room { container-type: inline-size; }
+.fs-evening { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; border-radius: inherit; background: radial-gradient(78% 66% at 50% 60%, rgb(255 200 120 / .10) 34%, rgb(96 38 74 / .25) 76%, rgb(58 20 54 / .44)); }
+.fs-night { opacity: 0; }
+.fs-lamps { z-index: 6; }
+.fs-room[data-home] .fs-evening { opacity: 1; transition: opacity 1100ms linear; }
+.fs-room[data-home] .fs-night { opacity: 1; transition: opacity 1100ms linear; }
+.fs-room[data-home] .fs-glow[data-on] { animation: fs-lights 420ms calc(300ms + var(--fs-i) * 90ms) linear both, fs-twinkle 2.8s ease-in-out calc(1900ms + var(--fs-i) * 130ms) infinite; }
+.fs-sit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; font-size: 33cqw; opacity: 0; }
+.fs-sit[data-on] { opacity: 1; }
+.fs-sit .fs-one { top: 70.5%; }
+.fs-sit .fs-one--lt { left: 43.2%; }
+.fs-sit .fs-one--three { left: 56.8%; }
+.fs-sit[data-on] .fs-one { animation: fs-sit 700ms 1350ms linear both; }
+.fs-sit[data-on] .fs-one--three { animation-delay: 1520ms; }
+/* (They need the whole sofa: the cushion hops down in front of it.) */
+.fs-spot[data-thing="feel"] { transition: transform 640ms cubic-bezier(.34, 1.3, .5, 1) 1000ms; }
+.fs-room[data-home] .fs-spot[data-thing="feel"] { transform: translate3d(-176%, 170%, 0) rotate(-14deg); }
+@keyframes fs-sit {
+  0% { opacity: 0; transform: translate3d(0, -.9em, 0); animation-timing-function: cubic-bezier(.45, 0, .85, .5); }
+  12% { opacity: 1; }
+  46% { transform: translate3d(0, .02em, 0) scale(1.1, .84); animation-timing-function: ease-out; }
+  68% { transform: translate3d(0, -.04em, 0) scale(.97, 1.05); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes fs-lights { 0% { opacity: .15; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.5); } 100% { opacity: 1; transform: scale(1.12); } }
+@keyframes fs-twinkle { 0%, 100% { opacity: 1; transform: scale(1.12); } 50% { opacity: .7; transform: scale(1); } }
+
+/* ---------- the list ---------- */
+.fs-in { display: grid; gap: 16px; }
+.fs-wait { min-height: 60vh; }
+.fs-home { margin: 0 8px; color: var(--text); font: 700 19px/1.4 var(--font-hand); text-align: center; text-wrap: balance; opacity: 0; transform: translate3d(0, 8px, 0); }
+.fs-home[data-on] { opacity: 1; transform: none; transition: opacity 420ms linear 2200ms, transform 520ms cubic-bezier(.22, 1, .36, 1) 2200ms; }
+.fs-group { border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.fs-group h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 13px 16px 5px; font: 700 20px/1.2 var(--font-hand); color: var(--text); }
+.fs-group h3 span { color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); }
+.fs-group h3 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: -13px 0 -5px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fs-group h3 button span { margin-left: auto; }
+.fs-group ul { margin: 0; padding: 0 0 6px; list-style: none; }
+.fs-step__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 7px 14px 7px 12px; border: 0; background: none; color: inherit; text-align: left; }
+button.fs-step__row:active { background: var(--primary-soft); }
+.fs-step + .fs-step { position: relative; }
+.fs-step + .fs-step::before { content: ""; position: absolute; left: 70px; right: 14px; top: 0; height: 1px; background: var(--divider); }
+.fs-step__thing { flex: none; width: 46px; height: 42px; }
+.fs-step__thing .fs-thing { height: 100%; }
+.fs-step__words { flex: 1; min-width: 0; }
+.fs-step__words b { display: block; font: 700 15.5px/1.3 var(--font-ui); text-wrap: pretty; }
+.fs-step__words small { display: block; margin-top: 1px; color: var(--text-muted); font: 500 13px/1.35 var(--font-ui); text-wrap: pretty; }
+.fs-step__line { flex: 1; min-width: 0; font: 600 15px/1.4 var(--font-ui); text-wrap: pretty; }
+.fs-go { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--text-faint); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fs-step[data-next] .fs-go { stroke: var(--primary-ink); }
+.fs-tick { flex: none; width: 26px; height: 26px; margin-right: -3px; fill: none; stroke: var(--primary-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fs-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; }
+.fs-foot button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--primary-ink); font: 600 14.5px/1.2 var(--font-ui); }
+.fs-foot button:last-child:nth-child(3) { color: var(--text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-spot__fly, .fs-spot__in, .fs-spot__it, .fs-spot > .fs-edge, .fs-burst__one, .fs-glow, .fs-crate, .fs-pet, .fs-evening, .fs-night, .fs-sit .fs-one, .fs-spot, .fs-home { animation: none !important; transition: none !important; }
+  .fs-spot[data-comes][data-done] > .fs-edge { opacity: 0; }
+}
