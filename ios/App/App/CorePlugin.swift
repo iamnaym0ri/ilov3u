@@ -280,6 +280,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             self.token = token
             if let device { self.deviceId = device }
             call.resolve()
+            // Photos and films on their way that waited for the session (SendJobs.swift).
+            if token != nil { SendJobs.wake() }
         }
     }
 
@@ -308,6 +310,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func wipe(_ call: CAPPluginCall) {
         let accountId = call.getString("accountId")
         queue.async { [self] in
+            // What's on its way first, and before the lock below: it asks for the host by itself (SendJobs.swift).
+            SendJobs.forgetAll()
             // Whatever still reads it finishes first, and nothing opens it again meanwhile.
             reading.sync {}
             opening.lock()
@@ -381,6 +385,32 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             try host.drive()
             return CorePlugin.status(try host.core.status())
         }
+    }
+
+    // MARK: for the messages that send themselves (SendJobs.swift)
+
+    /// The host, once the page has handed over the session; nil until then, and with no page at all.
+    static func signedIn() -> CoreHost? {
+        guard let plugin = current, plugin.opening.withLock({ plugin.token }) != nil else { return nil }
+        return try? plugin.opened()
+    }
+
+    /// Runs `write` on the core's queue, as if the page had asked: what it put in the store goes out right behind it. `done`
+    /// comes on that queue too, before the page hears of the change. False with nobody signed in: then neither is called.
+    static func send(_ write: @escaping (CoreHost) throws -> String, done: @escaping (Result<String, Error>) -> Void) -> Bool {
+        guard let plugin = current, signedIn() != nil else { return false }
+        plugin.queue.async {
+            do {
+                let host = try plugin.opened()
+                let id = try write(host)
+                done(.success(id))
+                plugin.tell(host)
+                plugin.traffic.send()
+            } catch {
+                done(.failure(error))
+            }
+        }
+        return true
     }
 
     // MARK: items
@@ -829,6 +859,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// ids and the interactions iOS kept go.
     @objc func forgetPartner(_ call: CAPPluginCall) {
         queue.async {
+            SendJobs.forgetAll()
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
             DrawnOnScreen.wipe()
@@ -871,6 +902,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func signOut(_ call: CAPPluginCall) {
         runOnline(call) { host in
+            SendJobs.forgetAll()
             try host.signOut()
             PartnerAvatarStore.shared?.forget()
             CorePlugin.forgetExports()
@@ -890,6 +922,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func leave(_ call: CAPPluginCall) {
         runOnline(call) { host in
             try host.leave(block: call.getBool("block") ?? false)
+            SendJobs.forgetAll()
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
             DrawnOnScreen.wipe()
@@ -1452,8 +1485,9 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// For MediaScheme: downloads and opens one file, off the core's queue (a video may take a while).
-    func download(_ file: MediaFile, to output: URL) throws {
-        try hostForUploads().downloadMedia(file, to: output)
+    /// `progress` hears how much of it is here (0 to 1), on any thread.
+    func download(_ file: MediaFile, to output: URL, progress: ((Double) -> Void)? = nil) throws {
+        try hostForUploads().downloadMedia(file, to: output, progress: progress)
     }
 }
 

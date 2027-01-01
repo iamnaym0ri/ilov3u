@@ -9,9 +9,10 @@ import { useModal } from "../../../shared/edit/modal.js";
 import { still } from "../../../shared/edit/motion.js";
 import { phoneDay } from "../../../lib/days.js";
 import { haptic } from "../../../lib/native.js";
-import { phoneZone } from "../../../../shared/timeZone.js";
-import { localDay } from "../../../../shared/time.js";
-import { sortOf, useMemories } from "../../chat/memories/useMemories.js";
+import { useSession } from "../../../lib/session.js";
+import { useMemories } from "../../chat/memories/useMemories.js";
+import { viewerOpen } from "../../chat/viewer.js";
+import { dayKey } from "../../chat/when.js";
 import { together } from "../../mail/flight.js";
 import { Party, useOnce } from "./celebrate.jsx";
 import { Together, useSlowNow } from "./DaysCard.jsx";
@@ -20,10 +21,15 @@ import { aheadOf, builtOf, dayOfDate } from "./milestones.js";
 import { moodOf } from "./occasions.js";
 import { FarSky, NextUp, Soon, WayAhead, WayDown } from "./roadAhead.jsx";
 import { DayOne, Hill } from "./roadHill.jsx";
+import { KeptHill } from "./KeptHill.jsx";
+import { firstOnes, roadParts, useRoadDraw } from "./roadDraw.js";
+import { piecesAlong } from "./roadKept.js";
+import { useRoadPictures } from "./roadPictures.js";
 import { Lights } from "./roadLife.jsx";
 import { groundOn, lookOn } from "./roadLight.js";
-import { rowsOf, sideIn, spotIn } from "./roadRows.js";
+import { keyOf, rowsOf, sideIn, spotIn, steady } from "./roadRows.js";
 import { WIDE, sizeOf } from "./roadWay.js";
+import RoadBar from "./RoadBar.jsx";
 import RoadSpark from "./RoadSpark.jsx";
 import { useOurDays } from "./useOurDays.js";
 import VictoryShelf from "./VictoryShelf.jsx";
@@ -58,6 +64,8 @@ function filmOf({ whole, foot, footIn, head, headIn, behind }, at, card) {
     [behind, y(34 * k), y(0)],
   ];
 }
+/** What's here of what they kept; `sure`: while more is still to come, everything after this day is complete. */
+const keptNow = ({ all, left, until }) => ({ all, sure: left ? (until === null ? "9999" : dayKey(new Date(until).toISOString())) : "" });
 const cardScene = () => document.querySelector(".days .walk");
 /** What the card says under its scene: it's gone before the land comes over it, so no word is ever cut in two. */
 const paper = () => [...(cardScene()?.parentElement.querySelectorAll(".days__paper > *") ?? [])];
@@ -66,7 +74,7 @@ const onScreen = (node) => {
   return box && box.width && box.bottom > 90 && box.top < innerHeight - 90 ? box : null;
 };
 
-function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gone }) {
+function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
   const id = "road";
   const today = phoneDay();
   const day = dayOfDate(since, today);
@@ -78,19 +86,31 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   const [opened, setOpened] = useState(() => new Set());
   const [ready, setReady] = useState(false); // the film is over: everything may be drawn
   const [away, setAway] = useState(null); // today is out of sight: "up" or "down" there
-  // (All of them, however long the road is; those that come while it opens find their place once it's open.)
+  // All of them, however long the road is. Those that aren't here yet lie further down: until they are, only the road down to
+  // there has its pictures (`sure`). They find their place once it's open, and never under a moving finger.
   const memories = useMemories();
   memories.useMore(true);
-  const [kept, setKept] = useState(memories.all);
+  const me = useSession().data?.me?.id ?? null;
+  const [kept, setKept] = useState(() => keptNow(memories));
+  const moved = useRef(0); // when the road last moved
+  const grown = useRef(null); // a stretch about to unfold
   useEffect(() => {
-    if (ready && !memories.left) startTransition(() => setKept(memories.all));
-  }, [ready, memories.left, memories.all]);
+    if (!ready || (memories.left && kept.sure)) return undefined;
+    let wait = 0;
+    const put = () => {
+      if (performance.now() - moved.current < 260) return void (wait = setTimeout(put, 140));
+      startTransition(() => setKept((had) => (had.all === memories.all && had.sure === "" ? had : keptNow(memories))));
+    };
+    put();
+    return () => clearTimeout(wait);
+  }, [ready, memories.left, memories.all]); // eslint-disable-line react-hooks/exhaustive-deps
   const root = useRef(null), whole = useRef(null), foot = useRef(null), footIn = useRef(null), head = useRef(null), headIn = useRef(null);
   const scroll = useRef(null), stage = useRef(null), band = useRef(null), bar = useRef(null), behind = useRef(null);
   const film = useRef(null);
+  const softly = useRef(null); // the bar's colour takes its time (RoadBar.jsx)
   const going = useRef(null); // on the way back to today: how to stop it
   const leaving = useRef(false);
-  useModal(root, true, () => close());
+  useModal(root, true, () => viewerOpen() || close()); // (a picture open over it closes first)
 
   const { list, them } = useOurDays(since, day, own);
   const { light, cast, sky, ground } = here;
@@ -104,11 +124,8 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   // From their sky up into the morning that isn't there yet.
   const above = useMemo(() => {
     const night = light < 0.4;
-    return {
-      id: `a${sky.top}${night}`,
-      sky: sky.top,
-      paint: `linear-gradient(to top, ${sky.top}, ${between(sky.top, night ? "#6f62b0" : "#ffffff", night ? 0.42 : 0.4)} 46%, ${between(sky.top, night ? "#d58fa8" : "#ffe6dc", night ? 0.66 : 0.72)} 80%, ${night ? "#f5b9a2" : "#ffeadf"})`,
-    };
+    const steps = [[0, sky.top], [46, between(sky.top, night ? "#6f62b0" : "#ffffff", night ? 0.42 : 0.4)], [80, between(sky.top, night ? "#d58fa8" : "#ffe6dc", night ? 0.66 : 0.72)], [100, night ? "#f5b9a2" : "#ffeadf"]];
+    return { id: `a${sky.top}${night}`, sky: sky.top, steps, paint: `linear-gradient(to top, ${steps.map(([at, colour]) => `${colour} ${at}%`).join(", ")})` };
   }, [light, sky.top]);
 
   const ahead = useMemo(() => aheadOf(list, day).map((m) => {
@@ -116,14 +133,40 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     const row = { ...m, on, season: on.season, mood: moodOf(m), nth: 0 };
     return { ...row, size: sizeOf(row, landmarkSize(row)) };
   }), [list, day, place]);
-  const rows = useMemo(() => {
-    const pictures = kept
-      .filter((memory) => ["photo", "video"].includes(sortOf(memory)))
-      .map((memory) => ({ memory, on: localDay(new Date(memory.snapshot.at ?? memory.createdAt), phoneZone()) }));
-    return rowsOf({ list, day, opened, place, pictures, sizes: landmarkSize });
-  }, [list, day, opened, kept, place]);
+  const pieces = useMemo(() => piecesAlong(kept.all, me), [kept, me]);
+  const had = useRef(null);
+  const rows = useMemo(() => steady(rowsOf({ list, day, opened, place, pictures: pieces, sure: kept.sure, sizes: landmarkSize }), had.current), [list, day, opened, pieces, kept, place]);
+  had.current = rows;
+  // As it opens only what can be seen is drawn (roadDraw.js).
+  const [plan] = useState(roadParts);
+  const wide = Math.min(innerWidth, 560) / WIDE;
+  const nameAhead = (m) => `soon${m.id ?? m.day}`;
+  if (!plan.look) {
+    plan.look = look;
+    if (ahead.length) plan.draw(nameAhead(ahead[0]));
+    rows.slice(0, firstOnes(rows, wide, innerHeight)).forEach((row, i) => plan.draw(i === rows.length - 1 ? "first" : keyOf(row)));
+  }
+  plan.look = look;
   // The road goes from one side to the other; it comes up to them in the middle.
   const spot = (i) => { const { x, h, low, high } = spotIn(rows, i); return `${x} ${h} ${low} ${high}`; };
+
+  /** What the bar lies over, all the way down (roadBar.js): the morning above them, their sky today, hill after hill, the shelf. */
+  const tints = (plain) => {
+    const [at, high, k] = [band.current.offsetTop, band.current.offsetHeight, stage.current.offsetWidth / WIDE];
+    let top = behind.current.offsetTop;
+    const shelf = stage.current.querySelector(".road-end");
+    const hills = rows.map((row, i) => {
+      const [land, below] = [look.land(row), rows[i + 1] && look.land(rows[i + 1])];
+      const one = { top, high: below ? row.h * k : shelf.offsetTop - top, body: land.body, foot: below ? between(land.foot, below.body, 0.4) : land.body };
+      top += one.high;
+      return one;
+    });
+    return {
+      sky: [...[...above.steps].reverse().map(([much, colour]) => [at * (1 - much / 100), colour]), [at + high * 0.4, sky.middle], [at + high * 0.66, sky.foot], [at + high * 0.9, hills[0].body]],
+      hills,
+      shelf: { top: shelf.offsetTop, colour: plain(getComputedStyle(shelf).backgroundColor) },
+    };
+  };
 
   // ---------- where they are ----------
   const barHigh = () => bar.current.offsetHeight;
@@ -137,6 +180,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     const H = scroll.current.offsetHeight;
     const y = bandAt();
     if (Math.abs(y) < H * 1.25) return () => {};
+    softly.current?.(520);
     const hop = y - Math.sign(y) * H * 1.1;
     const all = [...stage.current.querySelectorAll("[data-row]")];
     const seen = new Set(all.filter((node) => { const box = node.getBoundingClientRect(); return box.bottom > -40 && box.top < H + 40; }));
@@ -194,6 +238,8 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   }, [nearer, glide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- the film ----------
+  // (Only their words over the scene need it: said on the whole page it made every shape on the road find its style again.)
+  const grow = (card) => band.current.querySelector(".days__top")?.style.setProperty("--grow", String(whole.current.offsetWidth / card.width));
   const parts = () => ({ whole: whole.current, foot: foot.current, footIn: footIn.current, head: head.current, headIn: headIn.current, behind: behind.current });
   const play = (list, ms, easing, extra = [], delay = 0) => together([...list.map(([node, from, to]) => node.animate([{ transform: from }, { transform: to }], { duration: ms, delay, easing, fill: "both" })), ...extra]);
   useLayoutEffect(() => {
@@ -211,13 +257,13 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       setReady(true);
       return () => fade.cancel();
     }
-    root.current.style.setProperty("--grow", String(whole.current.offsetWidth / card.width));
+    grow(card);
     const at = { top: bandAt(), height: band.current.offsetHeight };
     const motion = play(filmOf(parts(), at, card), 640, "cubic-bezier(.5, 0, .16, 1)", [
       ...paper().map((one) => one.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "ease-out", fill: "both" })),
       // (The way ahead over today joins the one above it: it only comes up.)
       band.current.querySelector(".road-page__on").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 60, easing: "ease-out", fill: "both" }),
-      ...chrome.map((one) => one.animate([{ opacity: 0, transform: "translate3d(0, -14px, 0)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 360, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" })),
+      ...chrome.map((one) => one.animate(one.dataset.chrome === "veil" ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translate3d(0, -14px, 0)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 360, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" })),
       // The nearest places come up as the way to them opens.
       ...[...stage.current.querySelectorAll(".place:not(.place .place)")].filter((one) => onScreen(one)).map((one) => {
         const far = Math.abs(one.getBoundingClientRect().top - at.top - at.height / 2);
@@ -266,7 +312,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       fade.finished.then(leave).catch(() => {});
       return () => fade.cancel();
     }
-    root.current.style.setProperty("--grow", String(whole.current.offsetWidth / card.width));
+    grow(card);
     const extra = [...root.current.querySelectorAll("[data-chrome]")].map((one) => one.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: "ease-in", fill: "both" }));
     // Somewhere else on the road: back to today first, and closing around it as it arrives.
     if (off > 0.3) {
@@ -288,29 +334,14 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   }, [ready, open]);
 
   // ---------- what's on screen ----------
-  const [near, setNear] = useState(() => new Set());
+  const { hold, show } = useRoadDraw({ parts: plan, scroll, stage, rows, look, on: open && ready });
+  const { watch, open: openKept } = useRoadPictures({ pieces, rows, ready, scroll, bar, behind, draw: show });
   useEffect(() => {
     const node = scroll.current;
     if (typeof IntersectionObserver === "undefined") return undefined;
     const all = [...stage.current.querySelectorAll("[data-row]")];
-    // Drawn a screen before they come into sight (once the film is over), and never undone; what's out of sight doesn't move.
-    const soon = new IntersectionObserver((reports) => {
-      const keys = reports.filter((one) => one.isIntersecting).map((one) => one.target.dataset.key).filter(Boolean);
-      // (In small steps, between two frames: never while the finger waits.)
-      if (ready && keys.length) startTransition(() => setNear((had) => (keys.every((key) => had.has(key)) ? had : new Set([...had, ...keys]))));
-    }, { root: node, rootMargin: "1600px 0px" });
-    // The rest of the road, one hill after another from today on, while nobody waits for it: however fast somebody flicks
-    // down to day one, it's one road without a gap.
-    const names = all.map((one) => one.dataset.key).filter(Boolean);
-    let left = ready ? names.length : 0;
-    let rest = left && setTimeout(function one() {
-      startTransition(() => setNear((had) => {
-        const key = names.find((name) => !had.has(name));
-        return key ? new Set([...had, key]) : had;
-      }));
-      if (--left > 0) rest = setTimeout(one, 90);
-    }, 500);
-    const eye = new IntersectionObserver(restBy, { root: node, rootMargin: "-48px 0px" }); // (a sliver at the edge rests too)
+    // What's out of sight rests, and moves again well before it's seen.
+    const eye = new IntersectionObserver(restBy, { root: node, rootMargin: "260px 0px" });
     // The first time a hill is seen, what stands on it comes out of the ground (roadPage.css: `data-come`). Under a fast
     // flick it simply stands there: nothing is ever waited for.
     let last = null;
@@ -325,23 +356,47 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
         if (target.dataset.come === "now") setTimeout(() => (target.dataset.come = "yes"), 950);
       }
     }, { root: node, rootMargin: "0px 0px -4% 0px", threshold: 0.28 });
-    all.forEach((one) => (soon.observe(one), eye.observe(one), one.classList.contains("stop") && come.observe(one)));
+    all.forEach((one) => (eye.observe(one), one.classList.contains("stop") && come.observe(one)));
     const at = new IntersectionObserver((reports) => {
       const one = reports.at(-1);
       setAway(one.isIntersecting ? null : one.boundingClientRect.top < 0 ? "up" : "down");
     }, { root: node, rootMargin: "-90px 0px -60px" });
     at.observe(band.current);
-    return () => (clearTimeout(rest), soon.disconnect(), eye.disconnect(), come.disconnect(), at.disconnect());
+    return () => (eye.disconnect(), come.disconnect(), at.disconnect());
   }, [rows, ready]);
 
+  // ---------- what they kept comes in ----------
+  useEffect(() => {
+    const node = scroll.current;
+    const note = () => (moved.current = performance.now());
+    node.addEventListener("scroll", note, { passive: true });
+    return () => node.removeEventListener("scroll", note);
+  }, []);
+  // Hills came in above what's being looked at: it stays where it is.
+  const lay = useRef(null);
+  useLayoutEffect(() => {
+    const k = stage.current.offsetWidth / WIDE;
+    let y = 0;
+    const tops = new Map(rows.map((row) => { const top = y; y += row.h * k; return [keyOf(row), [top, y]]; }));
+    const was = lay.current;
+    lay.current = tops;
+    if (!was || grown.current) return;
+    const from = scroll.current.scrollTop - behind.current.offsetTop + barHigh();
+    const seen = [...was].find(([key, [, foot]]) => foot > from && tops.has(key));
+    const by = seen && from > 0 ? tops.get(seen[0])[0] - seen[1][0] : 0;
+    if (Math.abs(by) > 1) scroll.current.scrollTop += by;
+  }, [rows]);
+
   // ---------- a stretch unfolds ----------
-  const grown = useRef(null);
   const unfold = useCallback((row) => {
     const node = stage.current.querySelector(`[data-key="fold${row.fold}"]`);
     grown.current = { fold: row.fold, picture: node?.cloneNode(true), tops: new Map([...stage.current.querySelectorAll("[data-key], .stop--first")].map((one) => [one.dataset.key ?? "first", one.offsetTop])) };
-    setNear((had) => new Set([...had, ...row.items.map((m) => String(m.id ?? m.day))]));
+    // (What can be seen of it as it slides out; the rest once it lies there.)
+    for (const m of row.items.slice(0, 5)) [String(m.id ?? m.day), `kept${m.day}`].forEach(plan.draw, plan);
+    plan.draw(`kept${row.fold}`);
+    hold(700);
     setOpened((had) => new Set([...had, row.fold]));
-  }, []);
+  }, [plan, hold]);
   useLayoutEffect(() => {
     const was = grown.current;
     grown.current = null;
@@ -365,7 +420,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       const by = (had ?? from) - node.offsetTop;
       if (by) node.animate([{ transform: `translate3d(0, ${by}px, 0)` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.65, 0, .35, 1)" });
       if (had == null) {
-        for (const one of node.querySelectorAll(".stop__words, .stop__place, .stop__kept")) one.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 220 + Math.min(n, 6) * 40, easing: "ease-out", fill: "backwards" });
+        for (const one of node.querySelectorAll(".stop__words, .stop__place, .rm-card")) one.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 220 + Math.min(n, 6) * 40, easing: "ease-out", fill: "backwards" });
         n += 1;
       }
     }
@@ -397,7 +452,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
                         {[...ahead].reverse().map((m, j) => {
                           const i = soonest - j;
                           const key = m.id ?? m.day;
-                          return i ? <Soon key={key} m={m} i={i} day={day} built={builtOf(list, m, day)} look={look} season={m.season} /> : <NextUp key={key} row={m} day={day} built={builtOf(list, m, day)} look={look} />;
+                          return i ? <Soon key={key} name={nameAhead(m)} parts={plan} m={m} i={i} day={day} built={builtOf(list, m, day)} season={m.season} /> : <NextUp key={key} name={nameAhead(m)} parts={plan} row={m} day={day} built={builtOf(list, m, day)} />;
                         })}
                       </ol>
                     </div>
@@ -411,12 +466,13 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
                     </div>
                     <ol ref={behind} className="road-page__behind" reversed>
                       {rows.map((row, i) => {
-                        const key = row.fold ? `fold${row.fold}` : String(row.id ?? row.day);
+                        const key = keyOf(row);
                         const first = i === rows.length - 1;
+                        if (row.along) return <KeptHill key={key} name={key} id={id} row={row} last={rows[i - 1]} next={rows[i + 1]} i={i} x={sideIn(rows, i)} before={spot(i - 1)} after={spot(i + 1)} look={look} parts={plan} watch={watch} onOpen={openKept} />;
                         return first ? (
-                          <DayOne key="first" id={id} row={row} last={rows[i - 1]} i={i} before={spot(i - 1)} look={look} story={story} onStory={() => setTelling(true)} />
+                          <DayOne key="first" id={id} row={row} last={rows[i - 1]} i={i} before={spot(i - 1)} look={look} parts={plan} story={story} onStory={() => setTelling(true)} />
                         ) : (
-                          <Hill key={key} name={key} id={id} row={row} last={rows[i - 1]} next={rows[i + 1]} i={i} x={sideIn(rows, i)} high={spotIn(rows, i).high} before={spot(i - 1)} after={spot(i + 1)} look={look} day={day} drawn={near.has(key) || i < 4} onOpen={openOwn} onPicture={onPicture} onUnfold={unfold} />
+                          <Hill key={key} name={key} id={id} row={row} last={rows[i - 1]} next={rows[i + 1]} i={i} x={sideIn(rows, i)} high={spotIn(rows, i).high} before={spot(i - 1)} after={spot(i + 1)} look={look} day={day} parts={plan} watch={watch} onOpen={openOwn} onPicture={openKept} onUnfold={unfold} />
                         );
                       })}
                     </ol>
@@ -429,15 +485,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
           </div>
         </div>
       </div>
-      <header ref={bar} className="road-page__bar" data-chrome="">
-        <button type="button" onClick={close} aria-label="close">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
-        <h2>our road</h2>
-        <button type="button" onClick={add} aria-label="add a day of your own">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-      </header>
+      <RoadBar bar={bar} scroll={scroll} stage={stage} list={tints} rows={rows} look={look} on={open && ready} soft={softly} onClose={close} onAdd={add} />
       <button type="button" className="road-page__back" data-on={(open && ready && away) || undefined} data-way={away ?? "up"} inert={!away} onClick={toToday} aria-label="back to today">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.500 11.500 12 5l6.500 6.500" /></svg>
       </button>

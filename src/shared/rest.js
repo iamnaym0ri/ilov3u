@@ -7,24 +7,39 @@
 const stopped = new WeakMap(); // what rests → the animations that stand because of it
 const waiting = new WeakMap(); // … and its ear for new ones
 const ours = (motion) => Boolean(motion.animationName) && motion.playState === "running";
+const quietIn = (node) => (node.getAnimations?.({ subtree: true }) ?? []).filter(ours);
+
+/** What moves in each of them. For more than a few with one question: each walks through everything that moves on the page, and a road has sixty hills. */
+function movingIn(nodes) {
+  const doc = nodes.length > 2 ? nodes[0].ownerDocument : null;
+  if (!doc?.getAnimations) return new Map(nodes.map((node) => [node, quietIn(node)]));
+  const found = new Map(nodes.map((node) => [node, []]));
+  for (const motion of doc.getAnimations()) {
+    if (!motion.animationName) continue;
+    const homes = [];
+    for (let one = motion.effect?.target; one; one = one.parentNode) if (found.has(one)) homes.push(one);
+    if (homes.length && ours(motion)) homes.forEach((home) => found.get(home).push(motion));
+  }
+  return found;
+}
 
 /** All of them at once: first every question, then every change (an answer after a change costs the whole page's styles). */
 export function restAll(nodes, on) {
   const jobs = [];
-  for (const node of nodes) {
-    if (!node || node.hasAttribute("data-resting") === on) continue;
+  const those = [...new Set(nodes)].filter((node) => node && node.hasAttribute("data-resting") !== on);
+  const moving = on && those.length ? movingIn(those) : null;
+  for (const node of those) {
     if (on) {
       const still = stopped.get(node) ?? new Set();
       stopped.set(node, still);
-      const quiet = () => (node.getAnimations?.({ subtree: true }) ?? []).filter(ours);
-      const found = quiet();
+      const found = moving.get(node);
       jobs.push(() => {
         node.setAttribute("data-resting", "");
         found.forEach((motion) => (still.add(motion), motion.pause()));
       });
       // What begins meanwhile stands too.
       let soon = 0;
-      const began = () => (soon ||= setTimeout(() => ((soon = 0), stopped.has(node) && quiet().forEach((motion) => (still.add(motion), motion.pause()))), 60));
+      const began = () => (soon ||= setTimeout(() => ((soon = 0), stopped.has(node) && quietIn(node).forEach((motion) => (still.add(motion), motion.pause()))), 60));
       node.addEventListener("animationstart", began);
       waiting.set(node, () => (clearTimeout(soon), node.removeEventListener("animationstart", began)));
     } else {

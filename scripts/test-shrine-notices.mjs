@@ -2,12 +2,21 @@
 // as one notice, sent when the editor leaves the shrine, after 3 minutes with no change, or when the
 // app goes to the background. One change names its type (the core words it); two or more say only
 // how many. The core's own tests (notify.rs) cover the lines and their rotation.
+import { registerHooks } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SHRINE_IDLE_MS, createShrineBatch } from "../src/lib/shrine.js";
 import { createCore } from "../src/lib/core.js";
 import { CANDLES, OFFERINGS, noticeWords } from "../shared/shrine.js";
+
+// Round 13: shrine.js now reaches api.js, which reads Vite's import.meta.env: empty here.
+registerHooks({
+  load: (url, context, next) => {
+    const made = next(url, context);
+    return /\/src\/[^?]*\.jsx?$/.test(url) ? { ...made, source: `import.meta.env ??= {};${made.source}` } : made;
+  },
+});
+const { SHRINE_IDLE_MS, createShrineBatch } = await import("../src/lib/shrine.js");
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 

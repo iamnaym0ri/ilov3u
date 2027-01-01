@@ -380,6 +380,7 @@ export function Skies({ kinds, names, km = null, joined = false, zones, places, 
               <i className="apart__touch" aria-hidden="true" data-on={ups[i] && !moving ? "" : undefined} />
               <span className="apart__tilt">
                 <Dressed
+                  sheets
                   i={i}
                   name={kinds[i]}
                   size="100%"

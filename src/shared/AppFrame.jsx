@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { Capacitor } from "@capacitor/core";
 import { appPath, previousEntry, tabOf, tabRoot } from "../lib/appLinks.js";
 import { arrived, gliding } from "./glide.js";
+import { firstPlace, noteHere } from "../lib/here.js";
+import { holdOpening } from "./opening/index.js";
 import LogoWord from "./LogoWord.jsx";
 
 // The iPhone app's frame behaviour, shared by the shell
@@ -67,6 +69,32 @@ export function useAppBack(fallback) {
     if (stack.length > 1) navigate(-1);
     else navigate(fallback ?? tabRoot(tabOf(location.pathname)), { replace: true });
   }, [navigate, fallback, location.pathname]);
+}
+
+/** Loaded again in the same run (lib/here.js): down to where it was, under the start's cover, unless a finger is there first. */
+function placeAgain(y) {
+  const release = holdOpening("place");
+  const touched = ["touchstart", "wheel", "pointerdown", "keydown"];
+  const until = performance.now() + 1600;
+  let [frame, tall, since] = [0, 0, performance.now()];
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    release();
+    for (const name of touched) window.removeEventListener(name, stop);
+  };
+  const attempt = () => {
+    const [room, now] = [document.documentElement.scrollHeight - window.innerHeight, performance.now()];
+    if (room !== tall) [tall, since] = [room, now];
+    const to = Math.min(y, Math.max(0, room));
+    if (Math.abs(window.scrollY - to) > 1) window.scrollTo(0, to);
+    if ((to === y && now - since > 90) || now > until - 900) release(); // (the page can be seen; its place is still kept)
+    // (Something may still come in above it: it's there once the page has kept its length for a moment.)
+    if ((to === y && now - since > 240) || now > until) stop();
+    else frame = requestAnimationFrame(attempt);
+  };
+  for (const name of touched) window.addEventListener(name, stop, { passive: true });
+  attempt();
+  return stop;
 }
 
 // Scrolls to `y` once the page is tall enough (content may still be arriving from the cache).
@@ -169,6 +197,9 @@ export function useAppNavigation() {
     root.dataset.nav = pendingRestore ? (gliding() ? "glide" : "tab") : byButton ? "back" : type.toLowerCase();
     root.dataset.way = TAB_ORDER.indexOf(tab) < TAB_ORDER.indexOf(cameFrom) ? "left" : "right"; // (not a property on the root: every part of the page would be gone through for it)
     byButton = false;
+    noteHere();
+    const again = cameFrom === null ? firstPlace() : 0;
+    if (again) return placeAgain(again);
 
     if (pendingRestore) {
       const { y } = pendingRestore;

@@ -79,7 +79,7 @@ test("a long chat is read a page at a time, to its start, and never round in cir
 
 test("the app asks before, the server holds it, and off nothing is fetched", () => {
   const composer = read("src/world/chat/Composer.jsx");
-  assert.match(composer, /photoRoom\.may\(\{ kept: \(\) => picker\.current\?\.click\(\), say: setHint \}\) && picker/, "before one is picked");
+  assert.match(composer, /photoRoom\.may\(\{ kept: choose, say: setHint \}\) && choose\(\)/, "before one is picked, in iOS's picker or the browser's");
   assert.match(composer, /hasPhotos && !sure && !photoRoom\.may/, "and as it's sent (a pasted one)");
   assert.match(read("src/world/plus/room.jsx"), /if \(!LIMITS_ON \|\| !PLUS_ON\) return ROOMY;/);
   assert.match(read("src/lib/room.js"), /if \(!LIMITS_ON\) return;/);

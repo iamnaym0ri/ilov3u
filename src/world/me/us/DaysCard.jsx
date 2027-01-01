@@ -142,10 +142,10 @@ function useUnrolling(card, begun) {
   useLayoutEffect(() => {
     const node = card.current;
     const before = was.current;
-    was.current = { begun, tall: node.offsetHeight };
+    was.current = { begun, tall: 0 };
     if (before.begun || !begun || !before.tall || still() || !node.animate) return undefined;
     setFilm(true);
-    const more = was.current.tall - before.tall;
+    const more = node.offsetHeight - before.tall;
     const go = { duration: FILM, delay: 420, easing: EASE.go, fill: "backwards" };
     const moved = [node.querySelector(".days__paper")];
     for (let next = node.nextElementSibling; next; next = next.nextElementSibling) moved.push(next);
@@ -154,9 +154,9 @@ function useUnrolling(card, begun) {
     const timer = setTimeout(() => setFilm(false), 1500);
     return () => (clearTimeout(timer), runs.forEach((run) => run.cancel()), setFilm(false));
   }, [card, begun]);
-  // (Its height as it was, for when that happens.)
+  // (Its height as it was, for when that happens: asked only until then, for every answer costs the whole page's layout.)
   useLayoutEffect(() => {
-    was.current.tall = card.current.offsetHeight;
+    if (!begun) was.current.tall = card.current.offsetHeight;
   });
   return film;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirmItsYou } from "../lib/auth.js";
-import { holdOpening } from "./opening/index.js";
+import { holdOpening, lockStands } from "./opening/index.js";
+import { LOCK_KEY as KEY, lockKept as stored } from "./lockKept.js";
 import "./AppLock.css";
 
 // "Lock with Face ID" (phase 4a, decision 5's companion): each person's own setting, off by
@@ -10,14 +11,6 @@ import "./AppLock.css";
 // it. The flag is also kept on this phone (not a secret: only whether to ask), so a cold launch is
 // covered before the account has loaded.
 
-const KEY = "ilov3u.appLock";
-const stored = () => {
-  try {
-    return globalThis.localStorage?.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-};
 /** Keeps this phone's copy of the setting (Settings, and each time the account loads). */
 export function rememberAppLock(on) {
   try {
@@ -78,6 +71,9 @@ export default function AppLock({ enabled, onChange }) {
   useEffect(() => {
     if (locked && on && active) unlock();
   }, [locked, on, active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // (After the line above has asked: from here on the lock itself is in front, and the start's cover may go.)
+  useEffect(() => lockStands(), []);
 
   if (!locked || !on) return null;
   return (

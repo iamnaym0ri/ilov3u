@@ -61,6 +61,24 @@ function Unpaired() {
   );
 }
 
+// The heart that hangs and beats, and the bow over it. (The heart is a small sheet of its own, 44 by 50 at 155, 90 of the
+// layer: that the phone moves by itself.)
+const [CHARM, BOW] = ART.knot.split(/(?=<g class="bowk">)/);
+const HANGS = CHARM.replace('<g class="swing"><g class="drop"><g class="beat">', "").replace(/<\/g><\/g><\/g>$/, "");
+
+/** One half of the yarn: the thread, and under it its own glow, which comes and goes. */
+const Yarn = ({ side, box }) => (
+  <span className={`us-link__win us-link__win--${side}`}>
+    <span>
+      {["us-link__glow", "us-link__yarn"].map((part) => (
+        <span key={part} className={part}>
+          <Drawing markup={side === "l" ? ART.linkLeft : ART.linkRight} viewBox={box} width={80} height={56} />
+        </span>
+      ))}
+    </span>
+  </span>
+);
+
 /** The link layer. `paired` false draws the waiting thread. `run` (a counter) plays it once more. */
 export default function LoveLink({ paired = true, play = false, run = 0 }) {
   if (!paired)
@@ -71,17 +89,14 @@ export default function LoveLink({ paired = true, play = false, run = 0 }) {
     );
   return (
     <div className={`us-link${play ? " is-playing" : ""}`} key={run} aria-hidden="true">
-      <span className="us-link__win us-link__win--l">
-        <span>
-          <Drawing markup={ART.linkLeft} viewBox="98 50 80 56" width={80} height={56} />
+      <Yarn side="l" box="98 50 80 56" />
+      <Yarn side="r" box="176 50 80 56" />
+      <span className="us-link__charm swing">
+        <span className="drop">
+          <Drawing className="beat" markup={HANGS} viewBox="155 90 44 50" width={44} height={50} />
         </span>
       </span>
-      <span className="us-link__win us-link__win--r">
-        <span>
-          <Drawing markup={ART.linkRight} viewBox="176 50 80 56" width={80} height={56} />
-        </span>
-      </span>
-      <Drawing className="us-link__kn" markup={ART.knot} viewBox="0 0 354 150" width={354} height={150} />
+      <Drawing className="us-link__kn" markup={BOW} viewBox="0 0 354 150" width={354} height={150} />
     </div>
   );
 }

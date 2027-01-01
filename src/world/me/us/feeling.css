@@ -47,8 +47,14 @@
   white-space: nowrap;
 }
 .us-mbat {
+  position: relative;
   display: block;
   flex: none;
+}
+.us-mbat > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
   overflow: visible;
 }
 .us-mbat__cell {
@@ -117,7 +123,7 @@
 .us-tag__dozing { display: block; flex: none; }
 
 /* The battery's last lit cell glows now and then. */
-.us-mbat__cell.is-edge { animation: us-cell 6s ease-in-out infinite; }
+.us-mbat > .is-edge { animation: us-cell 6s ease-in-out infinite; }
 @keyframes us-cell {
   0%, 24%, 100% { opacity: 1; }
   12% { opacity: 0.35; }

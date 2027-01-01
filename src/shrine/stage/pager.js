@@ -56,7 +56,7 @@ function stripUnder(target, root, dx) {
 export function usePager({ root, whose, enabled = true, onFront, onSettle }) {
   const calls = useRef({});
   calls.current = { onFront, onSettle, enabled };
-  const p = useRef({ at: indexOf(whose), home: indexOf(whose), front: indexOf(whose), scroll: [0, 0], run: null, moving: false });
+  const p = useRef({ at: indexOf(whose), home: indexOf(whose), front: indexOf(whose), scroll: [0, 0], run: null, moving: false, moved: new Set() });
 
   // ---------- where everything is for a given place between the two (0 to 1, a little past at the ends) ----------
   const parts = useCallback(() => {
@@ -93,7 +93,9 @@ export function usePager({ root, whose, enabled = true, onFront, onSettle }) {
     });
     const thread = box.querySelector(":scope > .shrine-thread");
     if (thread) list.push([thread, (at) => ({ transform: `translate3d(${(-at * w).toFixed(2)}px, ${((here - there) * gone(at)).toFixed(2)}px, 0)`, opacity: bothUp ? clamp(Math.min(inside(at), 1 - inside(at)) * 9, 0, 1) : 0 })]);
-    return list.filter(([node]) => node);
+    const all = list.filter(([node]) => node);
+    for (const [node] of all) s.moved.add(node);
+    return all;
   }, [root]);
 
   const front = useCallback((at) => {
@@ -143,14 +145,16 @@ export function usePager({ root, whose, enabled = true, onFront, onSettle }) {
     s.moving = false;
     const box = root.current;
     if (!box) return;
-    for (const [node] of parts()) {
+    // (Only what was moved, and nothing is measured: this runs each time the shrine comes back.)
+    for (const node of s.moved) {
       node.style.transform = "";
       node.style.opacity = "";
     }
+    s.moved.clear();
     box.removeAttribute("data-moving");
     box.removeAttribute("data-near");
     document.documentElement.removeAttribute("data-shrine-turning");
-  }, [root, parts]);
+  }, [root]);
 
   const settle = useCallback(
     (to, speed = 0) => {

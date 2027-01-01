@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
 import { createDust, lineAreas } from "./dust.js";
+import { viewerOpen } from "./viewer.js";
 
 import { COVER_AFTER_MS, revealedSpoilers, spoilerParts } from "./spoilerRules.js";
 
@@ -29,7 +30,7 @@ export function useSpoiler(message) {
     const wait = revealedSpoilers.get(key) + COVER_AFTER_MS - Date.now();
     timer.current = setTimeout(() => {
       // Not while one of its photos is open full screen: the minute starts again when it closes.
-      if (document.querySelector(".pswp--open")) {
+      if (viewerOpen()) {
         revealedSpoilers.set(key, Date.now());
         arm();
         return;

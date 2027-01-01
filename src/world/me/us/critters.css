@@ -3,13 +3,16 @@
    Units in here are the drawing's own (100 wide, the ground at 86). Only transform and opacity move. */
 .cr { flex: none; display: block; max-width: none; height: auto; aspect-ratio: 100 / 92; overflow: visible; }
 .cr g, .cr path { transform-box: view-box; }
+/* laid out in sheets (critters.jsx Laid): 100 by 92, as large as it is seen */
+:where(.cr[data-sheets]) { position: relative; }
+.cr__in.lay { width: 100px; height: 92px; transform: scale(var(--lay-k, .7)); }
 .cr__turn { transform-origin: 50px 86px; }
 .cr__turn[data-flip] { transform: scaleX(-1); }
 
 /* ---------- faces ---------- */
 :is(.cr__shut, .cr__glad, .cr__laugh) { opacity: 0; }
-:is([data-pose="sleep"], [data-pose="happy"]) > .cr__turn .cr__open, [data-pose="happy"] > .cr__turn .cr__mouth, [data-pose="happy"] > .cr__turn .cr__teeth, .cr[data-pose="sleep"] .cr__brow { opacity: 0; }
-[data-pose="sleep"] > .cr__turn .cr__shut, [data-pose="happy"] > .cr__turn :is(.cr__glad, .cr__laugh) { opacity: 1; }
+:is([data-pose="sleep"], [data-pose="happy"]) > :where(.cr__in) > .cr__turn .cr__open, [data-pose="happy"] > :where(.cr__in) > .cr__turn .cr__mouth, [data-pose="happy"] > :where(.cr__in) > .cr__turn .cr__teeth, .cr[data-pose="sleep"] .cr__brow { opacity: 0; }
+[data-pose="sleep"] > :where(.cr__in) > .cr__turn .cr__shut, [data-pose="happy"] > :where(.cr__in) > .cr__turn :is(.cr__glad, .cr__laugh) { opacity: 1; }
 
 /* ---------- the small life of everyone ---------- */
 .cr__breath { animation: cr-breath 3.2s ease-in-out var(--own) infinite; }

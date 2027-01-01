@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { enterStep, goingBack, tellStage } from "./journey.js";
 import { plain, wordsOf } from "./words.js";
+import { useClearTop } from "../../../shared/opening/clearTop.js";
 
 const HEART = "M12 20.2C5.600 15.800 2.800 12.300 2.800 8.700 2.800 6 4.900 3.900 7.500 3.900c1.900 0 3.500 1 4.500 2.700 1-1.700 2.600-2.700 4.500-2.700 2.600 0 4.700 2.100 4.700 4.800 0 3.600-2.800 7.100-9.200 11.500Z";
 export const Heart = (props) => (
@@ -130,6 +131,7 @@ export function InviteCorner({ busy = false }) {
  */
 export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, corner = true, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
   const root = useRef(null);
+  useClearTop();
   const low = Boolean(useContext(InviteCornerContext)) || at !== undefined;
   const back = onBack && (
     <Back

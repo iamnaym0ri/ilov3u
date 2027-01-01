@@ -10,11 +10,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ALBUM_MAX, newClientId } from "../../lib/chat.js";
 import { firstWords, keepFirstWords } from "../../lib/firstWords.js";
+import { keepWords, keptWords } from "../../lib/here.js";
 import { useBigField, usePull } from "./bigField.js";
 import { partsOf } from "./longText.js";
 import { lonelySongLink } from "../../../shared/songLinks.js";
 import { haptic, isAppShell, tapFeedback } from "../../lib/native.js";
-import { prepare, release } from "./attachments.js";
+import { isFilm, release, takeFiles, whyNot } from "./attachments.js";
+import { onPick as onPicked, pickPhotos, sendsByItself } from "../../lib/sendJobs.js";
 import { createDust } from "./dust.js";
 import { clock } from "./media.jsx";
 import { snippetOf } from "./Message.jsx";
@@ -29,6 +31,7 @@ import { completeEmoji, emojiMapFor, emojiParts, suggestEmoji, typedQuery } from
 import { RichField, looksLikeSticker, setText as setFieldText, stickerPng } from "./RichField.jsx";
 import PlusMenu from "./PlusMenu.jsx";
 import Recorder from "./Recorder.jsx";
+import { Ring } from "./Going.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { grow } from "./glide.js";
 import SignalPicker from "./SignalPicker.jsx";
@@ -96,6 +99,20 @@ function OnceGlyph({ size = 15 }) {
  * it once, then it's gone), never both. The caption has its own switch: the field's eye. The
  * thumbnails show what's on: blurred, and a ① on each.
  */
+/** Its small picture the moment there is one; a thin ring on it for as long as it's being got ready. */
+function TrayPicture({ attachment: a }) {
+  const src = a.type === "video" ? (a.poster?.previewUrl ?? a.previewUrl) : a.previewUrl;
+  if (a.type === "sticker") return <img src={src} alt="" draggable="false" />;
+  return (
+    <>
+      {src && <img key="picture" className="snd-came" src={src} alt="" draggable="false" />}
+      <span className="snd-ready" data-bare={!src || undefined} data-done={!a.getting || undefined} role={a.getting ? "img" : undefined} aria-label={a.getting ? "getting it ready" : undefined}>
+        <Ring value={a.getting ? (a.progress ?? 0) : 100} size={30} width={2} />
+      </span>
+    </>
+  );
+}
+
 function Tray({ attachments, onRemove, spoiler, once, onToggle }) {
   const photos = attachments.some((a) => a.type !== "sticker");
   return (
@@ -112,9 +129,9 @@ function Tray({ attachments, onRemove, spoiler, once, onToggle }) {
       )}
       <div className="tray" role="list" aria-label={`${attachments.length} of ${ALBUM_MAX} attached`} data-spoiler={spoiler || undefined} data-once={once || undefined}>
         {attachments.map((a) => (
-          <span key={a.id} className="tray__item" role="listitem" data-type={a.type ?? "loading"} aria-label={a.type === "sticker" ? "a sticker" : undefined}>
-            {a.previewUrl || a.poster?.previewUrl ? <img src={a.type === "video" ? (a.poster?.previewUrl ?? "") : a.previewUrl} alt="" draggable="false" /> : <span className="tray__loading" aria-label="getting it ready" />}
-            {a.type === "video" && (
+          <span key={a.id} className="tray__item" role="listitem" data-type={a.type} aria-label={a.type === "sticker" ? "a sticker" : undefined}>
+            <TrayPicture attachment={a} />
+            {a.type === "video" && a.duration > 0 && (
               <span className="tray__duration" aria-hidden="true">
                 <ChatIcon name="play" size={10} stroke={2.4} /> {clock(a.duration)}
               </span>
@@ -280,7 +297,9 @@ const lastTab = () => {
 
 export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw, keys, messages = [], carry, signals }) {
   // What they wrote while they waited for their person (lib/firstWords.js) stands here once, until the first message goes.
-  const [first] = useState(firstWords);
+  // (So does what stood here unsent when the page had to be loaded again: lib/here.js.)
+  const [early0] = useState(firstWords);
+  const [first] = useState(() => early0 || keptWords());
   const [text, setText] = useState(first);
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
@@ -358,12 +377,16 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       draft.current = null;
     }
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
-  const early = useRef(Boolean(first));
+  const early = useRef(Boolean(early0));
   useEffect(() => {
     if (!early.current || editing) return;
     keepFirstWords(text);
     early.current = Boolean(text);
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const timer = setTimeout(() => keepWords(editing ? draft.current : text), 300);
+    return () => clearTimeout(timer);
+  }, [text, editing]);
   // Local development only: ?focus=1 raises the keyboard, so the Simulator can test the composer.
   useEffect(() => {
     if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("focus")) setTimeout(() => field.current?.focus(), 600);
@@ -460,38 +483,54 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     if (photos.length) addFiles(photos);
   }
 
+  const inTray = useRef(attachments); // (there at once, also before it's drawn)
+  inTray.current = attachments;
+  const add = (more) => {
+    if (!more.length) return;
+    inTray.current = [...inTray.current, ...more];
+    setAttachments((current) => [...current, ...more]);
+  };
+  const sent = useRef(new Set()); // the ones that left with a message: theirs now
+  const roomLeft = () => ALBUM_MAX - inTray.current.filter((a) => a.type !== "sticker").length;
+  /** More is known of one in the tray: its picture, its length, that it's ready, or why it can't come. */
+  const known = (id, next) => {
+    const why = next.failed ? whyNot(next.failed) : next.error;
+    if (!inTray.current.some((a) => a.id === id)) {
+      if (sent.current.has(id)) return;
+      if (next.failed) setHint(why);
+      else if (!why && !next.native) release(next);
+      return;
+    }
+    if (why) setHint(why);
+    setAttachments((current) => (why ? current.filter((a) => a.id !== id) : current.map((a) => (a.id === id ? next : a))));
+  };
+  const knownNow = useRef(known);
+  knownNow.current = known;
+  useEffect(() => onPicked((pick) => knownNow.current(pick.id, pick)), []);
+
+  /** iOS's own picker in the app (the photos are in the tray as it closes), the browser's elsewhere. */
+  async function choose() {
+    if (!sendsByItself()) return picker.current?.click();
+    const room = roomLeft();
+    if (room <= 0) return setHint(`up to ${ALBUM_MAX} at a time ♡`);
+    const chosen = await pickPhotos(room).catch(() => setHint("your photos didn’t open. try again in a moment?") ?? []);
+    return add(chosen);
+  }
+
   async function addFiles(files) {
-    const list = [...files].filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/") || /\.(mov|mp4|m4v|heic|jpe?g|png|webp|gif)$/i.test(file.name ?? ""));
+    const list = [...files].filter((file) => file.type.startsWith("image/") || isFilm(file) || /\.(heic|jpe?g|png|webp|gif)$/i.test(file.name ?? ""));
     if (!list.length) return;
-    const room = ALBUM_MAX - attachments.filter((a) => a.type !== "sticker").length;
+    const room = roomLeft();
     if (room <= 0) return setHint(`up to ${ALBUM_MAX} at a time ♡`);
     if (list.length > room) setHint(`up to ${ALBUM_MAX} at a time ♡ the first ${room} are in.`);
-    const placeholders = list.slice(0, room).map((file, i) => ({ id: `loading-${Date.now()}-${i}`, loading: true, name: file.name }));
-    setAttachments((current) => [...current, ...placeholders]);
     setPanel(null);
-    await Promise.all(
-      list.slice(0, room).map(async (file, i) => {
-        const ready = await prepare(file);
-        setAttachments((current) => {
-          if (!current.some((a) => a.id === placeholders[i].id)) {
-            release(ready);
-            return current;
-          }
-          if (ready.error) {
-            setHint(ready.error);
-            return current.filter((a) => a.id !== placeholders[i].id);
-          }
-          return current.map((a) => (a.id === placeholders[i].id ? ready : a));
-        });
-      }),
-    );
+    const taken = takeFiles(list.slice(0, room), (id, next) => knownNow.current(id, next));
+    add(Array.isArray(taken) ? taken : await taken);
   }
 
   function remove(id) {
-    setAttachments((current) => {
-      release(current.find((a) => a.id === id));
-      return current.filter((a) => a.id !== id);
-    });
+    release(inTray.current.find((a) => a.id === id));
+    setAttachments((current) => current.filter((a) => a.id !== id));
   }
 
   function clearAfterSend() {
@@ -508,10 +547,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
 
   function send({ sure = false } = {}) {
     // The tray's switches only count while there are photos in it; the eye counts for any words.
-    const hasPhotos = attachments.some((a) => a.type !== "sticker" && !a.loading);
+    const hasPhotos = attachments.some((a) => a.type !== "sticker");
     const asOnce = once && hasPhotos;
     const body = text.trim();
-    const ready = attachments.filter((a) => !a.loading);
     if (editing) {
       if (editing.kind === "text" && body.length > TEXT_MAX) return setHint(`a message holds ${TEXT_MAX.toLocaleString("en-GB")} characters, and this one has ${body.length.toLocaleString("en-GB")}.`);
       if (editing.kind === "text" && !body) return setHint("a message can’t be empty ♡ delete it instead?");
@@ -523,13 +561,14 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       notifyTyping("");
       return;
     }
-    if (attachments.some((a) => a.loading)) return setHint("one moment, still getting them ready…");
+    // (Still being got ready is no reason to wait: that goes on behind the message.)
     // (They stay in the tray, and go by themselves once there's room.)
     if (hasPhotos && !sure && !photoRoom.may({ kept: () => send({ sure: true }), say: setHint })) return;
     // Stickers go first, each as its own little message; then the photos (with the words as their
     // caption) or the words. A reply quotes only the first thing sent.
-    const stickers = ready.filter((a) => a.type === "sticker");
-    const photos = ready.filter((a) => a.type !== "sticker");
+    const stickers = attachments.filter((a) => a.type === "sticker");
+    const photos = attachments.filter((a) => a.type !== "sticker");
+    photos.forEach((a) => sent.current.add(a.id));
     let quote = replyTo;
     const next = () => {
       const value = quote;
@@ -558,7 +597,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
         ...(hideWords && caption ? { spoilerCaption: true } : {}),
         ...(asOnce ? { once: true } : {}),
       });
-      if (body && !caption) for (const part of partsOf(body, TEXT_MAX)) go({ clientId: newClientId(), kind: "text", body: part, replyTo: null, ...(hideWords ? { spoiler: true } : {}) });
+      if (body && !caption) for (const part of partsOf(body, TEXT_MAX)) go({ clientId: newClientId(), kind: "text", body: part, replyTo: null, behindPhotos: true, ...(hideWords ? { spoiler: true } : {}) });
     } else if (body && !hideWords && lonelySongLink(body)) {
       // One music link and nothing else: a song card. It holds the link only; each phone fetches
       // the title, cover and preview itself (lib/songCard.js), so the server never learns the song.
@@ -723,7 +762,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   // What the plus holds, in the order it's used.
   const closePlus = useCallback(() => setPanel((now) => (now === "plus" ? null : now)), []);
   const extras = [
-    { key: "photos", label: "photos & videos", disabled: attachments.length >= ALBUM_MAX, onPick: () => photoRoom.may({ kept: () => picker.current?.click(), say: setHint }) && picker.current?.click() },
+    { key: "photos", label: "photos & videos", disabled: attachments.length >= ALBUM_MAX, onPick: () => photoRoom.may({ kept: choose, say: setHint }) && choose() },
     ...(onDraw ? [{ key: "draw", label: "draw a love note", onPick: onDraw }] : []),
   ];
 

@@ -7,6 +7,7 @@ import { isAppShell } from "../../lib/native.js";
 import { introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/intro/introSeen.js";
 import { InviteCornerContext } from "../../world/onboarding/journey/ui.jsx";
 import { setJoining, useJoining } from "../../lib/joining.js";
+import { useClearTop } from "./clearTop.js";
 import AppSignIn from "./AppSignIn.jsx";
 import FrontPage from "./FrontPage.jsx";
 import InvitePage from "./InvitePage.jsx";
@@ -21,11 +22,14 @@ function NoIntro({ onDone }) {
 }
 
 /** The pink, while something is being decided (the builder's own "still loading" block, lists/123). */
-const Blank = () => (
-  <div className="app-signin app-signin--blank">
-    <PageLoader />
-  </div>
-);
+function Blank() {
+  useClearTop();
+  return (
+    <div className="app-signin app-signin--blank">
+      <PageLoader />
+    </div>
+  );
+}
 
 /**
  * The app's front door ("/" inside the app). Signed in, it goes straight to the world; signed out,

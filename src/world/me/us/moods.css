@@ -4,10 +4,13 @@
    Transform and opacity only; every part's act is as long as the whole one, so nothing gets out of step. */
 .mood { flex: none; display: block; max-width: none; overflow: visible; }
 .mood :is(g, path, circle, ellipse) { transform-box: view-box; }
+/* laid out in sheets (moods.jsx Laid): 46 by 46, as large as it is seen */
+:where(.mood[data-sheets]) { position: relative; }
+.mood .mood__in { width: 46px; height: 46px; }
 /* (On a dark ground what's round a face is drawn in its light.) */
-:root[data-scheme="dark"] .mood > :not(.m-all, ellipse) { color: var(--f-glow); }
-:root[data-scheme="dark"] .mood > :is(.m-clock, .m-puff, .m-steam) { color: var(--f-line); }
-.mood--bare > :not(.m-all) { display: none; }
+:root[data-scheme="dark"] :is(.mood, .mood__in, .mood__in > svg) > :not(.m-all, .m-shade, .mood__in, ellipse, svg) { color: var(--f-glow); }
+:root[data-scheme="dark"] :is(.mood, .mood__in, .mood__in > svg) > :is(.m-clock, .m-puff, .m-steam) { color: var(--f-line); }
+:is(.mood--bare, .mood--bare > .mood__in) > :not(.m-all, .mood__in) { display: none; }
 
 /* where each part turns */
 .mood .m-pupil { transform-box: fill-box; transform-origin: center; }

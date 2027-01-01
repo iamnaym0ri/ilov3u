@@ -34,7 +34,7 @@ import ThumbHeart from "./thumb/ThumbHeart.jsx";
 import UsTitle from "./UsTitle.jsx";
 import { Scene, Settled } from "./scenes/Scene.jsx";
 import { usePageTitle } from "../../../lib/pageTitle.js";
-import MemoryGrid, { MemoryPicture } from "./MemoryGrid.jsx";
+import MemoryGrid from "./MemoryGrid.jsx";
 import { critterOf } from "./critters.jsx";
 import CritterSheet, { useNewFriend } from "./CritterSheet.jsx";
 import { MeetSheet } from "../MeetCard.jsx";
@@ -202,7 +202,6 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
   const opened = link.play && !still;
   const close = () => setSheet(null);
   useNewFriend(me, () => setSheet((was) => was ?? "critter"));
-  const [picture, setPicture] = useState(null); // a kept photo, opened from the journey
   // The page stays behind its own pages (KeptTabs.jsx): what lay open over it as one went there is closed when it's back.
   useEffect(
     () => () => {
@@ -210,7 +209,6 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
       setSheet(null);
       setLooks(false);
       setCounting(null);
-      setPicture(null);
     },
     [],
   );
@@ -285,11 +283,10 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
       </div>
 
       {/* A sheet that breaks closes; the next one opens as ever. */}
-      <Guard kind="quiet" name="us sheets" at={`${sheet} ${Boolean(picture)} ${Boolean(counting)}`} onBroke={() => (close(), setPicture(null), setCounting(null))}>
+      <Guard kind="quiet" name="us sheets" at={`${sheet} ${Boolean(counting)}`} onBroke={() => (close(), setCounting(null))}>
         <HalfSheet open={sheet === "mine"} onClose={close} today={myToday} partnerName={theirName} partner={partner} paired={paired} card={me} />
         {paired && <PartnerSheet open={sheet === "theirs"} onClose={close} partner={partner} name={theirName} today={theirToday} onSent={beat} me={me} />}
-        <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} kinds={kinds} onClose={close} onStory={() => setSheet("story")} onPicture={(memory, node) => setPicture({ memory, node })} />
-        {picture && <MemoryPicture {...picture} onClose={() => setPicture(null)} />}
+        <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} kinds={kinds} onClose={close} onStory={() => setSheet("story")} />
         <StorySheet open={sheet === "story"} onClose={close} together={together} />
         <CritterSheet open={sheet === "critter"} onClose={close} card={me} partner={partner} partnerName={theirName} />
         <CountSheet at={counting} design={count} onClose={() => setCounting(null)} />

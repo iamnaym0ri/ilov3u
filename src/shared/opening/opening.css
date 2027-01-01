@@ -31,6 +31,8 @@
   --op-z: #b08ade;
   --op-hem: #5a3147;
 }
+/* The same run of the app, loaded again: the page's own ground, nothing on it. */
+.opening--quiet .opening__cover { background: var(--bg); }
 .opening i,
 .opening b {
   font: inherit;

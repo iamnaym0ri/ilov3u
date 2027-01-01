@@ -17,12 +17,12 @@ const noComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("A1 with a feeling, the tab bar takes the page's own bg on every tab; a chosen chat look keeps its own", () => {
   const tabs = noComments(read("src/shared/AppTabBar.css"));
-  const rule = /:root\[data-feeling\] body:not\(:has\(\.chat:not\(\[data-theme="lilac"\]\)\)\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);\s*\}/;
+  const rule = /:root\[data-feeling\]:not\(\[data-chat-tone\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);\s*\}/;
   assert.match(tabs, rule);
   // The bar still paints from the token, so the rule reaches it.
   assert.match(tabs, /\.app-tabs \{[^}]*background: color-mix\(in srgb, var\(--tab-bar-bg\) 94%, transparent\);/);
-  // The chat's own rule stays (it also covers a mood without a feeling).
-  assert.match(read("src/world/chat/theme/tint.css"), /body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
+  // A chat with a look of its own says so on <html> while it's open (lib/scheme.js wearChat).
+  assert.match(tabs, /:root\[data-chat-tone\] \.app-tabs \{ --tab-bar-bg: var\(--chat-tabs\);/);
 });
 
 test("A2 the charms drift behind the page in the app: no top layer, no portal, below every card", () => {

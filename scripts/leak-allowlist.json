@@ -240,16 +240,8 @@
   {
     "file": "App.app.dSYM/Contents/Resources/DWARF/App",
     "label": "<personal-5>",
-    "count": 1,
-    "section": "__DWARF,__apple_names",
-    "reason": "The app's own dSYM, looked at again for build 32 (request 646): exactly 1 place in __apple_names, the name table's numbers (the names themselves live in __debug_str), the low three bytes of one 4-byte number (aligned, its high byte zero), which match a short case-insensitive pattern. Not text, and a dSYM isn't in the app. Build 29's 1 in the symbol table and its ip-1 in __debug_info are gone and so are their entries. One more, or one anywhere else, fails the archive."
-  },
-  {
-    "file": "App.app.dSYM/Contents/Resources/DWARF/App",
-    "label": "<personal-5>",
-    "count": 1,
-    "split": true,
-    "section": "__DWARF,__apple_names",
-    "reason": "The app's own dSYM, looked at again for build 32 (request 646): exactly 1 place in __apple_names, the name table's numbers (the names themselves live in __debug_str), where bytes of neighbouring numbers match a short case-insensitive pattern only once the zero bytes between them are left out (masked context checked: numbers on both sides). Not text, and a dSYM isn't in the app. Build 29's 1 in the symbol table and its ip-1 in __debug_info are gone and so are their entries. One more, or one anywhere else, fails the archive."
+    "count": 2,
+    "section": "__LINKEDIT,__symtab",
+    "reason": "The app's own dSYM, looked at again for build 33 (request 691): exactly 2 places in the symbol table, each on a record's edge: the low three bytes of its string offset (a number; the names themselves live in the string table, which is never allowed), which match a short case-insensitive pattern. Not text, and a dSYM isn't in the app. Build 32's 2 in __apple_names are gone and so are their entries. One more, or one anywhere else, fails the archive."
   }
 ]

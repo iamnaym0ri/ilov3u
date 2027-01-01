@@ -68,7 +68,7 @@ test("a read mid-way never takes a change back; a failure is undone and told, wi
   assert.deepEqual(h.shown(), [], "undone");
   // What the note says (shared/UndoNote.jsx reads it).
   const source = readFileSync(new URL("../src/lib/optimistic.js", import.meta.url), "utf8");
-  assert.match(source, /tellTrouble\(\{ words: failWords, retry: \(\) => act\(\{ what, key, apply, work, failWords \}\) \}\)/);
+  assert.match(source, /tellTrouble\(\{ words: error\?\.words \?\? failWords, retry: error\?\.isFinal \? null : \(\) => act\(\{ what, key, apply, before, work, failWords \}\) \}\)/);
   tellTrouble(null);
 });
 

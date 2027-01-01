@@ -6,8 +6,8 @@
    bubble-theirs and input-bg, the same mix (theirs and the field at half): mine stays pale, in the
    feeling's colour (#289 B2). The looks preview (.chat-preview) and the header lab (.chat-themed)
    take exactly what the chat takes, so a preview never disagrees with the chat. The tab bar's own
-   tab-bar-bg starts from white, not bg's pink, so under the chat it takes bg too (a blue or grey
-   feeling left an edge). A day without a feeling keeps the first theme as it is (today's colour,
+   tab-bar-bg starts from white, not bg's pink, so under the chat it takes bg too, as on every tab
+   (shared/AppTabBar.css; a blue or grey feeling left an edge). A day without a feeling keeps the first theme as it is (today's colour,
    which used to tint it too, is gone: lists/110 fix 3); a chosen look keeps everything.
    Kept out of themes.css, whose blocks are plain hex for scripts/test-chat-themes.mjs. */
 :root[data-feeling] :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"] {
@@ -18,15 +18,11 @@
   --chat-theirs: var(--bubble-theirs);
   --chat-field: var(--input-bg);
 }
-:root[data-feeling] body:has(.chat[data-theme="lilac"]) .app-tabs {
-  --tab-bar-bg: var(--bg);
-}
 /* Colours of their own stand on the first theme's light bars. In the dark app the day's dark ground stays out of
    them, and the tab bar goes with them (ChatPage's useChatTone). */
 :root[data-scheme="dark"][data-feeling] :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"][data-custom] {
   --chat-bar: #fff8f3;
   --chat-field: #ffffff;
 }
-:root[data-scheme="dark"][data-chat-tone] body:has(.chat[data-custom]) .app-tabs { --tab-bar-bg: var(--chat-tabs); }
 /* Their own pink on those light bars is nearly nothing: what is drawn in it takes the bar's ink. */
 :root[data-scheme="dark"] .chat[data-custom] :is(.composer__plus, .composer__gif, .chat__e2e) { color: var(--chat-bar-ink); }

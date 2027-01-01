@@ -167,7 +167,7 @@
 .tk-heart-glow { position: absolute; z-index: 0; pointer-events: none; left: 143px; top: 79px; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tk-theirs) 46%, transparent) 36%, transparent); opacity: 0; transition: opacity 300ms ease; }
 .tk-heart-at[data-theirs] + .tk-heart-glow { opacity: 1; }
 /* A press gives a little; while they hold out a thumb, the heart beats for it. (`scale`, as the drawing's own moves use transform.) */
-.us-link__kn .drop { transition: scale var(--t-small) var(--go); }
+.us-link .drop { transition: scale var(--t-small) var(--go); }
 .us-hero:has(.tk-heart-at:active) .us-link .drop { scale: .88; }
 .us-hero:has(.tk-heart-at[data-theirs]:not([data-calm])) .us-link .beat { animation: us-beat 1.15s cubic-bezier(.3, 0, .3, 1) infinite; }
 

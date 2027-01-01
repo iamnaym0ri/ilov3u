@@ -50,7 +50,7 @@ function useOnScreen(ref) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (!ref.current || typeof IntersectionObserver === "undefined") return setOn(true);
-    const watcher = new IntersectionObserver((seen) => setOn(seen.at(-1).isIntersecting), { rootMargin: "40px -2px" });
+    const watcher = new IntersectionObserver((seen) => setOn(seen.at(-1).isIntersecting), { rootMargin: "240px -2px" });
     watcher.observe(ref.current);
     return () => watcher.disconnect();
   }, [ref]);

@@ -31,9 +31,16 @@
 @keyframes tip-in { from { opacity: 0; transform: scale(.7) translateY(-4px); } }
 
 /* A living flame: three tongues that never move together, and two sparks once in a while. */
-.flame { overflow: visible; transition: transform var(--t-tap) var(--go); }
-.flame * { transform-box: fill-box; transform-origin: 50% 100%; }
-.flame__glow { opacity: .2; transform-origin: 50% 50%; animation: flame-glow 2.6s ease-in-out infinite; }
+.flame { position: relative; display: inline-block; flex: none; transition: transform var(--t-tap) var(--go); }
+.flame > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.flame g * { transform-box: fill-box; transform-origin: 50% 100%; }
+/* (Each moves round its own foot, in shares of the sheet of 32.) */
+.flame > .flame__outer { transform-origin: 50% 87.5%; }
+.flame > .flame__mid { transform-origin: 50% 80.625%; }
+.flame > .flame__core { transform-origin: 50% 80.94%; }
+.flame > .flame__spark { transform-origin: 34.375% 31.56%; }
+.flame > .flame__spark--b { transform-origin: 68.75% 27.81%; }
+.flame__glow { opacity: .2; transform-origin: 50% 59.375%; animation: flame-glow 2.6s ease-in-out infinite; }
 .flame__outer { animation: flame-a 1.7s ease-in-out infinite; }
 .flame__mid { animation: flame-b 1.25s ease-in-out infinite; }
 .flame__core { animation: flame-c .95s ease-in-out infinite; }
@@ -46,7 +53,7 @@
 @keyframes flame-b { 0%, 100% { transform: none; } 35% { transform: scale(1.05, .93) skewX(5deg); } 70% { transform: scale(.93, 1.08) skewX(-4deg); } }
 @keyframes flame-c { 0%, 100% { transform: none; } 50% { transform: scale(.9, 1.14); } }
 @keyframes flame-glow { 0%, 100% { transform: scale(.92); } 50% { transform: scale(1.12); } }
-@keyframes flame-spark { 0% { opacity: 0; transform: translateY(8px); } 12% { opacity: 1; } 34% { opacity: 0; transform: translate(3px, -9px) scale(.4); } 100% { opacity: 0; } }
+@keyframes flame-spark { 0% { opacity: 0; transform: translateY(25%); } 12% { opacity: 1; } 34% { opacity: 0; transform: translate(9.375%, -28.125%) scale(.4); } 100% { opacity: 0; } }
 
 .profile-card {
   position: relative; display: block; width: 100%; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-card, 24px);

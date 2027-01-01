@@ -8,7 +8,7 @@
 .cr:is([data-small], [data-still]) .cf-loose { display: none; }
 .cf-star { transform-box: view-box; }
 /* (their hair is a cr__sprig for wear.jsx alone: a scarf goes round the neck, not round all that hair) */
-svg :is(.cf-hair, .cf-lock) { animation: none; }
+:is(svg, span) :is(.cf-hair, .cf-lock) { animation: none; }
 /* (glad: their eyes are shut and their head goes with the leap) */
 .cr.cr:is([data-kind="elf"], [data-kind="fairy"], [data-kind="mermaid"], [data-kind="angel"])[data-pose="happy"] :is(.cr__eyes, .cr__nod) { animation: none; }
 .cr.cr:is([data-kind="elf"], [data-kind="fairy"], [data-kind="mermaid"], [data-kind="angel"])[data-pose="sleep"] .cr__eyes { animation: none; }

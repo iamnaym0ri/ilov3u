@@ -94,7 +94,7 @@ export function FrameGifts({ gifts = [], own = false, front = true, onTap }) {
   const { placing } = useScene();
   useEffect(() => {
     if (!root.current || typeof IntersectionObserver === "undefined") return setOnScreen(true);
-    const watcher = new IntersectionObserver((seen) => setOnScreen(seen.at(-1).isIntersecting), { rootMargin: "40px -2px" });
+    const watcher = new IntersectionObserver((seen) => setOnScreen(seen.at(-1).isIntersecting), { rootMargin: "240px -2px" });
     watcher.observe(root.current);
     return () => watcher.disconnect();
   }, []);

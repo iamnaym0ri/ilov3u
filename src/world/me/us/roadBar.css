@@ -1,0 +1,9 @@
+/* The bar of the whole road (RoadBar.jsx): its words, and behind them a breath of the land under it that fades out below. The
+   layer and its mask stand still; only its one colour changes. */
+.road-page__bar { position: absolute; z-index: 5; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; padding: env(safe-area-inset-top) 6px 0; color: #2d0e1b; transition: color .24s linear; }
+.road-page__bar[data-ink="light"] { color: #fffaf6; }
+.road-page__bar h2 { margin: 0; font: 700 23px/48px var(--font-hand); text-align: center; }
+.road-page__bar button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--rd-go); }
+.road-page__bar button:active { transform: scale(.86); }
+.rm-veil { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 48px + 32px); pointer-events: none; }
+.rm-veil__in { position: absolute; inset: 0; opacity: 0; -webkit-mask: linear-gradient(#000 calc(100% - 50px), rgb(0 0 0 / .95) calc(100% - 42px), rgb(0 0 0 / .8) calc(100% - 33px), rgb(0 0 0 / .56) calc(100% - 24px), rgb(0 0 0 / .3) calc(100% - 15px), rgb(0 0 0 / .1) calc(100% - 7px), transparent); mask: linear-gradient(#000 calc(100% - 50px), rgb(0 0 0 / .95) calc(100% - 42px), rgb(0 0 0 / .8) calc(100% - 33px), rgb(0 0 0 / .56) calc(100% - 24px), rgb(0 0 0 / .3) calc(100% - 15px), rgb(0 0 0 / .1) calc(100% - 7px), transparent); }

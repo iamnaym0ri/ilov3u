@@ -94,8 +94,9 @@ export const NameArt = memo(function NameArt({ text, font = "flourish", colour =
     const known = naturals.get(key);
     let fit = known ? fitOf(known) : 1;
     box.style.setProperty("--fit", fit);
+    let natural = 0;
     const measure = () => {
-      const natural = line.offsetWidth / fit;
+      natural = line.offsetWidth / fit || natural;
       if (!natural) return;
       const next = fitOf(natural);
       if (Math.abs(next - fit) > 0.004) box.style.setProperty("--fit", (fit = next));
@@ -106,7 +107,11 @@ export const NameArt = memo(function NameArt({ text, font = "flourish", colour =
     if (typeof ResizeObserver === "undefined") return undefined;
     const watch = new ResizeObserver(measure);
     watch.observe(line);
-    return () => watch.disconnect();
+    return () => {
+      watch.disconnect();
+      // (As it was last, with every font there. Some other font is nearly always still on its way while it's measured.)
+      if (natural && document.fonts?.status === "loaded") naturals.set(key, natural);
+    };
   }, [letters, font, effect, size, width]);
   // Another effect chosen while it shows: it makes its entrance. (The page's own opening does it by itself.)
   const first = useRef(effect);

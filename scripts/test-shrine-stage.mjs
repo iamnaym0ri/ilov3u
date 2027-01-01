@@ -4,6 +4,7 @@
 // accepts them), the pins about the person (sealed pins; a few types free), plain letters in the
 // design fields, the free plan's gates (off for now), the frame switch, and the shrine's
 // notification title with previews hidden. The page's parts render in test-shrine.mjs.
+import { registerHooks } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +14,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CANDLE_HOURS, FONTS, FRAMES, BACKGROUNDS, HEART_REACTION, NOTICE, PIN, TICK, WISH, foldShrine } from "../shared/shrine.js";
 import { LIMITS_ON, SHRINE_LIMITS, countShrine, shrineAllows, shrineFree } from "../shared/limits.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../shared/plainLetters.js";
-import { flushShrineNotices, shrineKey, useShrineActions } from "../src/lib/shrine.js";
+
+// Round 13: shrine.js now reaches api.js, which reads Vite's import.meta.env: empty here.
+registerHooks({
+  load: (url, context, next) => {
+    const made = next(url, context);
+    return /\/src\/[^?]*\.jsx?$/.test(url) ? { ...made, source: `import.meta.env ??= {};${made.source}` } : made;
+  },
+});
+const { flushShrineNotices, shrineKey, useShrineActions } = await import("../src/lib/shrine.js");
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const cp = (...codes) => String.fromCodePoint(...codes);

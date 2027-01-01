@@ -2,9 +2,7 @@
 // with the feeling of its season and its day). Back to front: the ground with the road and the thread, what stands around it
 // (each part grows out of the ground once, as it comes into sight), the photo, the place, the words, the air.
 import { memo, useMemo } from "react";
-import { useMediaUrl } from "../../../lib/chatMedia.js";
 import { haptic } from "../../../lib/native.js";
-import { picturesOf } from "../../chat/memories/useMemories.js";
 import { Blend } from "./blend.jsx";
 import { Tap } from "./celebrate.jsx";
 import { nice } from "./DaysCard.jsx";
@@ -14,8 +12,11 @@ import { BigTree, Bush, House, Lamp, r } from "./road.jsx";
 import { Bow, Far, Field, Small, Strewn, Yard, setOf } from "./roadLand.jsx";
 import { Air, Birds, Smoke, u } from "./roadLife.jsx";
 import { Bridge, Joint, Lake, Line, RoadClip, RoadTones, Stream, Way, braid, bridgeOf, fordOf, streamOf } from "./roadPath.jsx";
-import { FIRST } from "./roadRows.js";
-import { WIDE, besideOf, crossing, hill, lowOf, pointsOf, wayOf, wordsFrom } from "./roadWay.js";
+import { FIRST, highSign } from "./roadRows.js";
+import { Cards, Holder, turnsOf } from "./roadStands.jsx";
+import { WIDE, besideOf, crossing, hill, lowOf, placeIn, pointsOf, wayOf, wordsFrom } from "./roadWay.js";
+import { useDrawn } from "./roadDraw.js";
+import { SeasonSign } from "./SeasonSign.jsx";
 import { between, inkOn } from "./sky.js";
 
 const FULL = { weekday: "short", day: "numeric", month: "long", year: "numeric" };
@@ -23,27 +24,11 @@ const SHORT = { weekday: "short", day: "numeric", month: "short", year: "numeric
 const PLAIN = { day: "numeric", month: "short", year: "numeric" }; // (beside the largest there's less room)
 const number = (n) => n.toLocaleString("en-GB");
 
-/** A photo kept around then, pinned beside the road. */
-function Snap({ item, count, onOpen, words }) {
-  const src = useMediaUrl(item.type === "video" ? item.poster : item);
-  return (
-    <button type="button" className="stop__snap" onClick={onOpen} aria-label={`${count === 1 ? "a picture" : `${count} pictures`} you kept around ${words}`}>
-      <span>{src && <img src={src} alt="" loading="lazy" draggable={false} />}</span>
-      {count > 1 && <b>{count}</b>}
-    </button>
-  );
-}
-
-/** The little post a photo is pinned to, with its foot in the grass. (The photo itself is a button on top of it.) */
-const PhotoPost = ({ p, x, y }) => (
-  <g>
-    <ellipse cx={x} cy={y + 1.500} rx="12" ry="3.200" fill={p.ink} opacity=".2" />
-    <path d={`M${x} ${y}V${y - 104}`} {...p.line} strokeWidth="8.400" />
-    <path d={`M${x} ${y}V${y - 104}`} stroke={p.t("#c08a58")} strokeWidth="5.200" strokeLinecap="round" />
-    <path d={`M${x - 1.2} ${y - 3}V${y - 9}M${x + 1.2} ${y - 99}V${y - 104}`} stroke={p.t("#94633a")} strokeWidth="1.100" strokeLinecap="round" />
-    <path d={`M${x - 5} ${y + 2}q-3.500-4-5.500-9M${x - 3} ${y + 3}q-1-4-1-8M${x + 5} ${y + 2.5}q2.500-4 5.500-7`} fill="none" stroke={p.t("#5a9f55")} strokeWidth="2" strokeLinecap="round" />
-  </g>
-);
+/** Where what they kept on that very day hangs, on the outer side of the hill (roadStands.jsx). */
+const ownSpot = ({ h, kept }, right) => {
+  const w = kept[0].pieces[0].kind === "video" ? 96 : 80;
+  return { stands: kept, w, x: right ? WIDE - w / 2 - 5 : w / 2 + 5, y: r(h / 2 + 50) };
+};
 
 /** One part of what stands on a hill. `box`: where it is, `art`: the still part of it, `hang`: what sways from the height `y`
     where it's tied, `live`: what moves on it. */
@@ -127,7 +112,6 @@ const Scene = memo(function Scene({ id, row, last, next, i, x, high, before, aft
         {i === 0 && <Joint id={`${key}j`} x={before.x} walk={look.walk} tone={tone} lines={lines} />}
         {span && <Bridge {...span} part="over" />}
         {row.big && !fold && <Bow p={p} x={x} y={y + 2} s={0.84} colour={lines.pink} />}
-        {picture && <PhotoPost p={p} x={right ? WIDE - 45 : 45} y={r(y + 48)} />}
         {plain && !special.foot && <Small p={p} season={season} nth={nth} x={free + dir * 6} y={h - (row.brook ? 66 : 9)} />}
       </svg>
       {set && <Part box={outBox} art={<>{set.still}</>} live={set.live} late={40} />}
@@ -136,37 +120,24 @@ const Scene = memo(function Scene({ id, row, last, next, i, x, high, before, aft
       {special.out && !picture && <Part {...special.out} late={60} />}
       {special.way && <Part {...special.way} late={90} rise />}
       {special.foot && <Part {...special.foot} late={170} />}
+      {picture && <Holder p={p} season={season} nth={turnsOf([picture])[0]} lines={lines} late={90} {...picture} />}
       {special.party}
     </>
   );
 });
 
-const SIGNS = {
-  spring: <><path d="M8 8C5 4 6 1.500 8 1.500S11 4 8 8C11 4 14 4.500 14.500 6.500S12 10 8 8C12 10 12.500 13 11 14S7.500 13 8 8C7.500 13 5 15 3.500 13.500S4 10 8 8C4 10 1.500 9 1.500 7S4.500 4.500 8 8Z" fill="#ff9db5" /><circle cx="8" cy="8" r="1.900" fill="#f0a83c" /></>,
-  summer: <><path d="M8 .8V3M8 13V15.200M.8 8H3M13 8H15.200M2.900 2.900 4.500 4.500M11.500 11.500 13.100 13.100M2.900 13.100 4.500 11.500M11.500 4.500 13.100 2.900" stroke="#ef9a2a" strokeWidth="1.700" strokeLinecap="round" /><circle cx="8" cy="8" r="3.900" fill="#ffc53d" /></>,
-  autumn: <><path d="M8 1.500 9.800 4.500 13.500 3.800 12.300 7.300 15 9.300 11.300 10.200 11 13 8 11.300 5 13 4.700 10.200 1 9.300 3.700 7.300 2.500 3.800 6.200 4.500Z" fill="#e2672f" /><path d="M8 5V15" stroke="#96401f" strokeWidth="1.300" strokeLinecap="round" /></>,
-  winter: <path d="M8 1.200V14.800M2.100 4.600 13.900 11.400M13.900 4.600 2.100 11.400M6 2.500 8 4.200 10 2.500M6 13.500 8 11.800 10 13.500M2.300 7.200 4.600 6.200 4.300 3.700M13.700 8.800 11.400 9.800 11.700 12.300M13.700 7.200 11.400 6.200 11.700 3.700M2.300 8.800 4.600 9.800 4.300 12.300" fill="none" stroke="#4f8fcf" strokeWidth="1.400" strokeLinecap="round" strokeLinejoin="round" />,
-};
-/** The board where a season begins, on two legs in the edge of the hill (roadPage.css). */
-const SeasonSign = ({ season, children, ...rest }) => (
-  <span className="stop__season" {...rest}>
-    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false">{SIGNS[season === "bare" ? "winter" : season]}</svg>
-    {children}
-  </span>
-);
-
-/** The place above or below, from "x h low high" (a word, so nothing is drawn again for it). */
-const at = (words) => (([x, h, low, high]) => ({ x, h, low, high }))(words.split(" ").map(Number));
-
-/** One hill with its piece of the road and one place on it. */
-export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, before: over, after: under, look, day, drawn, come, onOpen, onPicture, onUnfold }) {
+/** One hill with its piece of the road and one place on it. `parts`: says when it's drawn, and in which light (roadDraw.js). */
+export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, before: over, after: under, look: light, day, parts, come, watch, onOpen, onPicture, onUnfold }) {
+  const drawn = useDrawn(parts, name);
+  const look = drawn ?? light;
   const { h, season, title, newSeason, size } = row;
-  const ink = inkOn(look.land(row).body);
+  const { body } = look.land(row);
+  const ink = inkOn(body);
   const right = x > WIDE / 2; // the road is on the right here: the words are on the left
   const dir = right ? -1 : 1;
   const y = h / 2;
-  const picture = row.kept?.[0];
-  const [before, after] = [useMemo(() => at(over), [over]), useMemo(() => at(under), [under])];
+  const picture = useMemo(() => (row.kept ? ownSpot(row, right) : null), [row, right]);
+  const [before, after] = [useMemo(() => placeIn(over), [over]), useMemo(() => placeIn(under), [under])];
   const from = wordsFrom(row);
   const edge = right ? { right: u(WIDE - (x - from)) } : { left: u(x + from) };
   const outer = row.big && !["own", "half"].includes(row.mood); // the sign stands where no string hangs
@@ -185,14 +156,10 @@ export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, 
   );
   const wide = size.w;
   return (
-    <li className="stop" data-row="" data-key={name} data-big={row.big || undefined} data-mood={row.mood} data-come={come || undefined} style={{ height: u(h), color: ink, zIndex: i + 2 }}>
+    <li className="stop" data-row="" data-key={name} data-big={row.big || undefined} data-mood={row.mood} data-night={look.night || undefined} data-come={come || undefined} style={{ height: u(h), color: ink, zIndex: i + 2, background: drawn ? undefined : body }}>
       {drawn && <Blend look={look}>{(now) => <Scene {...{ id, row, last, next, i, x, high, before, after, picture }} look={now} />}</Blend>}
-      {newSeason && <SeasonSign season={row.sign} style={right !== outer ? { left: u(12) } : { right: u(12) }}>{title}</SeasonSign>}
-      {drawn && picture && (
-        <span className="stop__kept" style={right ? { right: u(9), top: u(y - 44) } : { left: u(9), top: u(y - 44) }}>
-          <Snap item={picturesOf(picture.memory)[0]} count={row.kept.length} words={nice(row.date ?? row.items[0].date)} onOpen={(event) => onPicture(picture.memory, event.currentTarget)} />
-        </span>
-      )}
+      {newSeason && <SeasonSign season={row.sign} style={{ ...(right !== outer ? { left: u(12) } : { right: u(12) }), ...(highSign(row, last) ? { top: u(-33) } : {}) }}>{title}</SeasonSign>}
+      {drawn && picture && <Cards nth={turnsOf([picture])[0]} late={90} watch={watch} onOpen={onPicture} {...picture} />}
       {drawn && !row.fold && (
         <span className="stop__place rd-grow" style={{ left: u(x + dir * besideOf(row) - wide / 2), top: u(y + 19 - size.h + size.foot), width: u(wide), "--i": i % 5, "--rd-late": "20ms" }}>
           <Blend look={look}>{(now) => <Landmark m={row} p={now.p} season={season} />}</Blend>
@@ -224,7 +191,7 @@ const FirstLand = memo(function FirstLand({ id, row, last, i, before: over, look
   const tone = look.tones(season);
   const { lines } = look;
   const mid = WIDE / 2;
-  const before = at(over);
+  const before = placeIn(over);
   const [from, a] = [-before.h / 2 + before.low, (before.h / 2 - before.low + 78) * 0.56];
   const up = `M${before.x} ${r(from - before.low)}V${r(from)}C${before.x} ${r(from + a)} ${mid} ${r(78 - a)} ${mid} 78`;
   const [left, right] = [`M${mid} ${MEET}C${mid} 292 142 262 92 284S22 316-22 318`, `M${mid} ${MEET}C${mid} 292 248 262 298 284S368 316 412 318`];
@@ -283,32 +250,38 @@ const FirstLand = memo(function FirstLand({ id, row, last, i, before: over, look
     </svg>
   );
 });
-export function DayOne({ id, row, last, i, before, look, story, come, onStory }) {
+export function DayOne({ id, row, last, i, before, look: light, parts, story, come, onStory }) {
+  const drawn = useDrawn(parts, "first");
+  const look = drawn ?? light;
   const { season, date } = row;
   const land = look.land(row);
   return (
-    <li className="stop stop--first" data-row="" data-come={come || undefined} style={{ color: inkOn(land.body), zIndex: i + 2, "--ground": land.body }}>
+    <li className="stop stop--first" data-row="" data-part="first" data-come={come || undefined} style={{ color: inkOn(land.body), zIndex: i + 2, "--ground": land.body }}>
       <span className="stop__first" style={{ height: u(FIRST) }}>
-        <Blend look={look}>
-          {(now) => (
-            <>
-              <FirstLand {...{ id, row, last, i, before }} look={now} />
-              <Smoke p={now.p} x={74} y={182} s={0.8} i={2} />
-              <Birds p={now.p} x={112} y={74} s={0.62} />
-            </>
-          )}
-        </Blend>
+        {drawn && (
+          <Blend look={look}>
+            {(now) => (
+              <>
+                <FirstLand {...{ id, row, last, i, before }} look={now} />
+                <Smoke p={now.p} x={74} y={182} s={0.8} i={2} />
+                <Birds p={now.p} x={112} y={74} s={0.62} />
+              </>
+            )}
+          </Blend>
+        )}
       </span>
-      <span className="stop__place rd-grow" style={{ left: u(WIDE / 2 - 68), top: u(24), width: u(136), "--i": 0 }}>
-        <Blend look={look}>{(now) => <Landmark m={row} p={now.p} season={season} />}</Blend>
+      {drawn && (
+        <span className="stop__place rd-grow" style={{ left: u(WIDE / 2 - 68), top: u(24), width: u(136), "--i": 0 }}>
+          <Blend look={look}>{(now) => <Landmark m={row} p={now.p} season={season} />}</Blend>
           <Tap m={row} />
-      </span>
+        </span>
+      )}
       <button type="button" className="stop__begin" onClick={() => (haptic("light"), onStory())} aria-label={`day one, ${nice(date, FULL)}. ${story ? `${story}. change it` : "how did it begin? write it down"}`}>
         <b>day one</b>
         <span>{nice(date, FULL)}</span>
         {story ? <q>{story}</q> : <em>how did it begin? write your line</em>}
       </button>
-      <Blend look={look} className="rd-airs">{(now) => <Air kinds={airOf({ ...row, mood: "year" }, now.light)} p={now.p} h={FIRST} nth={row.nth} />}</Blend>
+      {drawn && <Blend look={look} className="rd-airs">{(now) => <Air kinds={airOf({ ...row, mood: "year" }, now.light)} p={now.p} h={FIRST} nth={row.nth} />}</Blend>}
     </li>
   );
 }

@@ -61,7 +61,9 @@ const newTemp = () => `${tempPrefix}${globalThis.crypto?.randomUUID?.() ?? Math.
  * the screen shows (the query's data). `act({ what, key, apply, work })`: `apply(list, temp)` is the
  * change as the screen shows it (pure, with a temporary id for anything new); `work(real)` does it,
  * after every change before it (`real(id)`: a temporary id's real one, once it's made). Resolves at
- * once with the temporary id; a failure is undone and told (`words`, with a retry).
+ * once with the temporary id; a failure is undone and told (`words`, with a retry). `before()`: something
+ * long it waits for first (a film on its way up), beside the other changes instead of in front of them. An
+ * error may bring its own `words`, and `isFinal` when trying again wouldn't help.
  */
 export function createOptimistic({ read, put, current = () => null, words = "that didn’t save" }) {
   let base = null;
@@ -80,7 +82,7 @@ export function createOptimistic({ read, put, current = () => null, words = "tha
     return over(fresh);
   }
 
-  function act({ what = "change", key = null, apply, work, failWords = words }) {
+  function act({ what = "change", key = null, apply, before = null, work, failWords = words }) {
     if (key && keys.has(key)) return keys.get(key);
     const started = clock();
     // The real list as it is before this change (before any read here, the screen's own).
@@ -90,25 +92,25 @@ export function createOptimistic({ read, put, current = () => null, words = "tha
     show();
     // The frame that shows it: after the next paint.
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(() => (op.visible = Math.round(clock() - started))));
-    const run = (chain = chain
-      .catch(() => {})
-      .then(() => work(realId, op.temp))
-      .then(
-        async (made) => {
+    const undone = async (error) => {
+      ops.splice(ops.indexOf(op), 1);
+      show();
+      await refresh().then(put, () => {});
+      tellTrouble({ words: error?.words ?? failWords, retry: error?.isFinal ? null : () => act({ what, key, apply, before, work, failWords }) });
+      throw error;
+    };
+    const turn = () =>
+      (chain = chain
+        .catch(() => {})
+        .then(() => work(realId, op.temp))
+        .then(async (made) => {
           if (typeof made === "string" && made) real.set(op.temp, made);
           ops.splice(ops.indexOf(op), 1);
           await refresh().then(put, show);
           noteTiming({ what, visible: op.visible ?? null, confirmed: Math.round(clock() - started) });
           return made;
-        },
-        async (error) => {
-          ops.splice(ops.indexOf(op), 1);
-          show();
-          await refresh().then(put, () => {});
-          tellTrouble({ words: failWords, retry: () => act({ what, key, apply, work, failWords }) });
-          throw error;
-        },
-      ));
+        }, undone));
+    const run = before ? Promise.resolve().then(before).then(turn, undone) : turn();
     run.catch(() => {});
     const answer = Promise.resolve(op.temp);
     if (key) {

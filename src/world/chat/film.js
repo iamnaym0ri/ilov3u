@@ -1,6 +1,8 @@
-// Our own small film player (round 7), for the full-screen viewer (viewer.js): the film's picture with one big play button,
-// a tap to pause, a thin line with the time to move along, sound on. At its end it's back at its picture. No controls of
-// the phone's own. One that can't be opened says so, with a way to try again.
+// Our own small film player (round 7), for the page's own full-screen viewer (viewerPage.js): the film's picture with one
+// play button; once it runs the button is at the foot, beside a thin line to move along with the times, and the sound at
+// the other end. At its end it's back at its picture. No controls of the phone's own. One that can't be opened says so,
+// with a way to try again. (Round 13: the app plays its films itself, ios/App/App/ViewerFilm.swift, and none of this; it's
+// what browsers use, and looks the same.)
 //
 // The rules an iPhone has for films, all kept here: `playsinline`; `play()` is called inside the tap itself (`ready()` for
 // the one that's being opened, whose place on the page isn't there yet); the sound is asked for as for a voice note, so
@@ -10,14 +12,16 @@
 import { mediaBlob } from "../../lib/chatMedia.js";
 import { playAloud } from "../../lib/shrineAudio.js";
 import { haptic } from "../../lib/native.js";
+import { clock } from "./viewerRules.js";
+import { icon } from "./viewerIcons.js";
 
 /** Whoever plays says so, and everybody else stops (shared/voice.js). */
 const PLAYING = "ilov3u:voice";
 const SLOW_MS = 25_000; // nothing at all from a film for so long: it says it can't, and offers to try again
-const clock = (seconds) => `${Math.floor((seconds || 0) / 60)}:${String(Math.floor((seconds || 0) % 60)).padStart(2, "0")}`;
+let quietly = false; // the sound was switched off: the next film in this viewer keeps it so
 
 const GO = `<button type="button" class="mm-player__go"><svg class="mm-player__ring" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="43"/></svg><svg class="mm-player__sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.6v12.8c0 .8.9 1.3 1.6.8l9.2-6.4c.6-.4.6-1.2 0-1.6L10.2 4.8c-.7-.5-1.6 0-1.6.8Z" fill="currentColor"/></svg></button>`;
-const SORRY = `<div class="mm-player__sorry" role="alert"><b>this film won’t open just now</b><span>it’s still kept, nothing is lost</span><button type="button">try again</button></div>`;
+const SORRY = `<div class="mm-player__sorry" role="alert"><b>this video won’t open just now</b><span>it’s still kept, nothing is lost</span><button type="button">try again</button></div>`;
 
 /**
  * One film. `slide`: { src, poster, item?, duration? }. Returns { node, ready, play, pause, toggle, seek, at, length, state, destroy }.
@@ -33,6 +37,7 @@ export function makeFilm(slide, { onChange = () => {} } = {}) {
   video.setAttribute("disableremoteplayback", "");
   video.preload = "auto";
   video.playsInline = true;
+  video.muted = quietly;
   node.append(video);
   if (slide.poster) node.append(Object.assign(new Image(), { className: "mm-player__poster", src: slide.poster, alt: "", draggable: false }));
   node.insertAdjacentHTML("beforeend", GO);
@@ -46,6 +51,7 @@ export function makeFilm(slide, { onChange = () => {} } = {}) {
     if (next === "rest" || next === "sorry") delete node.dataset.begun;
     node.dataset.state = next;
     button.setAttribute("aria-label", next === "play" ? "pause the video" : next === "wait" ? "the video is opening" : "play the video");
+    // (Once it runs the button is at the foot, on the line; here it only comes back while it waits for more.)
     if (next === "sorry") {
       node.insertAdjacentHTML("beforeend", SORRY);
       node.querySelector(".mm-player__sorry button").addEventListener("click", (event) => (event.stopPropagation(), haptic("light"), again()));
@@ -99,7 +105,7 @@ export function makeFilm(slide, { onChange = () => {} } = {}) {
     if (state !== "play") say("wait");
     watch();
     window.dispatchEvent(new CustomEvent(PLAYING, { detail: video }));
-    playAloud(video, true);
+    playAloud(video, !quietly);
     if (reading) return; // (it goes on by itself when it's here)
     video.play()?.catch?.((error) => {
       if (gone || !want || error?.name === "AbortError") return;
@@ -145,11 +151,11 @@ export function makeFilm(slide, { onChange = () => {} } = {}) {
   const others = (event) => event.detail !== video && want && pause();
   window.addEventListener(PLAYING, others);
 
-  // A tap anywhere on it. (A finger that dragged or pinched isn't a tap.)
+  // Only its button plays it: a tap beside it is the viewer's (everything but the picture goes, or comes back).
   let down = null;
-  node.addEventListener("pointerdown", (event) => (down = event.isPrimary ? { x: event.clientX, y: event.clientY } : null));
-  node.addEventListener("click", (event) => {
-    if (event.detail && (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10)) return;
+  button.addEventListener("pointerdown", (event) => (down = event.isPrimary ? { x: event.clientX, y: event.clientY } : null));
+  button.addEventListener("click", (event) => {
+    if (event.detail && (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10)) return; // (it was dragged)
     haptic("light");
     toggle();
   });
@@ -173,11 +179,21 @@ export function makeFilm(slide, { onChange = () => {} } = {}) {
     at: () => video.currentTime || 0,
     length,
     state: () => state,
+    /** Whether it has shown more than its picture. */
+    begun: () => "begun" in node.dataset,
     seek(seconds) {
       load();
       video.currentTime = Math.min(Math.max(0, seconds), Math.max(0, length() - 0.05));
       if (state === "rest" && seconds > 0) say("pause");
     },
+    /** The sound, off or on: for the films after this one too. */
+    mute(off) {
+      quietly = off;
+      video.muted = off;
+      if (want) playAloud(video, !off);
+      onChange(film);
+    },
+    muted: () => video.muted,
     /** A finger is on the line: nothing stands in front of the film. */
     hold: (on) => node.toggleAttribute("data-held", on),
     destroy() {
@@ -194,16 +210,22 @@ export function makeFilm(slide, { onChange = () => {} } = {}) {
   return film;
 }
 
+/** A new viewer: its films have their sound. */
+export const aloudAgain = () => (quietly = false);
+
 /**
- * The line at the foot: where in the film it is, and a finger moves along it. `of()`: the film on screen, or null. Returns
- * { node, draw() }: `draw` after the film changed or another one came.
+ * The line at the foot: play and pause, where in the film it is (a finger moves along it), the sound. `of()`: the film on
+ * screen, or null. It's there once the film runs. Returns { node, draw() }: `draw` after the film changed or another came.
  */
 export function makeLine(of) {
   const node = document.createElement("div");
   node.className = "mm-line";
-  node.innerHTML = `<span class="mm-line__time">0:00</span><div class="mm-line__way" role="slider" tabindex="0" aria-label="where in the video"><i class="mm-line__rail"><i></i></i><i class="mm-line__run"><i class="mm-line__knob"></i></i></div><span class="mm-line__time">0:00</span>`;
+  node.innerHTML = `<button type="button" class="mm-line__button" data-what="go">${icon("play", 24)}${icon("pause", 24)}</button><span class="mm-line__time">0:00</span><div class="mm-line__way" role="slider" tabindex="0" aria-label="where in the video"><i class="mm-line__rail"><i></i></i><i class="mm-line__run"><i class="mm-line__knob"></i></i></div><span class="mm-line__time">0:00</span><button type="button" class="mm-line__button" data-what="sound">${icon("sound", 24)}${icon("mute", 24)}</button>`;
   const [now, end] = node.querySelectorAll(".mm-line__time");
   const way = node.querySelector(".mm-line__way");
+  const [go, sound] = node.querySelectorAll(".mm-line__button");
+  go.addEventListener("click", () => (haptic("light"), of()?.toggle()));
+  sound.addEventListener("click", () => (haptic("light"), of()?.mute(!of().muted())));
   let frame = 0, held = null, went = false, told = "";
   const put = () => {
     const film = of();
@@ -226,7 +248,15 @@ export function makeLine(of) {
   };
   const draw = () => {
     const film = of();
-    node.toggleAttribute("data-on", Boolean(film) && film.state() !== "sorry");
+    const runs = Boolean(film) && (film.state() === "play" || film.state() === "pause" || (film.state() === "wait" && film.begun()));
+    node.toggleAttribute("data-on", runs || held !== null);
+    if (film) {
+      const goes = film.state() !== "pause" && held === null;
+      go.dataset.shows = goes ? "pause" : "play";
+      go.setAttribute("aria-label", goes ? "pause the video" : "play the video");
+      sound.dataset.shows = film.muted() ? "mute" : "sound";
+      sound.setAttribute("aria-label", film.muted() ? "sound on" : "sound off");
+    }
     put();
     if (!frame) frame = requestAnimationFrame(step);
   };

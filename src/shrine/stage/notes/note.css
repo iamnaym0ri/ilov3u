@@ -121,7 +121,6 @@ html.note-is-up, html.note-is-up body { overflow: hidden; }
 /* ---------- on the page: a thing with a note ---------- */
 /* while it's up, its place is empty */
 [data-note-up] :is(.it, .ledge-thing__heart, .frame-gift__heart), [data-note-up="all"] { visibility: hidden; animation: none !important; }
-.it-tag__swing { transform-box: fill-box; transform-origin: 92% 96%; }
 /* It shakes: there's something to read. New ones often and well, read ones now and then and a little. */
 .ledge .it[data-noted] { transform-origin: 50% 93.3%; animation: note-shake 4.4s linear var(--off, 0s) infinite; }
 .frame-gifts .it[data-noted] { transform-origin: 50% 0; animation: note-shake 4.4s linear var(--off, 0s) infinite; }

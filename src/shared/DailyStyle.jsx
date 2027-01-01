@@ -74,6 +74,9 @@ export function DailyStyleProvider({ children }) {
     return () => { delete root.dataset.energy; delete root.dataset.feeling; };
   }, [feelingKey, energy]);
   useEffect(() => { if (!allowed || !inWorld) close(); }, [allowed, inWorld, close]);
+  // The website's footer leaves room for the corner (styles/feeling-corner.css).
+  const corner = allowed && inWorld && !isAppShell();
+  useEffect(() => { document.documentElement.toggleAttribute("data-corner", Boolean(corner)); }, [corner]);
   // /world?quick=status opens straight to it: used by Home Screen shortcuts and widgets.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -86,7 +89,7 @@ export function DailyStyleProvider({ children }) {
   const feeling = usFeelingByKey[current?.usFeeling];
   return <DailyStyleContext.Provider value={{ current, day: data?.day ?? null, copy: data?.copy ?? null, allowed, inWorld, since, open, editing, readOnly: Boolean(data?.readOnly) }}>
     {children}
-    {allowed && inWorld && !isAppShell() && <aside className="daily-style-corner" data-small={small} aria-label="Your little feeling corner">
+    {corner && <aside className="daily-style-corner" data-small={small} aria-label="Your little feeling corner">
       <button className="daily-style-corner__toggle" onClick={open} aria-label={TITLE} aria-haspopup="dialog" aria-expanded={editing}>
         <span className="daily-style-corner__face" aria-hidden="true"><CornerFace feeling={feeling?.key} size={30} none="♡" /></span>
         {!small && <span><strong>your little corner</strong><small>{current ? `${feeling?.label ?? "feeling it out"}${since ? ` · ${since}` : ""}` : "how’s the world feeling?"}</small></span>}

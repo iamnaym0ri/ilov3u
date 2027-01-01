@@ -1,0 +1,152 @@
+/* A photo or film on its way (Going.jsx): on its picture in the chat, and in the tray while it's got ready. */
+
+/* The same round, in the same place, as a film's play button, which takes over once it went. */
+.snd-going {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(34 14 15 / 0.46);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: snd-in 240ms ease-out both;
+  transition: opacity 240ms ease;
+}
+.snd-going::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.snd-going:active > svg:not(.snd-ring) {
+  transform: scale(0.84);
+}
+.snd-going > svg {
+  grid-area: 1 / 1;
+}
+.snd-going > svg:not(.snd-ring) {
+  fill: none;
+  stroke: currentColor;
+  transition: transform 160ms ease-out;
+}
+.snd-going[data-leaving] {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
+/* A photo to see once has no picture in the chat: the ring stands where its 1 stands. */
+.snd-going[data-small] {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  background: none;
+  color: inherit;
+}
+
+/* It turns slowly for as long as something is being done, so a long film doesn't look stuck. */
+.snd-ring {
+  animation: snd-turn 2.8s linear infinite;
+}
+.snd-going[data-waits] .snd-ring {
+  animation-play-state: paused;
+  opacity: 0.6;
+}
+.snd-ring circle {
+  stroke: currentColor;
+  opacity: 0.26;
+}
+.snd-ring circle + circle {
+  stroke-linecap: round;
+  opacity: 1;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 420ms linear;
+}
+
+/* What the phone showed first stays under the finished picture, hidden as it is (Chat.css). */
+.tile__under {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tile[data-spoiler] .tile__under {
+  filter: blur(25px) brightness(0.9) saturate(1.2);
+  transform: scale(1.14);
+}
+
+/* The tray: the picture straight away, dimmed a little under a thin ring until it's ready to go. */
+.snd-ready {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgb(34 14 15 / 0.22);
+  color: #fff;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.snd-ready[data-bare] {
+  background: none;
+  color: var(--chat-accent);
+}
+.snd-ready[data-done] {
+  opacity: 0;
+}
+.snd-ready[data-done] .snd-ring {
+  animation: none;
+}
+/* The same on the shrine's own film, on its tile in the editor, where everything else small stands still. */
+.snd-ready--tile {
+  border-radius: 0;
+}
+.snd-ready--tile[data-bare] {
+  color: var(--on-primary-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-little-motion="off"]) .snd-ready--tile:not([data-done]) .snd-ring {
+    animation: snd-turn 2.8s linear infinite !important;
+  }
+}
+.tray__item img.snd-came {
+  animation: snd-in 220ms ease-out both;
+}
+
+@keyframes snd-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes snd-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snd-ring,
+  .snd-going {
+    animation: none;
+  }
+}
+[data-little-motion="off"] .snd-ring {
+  animation: none;
+}
+/* The ring says it all: a picture on its way is shown as it is, not paled for the minutes a long film takes. (Not while a
+   copy of it still flies up from the tray, glide.js: the bubble itself waits unseen then.) */
+.msg[data-kind="image"][data-pending]:not([data-failed], [data-launching] *) .msg__swipe {
+  opacity: 1;
+}

@@ -32,7 +32,7 @@ tests.add_dependency(host)
 host_group = project.main_group.new_group("Host", "Host")
 host.add_file_references([host_group.new_file("CardHostApp.swift")])
 tests_group = project.main_group.new_group("Tests", "Tests")
-tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift"), tests_group.new_file("WidgetSignalsTests.swift"), tests_group.new_file("LatestFromThemTests.swift"), tests_group.new_file("PetRemindersTests.swift"), tests_group.new_file("DrawnCardTests.swift"), tests_group.new_file("PhoneDoorsTests.swift")])
+tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift"), tests_group.new_file("WidgetSignalsTests.swift"), tests_group.new_file("LatestFromThemTests.swift"), tests_group.new_file("PetRemindersTests.swift"), tests_group.new_file("DrawnCardTests.swift"), tests_group.new_file("PhoneDoorsTests.swift"), tests_group.new_file("ViewerRulesTests.swift")])
 
 # The cards, from the app's own folders (paths relative to this project).
 cards = project.main_group.new_group("NotificationContent", "../App/NotificationContent")
@@ -66,7 +66,7 @@ host.add_file_references([project.main_group.new_group("Widgets", "../App/Widget
 host.add_file_references([project.main_group.new_group("NotificationService", "../App/NotificationService").new_file("NotificationService.swift")])
 # The doors, the weather's words and the mornings (request 542): the pure halves.
 app_files = project.main_group.new_group("AppFiles", "../App/App")
-%w[DoorRules.swift Mornings.swift PetReminders.swift].each { |name| host.add_file_references([app_files.new_file(name)]) }
+%w[DoorRules.swift Mornings.swift PetReminders.swift ViewerRules.swift].each { |name| host.add_file_references([app_files.new_file(name)]) }
 
 core = project.new(Xcodeproj::Project::Object::XCLocalSwiftPackageReference)
 core.relative_path = "../Core"

@@ -46,8 +46,8 @@ export function useHere(now) {
 /** Their steps as they are at this moment in `from`, for the same two in `to`. */
 export function sameSteps(from, to) {
   if (!from?.getAnimations || !to?.getAnimations) return;
-  const all = [...from.querySelectorAll(".walk__who *:not([data-worn], [data-worn] *)")];
-  const same = [...to.querySelectorAll(".walk__who *:not([data-worn], [data-worn] *)")];
+  const all = [...from.querySelectorAll(".walk__who *:not([data-worn], [data-worn] *, [data-hung])")];
+  const same = [...to.querySelectorAll(".walk__who *:not([data-worn], [data-worn] *, [data-hung])")];
   const at = new Map(from.getAnimations({ subtree: true }).map((a) => [`${all.indexOf(a.effect?.target)} ${a.animationName}`, a.currentTime]));
   for (const a of to.getAnimations({ subtree: true })) {
     const time = a.animationName && at.get(`${same.indexOf(a.effect?.target)} ${a.animationName}`);
@@ -160,7 +160,7 @@ export default function WalkScene({ kinds, here, words, day = null, glad = false
         <span key={i} className="walk__who" style={{ left: `${((W / 2 + (i ? APART : -APART) - WHO / 2) / W) * 100}%`, width: `${(WHO / W) * 100}%`, bottom: `${((FOOT - 4) / H) * 100}%` }}>
           <span className="walk__rise">
             <span className="walk__lag">
-              <Critter name={kinds[i]} size="100%" step={stepTime(kinds[i], WHO, SPEED)} lead={i * 0.37} {...poseOf(doing[i], glad)} flip={i > 0 && !away} />
+              <Critter name={kinds[i]} size="100%" sheets step={stepTime(kinds[i], WHO, SPEED)} lead={i * 0.37} {...poseOf(doing[i], glad)} flip={i > 0 && !away} />
             </span>
           </span>
         </span>

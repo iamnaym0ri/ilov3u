@@ -1,183 +1,136 @@
-// The photo and video viewer: PhotoSwipe (MIT, photoswipe.com) with our own film player (film.js, round 7). A tapped
-// photo grows out of its tile to the full width of the screen at its own height; pinch or double-tap to zoom, swipe
-// sideways through the message's photos and videos, swipe down (or tap the ✕) to close. A tapped film plays at once, with
-// its sound; one that's swiped to waits at its picture for a tap. Loaded only when first used.
-import "photoswipe/style.css";
-import "./viewer.css";
-import { makeFilm, makeLine } from "./film.js";
-
-const LINE = 46; // the room a film's line has over what's at the foot
-let safe = null;
-/** The phone's safe-area insets, measured once (the viewer keeps photos clear of the notch). */
-function safeArea() {
-  if (safe) return safe;
-  const probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)";
-  document.body.append(probe);
-  const style = getComputedStyle(probe);
-  safe = { top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0 };
-  probe.remove();
-  return safe;
-}
-
-const CLOSE_SVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 24 24" width="24" height="24"><path d="m6 6 12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+// The full-screen viewer for photos and videos (round 13): one way in for everybody, two screens behind it with the same
+// looks and measures. In the app the phone's own (viewerNative.js; ios/App/App/Viewer*.swift): it opens the sealed files
+// itself, so no film ever lies in the page. In a browser the page's (viewerPage.js).
+import { appCanShow } from "./viewerRules.js";
+import { nativeViewer, openNative } from "./viewerNative.js";
+import { filmFromTap, openPage } from "./viewerPage.js";
 
 // The one open viewer, and a ticket per open: an open still loading when its page goes away (or
 // another opens) never shows.
 let current = null;
 let ticket = 0;
 let tapped = null; // the film of an open that's still loading
-const shut = (lightbox) => (lightbox.pswp ? lightbox.pswp.destroy() : lightbox.destroy());
 
 /**
- * Closes the open viewer, if any, when its page goes away: the viewer lives on the document's body,
- * so without this it would stay over whatever opens next. A view-once one counts as seen, as any close.
+ * Closes the open viewer, if any. Without a word it's gone at once (its page goes away: it lies over the page, so it would
+ * stay over whatever opens next); `{ smooth: true }`: it fades. A view-once one counts as seen, as any close.
  */
-export function closeViewer() {
+export function closeViewer({ smooth = false } = {}) {
   ticket += 1;
-  tapped?.destroy();
+  tapped?.film.destroy();
   tapped = null;
-  const lightbox = current;
-  current = null;
-  if (lightbox) shut(lightbox);
+  const open = current;
+  if (!open) return;
+  if (!smooth) current = null;
+  open.close({ home: false, now: !smooth });
+}
+/** Something about the pictures changed (kept, a heart): what stands round the open one is asked for again. */
+// (Never what refresh() returns: an effect that hands React a promise breaks the page when it's cleaned up.)
+export const refreshViewer = () => void current?.refresh();
+/** Whether one is open. */
+export const viewerOpen = () => Boolean(current);
+globalThis.window?.addEventListener?.("ilov3u:locked", () => closeViewer());
+
+/** Asks the page's functions; one that breaks costs its words, never the picture. `held`: what was just tapped, shown at once. */
+function askers({ about, actions, onAction, place, mark }, slides, redraw) {
+  const held = new Map(); // "index id" -> on
+  const ask = (fn, i, other) => {
+    try {
+      return fn?.(i) ?? other;
+    } catch {
+      return other;
+    }
+  };
+  const actionsOf = (i) => {
+    const made = ask(actions, i, null) ?? { main: [], more: [] };
+    const now = (one) => {
+      const key = `${i} ${one?.id}`;
+      if (!held.has(key)) return one;
+      if (held.get(key) === one.on) held.delete(key);
+      return { ...one, on: held.get(key) ?? one.on };
+    };
+    return { main: (made.main ?? []).map(now), more: made.more ?? [] };
+  };
+  return {
+    about: (i) => ask(about, i, null),
+    actions: actionsOf,
+    place: (i) => ask(place, i, null) ?? slides[i]?.element ?? null,
+    mark: mark ? (i) => Boolean(ask(mark, i, false)) : null,
+    async act(id, i) {
+      const one = actionsOf(i).main.find((made) => made?.id === id);
+      const key = `${i} ${id}`;
+      if (typeof one?.on === "boolean" && !one.ask) {
+        held.set(key, !one.on);
+        redraw();
+      }
+      let went = true;
+      try {
+        went = (await onAction?.(id, i)) !== false;
+      } catch {
+        went = false;
+      }
+      // (What it changed may take a moment to be read again; then the page's word counts.)
+      if (held.has(key)) went ? setTimeout(() => (held.delete(key), redraw()), 1500) : held.delete(key);
+      redraw();
+    },
+  };
 }
 
 /**
  * Opens the viewer.
- * @param slides [{ type: "image"|"video", src, poster?, width, height, alt?, element? }]
- * @param index which slide to start on
- * @param options `once`: a view-once photo or video: it says so, can't be held to
- *   save, and closing it is for good; `onClose` is called once the viewer has closed. `bar`: { height, onReady({ node,
- *   pswp }) }: an empty node over the foot of the screen for what can be done with the pictures (ViewerBar.jsx draws in
- *   it); the pictures keep `height` clear of it, and a tap on one hides it with the rest.
+ * @param slides [{ type: "image" | "video" | "gif", src, mp4?, thumb?, poster?, width, height, duration?, alt?, item?, element? }]
+ * @param index which one to start on
+ * @param options `once`: to be seen once: it says so, nothing can be done with it, and closing it is for good. `onClose`:
+ *   once it has closed. `about(i)`: { who, when, words }, ready to show. `actions(i)`: { main, more }, each { id, icon
+ *   (viewerIcons.js), label, text?: shown on the button, on?, danger?, ask?: the words that ask once more }. `onAction(id, i)`:
+ *   one was tapped; it may return a promise (false, or an error: it didn't happen); the actions are asked for again after it.
+ *   `place(i)`: the tile it belongs to right now (else the slide's `element`): it grows out of it and goes back into it.
+ *   `onSeen`: what's to be seen once is on the screen now, all of it (closed before that, it stays unseen).
+ *   `mark(i)`: whether its small picture in the strip wears the ribbon.
+ * @returns { more(slides): more at the end while it's open, refresh(), close({ home }) }, or null when it was closed meanwhile.
  */
-export async function openViewer(slides, index = 0, { once = false, onClose = null, bar = null } = {}) {
-  let line = null;
-  const newFilm = (slide) => makeFilm(slide, { onChange: () => line?.draw() });
-  // (Before anything is waited for: this is still the tap, and an iPhone lets a film with sound start from one.)
-  tapped?.destroy();
-  tapped = slides[index]?.type === "video" ? newFilm(slides[index]) : null;
-  tapped?.ready();
-  const mine = ++ticket;
-  const [{ default: PhotoSwipeLightbox }] = await Promise.all([import("photoswipe/lightbox"), import("photoswipe")]);
-  if (mine !== ticket) return null;
-  let opened = tapped;
+export async function openViewer(slides, index = 0, { once = false, onClose = null, onSeen = null, ...asked } = {}) {
+  const at = Math.min(Math.max(0, index), slides.length - 1);
+  const asks = askers(asked, slides, () => handle?.refresh());
+  tapped?.film.destroy();
   tapped = null;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const coarse = matchMedia("(pointer: coarse)").matches;
-  const sourceOf = (slide) => ({
-    ...(slide.type === "video" ? { type: "film", film: slide, msrc: slide.poster ?? "" } : slide.mp4 ? { type: "loop", loop: slide.mp4, msrc: slide.thumb ?? "" } : { src: slide.src, msrc: slide.thumb ?? slide.src }),
-    width: slide.width || 1080,
-    height: slide.height || 1080,
-    alt: slide.alt ?? "",
-    element: slide.element ?? undefined,
-    thumbCropped: true,
-  });
-  const dataSource = slides.map(sourceOf);
-  const lightbox = new PhotoSwipeLightbox({
-    dataSource,
-    pswpModule: () => import("photoswipe"),
-    showHideAnimationType: reduced ? "none" : "zoom",
-    bgOpacity: 1,
-    spacing: 0.08,
-    loop: false,
-    // Photos open as wide as the screen at their own height; a double tap fills it.
-    initialZoomLevel: "fit",
-    secondaryZoomLevel: 2.5,
-    maxZoomLevel: 5,
-    // (A film leaves room for its line too.)
-    paddingFn: (_, data) => ({ top: safeArea().top + (bar ? 52 : 0), bottom: safeArea().bottom + (bar?.height ?? 0) + (data?.type === "film" ? LINE + (once ? 62 : bar ? 0 : 14) : 0), left: 0, right: 0 }),
-    arrowPrev: !coarse,
-    arrowNext: !coarse,
-    zoom: !coarse,
-    counter: slides.length > 1,
-    closeTitle: "Close",
-    closeSVG: CLOSE_SVG,
-    errorMsg: "this one couldn’t open just now",
-    mainClass: once ? "chat-viewer chat-viewer--once" : "chat-viewer",
-  });
-  const filmOf = (content) => content?.mmFilm ?? null;
-  const onScreen = () => filmOf(lightbox.pswp?.currSlide?.content);
-  lightbox.on("contentLoad", (event) => {
-    const { content } = event;
-    if (content.data.type !== "film") return;
-    event.preventDefault();
-    if (content.element) return;
-    const first = opened && content.index === index;
-    content.mmFilm = first ? opened : newFilm(content.data.film);
-    if (first) opened = null;
-    content.element = content.mmFilm.node;
-    content.onLoaded();
-  });
-  // Films grow out of their tile, can be pinched and pulled away like a photo; a tap is the player's own.
-  lightbox.addFilter("isContentZoomable", (can, content) => (filmOf(content) ? true : can));
-  lightbox.addFilter("useContentPlaceholder", (use, content) => (content.data.type === "film" ? true : use));
-  for (const tap of ["tapAction", "doubleTapAction", "imageClickAction"])
-    lightbox.on(tap, (event) => event.originalEvent?.target?.closest?.(".mm-player") && event.preventDefault());
-  lightbox.on("appendHeavyContent", ({ slide }) => slide.isActive && filmOf(slide.content)?.begin());
-  lightbox.on("contentActivate", ({ content }) => filmOf(content) && line?.draw());
-  lightbox.on("contentDeactivate", ({ content }) => filmOf(content)?.pause());
-  lightbox.on("contentDestroy", ({ content }) => (filmOf(content)?.destroy(), (content.mmFilm = null)));
-  lightbox.on("change", () => line?.draw());
-  lightbox.on("close", () => onScreen()?.pause());
-  if (slides.some((slide) => slide.type === "video"))
-    lightbox.on("uiRegister", () =>
-      lightbox.pswp.ui.registerElement({
-        name: "film-line",
-        order: 10,
-        isButton: false,
-        appendTo: "root",
-        onInit: (node) => {
-          line = makeLine(onScreen);
-          node.style.setProperty("--mm-foot", `${bar ? bar.height - 6 : once ? 62 : 14}px`);
-          node.append(line.node);
-          line.draw();
-        },
-      }),
-    );
-  if (once)
-    lightbox.on("uiRegister", () =>
-      lightbox.pswp.ui.registerElement({ name: "once-note", order: 6, isButton: false, appendTo: "root", html: "① view once · it’s gone when you close it" }),
-    );
-  if (bar)
-    lightbox.on("uiRegister", () =>
-      lightbox.pswp.ui.registerElement({ name: "foot", order: 9, isButton: false, appendTo: "root", onInit: (node, pswp) => bar.onReady({ node, pswp }) }),
-    );
-  // A GIF that's a small film: it plays by itself, without a sound or controls.
-  lightbox.on("contentLoad", (event) => {
-    const { content } = event;
-    if (content.data.type !== "loop") return;
-    event.preventDefault();
-    const film = Object.assign(document.createElement("video"), { src: content.data.loop, poster: content.data.msrc, autoplay: !reduced, loop: true, muted: true, playsInline: true });
-    film.setAttribute("playsinline", "");
-    content.element = film;
-    content.state = "loading";
-    film.addEventListener("loadeddata", () => content.onLoaded(), { once: true });
-    film.addEventListener("error", () => content.onError(), { once: true });
-  });
-  // (A GIF among them goes on when it's swiped to.)
-  lightbox.on("contentActivate", ({ content }) => {
-    const film = content?.element;
-    if (film?.tagName === "VIDEO") film.play?.()?.catch?.(() => {});
-  });
-  if (onClose) lightbox.on("destroy", () => onClose());
-  lightbox.on("destroy", () => {
-    line?.stop();
-    if (current === lightbox) current = null;
-    setTimeout(() => lightbox.destroy(), 0);
-  });
-  const previous = current;
-  current = lightbox;
-  if (previous) shut(previous);
-  lightbox.init();
-  lightbox.loadAndOpen(index);
-  /** More at the end, while it's open: the next swipe finds them. */
-  lightbox.more = (some) => {
-    if (current !== lightbox) return;
-    const from = dataSource.length;
-    slides.push(...some);
-    dataSource.push(...some.map(sourceOf));
-    lightbox.pswp?.refreshSlideContent(from);
+  const mine = ++ticket;
+  let handle = null;
+  const gone = () => {
+    if (current === handle) current = null;
+    onClose?.();
   };
-  return lightbox;
+  const previous = current;
+  // In the app: what it can open itself (all of it, as a rule). The page's functions go on counting by their own list.
+  const ours = nativeViewer() ? slides.flatMap((slide, i) => (appCanShow([slide]) ? [i] : [])) : [];
+  if (ours.includes(at)) {
+    current = null;
+    previous?.close({ now: true });
+    const by = (fn) => fn && ((i) => fn(ours[i]));
+    const through = { about: by(asks.about), actions: by(asks.actions), place: by(asks.place), mark: by(asks.mark), act: (id, i) => asks.act(id, ours[i]) };
+    const native = await openNative(ours.map((i) => slides[i]), ours.indexOf(at), { once, asks: through, onGone: gone, onSeen, wanted: () => mine === ticket }).catch(() => (gone(), null));
+    if (!native) return null;
+    const more = (some) => {
+      const from = slides.length;
+      slides.push(...some);
+      const fresh = some.flatMap((slide, n) => (appCanShow([slide]) ? [from + n] : []));
+      ours.push(...fresh);
+      if (fresh.length) native.more(fresh.map((i) => slides[i]));
+    };
+    handle = { ...native, more };
+    if (mine === ticket) current = handle;
+    return handle;
+  }
+  // (Before anything is waited for: this is still the tap, and an iPhone lets a film with sound start from one.)
+  if (slides[at]?.type === "video") tapped = filmFromTap(slides[at]);
+  const [{ default: PhotoSwipe }] = await Promise.all([import("photoswipe")]);
+  if (mine !== ticket) return null;
+  const film = tapped;
+  tapped = null;
+  current = null;
+  previous?.close({ now: true });
+  handle = openPage(PhotoSwipe, slides, at, { once, asks, tapped: film, onGone: gone });
+  current = handle;
+  onSeen?.();
+  return handle;
 }

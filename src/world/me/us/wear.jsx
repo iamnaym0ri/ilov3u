@@ -20,6 +20,7 @@ const large = (list) => list.map((p) => [p, p.getBBox()]).sort((a, b) => b[1].wi
 export function measure(svg, name) {
   try {
     const k = CAST[name];
+    const paper = svg.matches("svg") ? svg : svg.querySelector("svg"); // (one laid out in sheets has many: any will do)
     const chest = svg.querySelector(".cr__torso .cr__breath");
     const head = svg.querySelector(".cr__head .cr__nod") ?? chest;
     if (!chest || !k?.face?.eyes) return null;
@@ -33,7 +34,7 @@ export function measure(svg, name) {
       neck = { x1: x - 12, x2: x + 19, y: y + (k.low ? -3 : 2), slope: 3, deep: 10 };
     } else {
       const body = shapes(chest);
-      const point = svg.createSVGPoint();
+      const point = paper.createSVGPoint();
       const inside = (x, y) => ((point.x = x), (point.y = y), body.some((p) => p.isPointInFill(point)));
       for (let y = mouth + 6; y <= mouth + 12; y += 1.5) {
         if (!inside(middle, y)) continue;
@@ -56,7 +57,7 @@ export function measure(svg, name) {
     // (Somebody whose face lies in their fur: the top is the fur's.)
     if (box && nested) {
       const all = [...new Set([...shapes(chest), ...shapes(head)])];
-      const point = svg.createSVGPoint();
+      const point = paper.createSVGPoint();
       let y = 0;
       const inside = () => ((point.x = middle), (point.y = y), all.some((p) => p.isPointInFill(point)));
       while (y < box.y && !inside()) y += 1;
@@ -106,6 +107,9 @@ const Over = ({ className, children }) => (
   </svg>
 );
 
+/** What's hung into a part of somebody: into the drawing itself, or on a sheet of its own (critters.jsx Laid). */
+export const Hung = ({ on, children }) => (on instanceof SVGElement ? children : <svg className="lay__s" viewBox="0 0 100 92" aria-hidden="true" focusable="false" data-hung="">{children}</svg>);
+
 /** An umbrella that stands behind them and covers their head. */
 export const Umbrella = ({ i, wide = 1, shaft = "M24 0C22-34 16-66 8-104" }) => (
   <Over className="worn--umbrella">
@@ -145,7 +149,7 @@ export function Dressed({ name, i, air: over, flip, sit, umbrella = true, ...res
   const worn = Boolean(air?.cold || air?.hot);
   useLayoutEffect(() => {
     if (!worn) return void setAt(null);
-    const svg = box.current?.querySelector("svg.cr");
+    const svg = box.current?.querySelector(".cr");
     setAt(svg ? { ...measure(svg, isCritter(name) ? name : "cat"), svg } : null);
   }, [name, worn]);
   const here = at?.svg?.isConnected ? at : null;
@@ -158,8 +162,8 @@ export function Dressed({ name, i, air: over, flip, sit, umbrella = true, ...res
         <Umbrella i={i} />
       </Fade>
       <Critter key={name} name={name} flip={flip} sit={sit} {...rest} />
-      {air?.cold && here?.neck && createPortal(<Scarf neck={here.neck} i={i} wind={air.wind} blow={flip ? 1 : -1} />, here.chest)}
-      {hat && createPortal(<Hat top={here.top} i={i} />, here.head)}
+      {air?.cold && here?.neck && createPortal(<Hung on={here.chest}><Scarf neck={here.neck} i={i} wind={air.wind} blow={flip ? 1 : -1} /></Hung>, here.chest)}
+      {hat && createPortal(<Hung on={here.head}><Hat top={here.top} i={i} /></Hung>, here.head)}
       {air?.hot && !hat && !asleep && (
         <Over className="worn--fan">
           <g className="worn__fan" transform="translate(28 18) scale(.8)">

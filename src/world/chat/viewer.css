@@ -1,44 +1,120 @@
-/* The full-screen viewer (viewer.js), wherever it opens from. (The first rules are Chat.css's: on our memories the chat's
-   own styles may not be here yet, and then the ✕ stood under the clock.) */
-.chat-viewer { --pswp-bg: #1a0809; --pswp-placeholder-bg: #2f1517; }
-.chat-viewer .pswp__top-bar { top: env(safe-area-inset-top); }
-.chat-viewer .pswp__counter { height: 60px; margin-top: 0; font: 600 13px/60px var(--font-ui); opacity: .85; }
-.chat-viewer .pswp__button--close { opacity: .92; }
-.chat-viewer .pswp__button--close .pswp__icn { color: #fff; }
+/* The page's own full-screen viewer (viewerPage.js, viewerChrome.js), wherever it opens from: on its dark whatever the theme.
+   The app's own (ios/App/App/Viewer*.swift) has the same colours and measures. (`.pswp.chat-viewer`: over what Chat.css
+   still says about the viewer before round 13.) */
+.pswp.chat-viewer { --pswp-bg: #150c0c; --pswp-placeholder-bg: #2a1a1a; --pv-cream: #fff8f3; --pv-veil: 21 12 12; --pv-glass: rgb(255 248 243 / 13%); color: var(--pv-cream); font-family: var(--font-ui); }
+:root[data-pv-high] .pswp.chat-viewer { z-index: 2147482600; }
+:root[data-pv-high] .said { z-index: 2147482700; }
+.pswp.chat-viewer .pswp__zoom-wrap { will-change: transform; }
+.pswp.chat-viewer :is(img, video) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pswp.chat-viewer .pswp__error-msg { position: absolute; inset: 40% 24px auto; color: var(--pv-cream); font: 600 16px/1.4 var(--font-ui); text-align: center; }
+.pswp.chat-viewer .pswp__preloader { display: none; }
+/* The picture that goes out as one from further along the strip comes in. */
+.pv-out { position: absolute; inset: 0; pointer-events: none; }
+/* The tile whose picture is up here is empty down there. */
+[data-pv-away] { opacity: 0 !important; transition: none !important; }
 
-/* A film (film.js). Its picture lies over it until it plays, the button over both. */
-.mm-player { position: absolute; left: 0; top: 0; overflow: hidden; background: #0f0506; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* ---------- what stands round it ---------- */
+.pswp.chat-viewer .pswp__round { position: absolute; z-index: 10; inset: 0; opacity: 1; pointer-events: none; transition: none; }
+.pv { position: absolute; inset: 0; pointer-events: none; transition: opacity 200ms linear; }
+.pv :is(button, .pv-strip) { pointer-events: auto; }
+.pv button { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; cursor: pointer; }
+/* The ring is for a keyboard only (data-keys, viewerPage.js), never after a touch. */
+.pswp.chat-viewer:not([data-keys]) :is(:focus, :focus-visible) { outline: none; }
+.pswp[data-keys] .pv button:focus-visible { outline: 2px solid var(--pv-cream); outline-offset: 2px; }
+.pswp:is([data-bare], [data-pull], [data-leaving]) .pv { opacity: 0; transition-duration: 140ms; }
+.pswp:is([data-bare], [data-pull], [data-leaving]) .pv * { pointer-events: none; }
+.pv-top, .pv-foot { position: absolute; left: 0; right: 0; }
+.pv-top { top: 0; display: flex; align-items: center; gap: 11px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 26px; background: linear-gradient(rgb(var(--pv-veil) / 76%), rgb(var(--pv-veil) / 46%) 58%, transparent); }
+.pv-round { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--pv-glass); color: inherit; transition: transform var(--t-tap) var(--go); }
+.pv-round:active { transform: scale(.92); }
+.pv-who { flex: 1; min-width: 0; display: grid; gap: 3px; margin: 0; text-shadow: 0 1px 3px rgb(var(--pv-veil) / 60%); }
+.pv-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-who b { font: 700 16px/1.2 var(--font-ui); }
+.pv-who span { font: 500 13px/1.2 var(--font-ui); opacity: .74; }
+/* (The dark is at its full where the words begin, however high the foot is: they're read over a bright photo too.) */
+.pv-foot { bottom: 0; display: grid; padding: 44px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, rgb(var(--pv-veil) / 30%) 20px, rgb(var(--pv-veil) / 66%) 44px, rgb(var(--pv-veil) / 78%) 84px, rgb(var(--pv-veil) / 84%)); }
+.pv-foot > [hidden] { display: none; }
+.pv-words { display: -webkit-box; max-height: 38vh; margin: 0 18px 10px; padding: 0; overflow: hidden; border: 0; background: none; color: inherit; font: 500 15.5px/1.4 var(--font-ui); text-align: left; text-shadow: 0 1px 3px rgb(var(--pv-veil) / 70%); white-space: pre-line; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pv-words[data-whole] { display: block; overflow-y: auto; }
+
+/* The small ones of what was sent together. */
+.pv-strip { display: flex; gap: 6px; box-sizing: border-box; height: 54px; padding: 7px 18px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none; }
+.pv-strip::before, .pv-strip::after { content: ""; flex: none; margin: 0 auto 0 -6px; width: var(--before, 0); }
+.pv-strip::after { margin: 0 -6px 0 auto; width: var(--after, 0); }
+.pv-strip::-webkit-scrollbar { display: none; }
+.pv-small { position: relative; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--pv-glass); opacity: .5; transition: opacity var(--t-small) linear; }
+.pv-small::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--pv-cream); border-radius: 13px; opacity: 0; transition: opacity var(--t-small) linear; }
+.pv-small[aria-current], .pv-small[aria-current]::after { opacity: 1; }
+.pv-small img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.pv-dot { position: absolute; right: -3px; bottom: -3px; z-index: 1; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--mat-ruby, #c32344); color: #fff; box-shadow: 0 0 0 2px #150c0c; opacity: 0; transform: scale(.3); transition: opacity var(--t-tap), transform var(--t-small) var(--pop); }
+.pv-dot path { fill: currentColor; }
+.pv-small[data-kept] .pv-dot { opacity: 1; transform: none; }
+
+/* What can be done with it. */
+.pv-row { display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; height: 58px; padding: 0 14px 8px; }
+.pv-act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 23px; background: var(--pv-glass); color: inherit; font: 700 15px/1 var(--font-ui); white-space: nowrap; transition: transform var(--t-tap) var(--go), background-color var(--t-small) linear, color var(--t-small) linear; }
+.pv-act:active { transform: scale(.95); }
+.pv-act--words { width: auto; padding: 0 18px 0 14px; }
+.pv-act .pv-icon { flex: none; }
+.pv-act[data-fills] path { transform-origin: 12px 12px; transition: fill var(--t-small) linear; }
+.pv-act[aria-pressed="true"] { background: #fff3ef; color: #c32344; }
+.pv-act[aria-pressed="true"][data-fills] path { fill: currentColor; }
+.pv-act[aria-pressed="true"][data-fills] .pv-icon { animation: pv-pop 260ms var(--pop); }
+.pv-once { display: flex; align-items: center; justify-content: center; gap: 8px; height: 58px; margin: 0; padding: 0 16px 8px; font: 650 14px/1.2 var(--font-ui); opacity: .9; }
+
+/* "…" */
+.pv-over { position: absolute; inset: 0; pointer-events: auto; }
+.pv-menu { position: absolute; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 58px); min-width: 232px; max-width: calc(100% - 24px); overflow: hidden; border-radius: 18px; background: #33211f; box-shadow: 0 0 0 1px rgb(255 248 243 / 9%), 0 18px 44px -10px rgb(0 0 0 / 65%); transform-origin: calc(100% - 22px) -8px; animation: pv-menu 200ms var(--go); }
+.pv-over[data-leaving] .pv-menu { opacity: 0; transform: scale(.94); transition: opacity 130ms linear, transform 130ms ease-in; }
+.pv-item { display: flex; align-items: center; justify-content: space-between; gap: 22px; width: 100%; min-height: 48px; padding: 0 16px 0 18px; border: 0; background: none; color: inherit; font: 600 15.5px/1.25 var(--font-ui); text-align: left; }
+.pswp[data-keys] .pv .pv-item:focus-visible { outline-offset: -4px; border-radius: 18px; }
+.pv-item + .pv-item { box-shadow: 0 -1px rgb(255 248 243 / 9%); }
+.pv-item:active { background: rgb(255 248 243 / 8%); }
+.pv-item[data-danger] { color: #ff9aa2; }
+.pv-item[data-sure] { background: #ff9aa2; color: #4a0e18; }
+@keyframes pv-menu { from { opacity: 0; transform: scale(.86); } }
+@keyframes pv-pop { 40% { transform: scale(1.22); } }
+
+/* ---------- a film (film.js) ---------- its picture lies over it until it plays, the button over both. */
+.mm-player { position: absolute; left: 0; top: 0; overflow: hidden; background: #0f0808; color: var(--pv-cream); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .mm-player > :is(video, .mm-player__poster) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; pointer-events: none; }
 .mm-player__poster { transition: opacity 140ms linear; }
-.mm-player:is([data-state="play"], [data-state="pause"]) .mm-player__poster { opacity: 0; }
-.mm-player[data-begun][data-state="wait"] .mm-player__poster { opacity: 0; }
-.mm-player__go { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 0; border: 0; border-radius: 50%; background: #fff8f3; color: var(--mat-ruby, #c32344); box-shadow: 0 10px 28px -8px rgb(26 8 9 / 70%); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 160ms linear, transform var(--t-small, 220ms) var(--pop, ease-out); }
+.mm-player[data-begun] .mm-player__poster { opacity: 0; }
+.mm-player__go { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 76px; height: 76px; margin: -38px 0 0 -38px; padding: 0; border: 0; border-radius: 50%; background: var(--pv-cream); color: var(--mat-ruby, #c32344); box-shadow: 0 10px 28px -8px rgb(21 12 12 / 70%); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 160ms linear, transform var(--t-small, 220ms) var(--pop, ease-out); }
+.mm-player__go::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; }
 .mm-player__go:active { transform: scale(.92); }
-.mm-player__sign { width: 38px; height: 38px; }
-.mm-player:is([data-state="play"], [data-state="sorry"], [data-held]) .mm-player__go { opacity: 0; transform: scale(.7); }
+.mm-player__sign { width: 35px; height: 35px; }
+.mm-player:is([data-state="play"], [data-state="pause"], [data-state="sorry"], [data-held]) .mm-player__go { opacity: 0; transform: scale(.7); pointer-events: none; }
 /* On its way: nothing for a moment, then a thin ring goes round. */
-.mm-player[data-state="wait"] .mm-player__go { background: none; box-shadow: none; color: #fff; animation: mm-wait-in 200ms linear 420ms backwards; }
+.mm-player[data-state="wait"] .mm-player__go { background: rgb(21 12 12 / 34%); box-shadow: none; color: var(--pv-cream); animation: mm-wait-in 200ms linear 420ms backwards; }
 .mm-player[data-state="wait"] .mm-player__sign { opacity: 0; }
 .mm-player__ring { position: absolute; inset: 0; opacity: 0; }
 .mm-player__ring circle { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 74 200; }
 .mm-player[data-state="wait"] .mm-player__ring { opacity: 1; animation: mm-round 1s linear infinite; }
-.mm-player__sorry { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 20px; background: rgb(26 8 9 / 74%); text-align: center; cursor: default; font: 500 15px/1.35 var(--font-ui); }
+.mm-player__sorry { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 20px; background: rgb(21 12 12 / 78%); text-align: center; cursor: default; font: 500 15px/1.35 var(--font-ui); }
 .mm-player__sorry b { font: 700 18px/1.25 var(--font-ui); }
-.mm-player__sorry span { opacity: .82; }
+.mm-player__sorry span { opacity: .8; }
 .mm-player__sorry button { min-height: 46px; margin-top: 12px; padding: 0 22px; border: 0; border-radius: 23px; background: #fff3ef; color: #9c1733; font: 700 15px/1 var(--font-ui); cursor: pointer; }
 
-/* The line: the time gone, the way, the whole of it. */
-.pswp__film-line { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--mm-foot, 14px)); }
-.mm-line { display: flex; align-items: center; gap: 10px; padding: 0 18px; color: #fff; font: 650 12.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 160ms linear; }
-.mm-line[data-on] { opacity: 1; pointer-events: auto; }
-.mm-line:not([data-on]) * { pointer-events: none; }
-.mm-line__time { flex: none; min-width: 30px; text-align: center; opacity: .9; }
-.mm-line__way { position: relative; flex: 1; height: 44px; touch-action: none; cursor: pointer; outline-offset: -8px; -webkit-tap-highlight-color: transparent; }
-.mm-line__rail { position: absolute; inset: 20px 0; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 28%); }
-.mm-line__rail > i { position: absolute; inset: 0; border-radius: 2px; background: #fff; transform: translateX(calc((var(--p, 0) - 1) * 100%)); }
+/* The line at the foot, while a film runs: play and pause, the time gone, the way, the whole of it, the sound. */
+.pv-line:empty { display: none; }
+.mm-line { display: flex; align-items: center; height: 46px; padding: 0 8px; font: 650 13px/1 var(--font-ui); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 180ms linear; }
+.mm-line[data-on] { opacity: 1; }
+.mm-line[data-on] :is(button, .mm-line__way) { pointer-events: auto; }
+.pv .mm-line:not([data-on]) :is(button, .mm-line__way) { pointer-events: none; }
+.mm-line__button { flex: none; position: relative; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; background: none; color: inherit; transition: transform var(--t-tap) var(--go); }
+.mm-line__button:active { transform: scale(.88); }
+.mm-line__button .pv-icon { grid-area: 1 / 1; opacity: 0; }
+.mm-line__button[data-shows="play"] [data-icon="play"], .mm-line__button[data-shows="pause"] [data-icon="pause"], .mm-line__button[data-shows="sound"] [data-icon="sound"], .mm-line__button[data-shows="mute"] [data-icon="mute"] { opacity: 1; }
+.mm-line__button [data-icon="play"] path { fill: currentColor; stroke-width: 1; }
+.mm-line__button [data-icon="pause"] path { stroke-width: 3.4; }
+.mm-line__time { flex: none; min-width: 34px; text-align: center; opacity: .92; }
+.mm-line__way { position: relative; flex: 1; height: 44px; margin: 0 9px; touch-action: none; cursor: pointer; outline-offset: -8px; -webkit-tap-highlight-color: transparent; }
+.mm-line__rail { position: absolute; inset: 20.5px 0; overflow: hidden; border-radius: 2px; background: rgb(255 248 243 / 30%); }
+.mm-line__rail > i { position: absolute; inset: 0; border-radius: 2px; background: var(--pv-cream); transform: translateX(calc((var(--p, 0) - 1) * 100%)); }
 .mm-line__run { position: absolute; inset: 0; transform: translateX(calc(var(--p, 0) * 100%)); pointer-events: none; }
-.mm-line__knob { position: absolute; left: -7px; top: 15px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(26 8 9 / 50%); transition: transform var(--t-small, 220ms) var(--pop, ease-out); }
+.mm-line__knob { position: absolute; left: -7px; top: 15px; width: 14px; height: 14px; border-radius: 50%; background: var(--pv-cream); box-shadow: 0 1px 5px rgb(21 12 12 / 50%); transition: transform var(--t-small, 220ms) var(--pop, ease-out); }
 .mm-line[data-held] .mm-line__knob { transform: scale(1.5); }
 @keyframes mm-round { to { transform: rotate(360deg); } }
 @keyframes mm-wait-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { :is(.mm-player, .mm-line) * { transition: none !important; } .mm-player[data-state="wait"] .mm-player__ring { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { :is(.mm-player, .mm-line, .pv) :is(*, *::after) { transition: none !important; animation: none !important; } .mm-player[data-state="wait"] .mm-player__ring { animation: mm-round 2.4s linear infinite !important; } }

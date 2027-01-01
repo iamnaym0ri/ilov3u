@@ -3,8 +3,8 @@
 // stored width and height, so nothing jumps while it loads.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mediaSrc, useMediaUrl } from "../../lib/chatMedia.js";
-import { useFilmBytes } from "../../lib/filmBytes.js";
 import { sensitivity } from "../../lib/sensitive.js";
+import { Going, isGoing } from "./Going.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { mosaic, soloRatio } from "./layout.js";
 import { SpoilerPill, pointIn, useDust } from "./spoiler.jsx";
@@ -38,23 +38,11 @@ function useFailed(src) {
   return [Boolean(src) && failedSrc === src, onFailed];
 }
 
-function Progress({ value }) {
-  const r = 15;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className="tile__progress" aria-label={`uploading, ${Math.round(value)}%`}>
-      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-        <circle cx="18" cy="18" r={r} />
-        <circle cx="18" cy="18" r={r} strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0.04, value / 100))} />
-      </svg>
-    </span>
-  );
-}
-
 /**
  * One photo or video in a message. `onOpen(index, element, urls)` opens the viewer. A spoiler's
  * (`spoiler`: { shown, point }) is blurred under white dust until tapped; then it comes into focus
- * in a ring from the finger: a sharp copy over the blurred one, its round mask growing (Telegram-like).
+ * in a ring from the finger: a sharp copy over the blurred one, its round mask growing (Telegram-like). A video opens full
+ * screen and plays there (round 13): nothing here ever reads a film.
  */
 function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, veil = null, onUnveil = null }) {
   const isVideo = item.type === "video";
@@ -64,17 +52,11 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
   const shown = isVideo ? poster : src;
   const [loaded, onLoad, seen] = useLoaded(shown);
   const [failed, onFailed] = useFailed(shown);
-  const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(0);
-  const film = useFilmBytes(src, isVideo && playing);
   const box = useRef(null);
-  const video = useRef(null);
-  // (It's read when it's tapped, and plays the moment it's here.)
-  useEffect(() => {
-    if (film) video.current?.play?.()?.catch?.(() => setPlaying(false));
-  }, [film]);
   const local = isVideo ? item.poster?.localUrl : item.localUrl;
-  const uploading = typeof item.progress === "number" && item.progress < 100;
+  const uploading = isGoing(item);
+  // (One that never got ready: nothing to play, no length to tell.)
+  const nothing = isVideo && !uploading && !src && !shown && !item.under;
   const canvas = useRef(null);
   const phase = useDust({
     shown: !spoiler || spoiler.shown,
@@ -96,9 +78,8 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
     register?.(index, { src, poster, element: box.current });
   }, [register, index, src, poster]);
 
-  // A solo video plays right in the bubble; one in a grid opens full screen.
   function tap(event) {
-    if (uploading) return;
+    if (uploading || nothing) return;
     // A spoiler: the first tap only shows it (every hidden part of the message at once).
     if (hidden) {
       event.stopPropagation();
@@ -111,13 +92,6 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
       onUnveil();
       return;
     }
-    if (isVideo && solo && src) {
-      event.stopPropagation();
-      if (!playing) setPlaying(true);
-      else if (video.current?.paused) video.current.play().catch(() => {});
-      else video.current?.pause();
-      return;
-    }
     onOpen?.(index, box.current);
   }
 
@@ -127,7 +101,6 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
       className="tile"
       data-type={item.type}
       data-loaded={loaded || undefined}
-      data-playing={playing || undefined}
       data-spoiler={hidden ? phase : undefined}
       data-veil={veil ?? undefined}
       role="button"
@@ -136,23 +109,11 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
       onClick={tap}
       onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && tap(event)}
     >
-      {local && !loaded && <img className="tile__local" src={local} alt="" aria-hidden="true" draggable="false" />}
+      {/* What this phone showed while it went stays under the finished one, so nothing blinks. */}
+      {item.under && <img className="tile__under" src={item.under} alt="" aria-hidden="true" draggable="false" />}
+      {local && !item.under && !loaded && <img className="tile__local" src={local} alt="" aria-hidden="true" draggable="false" />}
       {shown && <img ref={seen} className="tile__img" src={shown} alt="" draggable="false" decoding="async" loading="lazy" onLoad={onLoad} onError={() => (onFailed(), onLoad())} />}
       {phase === "revealing" && shown && <img className="tile__sharp" src={shown} alt="" aria-hidden="true" draggable="false" />}
-      {isVideo && playing && film && (
-        <video
-          ref={video}
-          className="tile__video"
-          src={film}
-          playsInline
-          preload="auto"
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          onEnded={() => {
-            setPlaying(false);
-            setTime(0);
-          }}
-        />
-      )}
       {hidden && <canvas ref={canvas} className="tile__dust" aria-hidden="true" />}
       {veil && !hidden && (
         <span className="tile__veil" aria-hidden="true">
@@ -162,32 +123,19 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
       )}
       {isVideo && !hidden && !veil && (
         <>
-          {!playing && (
+          {!uploading && !nothing && (
             <span className="tile__play" aria-hidden="true">
               <ChatIcon name="play" size={solo ? 26 : 20} />
             </span>
           )}
-          <span className="tile__duration" aria-hidden="true">
-            {playing ? `${clock(time)} / ${clock(item.duration)}` : clock(item.duration)}
-          </span>
-          {solo && playing && (
-            <button
-              type="button"
-              className="tile__expand"
-              aria-label="Watch full screen"
-              onClick={(event) => {
-                event.stopPropagation();
-                video.current?.pause();
-                setPlaying(false);
-                onOpen?.(index, box.current);
-              }}
-            >
-              <ChatIcon name="expand" size={18} />
-            </button>
+          {/* (A film's length may still be on its way from the phone.) */}
+          {(item.duration > 0 || !(uploading || nothing)) && (
+            <span className="tile__duration" aria-hidden="true">
+              {clock(item.duration)}
+            </span>
           )}
         </>
       )}
-      {uploading && <Progress value={item.progress} />}
     </span>
   );
 }
@@ -216,7 +164,7 @@ export function useVeils(links, mine) {
  * (very tall or very wide ones are gently capped), several in Discord's mosaic. Under Sensitive
  * Content Warnings, the partner's that may be sensitive are blurred until a tap shows them all.
  */
-export function Album({ items, onOpen, spoiler = null, onReveal, mine = false }) {
+export function Album({ items, onOpen, spoiler = null, onReveal, mine = false, onStop, waits = false }) {
   const verdicts = useVeils(
     items.map((item) => mediaSrc(item) ?? ""),
     mine,
@@ -232,7 +180,9 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false })
         type: item.type,
         src: urls.current[i]?.src ?? null,
         poster: urls.current[i]?.poster ?? null,
-        thumb: item.type === "video" ? urls.current[i]?.poster : urls.current[i]?.src,
+        thumb: item.type === "video" ? urls.current[i]?.poster : item.thumb && !item.localUrl ? mediaSrc({ url: item.thumb }) : urls.current[i]?.src,
+        shown: item.type === "video" ? null : urls.current[i]?.src, // (what the tile has on already)
+        duration: item.duration ?? null,
         width: item.width,
         height: item.height,
         alt: item.alt,
@@ -242,13 +192,20 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false })
       index,
     );
   const layout = mosaic(items.length);
+  // In the middle of all of it: the ring while it's on its way, then the spoiler's label.
+  const over = (
+    <>
+      {spoiler && !items.some(isGoing) && <SpoilerPill shown={spoiler.shown} />}
+      {mine && <Going items={items} onStop={onStop} waits={waits} />}
+    </>
+  );
   if (items.length === 1) {
     const [item] = items;
     const ratio = soloRatio(item.width, item.height);
     return (
       <div className="album album--solo" style={{ "--ar": ratio }}>
         <Tile item={item} index={0} solo onOpen={open} register={register} spoiler={spoiler} onReveal={onReveal} veil={veils[0]} onUnveil={onUnveil} />
-        {spoiler && <SpoilerPill shown={spoiler.shown} />}
+        {over}
       </div>
     );
   }
@@ -258,7 +215,7 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false })
         {items.map((item, i) => (
           <Tile key={i} item={item} index={i} onOpen={open} register={register} spoiler={spoiler} onReveal={onReveal} veil={veils[i]} onUnveil={onUnveil} />
         ))}
-        {spoiler && <SpoilerPill shown={spoiler.shown} />}
+        {over}
       </div>
     );
   let at = 0;
@@ -275,7 +232,7 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false })
           </div>
         );
       })}
-      {spoiler && <SpoilerPill shown={spoiler.shown} />}
+      {over}
     </div>
   );
 }

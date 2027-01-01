@@ -279,6 +279,10 @@
   display: block;
   overflow: visible;
 }
+.us-link__glow, .us-link__yarn {
+  position: absolute;
+  inset: 0;
+}
 .us-link__kn {
   position: absolute;
   left: 0;
@@ -289,15 +293,30 @@
 .us-link__kn * {
   transform-box: view-box;
 }
-.us-link__kn .bowk,
-.us-link__kn .swing {
+.us-link__kn .bowk {
   transform-origin: 177px 95px;
 }
-.us-link__kn .beat {
-  transform-origin: 177px 112.8px;
+/* (The heart's own sheet begins at 155, 90.) */
+.us-link__charm {
+  position: absolute;
+  left: 155px;
+  top: 90px;
+  z-index: 3;
+  display: block;
+  width: 44px;
+  height: 50px;
+  transform-origin: 22px 5px;
 }
-.us-link__kn .drop {
-  transform-origin: 177px 98px;
+.us-link__charm .drop {
+  display: block;
+  width: 44px;
+  height: 50px;
+  transform-origin: 22px 8px;
+}
+.us-link__charm .beat {
+  display: block;
+  overflow: visible;
+  transform-origin: 22px 22.8px;
 }
 .us-link.is-playing .us-link__win--l {
   animation: us-wipe-l 280ms cubic-bezier(0.25, 0.75, 0.35, 1) both;
@@ -321,7 +340,7 @@
   animation: us-swing 900ms cubic-bezier(0.45, 0, 0.55, 1) 420ms both;
 }
 .us-link .beat {
-  animation: us-beat 440ms cubic-bezier(0.3, 0, 0.3, 1) both, us-idle-beat 8.5s ease-in-out 3.5s infinite;
+  animation: us-beat 440ms cubic-bezier(0.3, 0, 0.3, 1) backwards, us-idle-beat 8.5s ease-in-out 3.5s infinite; /* (not `both`: one that stays in force keeps the next from being handed to the screen) */
 }
 .us-link.is-playing .beat {
   animation-delay: 1080ms, 4.5s;
@@ -755,15 +774,19 @@
    rotate and scale properties where an opening animation already owns `transform`. Reduce Motion
    stops them all (below). */
 /* The yarn between the two pictures glows softly, as if it carried something. */
-.us-link__win svg {
+.us-link__glow {
+  opacity: 0;
   animation: us-yarn 5.2s ease-in-out infinite;
 }
-.us-link__win--r svg {
+.us-link__glow svg {
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--mat-ruby) 55%, transparent));
+}
+.us-link__win--r .us-link__glow {
   animation-delay: 0.35s;
 }
 @keyframes us-yarn {
-  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
-  50% { filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--mat-ruby) 55%, transparent)); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 /* The hearts beat now and then: a double beat, then a long rest. */
 @keyframes us-idle-beat {

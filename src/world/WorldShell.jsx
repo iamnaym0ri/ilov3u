@@ -191,7 +191,7 @@ function AppShell({ pages }) {
       delete document.body.dataset.tab;
     };
   }, [tab]);
-  // The little drawings on every page move one after the other, never all at once.
+  // Everything one sees moves. Only on a phone that can't keep up do the dearest drawings take turns.
   useEffect(() => startTurns(), []);
   // The ribbon above the shrine dances only while the page is pulled down far enough to show it.
   const ribbon = useRef(null);

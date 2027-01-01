@@ -2214,33 +2214,6 @@
   animation: chat-fade-out 170ms ease both;
 }
 
-/* ---------- the photo viewer (PhotoSwipe, appended to <body>) ---------- */
-.chat-viewer {
-  --pswp-bg: #1a0809;
-  --pswp-placeholder-bg: #2f1517;
-}
-.chat-viewer .pswp__top-bar {
-  top: env(safe-area-inset-top);
-}
-/* #281 A11: the counter's box is the bar's full 60 px (PhotoSwipe's own is 30 px set 15 px down), so
-   "1 / 10" sits level with the ✕, and the ✕ is white on the dark (PhotoSwipe draws its icons'
-   currentColor in a dark grey). */
-.chat-viewer .pswp__counter {
-  height: 60px;
-  margin-top: 0;
-  font: 600 13px/60px var(--font-ui);
-  opacity: 0.85;
-}
-.chat-viewer .pswp__button--close {
-  opacity: 0.92;
-}
-.chat-viewer .pswp__button--close .pswp__icn {
-  color: #fff;
-}
-.chat-viewer video {
-  background: #000;
-}
-
 /* ---------- motion ---------- */
 @keyframes msg-rise {
   from {
@@ -2724,28 +2697,6 @@ html.app-shell body[data-page="chat"] {
   background: color-mix(in srgb, #220e0f 55%, transparent);
   color: #fff;
   animation: chat-pop 260ms var(--chat-spring) both;
-}
-
-/* The viewer for a view-once: it says so, and nothing in it can be held to save. */
-.chat-viewer--once img,
-.chat-viewer--once video {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.chat-viewer .pswp__once-note {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 28px);
-  left: 50%;
-  z-index: 10;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgb(29 10 11 / 0.6);
-  color: #fff;
-  font: 700 13px/1 var(--font-ui);
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translateX(-50%);
 }
 
 @media (prefers-reduced-motion: reduce) {

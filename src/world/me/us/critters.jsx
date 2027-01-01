@@ -8,6 +8,8 @@ import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { CAST, INK, SHELVES, line } from "./cast.jsx";
 import { doHabit, habitOf, roleOf, wayFor, wayOf, lidsOf } from "./critterMoves.js";
 import { still as calm } from "../../../shared/edit/motion.js";
+import { laid } from "../../../shared/layers.jsx";
+import { MOVING } from "./moving.js";
 
 export const CRITTERS = Object.freeze(Object.entries(CAST).map(([key, kind]) => ({ key, label: kind.label })));
 /** The same, on the sheet's shelves. */
@@ -345,6 +347,22 @@ const Body = memo(function Body({ name }) {
   );
 });
 
+/** Asleep. */
+const Zzz = () => (
+  <g className="cr__zzz" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M80 30h6L80 37h6" />
+    <path d="M88 17h7.5L88 25.5h7.5" />
+  </g>
+);
+
+// Laid out in sheets (shared/layers.jsx), each part that moves on one of its own: for the ones that are on the screen for long, the pair that walks
+// their road and the two on Us. The screen moves those by itself, so they cost the page nothing, however much they do.
+const BOX = `0 0 ${WIDE} ${TALL}`;
+const LAID = { moves: MOVING, whole: new Set(["cf-loose", "cr__zzz", "cr__steam", "cr__rain", "cr2-twinkle"]), box: BOX };
+const Laid = memo(function Laid({ name }) {
+  return laid(<Body name={name} />, LAID);
+});
+
 /** A motion that has begun already: left to itself it would wait a frame or two, and what it starts from would flash by. */
 const atOnce = (run) => {
   if (run && document.timeline?.currentTime != null) run.startTime = document.timeline.currentTime;
@@ -425,9 +443,9 @@ function useTurn(ref, flip, still) {
  * `mood`: "awake" | "asleep" | "happy"; `walking`: on its way (`step`: seconds for one round of steps, stepTime);
  * `sit`; `wave`; `flip`: looks the other way (it turns round); `still`: a picture of it (lists).
  * `size`: how wide, in points or any CSS length; `lead`: how far on in its round of steps it begins (0 to 1), so two never
- * step like twins.
+ * step like twins. `sheets`: for one that lives on the page for long (Laid, above).
  */
-export function Critter({ name, size = 60, mood = "awake", walking = false, step = null, sit = false, wave = false, flip = false, still = false, lead = 0, className = "" }) {
+export function Critter({ name, size = 60, mood = "awake", walking = false, step = null, sit = false, wave = false, flip = false, still = false, lead = 0, className = "", sheets = false }) {
   const root = useRef(null);
   const who = isCritter(name) ? name : "cat";
   const { gait, stride, low, upright, down, head, face, own, whole = !head?.art || face.under } = CAST[who];
@@ -436,8 +454,18 @@ export function Critter({ name, size = 60, mood = "awake", walking = false, step
   const pose = mood === "asleep" ? "sleep" : walking ? "walk" : mood === "happy" ? "happy" : wave ? "wave" : sit ? "sit" : "stand";
   const first = useRef(pose).current; // (it's there from the first drawing on; from then on usePose says it)
   usePose(root, pose, still);
+  const inSheets = sheets && !still;
+  // (How large it is, when only its place knows: said before it's ever painted.)
+  const fluid = inSheets && typeof size !== "number";
+  useLayoutEffect(() => {
+    if (!fluid || typeof ResizeObserver === "undefined") return undefined;
+    const eye = new ResizeObserver(([box]) => box.contentRect.width && root.current?.style.setProperty("--lay-k", (box.contentRect.width / WIDE).toFixed(4)));
+    eye.observe(root.current);
+    return () => eye.disconnect();
+  }, [fluid]);
+  const Root = inSheets ? "span" : "svg";
   return (
-    <svg
+    <Root
       ref={root}
       className={`cr ${className}`.trim()}
       data-kind={who}
@@ -448,20 +476,29 @@ export function Critter({ name, size = 60, mood = "awake", walking = false, step
       data-whole={whole || undefined}
       data-small={(typeof size === "number" && size < 60) || undefined}
       data-still={still || undefined}
-      viewBox={`0 0 ${WIDE} ${TALL}`}
-      style={{ "--own": SEED[who], ...(down != null && { "--down": `${down}px` }), width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px`, "--cr2-lead": lead || undefined, ...own }}
+      data-sheets={inSheets || undefined}
+      viewBox={inSheets ? undefined : BOX}
+      style={{ "--own": SEED[who], ...(inSheets && !fluid && { "--lay-k": r(size / WIDE) }), ...(down != null && { "--down": `${down}px` }), width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px`, "--cr2-lead": lead || undefined, ...own }}
       aria-hidden="true"
-      focusable="false"
+      focusable={inSheets ? undefined : "false"}
     >
-      <g ref={side} className="cr__turn" data-flip={flip || undefined}>
-        <Body name={who} />
-      </g>
-      {!still && (
-        <g className="cr__zzz" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M80 30h6L80 37h6" />
-          <path d="M88 17h7.5L88 25.5h7.5" />
+      {inSheets ? (
+        <span className="lay cr__in">
+          <span ref={side} className="lay__p cr__turn" data-flip={flip || undefined}>
+            <Laid name={who} />
+          </span>
+          <svg className="lay__s" viewBox={BOX} aria-hidden="true" focusable="false">
+            <Zzz />
+          </svg>
+        </span>
+      ) : (
+        <g className="cr__in">
+          <g ref={side} className="cr__turn" data-flip={flip || undefined}>
+            <Body name={who} />
+          </g>
+          {!still && <Zzz />}
         </g>
       )}
-    </svg>
+    </Root>
   );
 }

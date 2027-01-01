@@ -27,6 +27,8 @@ export const TABS = [
 // Small drawings, not signs (round 3): the portrait in its frame, a letter in its envelope, a chatty bubble, a pad with
 // a heart on it. Two or three flat tones and one line, on a sheet of 32; quieter while another tab is open, in full
 // colour on their own (AppTabBar.css: `ti-` line, paper, soft, red, gold, leaf). The named parts move when it opens.
+// What moves for as long as something waits there (the letter, the bubble) is a sheet of its own, laid over the others: the
+// phone then moves it by itself. Inside a drawing it would have to be drawn anew on every frame, on every page. A list: [its name, the drawing].
 const HEART = "M0 3.4C-2.6 1.5-3.9.2-3.9-1.5A2.1 2.1 0 0 1 0-2.4A2.1 2.1 0 0 1 3.9-1.5C3.9.2 2.6 1.5 0 3.4Z";
 const ICONS = {
   shrine: (
@@ -46,13 +48,16 @@ const ICONS = {
       </g>
     </g>
   ),
-  mail: (
-    <>
-      <path className="ti-soft ti-line" d="M4 13.4 14.2 6.6Q16 5.4 17.8 6.6L28 13.4V16H4Z" />
-      <g className="ti-letter">
+  mail: [
+    [undefined, <path key="back" className="ti-soft ti-line" d="M4 13.4 14.2 6.6Q16 5.4 17.8 6.6L28 13.4V16H4Z" />],
+    ["ti-letter", (
+      <>
         <rect className="ti-paper ti-line" x="7.6" y="5.6" width="16.8" height="16" rx="2" />
         <path className="ti-words" d="M11 9.8h7M11 12.8h10" />
-      </g>
+      </>
+    )],
+    [undefined, (
+    <>
       <path className="ti-soft ti-line" d="M4 13.4 14 19.8Q16 21 18 19.8L28 13.4V25.2Q28 28 25.2 28H6.8Q4 28 4 25.2Z" />
       <path className="ti-line ti-thin" d="M5 27 12 19.6M27 27 20 19.6" />
       <g transform="translate(16 21)">
@@ -60,11 +65,12 @@ const ICONS = {
         <path className="ti-paper" transform="scale(.56)" d={HEART} />
       </g>
     </>
-  ),
-  chat: (
-    <>
-      <path className="ti-red ti-behind" d="M17.4 4H25Q29.4 4 29.4 8.4V12.8Q29.4 16.4 26.6 17L27.4 20 22 17.2H17.4Q13 17.2 13 12.8V8.4Q13 4 17.4 4Z" />
-      <g className="ti-talk">
+    )],
+  ],
+  chat: [
+    ["ti-behind", <path key="behind" className="ti-red" d="M17.4 4H25Q29.4 4 29.4 8.4V12.8Q29.4 16.4 26.6 17L27.4 20 22 17.2H17.4Q13 17.2 13 12.8V8.4Q13 4 17.4 4Z" />],
+    ["ti-talk", (
+      <>
         <path className="ti-paper ti-line" d="M8.4 9.4H19Q24.4 9.4 24.4 14.8V19Q24.4 24.4 19 24.4H12.8L7 28.4 7.7 24.3Q3 23.7 3 19V14.8Q3 9.4 8.4 9.4Z" />
         <g className="ti-eyes">
           <circle className="ti-dot" cx="10" cy="15.8" r="1.35" />
@@ -72,9 +78,9 @@ const ICONS = {
         </g>
         <path className="ti-line" d="M11.8 18.4Q13.7 20.6 15.6 18.4" />
         <path className="ti-cheek" d="M6.6 18.6h2M18.8 18.6h2" />
-      </g>
-    </>
-  ),
+      </>
+    )],
+  ],
   play: (
     <g className="ti-shake">
       <path className="ti-line ti-out" d="M16 9.6C16 6.4 18.4 6.8 19.2 4.6" />
@@ -111,11 +117,12 @@ function UsIcon({ open }) {
 }
 
 function TabIcon({ name }) {
-  return (
-    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-      {ICONS[name]}
+  const sheets = Array.isArray(ICONS[name]) ? ICONS[name] : [[undefined, ICONS[name]]];
+  return sheets.map(([part, drawing], i) => (
+    <svg key={i} className={part} viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+      {drawing}
     </svg>
-  );
+  ));
 }
 
 export default function AppTabBar() {

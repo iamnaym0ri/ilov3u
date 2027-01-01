@@ -1,10 +1,12 @@
 // What's behind the shrine (shrine v3, round 2): the whole page stands above as it looks on the phone, and under
 // it every backdrop is the real thing, small. Their own photo or video lies first in the row, as a choice like
 // the others once there is one.
-import { useCallback, useMemo, useRef, useState } from "react";
-import { ANIMATIONS, BACKDROP_VIDEO_SECONDS, BACKGROUNDS } from "../../../shared/shrine.js";
-import { useFilmBytes } from "../../lib/filmBytes.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ANIMATIONS, BACKDROP_VIDEO_SECONDS, BACKGROUNDS, SHRINE_DEFAULTS } from "../../../shared/shrine.js";
 import { haptic } from "../../lib/native.js";
+import { filmPicked, filmSeen, filmTrouble, useOwnFilm } from "../../lib/ownFilm.js";
+import { dropPick, onPick as onPicked, pickPhotos, sendsByItself } from "../../lib/sendJobs.js";
+import { Ring } from "../../world/chat/Going.jsx";
 import { BackdropThumb } from "../stage/Scene.jsx";
 import { Chips, Icon } from "./parts.jsx";
 import { Picker } from "./Picker.jsx";
@@ -23,9 +25,24 @@ const videoSeconds = (url) =>
 
 /** Their own film, small and still. */
 function OwnFilm({ src }) {
-  const film = useFilmBytes(src);
-  return film && <video src={film} muted playsInline preload="metadata" aria-hidden="true" />;
+  const { film, still } = useOwnFilm(src);
+  return still ? <img src={still} alt="" decoding="async" /> : film && <video src={film} muted playsInline preload="metadata" aria-hidden="true" />;
 }
+
+/** A picked photo as a file of the page's, once the phone has made it ready. */
+const photoOf = (pick) =>
+  new Promise((resolve, reject) => {
+    const look = (news) => {
+      if (news.id !== pick.id || !(news.failed || news.full)) return;
+      stop();
+      if (news.failed) return reject(new Error(news.failed));
+      fetch(news.full)
+        .then((answer) => answer.blob())
+        .then((blob) => resolve(new File([blob], "photo", { type: news.mime ?? blob.type })), reject);
+    };
+    const stop = onPicked(look);
+    look(pick);
+  });
 
 const [WIDE, TALL] = [68, 116];
 // What drifts, on a sheet of the tile's own size: where, how large, how turned.
@@ -94,24 +111,72 @@ export function BackdropTools({ draft, set, marks }) {
   const [air, setAir] = useState(false); // what drifts in it, instead of the backdrops
   const [begin, setBegin] = useState(null); // back from there: at the kind that was asked for
   const { src, kind } = draft;
+  const own = useOwnFilm(src, kind === "video");
+  const coming = busy || own.progress < 100;
+  // It turned out to be too long, or can't be read: back to what was there, and said why.
+  useEffect(() => {
+    if (!own.failed) return;
+    setError(filmTrouble(own.failed));
+    const was = own.was ?? { key: SHRINE_DEFAULTS.background, file: null, kind: null, src: null };
+    set(draft.key === "custom" ? was : { ...was, key: draft.key });
+  }, [own.failed]); // eslint-disable-line react-hooks/exhaustive-deps
   // Theirs: with nothing in it yet it asks for something; with something in it it's a backdrop like any other.
   const groups = useMemo(() => [{ ...OURS[0], items: [{ key: "custom", label: src ? "your own" : "add yours", say: src ? "your own" : `your own photo, or a video of ${BACKDROP_VIDEO_SECONDS} seconds at most`, empty: !src }, ...OURS[0].items] }, ...OURS.slice(1)], [src]);
   const render = useCallback(
     (item) =>
       item.key !== "custom" ? (
         <BackdropThumb bg={item.key} size={WIDE} ratio={TALL / WIDE} />
-      ) : !src ? (
-        <span className="backdrop-own">
-          <Icon name="photo" />
-        </span>
-      ) : kind === "video" ? (
-        <OwnFilm src={src} />
       ) : (
-        <img src={src} alt="" decoding="async" />
+        <>
+          {!src ? (
+            <span className="backdrop-own">{!coming && <Icon name="photo" />}</span>
+          ) : kind === "video" ? (
+            <OwnFilm src={src} />
+          ) : (
+            <img src={src} alt="" decoding="async" />
+          )}
+          {(coming || own.id) && (
+            <span className="snd-ready snd-ready--tile" data-bare={!src || undefined} data-done={!coming || undefined} role={coming ? "img" : undefined} aria-label={coming ? "getting it ready" : undefined}>
+              <Ring value={busy ? 0 : own.progress} size={30} width={2} />
+            </span>
+          )}
+        </>
       ),
-    [src, kind],
+    [src, kind, coming, busy, own.id, own.progress],
   );
-  const choose = () => picker.current?.click();
+  /** In the app iOS's own picker: a film is the phone's from here on (lib/ownFilm.js), a photo comes to the page as always. */
+  const pickHere = async () => {
+    let early = null; // (known to be no good before the picker's answer is here)
+    const stop = onPicked((news) => news.failed && (early = news.failed));
+    const [pick] = await pickPhotos(1, "backdrop").catch(() => []);
+    stop();
+    if (!pick) return early && setError(filmTrouble(early));
+    setError(null);
+    setBusy(true);
+    if (pick.type === "video") {
+      const film = filmPicked(pick, { key: draft.key, file: draft.file, kind: draft.kind, src: draft.src });
+      // (Its picture is there in a moment; one that iCloud still has to send may take longer than that.)
+      const failed = await filmSeen(pick.id, 700);
+      setBusy(false);
+      if (failed) return setError(filmTrouble(failed));
+      haptic("light");
+      return set({ key: "custom", file: { pick: pick.id, type: "video/mp4" }, kind: "video", src: film });
+    }
+    try {
+      const file = await photoOf(pick);
+      const photo = URL.createObjectURL(file);
+      const pic = new Image();
+      pic.src = photo;
+      await pic.decode?.().catch(() => {});
+      haptic("light");
+      set({ key: "custom", file, kind: "photo", src: photo });
+    } catch {
+      setError("that photo didn’t open. try another one?");
+    }
+    setBusy(false);
+    dropPick(pick.id);
+  };
+  const choose = () => (sendsByItself() ? pickHere() : picker.current?.click());
   const drifts = ANIMATIONS.some((one) => one.key === "still"); // (before the new scenes there was nothing to choose)
   const more = { key: "air", label: "in the air", onPick: () => (haptic("selection"), setAir(true), setAll(false)) };
   if (air)

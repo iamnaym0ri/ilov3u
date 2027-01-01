@@ -1,0 +1,7 @@
+/* A drawing laid out in sheets, one over the other (layers.jsx). Units in here are the drawing's own: `.lay` is as large as its sheet
+   of paper, and is made as small as it is seen all at once. */
+.lay { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; }
+/* (A part that names no pivot turns round the corner of its paper, as in a drawing.) */
+:where(.lay__p) { transform-origin: 0 0; }
+.lay__p { position: absolute; inset: 0; display: block; }
+.lay__s { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; overflow: visible; }

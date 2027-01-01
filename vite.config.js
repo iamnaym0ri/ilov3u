@@ -7,6 +7,7 @@ import { exportedCommit, versionFromTime } from "./shared/appVersion.js";
 import { APP_SITE_ASSOCIATION_PATH, appSiteAssociation, isTeamId } from "./shared/appSiteAssociation.js";
 import { appContentPolicy } from "./shared/contentPolicy.js";
 import { BRAND } from "./shared/brand.js";
+import { plainCss } from "./shared/plainSelectors.js";
 
 // In development the same Hono app that scripts/serve.mjs runs answers /api/* inside the Vite server.
 function devApi() {
@@ -113,6 +114,19 @@ function appSiteAssociationFile() {
   };
 }
 
+// Selectors a browser can look up by name instead of trying them on every element (shared/plainSelectors.js).
+function plainSelectors() {
+  return {
+    name: "ilov3u-plain-selectors",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/\.css$/.test(id) || id.includes("node_modules")) return null;
+      const css = plainCss(code);
+      return css === code ? null : { code: css, map: null };
+    },
+  };
+}
+
 // The page's Content-Security-Policy for pictures, video and sound (phase 6d, QC6 F3;
 // shared/contentPolicy.js): index.html's meta tag holds a placeholder this fills, with the API
 // origin the build talks to (a test build's VITE_API_ORIGIN, else the site's).
@@ -141,6 +155,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       contentPolicy(),
+      plainSelectors(),
       devApi(),
       appBundleVersion(),
       appSiteAssociationFile(),

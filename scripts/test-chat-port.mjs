@@ -189,11 +189,13 @@ test("Double-tap hearts: the pointer pair (two quick taps), or WebKit's own doub
 test("The photo viewer closes when its page goes away, and an open still loading then never shows", () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const viewer = read("src/world/chat/viewer.js");
-  assert.match(viewer, /export function closeViewer\(\) \{\n {2}ticket \+= 1;/);
-  // Each open takes a ticket; after its imports load, a newer ticket (closed, or another open) wins.
-  assert.match(viewer, /const mine = \+\+ticket;\n[^\n]*await Promise\.all[^\n]*\n {2}if \(mine !== ticket\) return null;/);
+  assert.match(viewer, /export function closeViewer\([^\n]*\) \{\n {2}ticket \+= 1;/);
+  // Each open takes a ticket; after its import loads, a newer ticket (closed, or another open) wins (round 13: the app's own viewer too).
+  assert.match(viewer, /const mine = \+\+ticket;/);
+  assert.match(viewer, /await Promise\.all[^\n]*\n {2}if \(mine !== ticket\) return null;/);
+  assert.match(viewer, /wanted: \(\) => mine === ticket/);
   // One viewer at a time: opening another shuts the one before.
-  assert.match(viewer, /const previous = current;\n {2}current = lightbox;\n {2}if \(previous\) shut\(previous\);/);
+  assert.equal(viewer.match(/current = null;\n {2,4}previous\?\.close\(\{ now: true \}\);/g).length, 2);
   for (const page of ["src/world/chat/ChatPage.jsx", "src/world/chat/AlbumLab.jsx"])
     assert.match(read(page), /useEffect\(\(\) => \(\) => closeViewer\(\), \[\]\);/, page);
 });

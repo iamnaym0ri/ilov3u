@@ -3,6 +3,7 @@
 // rules; the filter beside them (MemoryFilter.jsx) works on all of them. The tabs stay at the top while it scrolls; a
 // picture opens full screen, words open on their paper.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { useSession } from "../../../lib/session.js";
 import { mediaSrc } from "../../../lib/chatMedia.js";
 import { keptWords, said } from "../../../lib/said.js";
@@ -16,7 +17,9 @@ import Sheet from "../../chat/theme/Sheet.jsx";
 import { SignalGlyph } from "../../chat/signals.jsx";
 import { useMemories, useRemoveMemory } from "../../chat/memories/useMemories.js";
 import { NO_FILTER, atOf, dayWords, daysOf, filterOn, monthsOf, piecesOf, rowsOf, settled, sortOf } from "../../chat/memories/shelf.js";
-import { SaveOne, useViewer } from "../../chat/ViewerBar.jsx";
+import { closeViewer, openViewer } from "../../chat/viewer.js";
+import { plainWords, shelfActions } from "../../chat/pictureActions.js";
+import { canSaveItem, canShareItem, saveSlide, shareSlide } from "../../chat/savePhotos.js";
 import { EmojiText, OurEmojiProvider } from "../../chat/emoji/EmojiText.jsx";
 import { dayKey, timeOf } from "../../chat/when.js";
 import { FilterButton, FilterChips, FilterSheet } from "./MemoryFilter.jsx";
@@ -76,7 +79,7 @@ const EMPTY = {
 };
 
 /** Who's who, for every memory: their name, their face as they dress it, and the lines about it. */
-function useWho() {
+export function useWho() {
   const session = useSession().data;
   const myId = session?.me?.id;
   const names = useNamesById(null, { myId, partnerId: session?.partner?.id });
@@ -98,6 +101,7 @@ function useWho() {
       face: (memory) => faces[mine(memory) ? 0 : 1],
       time: (memory) => timeOf(atOf(memory)),
       small: (memory) => `${name(memory)}, ${timeOf(atOf(memory))}`,
+      since: (memory) => `${when(atOf(memory))}${memory.savedBy === myId ? "" : `, kept by ${them}`}`,
       line: (memory) => {
         const from = memory.kind === "message" ? (mine(memory) ? "from you" : `from ${them}`) : { note: "a little note", letter: "a letter", jar: "from the jar" }[memory.kind];
         return `${from}, ${when(atOf(memory))}${memory.savedBy === myId ? "" : `, kept by ${them}`}`;
@@ -158,53 +162,43 @@ function Reading({ memory, meta, onClose, onRemove }) {
 const slideOf = ({ item }, node) => {
   const [w, h] = [item.width || 1080, item.height || 1080];
   const k = Math.max(1, 1080 / w); // (a sticker or a small GIF still fills the width)
-  return { type: item.type === "video" ? "video" : "image", src: mediaSrc(item), mp4: item.type === "gif" && item.mp4 ? mediaSrc({ url: item.mp4 }) : null, poster: item.poster ? mediaSrc(item.poster) : null, thumb: smallOf(item), width: w * k, height: h * k, alt: item.alt ?? "", element: node ?? undefined, item };
+  return { type: item.type === "video" ? "video" : item.type === "gif" ? "gif" : "image", src: mediaSrc(item), mp4: item.type === "gif" && item.mp4 ? mediaSrc({ url: item.mp4 }) : null, poster: item.poster ? mediaSrc(item.poster) : null, thumb: smallOf(item), width: w * k, height: h * k, alt: item.alt ?? "", duration: item.duration ?? null, element: node ?? undefined, item };
 };
 
-/** Its foot: the words that came with it, who it's from, save it to the phone, take it out. */
-function ShelfBar({ at, who, onRemove }) {
-  const { about: pieces, index, slides } = at;
-  const piece = pieces[index];
-  const words = piece.memory.snapshot.body;
-  return (
-    <div className="vb vb--shelf">
-      <div className="vb__words">
-        {words && <p><EmojiText text={words} map={piece.memory.snapshot.emoji} /></p>}
-        <span>{who.line(piece.memory)}</span>
-      </div>
-      <div className="vb__row" key={piece.key}>
-        <TakeOut className="vb" onRemove={() => onRemove(piece)} />
-        <SaveOne slide={slides[index]} at={atOf(piece.memory)} onTrouble={() => said({ title: "that didn’t save", text: "try it again in a moment", mark: "out" })} />
-      </div>
-    </div>
-  );
-}
-
-/** [open(pieces, which, nodeOf), foot]: the viewer over our memories. */
-function useShelfViewer(who) {
+/**
+ * The viewer over our memories: `show(pieces, index, nodeOf, onClose)`. Round it: who it's from and when, its words; show it in
+ * the chat, take it out, save it.
+ */
+export function useShelfViewer(who) {
   const remove = useRemoveMemory();
-  const [open, foot] = useViewer((at) => (
-    <ShelfBar
-      at={at}
-      who={who}
-      onRemove={(piece) => {
-        at.pswp.close();
-        remove.mutate({ memory: piece.memory, part: piece.part }, { onSuccess: () => said(keptWords({ keep: false })) });
-      }}
-    />
-  ));
-  const show = (pieces, index, nodeOf = () => null, onClose = null) => open(pieces.map((piece) => slideOf(piece, nodeOf(piece))), index, pieces, { height: 118, onClose });
-  return [show, foot];
-}
-
-/** The pictures of one memory, full screen, over whatever page is open (the road's). `node`: what was tapped. */
-export function MemoryPicture({ memory, node = null, onClose }) {
-  const who = useWho();
-  const [show, foot] = useShelfViewer(who);
-  useEffect(() => {
-    show(piecesOf([memory]), 0, () => node, onClose);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <OurEmojiProvider>{foot}</OurEmojiProvider>;
+  const navigate = useNavigate();
+  const now = useRef({});
+  now.current = { who, remove, navigate };
+  // (It lies over the page: whatever opens next would be under it.)
+  useEffect(() => () => closeViewer(), []);
+  return useCallback((pieces, index, nodeOf = () => null, onClose = null) => {
+    const row = pieces; // (the same list the caller makes longer)
+    const inChat = (memory) => memory.kind === "message" && Boolean(memory.parent);
+    return openViewer(row.map((piece) => slideOf(piece, nodeOf(piece))), index, {
+      onClose,
+      place: (i) => nodeOf(row[i]),
+      about: (i) => ({ who: now.current.who.name(row[i].memory), when: now.current.who.since(row[i].memory), words: plainWords(row[i].memory.snapshot.body, row[i].memory.snapshot.emoji) }),
+      actions: (i) => {
+        const { memory, item } = row[i];
+        return shelfActions({ slide: item, can: { show: inChat(memory), save: canSaveItem(item), share: canShareItem(item) } });
+      },
+      onAction: (what, i) => {
+        const { memory, item, part } = row[i];
+        const how = { at: atOf(memory), n: 0 };
+        if (what === "save") return saveSlide(item, how);
+        if (what === "share") return shareSlide(item, how);
+        closeViewer({ smooth: true });
+        if (what === "show") now.current.navigate(`/world/chat?message=${encodeURIComponent(memory.parent)}`);
+        if (what === "out") now.current.remove.mutate({ memory, part }, { onSuccess: () => said(keptWords({ keep: false })), onError: () => said({ title: "that didn’t work", text: "try it again in a moment", mark: "out" }) });
+        return undefined;
+      },
+    });
+  }, []);
 }
 
 const KEYS = TABS.map((t) => t.key);
@@ -256,7 +250,7 @@ function Shelves({ start = "all" }) {
   const [open, setOpen] = useState(null);
   const [bared, setBared] = useState(() => new Set());
   const [run, setRun] = useState(null); // the open viewer: { pieces, add }
-  const [showPicture, foot] = useShelfViewer(who);
+  const showPicture = useShelfViewer(who);
   const today = dayKey(new Date().toISOString());
   const rowsFor = useMemo(() => {
     const made = new Map();
@@ -359,9 +353,9 @@ function Shelves({ start = "all" }) {
     // (Those still blurred on the page stay out of the row: nobody swipes into one.)
     const veiled = new Set([...panel.querySelectorAll("[data-veil]")].map((node) => node.dataset.piece));
     const row = latest.current.rows.flatMap((one) => [...one.photos, ...one.films]).filter((one) => !veiled.has(one.key));
-    const nodes = new Map([...panel.querySelectorAll("[data-piece]")].map((node) => [node.dataset.piece, node]));
+    const nodeOf = (one) => panel.querySelector(`[data-piece="${CSS.escape(one.key)}"]`); // (as it is then: more rows may have come)
     // (It goes on through what's read while it's open: the same list, made longer.)
-    const added = latest.current.showPicture(row, row.findIndex((one) => one.key === piece.key), (one) => nodes.get(one.key), () => setRun(null));
+    const added = latest.current.showPicture(row, row.findIndex((one) => one.key === piece.key), nodeOf, () => setRun(null));
     setRun({ pieces: row, add: (some) => (row.push(...some), added.then((viewer) => viewer?.more(some.map((one) => slideOf(one))))) });
     return added;
   }, []);
@@ -432,7 +426,6 @@ function Shelves({ start = "all" }) {
           )}
         </div>
       </div>
-      {foot}
       {open && <Reading memory={open.memory} meta={who.line(open.memory)} onClose={close} onRemove={drop} />}
       {picking && (
         <FilterSheet

@@ -42,10 +42,10 @@ export function FeelingFace({ feeling, size = 36, life = "soft" }) {
 }
 
 /** The face with everything round it; the box it takes in a line is the disc's own. */
-export function FeelingMark({ feeling, size = 34, life = "full", i = 0 }) {
+export function FeelingMark({ feeling, size = 34, life = "full" }) {
   return (
     <span className="us-mark" style={{ "--mark": `${size}px` }}>
-      <Mood feeling={feeling} size={size} life={life} i={i} />
+      <Mood feeling={feeling} size={size} life={life} sheets={life === "full"} />
     </span>
   );
 }
@@ -55,14 +55,24 @@ export function MiniBattery({ level, width = 22, height = 11 }) {
   const cells = [];
   const inner = width - 3.6;
   const cell = (inner - 2.6 - 7 * 0.9) / 8;
-  for (let i = 0; i < 8; i += 1)
-    cells.push(<rect key={i} className={`us-mbat__cell${i < level ? " is-on" : ""}${i === level - 1 ? " is-edge" : ""}`} x={1.9 + i * (cell + 0.9)} y={1.9} width={cell} height={height - 3.8} rx={cell / 2} />);
+  // (The last one that's lit glows now and then: a sheet of its own, so that the phone can do it by itself.)
+  const edge = level > 0 && level <= 8 ? level - 1 : -1;
+  const at = (i) => ({ x: 1.9 + i * (cell + 0.9), y: 1.9, width: cell, height: height - 3.8, rx: cell / 2 });
+  for (let i = 0; i < 8; i += 1) if (i !== edge) cells.push(<rect {...at(i)} key={i} className={`us-mbat__cell${i < level ? " is-on" : ""}`} />);
+  const sheet = { width, height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": true, focusable: "false" };
   return (
-    <svg className="us-mbat" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
-      <rect x=".6" y=".6" width={inner} height={height - 1.2} rx="3.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      <rect x={inner + 1.2} y={height * 0.29} width="1.8" height={height * 0.42} rx=".9" fill="currentColor" />
-      {cells}
-    </svg>
+    <span className="us-mbat" style={{ width, height }}>
+      <svg {...sheet}>
+        <rect x=".6" y=".6" width={inner} height={height - 1.2} rx="3.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <rect x={inner + 1.2} y={height * 0.29} width="1.8" height={height * 0.42} rx=".9" fill="currentColor" />
+        {cells}
+      </svg>
+      {edge >= 0 && (
+        <svg {...sheet} className="is-edge">
+          <rect {...at(edge)} key="edge" className="us-mbat__cell is-on" />
+        </svg>
+      )}
+    </span>
   );
 }
 

@@ -1,14 +1,42 @@
-// Getting photos and videos ready on the phone before they're sent: photos are shrunk
-// (WebP, 2048 px at most; drawings and GIFs pass through), videos are checked for length and size,
-// lose their metadata (location, device, times; phase 5a) and get a poster frame, and everything
-// gets a preview so the message can show at once.
+// Getting photos and videos ready before they're sent. In the app the phone does it by itself (iOS's own picker, then
+// lib/sendJobs.js): this page only holds what it says of each. Where it can't (a browser, an app build before that), the
+// page does: photos are shrunk (WebP, 2048 px at most; drawings and GIFs pass through), videos are checked for length
+// and size, lose their metadata (location, device, times; phase 5a) and get a poster frame, and everything gets a
+// preview so the message can show at once.
 import { shrinkImage } from "../../lib/uploads.js";
 import { cleanImageFile } from "../../lib/imageMeta.js";
 import { cleanVideoFile } from "../../lib/videoMeta.js";
+import { dropPick, givePick, sendsByItself } from "../../lib/sendJobs.js";
 
-export const MAX_VIDEO_SECONDS = 180;
+export const MAX_VIDEO_SECONDS = 300;
 export const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const POSTER_EDGE = 720;
+
+/** Why one didn't come into the tray, said kindly. */
+const WHY = { long: "videos can be up to 5 minutes ♡", big: "that video is too big to send ♡ a shorter one fits.", disk: "your phone is full just now", unread: "that one couldn’t be opened" };
+export const whyNot = (why) => WHY[why] ?? WHY.unread;
+export const isFilm = (file) => file.type.startsWith("video/") || /\.(mov|mp4|m4v)$/i.test(file.name ?? "");
+
+/**
+ * Files pasted, dropped or picked in a browser, in the tray at once: [attachment]. One that's still being got ready has
+ * `getting`, and here (not from the phone) `done`, which gives it finished, or `{ error }`. `onDone(id, attachment)`.
+ */
+export function takeFiles(files, onDone) {
+  if (sendsByItself()) return Promise.all(files.map((file) => givePick(file)));
+  return files.map((file) => {
+    const id = `a${++seq}`;
+    const film = isFilm(file);
+    const early = film || file.type === "image/heic" ? null : URL.createObjectURL(file);
+    const one = { id, type: film ? "video" : "image", getting: true, previewUrl: early };
+    one.done = prepare(file).then((made) => {
+      const ready = { ...made, id };
+      onDone(id, ready);
+      if (early) setTimeout(() => URL.revokeObjectURL(early), 4000);
+      return ready;
+    });
+    return one;
+  });
+}
 
 let seq = 0;
 
@@ -87,8 +115,8 @@ async function videoDetails(file) {
  */
 export async function prepare(file) {
   const id = `a${++seq}`;
-  if (file.type.startsWith("video/") || /\.(mov|mp4|m4v)$/i.test(file.name ?? "")) {
-    if (file.size > MAX_VIDEO_BYTES) return { id, error: `that video is a bit big ♡ (up to ${Math.round(MAX_VIDEO_BYTES / 1048576)} MB)` };
+  if (isFilm(file)) {
+    if (file.size > MAX_VIDEO_BYTES) return { id, error: WHY.big };
     let details;
     try {
       details = await videoDetails(file);
@@ -97,7 +125,7 @@ export async function prepare(file) {
     }
     if (details.duration > MAX_VIDEO_SECONDS + 1) {
       URL.revokeObjectURL(details.url);
-      return { id, error: "videos can be up to 3 minutes ♡" };
+      return { id, error: WHY.long };
     }
     const mime = file.type || (/\.mov$/i.test(file.name ?? "") ? "video/quicktime" : "video/mp4");
     // Where and when it was recorded, and on what, come out before it's sealed (lib/videoMeta.js).
@@ -118,6 +146,7 @@ export async function prepare(file) {
 
 /** Lets go of an attachment's previews (when it's removed from the tray before sending). */
 export function release(attachment) {
+  if (attachment?.native) return dropPick(attachment.id);
   if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
   if (attachment?.poster?.previewUrl) URL.revokeObjectURL(attachment.poster.previewUrl);
 }

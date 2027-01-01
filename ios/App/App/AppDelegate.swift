@@ -18,6 +18,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationDelegate.shared.install()
         // Drawings on the lock screen (request 503).
         DrawnOnScreen.start()
+        // Photos and films still on their way go on (SendJobs.swift).
+        SendJobs.begin()
         #if DEBUG
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             if !AppDelegate.previewed { AppDelegate.previewed = true; DrawnOnScreen.previewFromArguments() }
@@ -49,6 +51,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // said here, and iOS waits a moment for it. A suspended app isn't told it was swiped away: then
         // the server lets "in the background" run out by itself.
         PresenceWord.sayClosed()
+    }
+
+    // iOS put a photo or a film up while the app was away, and started it for the rest (SendJobs.swift).
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        SendJobs.woken(completionHandler)
     }
 
     // Native notifications (@capacitor/push-notifications): hand Apple's device token, or the

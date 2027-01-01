@@ -16,8 +16,9 @@ test("1: the paper strip behind the clock leaves the sign-in alone", () => {
   const css = read("src/styles/in-app.css");
   assert.match(css, /html\.in-app body::before \{[\s\S]*?z-index: 2147482000;/, "the strip the other screens keep");
   // lists/126: the slow start's stand-in too (app-signin--blank), so no white strip over its ground.
-  assert.match(css, /html\.in-app body:has\(\.app-signin\)::before \{\s*display: none;\s*\}/);
-  assert.doesNotMatch(css, /app-signin--blank\)\)::before/);
+  assert.match(css, /html\.in-app\[data-clear-top\] body::before \{\s*display: none;\s*\}/);
+  assert.match(read("src/shared/opening/AppEntry.jsx"), /function Blank\(\) \{\s*useClearTop\(\);/);
+  assert.match(read("src/world/onboarding/journey/ui.jsx"), /const root = useRef\(null\);\s*useClearTop\(\);/);
   // The sign-in's own pink fills the whole screen, under the clock too, and scrolls when it's tall.
   const signIn = read("src/shared/opening/AppSignIn.css");
   assert.match(signIn, /\.app-signin \{\s*position: fixed;\s*inset: 0;/);

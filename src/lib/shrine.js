@@ -16,9 +16,11 @@
 // light candles back on and say thank you in. `useShrine` folds both. The gestures (a candle, an
 // offering) notify at once, on their own; edits wait for the session's one notice.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
-import { itemOf, sendFile } from "./media.js";
+import { itemOf, sendFile, stageUrl } from "./media.js";
+import { filmKept, filmWaiting, sendFilm } from "./ownFilm.js";
+import { begin, filmJobs, heardOf, letJobGo } from "./sendJobs.js";
 import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, PIN_ABOUT, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, THING_NOTE_MAX, TICK, USED, WISH, cleanCrop, cleanPin, focusOf, foldShrine, nameWords } from "../../shared/shrine.js";
 import { plainLetters } from "../../shared/plainLetters.js";
 import { fromStore, useSame } from "./fromStore.js";
@@ -178,6 +180,21 @@ const setOwnNow = (kind, body) => (list, temp) => {
   const own = newestMine(list, kind);
   return own ? editItem(own.id, body)(list) : addItem(kind, body)(list, temp);
 };
+/**
+ * A look as it's saved. A backdrop that's still on its way up is only on this phone (its address there means nothing to
+ * anybody else): what is saved meanwhile keeps the backdrop that's really there.
+ */
+function lookToSave(body, list) {
+  if (!body.backdrop?.media || itemOf(body.backdrop.media)) return body;
+  const { backdrop: _going, ...rest } = body;
+  const there = newestMine(list, SHRINE_LOOK)?.body ?? {};
+  if (rest.background === "custom") delete rest.background;
+  return { ...(there.background ? { background: there.background } : {}), ...rest, ...(there.backdrop ? { backdrop: there.backdrop } : {}) };
+}
+/** Films for the backdrop that something chosen later has taken the place of, by their job. */
+const unwanted = new Set();
+let resumed = false;
+
 const reactNow = (parent, reaction) => (list, temp) => {
   const rest = list.filter((item) => !(item.kind === REACTION && item.mine && item.body?.parent === parent));
   return reaction ? [...rest, { id: temp, kind: REACTION, body: { parent, reaction }, mine: true, state: "open", createdAt: at() }] : rest;
@@ -222,6 +239,62 @@ export function useShrineActions({ core = defaultCore() } = {}) {
     const stillNamed = o.base().some((item) => item.state === "open" && item.body && JSON.stringify(item.body).includes(ref));
     if (!stillNamed) await core.delete(id).catch(() => {});
   }
+  /** Every film for the backdrop still on its way, but `clientId`: what was chosen last counts. */
+  function letFilmsGo(clientId = null) {
+    for (const job of filmJobs()) {
+      if (job.clientId === clientId) continue;
+      unwanted.add(job.clientId);
+      letJobGo(job.clientId);
+    }
+  }
+  /**
+   * Their own film as the backdrop, in the app (round 13): the phone makes it small, seals it and puts it up by itself, also
+   * while the app is closed (lib/ownFilm.js). It shows at once; the look names it once it's there. It waits beside the other
+   * changes of the shrine, never in front of them.
+   */
+  function filmBackdrop({ clientId, pick, isThere = false, isShown = true }) {
+    const setAt = now();
+    const { font, colour, animation } = foldShrine(items(), { whose: "theirs" }).look;
+    const withIt = (list, media, at = setAt) => ({ font, colour, animation, ...newestMine(list, SHRINE_LOOK)?.body, background: "custom", backdrop: { media, kind: "video" }, setAt: at });
+    const itemRef = sendFilm(clientId, { pick, isThere });
+    let ref = null;
+    return o.act({
+      what: "backdrop",
+      failWords: "the video didn’t save",
+      apply: (list, temp) => (!isShown || unwanted.has(clientId) ? list : setOwnNow(SHRINE_LOOK, withIt(list, stageUrl(pick)))(list, temp)),
+      before: async () => (ref = await itemRef()),
+      work: async () => {
+        if (!ref) return null;
+        if (unwanted.has(clientId)) {
+          await core.delete(itemOf(ref)).catch(() => {});
+          heardOf(clientId);
+          return null;
+        }
+        const { id, before } = await setOwn(SHRINE_LOOK, withIt(o.base(), ref, now()));
+        filmKept(clientId, pick, ref);
+        if (before.backdrop?.media && before.backdrop.media !== ref) await o.refresh().then(() => dropPhoto(before.backdrop.media));
+        notice("look", "changed", id, "background");
+        return id;
+      },
+    });
+  }
+  /** One that was still on its way when the app was closed goes on, and the look hears of it. Once, as the app starts. */
+  async function filmGoesOn() {
+    if (resumed) return;
+    resumed = true;
+    await begin();
+    const last = filmJobs().at(-1);
+    if (!last) return;
+    await o.refresh();
+    // (The page's own first read may be ending at this moment: its answer, made before this, would be put over it.)
+    for (let n = 0; n < 50 && queryClient.isFetching({ queryKey: shrineKey }); n += 1) await new Promise((r) => setTimeout(r, 40));
+    letFilmsGo(last.clientId);
+    // (It didn't go, and nobody has asked for it again since yesterday.)
+    if (last.state === "failed" && now() - last.at > 86_400_000) return letJobGo(last.clientId);
+    // (Gone already: there's nothing to show in between, only the look to write.)
+    return filmBackdrop({ clientId: last.clientId, pick: filmWaiting(last), isThere: true, isShown: !last.id });
+  }
+  useEffect(() => void filmGoesOn().catch(() => {}), []); // eslint-disable-line react-hooks/exhaustive-deps
   /** A photo chosen on this phone, shown at once from the phone's own copy while it's sealed and sent. */
   const localPhoto = (file) => (file && typeof URL !== "undefined" && URL.createObjectURL ? URL.createObjectURL(file) : null);
   const letGo = (url) => url && setTimeout(() => URL.revokeObjectURL?.(url), 30_000);
@@ -291,6 +364,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       });
     },
     setLook(look) {
+      const elsewhere = "background" in look && look.background !== "custom";
+      if (elsewhere) letFilmsGo();
       const current = foldShrine(items(), { whose: "theirs" }).look;
       const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, effect: current.effect, ...(current.backdrop ? { backdrop: current.backdrop } : {}), ...look };
       // The line under the name and the words under that: written down only once they aren't the first ones.
@@ -302,13 +377,14 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       if ("name" in look) next.name = plainLetters(look.name ?? "").trim().slice(0, 40) || null;
       else if (current.name) next.name = current.name;
       if (!next.name) delete next.name;
-      const body = { ...next, setAt: now() };
+      const whole = { ...next, setAt: now() };
+      const body = elsewhere ? lookToSave(whole, o.base()) : whole;
       return o.act({
         what: "look",
         key: keyOf(SHRINE_LOOK, next),
         apply: setOwnNow(SHRINE_LOOK, body),
         work: async () => {
-          const { id } = await setOwn(SHRINE_LOOK, body);
+          const { id } = await setOwn(SHRINE_LOOK, lookToSave(body, o.base()));
           // The backdrop (its animation with it), and the names' font and colour: each its own line.
           const scenery = next.background !== current.background || next.animation !== current.animation;
           const name = next.font !== current.font || next.colour !== current.colour || (next.effect ?? "plain") !== (current.effect ?? "plain") || (next.name ?? null) !== (current.name ?? null) || keyOf("words", nameWords(next)) !== keyOf("words", nameWords(current));
@@ -414,6 +490,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
      */
     setBackdrop({ file, kind, size } = {}) {
       if (!file) return Promise.reject(new Error("Choose a photo or a video first."));
+      letFilmsGo();
+      if (file.pick) return filmBackdrop({ clientId: crypto.randomUUID(), pick: file.pick });
       const shown = localPhoto(file);
       const current = foldShrine(items(), { whose: "theirs" }).look;
       const body = { background: "custom", font: current.font, colour: current.colour, animation: current.animation, ...(current.effect && current.effect !== "plain" ? { effect: current.effect } : {}), ...(current.name ? { name: current.name } : {}), ...nameWords(current), backdrop: { media: shown, kind }, setAt: now() };
@@ -431,6 +509,7 @@ export function useShrineActions({ core = defaultCore() } = {}) {
         },
       });
     },
+    filmGoesOn,
     /** Which part of a song plays on the shrine (request 445 B1). */
     setSongClip(id, clip) {
       const song = mineById(id);

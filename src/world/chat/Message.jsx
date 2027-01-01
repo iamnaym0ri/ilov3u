@@ -8,6 +8,7 @@ import { useNavigate } from "react-router";
 import { haptic } from "../../lib/native.js";
 import { mediaItems } from "../../lib/chat.js";
 import { snippetOf, tapOf } from "./snippet.js";
+import { Going, isGoing } from "./Going.jsx";
 import { Album, GifMedia, QuoteThumb, StickerMedia } from "./media.jsx";
 import { SpoilerWords, useSpoiler } from "./spoiler.jsx";
 import { ChatIcon, VoiceNote } from "./parts.jsx";
@@ -157,10 +158,10 @@ function OnceIcon({ opened }) {
  * A view-once photo or video. Only the one it was sent to can open it, once: "①
  * photo · tap to view"; the sender sees "① photo · view once", then both see "opened".
  */
-function OnceMedia({ message, mine, onOpen }) {
+function OnceMedia({ message, mine, onOpen, onStop }) {
   const items = mediaItems(message);
   const opened = Boolean(message.openedAt);
-  const what = items.length > 1 ? `${items.length} photos` : items[0]?.type === "video" ? "video" : "photo";
+  const what = items.length > 1 ? `${items.length} ${whatOf(message)}` : whatOf(message);
   const canOpen = !mine && !opened && !message.pending && Boolean(message.id) && items.length > 0;
   const sub = opened ? "opened" : mine ? (message.pending ? "sending…" : "view once") : "tap to view";
   return (
@@ -174,7 +175,7 @@ function OnceMedia({ message, mine, onOpen }) {
       onClick={canOpen ? (event) => (event.stopPropagation(), onOpen(message)) : undefined}
       onKeyDown={canOpen ? (event) => (event.key === "Enter" || event.key === " ") && (event.preventDefault(), onOpen(message)) : undefined}
     >
-      <OnceIcon opened={opened} />
+      {message.pending && items.some(isGoing) ? <Going small items={items} onStop={onStop} waits={Boolean(message.waits)} /> : <OnceIcon opened={opened} />}
       <span className="once__words">
         <strong>{opened ? (items.length ? what : "view once") : what}</strong>
         <small>{sub}</small>
@@ -202,11 +203,11 @@ function LoveNote({ message, mine }) {
   );
 }
 
-function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
+function Content({ message, mine, onOpenMedia, onOpenOnce, onStop, spoiler }) {
   // Only one to three of the couple's own emoji (request 409): big, as plain emoji are.
   const oursBig = useBigEmoji(message.kind === "text" && !spoiler.words ? message.body : "", message.emoji);
   if (message.locked) return <div className="bubble msg__locked">this one is still unlocking ♡</div>;
-  if (message.kind === "image" && message.once) return <OnceMedia message={message} mine={mine} onOpen={onOpenOnce} />;
+  if (message.kind === "image" && message.once) return <OnceMedia message={message} mine={mine} onOpen={onOpenOnce} onStop={() => onStop(message)} />;
   if (message.kind === "image" && message.drawing) return <LoveNote message={message} mine={mine} />;
   switch (message.kind) {
     case "image": {
@@ -214,7 +215,7 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
       return (
         <>
           <div className="msg__media">
-            <Album items={items} onOpen={(slides, index) => onOpenMedia(slides, index, message)} spoiler={spoiler.media ? spoiler : null} onReveal={spoiler.reveal} mine={mine} />
+            <Album items={items} onOpen={(slides, index) => onOpenMedia(slides, index, message)} spoiler={spoiler.media ? spoiler : null} onReveal={spoiler.reveal} mine={mine} onStop={() => onStop(message)} waits={Boolean(message.waits)} />
           </div>
           {message.body && (
             <div className={spoiler.words ? "bubble bubble--caption bubble--spoiler" : "bubble bubble--caption"} {...(spoiler.words ? spoilerTap(spoiler) : {})}>
@@ -268,20 +269,42 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
   }
 }
 
+/** What a message on its way carries, in a word. */
+function whatOf(message) {
+  const going = mediaItems(message);
+  const films = going.filter((item) => item.type === "video").length;
+  return !films ? (going.length > 1 ? "photos" : "photo") : films === going.length ? (films > 1 ? "videos" : "video") : "photos and videos";
+}
+
+/** Why it didn't go, said kindly. */
+function whyNot(message) {
+  const some = mediaItems(message).length;
+  const what = whatOf(message);
+  switch (message.failure) {
+    case "locked":
+      return "the chat is still unlocking on this phone";
+    case "too_big":
+      return some ? `that ${what} is too big to send` : "that was too big to send";
+    case "long":
+      return "videos can be up to 5 minutes ♡";
+    case "unread":
+      return some > 1 ? "one of them couldn’t be opened" : `that ${what} couldn’t be opened`;
+    case "lost":
+      return "it was closed too early. choose it again?";
+    case "disk":
+      return "your phone is full just now";
+    case "no_room":
+      return "there’s no room for it yet";
+    default:
+      return some ? `your ${what} didn’t go yet` : "didn’t send";
+  }
+}
+
 function Status({ message, readByThem, actions, canRetry }) {
   if (message.failed) {
-    const locked = message.failure === "locked";
     return (
       <div className="msg__status" data-failed role="alert">
-        {locked
-          ? "the chat is still unlocking on this phone"
-          : message.failure === "too_big"
-            ? "that was too big to send"
-            : message.failure === "no_room"
-              ? "there’s no room for it yet"
-              : message.type === "image" || message.album?.length
-                ? "couldn’t save the photo"
-                : "didn’t send"}
+        {whyNot(message)}
         {canRetry && message.failure !== "too_big" && (
           <>
             {" · "}
@@ -292,7 +315,7 @@ function Status({ message, readByThem, actions, canRetry }) {
         )}
         {" · "}
         <button type="button" onClick={(event) => (event.stopPropagation(), actions.discard(message))}>
-          remove
+          {mediaItems(message).length ? "take it back" : "remove"}
         </button>
       </div>
     );
@@ -311,15 +334,12 @@ function Status({ message, readByThem, actions, canRetry }) {
         </button>
       </div>
     );
-  const going = mediaItems(message);
-  const uploading = going.some((item) => typeof item.progress === "number" && item.progress < 100);
-  const films = going.filter((item) => item.type === "video").length;
-  const what = !films ? (going.length > 1 ? "photos" : "photo") : films === going.length ? (films > 1 ? "videos" : "video") : "photos and videos";
+  const uploading = mediaItems(message).some(isGoing);
   // "sending…" comes in only when it takes longer than a moment (Chat.css [data-way]).
   if (message.pending || message.way === "sending")
     return (
       <div className="msg__status" data-way="sending">
-        {uploading ? `sending your ${what}…` : "sending…"}
+        {message.waits === "offline" ? "no connection just now. it goes by itself ♡" : uploading ? `sending your ${whatOf(message)}…` : "sending…"}
       </div>
     );
   return <div className="msg__status">{readByThem ? "read ♡" : "sent <3"}</div>;
@@ -582,7 +602,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
       {/* The curved line up to the message it answers, in the replier's colours (iMessage-like). */}
       {quoted && <span className="msg__thread" aria-hidden="true" />}
       <div ref={swipe} className="msg__swipe" onPointerDownCapture={spoiler.media || spoiler.words ? spoiler.touch : undefined}>
-        <Content message={message} mine={mine} onOpenMedia={actions.open} onOpenOnce={actions.openOnce} spoiler={spoiler} />
+        <Content message={message} mine={mine} onOpenMedia={actions.open} onOpenOnce={actions.openOnce} onStop={actions.discard} spoiler={spoiler} />
         {reactions.length > 0 && (
           <div className="msg__reactions" aria-label={`reactions: ${reactions.map(reactionWords).join(" ")}`}>
             {reactions.map((emoji, i) => (

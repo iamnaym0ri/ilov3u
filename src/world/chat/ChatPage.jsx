@@ -47,10 +47,11 @@ import ChatLook from "./ChatLook.jsx";
 import { HoldMenu } from "./HoldMenu.jsx";
 import { useKeyboardLift } from "./keyboard.js";
 import { HEART, Message, isHeart } from "./Message.jsx";
-import { closeViewer, openViewer } from "./viewer.js";
-import { KeepBar, useViewer } from "./ViewerBar.jsx";
+import { closeViewer, openViewer, refreshViewer, viewerOpen } from "./viewer.js";
+import { nativeViewer } from "./viewerNative.js";
+import { aboutMessage, chatActions } from "./pictureActions.js";
 import { SHELF, keptWords, said } from "../../lib/said.js";
-import { keptOf } from "../../lib/kept.js";
+import { isKept, keptOf } from "../../lib/kept.js";
 import { mediaSrc } from "../../lib/chatMedia.js";
 import { useChatRoom } from "./lock/useChatRoom.jsx";
 import { WALLPAPERS } from "./wallpapers.js";
@@ -60,7 +61,7 @@ import E2ESheet, { PromiseCard } from "./e2e.jsx";
 import { TypingIndicator } from "./theme/Typing.jsx";
 import { dayKey, dayLabel } from "./when.js";
 import { glide, launch, places } from "./glide.js";
-import { savePhotos } from "./savePhotos.js";
+import { canSaveItem, canShareItem, saveSlide, savePhotos, shareSlide } from "./savePhotos.js";
 import { withIt } from "../../shared/ask/index.js";
 import { roomOf } from "./layout.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
@@ -482,14 +483,14 @@ function ChatRoom() {
   const react = useReact();
   const saveMemory = useSaveMemory();
   const savedIds = useSavedMessages({ enabled: Boolean(first) }).data;
-  /** Keeps a message, or some pictures of a bundle, and says so at the top once it's done. */
+  /** Keeps a message, or some pictures of a bundle, and says so at the top once it's done. Resolves to whether it did. */
   const keep = (message, { on = true, parts = null } = {}) => {
     const items = mediaItems(message);
     const of = items.map((item) => item.part);
     const before = new Set(keptOf(savedIds?.get(message.id), of));
     for (const part of parts ?? of) on ? before.add(part) : before.delete(part);
     const shown = (parts ? items.filter((item) => parts.includes(item.part)) : items).slice(0, 3);
-    saveMemory.mutate(
+    return saveMemory.mutateAsync(
       { sourceId: message.id, keep: on, ...(parts && of.length > 1 ? { parts, of } : {}) },
       {
         onSuccess: () =>
@@ -498,11 +499,11 @@ function ChatRoom() {
             thumbs: on ? shown.map((item) => mediaSrc(item.type === "video" ? item.poster : { ...item, url: item.thumb ?? item.url })) : [],
             to: on ? SHELF : null,
           }),
-        onError: () => say("that couldn’t be saved"),
+        // (Over an open picture the island says it: the chat's own word would be under it.)
+        onError: () => (viewerOpen() ? said({ title: "that couldn’t be saved", text: "try it again in a moment", mark: "out" }) : say("that couldn’t be saved")),
       },
-    );
+    ).then(() => true, () => false);
   };
-  const [openPictures, pictureBar] = useViewer((at) => <KeepBar at={at} kept={savedIds?.get(at.about.id)} onKeep={(change) => keep(at.about, change)} onTrouble={() => say("that couldn’t be saved just now")} />);
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [held, setHeld] = useState(null);
@@ -618,7 +619,7 @@ function ChatRoom() {
         .filter(Boolean),
     );
     flatten(messages.data)
-      .filter((m) => m.pending && !m.failed && !inFlight.has(m.clientId))
+      .filter((m) => m.pending && !m.failed && !m.job && !inFlight.has(m.clientId))
       .forEach((m) => updateMessage(queryClient, m.id, (current) => ({ ...current, failed: true, failure: "failed" })));
   }, [Boolean(first)]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -650,7 +651,40 @@ function ChatRoom() {
     navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
   }, [respondId, list]); // eslint-disable-line react-hooks/exhaustive-deps
   const latest = useRef({});
-  latest.current = { list, me, send, messages, react, remove, queryClient, named, say };
+  latest.current = { list, me, names, saved: savedIds, keep, send, messages, react, remove, queryClient, named, say };
+  // (A heart, or a picture kept, while one is open full screen: what stands round it says so.)
+  useEffect(() => refreshViewer(), [list, savedIds, names]);
+  /** What the viewer says about a message's pictures and does with them (viewer.js), as the message is right now. */
+  const pictures = (opened) => {
+    const now = () => latest.current.list.find((m) => m.id === opened.id || (m.clientId && m.clientId === opened.clientId)) ?? opened;
+    // (On its way still: nothing to do with it yet.)
+    const sent = (m) => !m.pending && !m.failed && !m.locked && !String(m.id).startsWith("pending-");
+    const partsOf = (m) => mediaItems(m).map((item) => item.part);
+    return {
+      about: () => aboutMessage(now(), now().sender === latest.current.me ? "you" : latest.current.names?.[now().sender]),
+      actions: (i) => {
+        const m = now(), parts = partsOf(m), item = mediaItems(m)[i];
+        if (!sent(m) || !item) return null;
+        return chatActions({ slide: item, here: parts[i], parts, kept: latest.current.saved?.get(m.id), mine: m.sender === latest.current.me, hearted: isHeart(m.reactions?.[latest.current.me]), can: { heart: true, reply: true, remove: true, save: canSaveItem(item), share: canShareItem(item) } });
+      },
+      mark: (i) => sent(now()) && isKept(latest.current.saved?.get(now().id), partsOf(now())[i]),
+      onAction: (what, i) => {
+        const m = now(), parts = partsOf(m), kept = latest.current.saved?.get(m.id), slide = { ...mediaItems(m)[i] };
+        if (what === "heart") return void actions.heart(m);
+        if (what === "keep") return latest.current.keep(m, { on: !isKept(kept, parts[i]), parts: [parts[i]] });
+        if (what === "keep-all") return latest.current.keep(m, { on: keptOf(kept, parts).length < parts.length });
+        if (what === "save") return saveSlide(slide, { at: m.createdAt, n: i });
+        if (what === "share") return shareSlide(slide, { at: m.createdAt, n: i });
+        closeViewer({ smooth: true });
+        if (what === "reply") actions.reply(m);
+        if (what === "delete") {
+          haptic("warning");
+          latest.current.remove.mutate(m, { onError: () => say("that couldn’t be deleted just now") });
+        }
+        return undefined;
+      },
+    };
+  };
   const actions = useMemo(
     () => ({
       hold: (message, element) => {
@@ -662,16 +696,17 @@ function ChatRoom() {
         setEditing(null);
         setReplyTo(message);
       },
-      jump: async (id, behavior = reducedMotion() ? "auto" : "smooth") => {
+      jump: async (id, behavior = reducedMotion() ? "auto" : "smooth", quiet = false) => {
         let found = latest.current.list.some((m) => m.id === id);
         // The original may be further back than what's loaded: fetch older pages until it's there.
         for (let tries = 0; !found && tries < 8 && latest.current.messages.hasNextPage; tries++) {
           const result = await latest.current.messages.fetchNextPage();
           found = flatten(result.data).some((m) => m.id === id);
         }
-        if (!found) return say("that one is too far back to find ♡");
+        if (!found) return quiet || say("that one is too far back to find ♡");
         requestAnimationFrame(() => {
           jumpRef.current?.(id, { align: "center", behavior });
+          if (quiet) return;
           setFlashId(id);
           setTimeout(() => setFlashId((current) => (current === id ? null : current)), 1600);
         });
@@ -681,7 +716,8 @@ function ChatRoom() {
         const { queryClient: client } = latest.current;
         if (!message?.id || message.openedAt) return;
         haptic("light");
-        openOnceMessage(client, message, (slides) => new Promise((resolve) => openViewer(slides, 0, { once: true, onClose: resolve }).catch(resolve))).catch(() =>
+        const show = (slides, seen) => new Promise((resolve) => openViewer(slides, 0, { once: true, onClose: resolve, onSeen: seen }).then((viewer) => viewer ?? resolve(), resolve));
+        openOnceMessage(client, message, show, { inApp: nativeViewer() }).catch(() =>
           say("that couldn’t open just now ♡ try again in a moment"),
         );
       },
@@ -689,9 +725,7 @@ function ChatRoom() {
         if (!slides[index]?.src && !slides[index]?.poster) return;
         const there = slides.filter((s) => s.src || s.poster);
         const at = slides.slice(0, index).filter((s) => s.src || s.poster).length;
-        // (On its way still: nothing to keep yet.)
-        const sent = message && !message.pending && !message.failed && !String(message.id).startsWith("pending-");
-        (sent ? openPictures(there, at, message, { height: there.length > 1 ? 134 : 78 }) : openViewer(there, at)).catch(() => say("that couldn’t open just now"));
+        openViewer(there, at, message ? pictures(message) : {}).catch(() => say("that couldn’t open just now"));
       },
       // Double-tap a message: a red heart, or taking it back if it's already yours.
       heart: (message) => {
@@ -736,14 +770,17 @@ function ChatRoom() {
   );
 
   // The Home Screen widget "latest from them" opens the chat at its photo (?message=<id>), whether the chat was already open or not.
-  const wanted = new URLSearchParams(location.search).get("message");
+  // (?back=<id>: the page was loaded again while they read here, lib/here.js. The same, without a word or a light.)
+  const reading = new URLSearchParams(location.search).get("back");
+  const wanted = new URLSearchParams(location.search).get("message") ?? reading;
   useEffect(() => {
     if (!wanted || messages.isPending) return undefined;
     const go = () => {
       const params = new URLSearchParams(location.search);
       params.delete("message");
+      params.delete("back");
       navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
-      actions.jump(wanted, "auto");
+      actions.jump(wanted, "auto", wanted === reading);
       // The tab may only just be coming back (world/KeptTabs.jsx) and put its old place back: look again until the message is on screen.
       const look = (tries) =>
         setTimeout(() => {
@@ -866,7 +903,6 @@ function ChatRoom() {
         keys={app ? keys : null}
         messages={list}
       />
-      {pictureBar}
       {toast && (
         <p className="chat__toast" role="status">
           {toast}

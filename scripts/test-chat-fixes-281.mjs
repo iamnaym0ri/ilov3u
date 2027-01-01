@@ -184,7 +184,7 @@ test("#281 A3 a day with a feeling tints the default look's header, messages and
   assert.match(ruleOf(".composer"), /background: var\(--chat-bar\);/);
   assert.match(read("src/styles/palette.css"), /--tab-bar-bg: color-mix\(in oklab, var\(--base-tab-bar-bg\), var\(--feeling, var\(--base-tab-bar-bg\)\) var\(--mood\)\);/);
   // Under the chat, the tab bar takes bg too: its own tab-bar-bg starts from white, not bg's pink.
-  assert.match(tint, /:root\[data-feeling\] body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
+  assert.match(read("src/shared/AppTabBar.css"), /:root\[data-feeling\]:not\(\[data-chat-tone\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
   // A2, then #289 B3: the strip behind the clock (the app shell's own; the chat hides it under its
   // header) is clear at a page's top on every tab, so the page itself runs behind the clock
   // (scripts/test-fixes-289.mjs); Us's own layer is fixed behind the whole screen.
@@ -194,10 +194,12 @@ test("#281 A3 a day with a feeling tints the default look's header, messages and
   assert.match(chat, /body\[data-page="chat"\] \.app-topbar-strip \{\s*display: none;/);
 });
 
-test("#281 A11 and A12: the viewer's ✕ is white, level with its counter; pink petals stay pink in dark", () => {
+test("#281 A11 and A12: the viewer's ✕ and its words are one cream, level with each other; pink petals stay pink in dark", () => {
   const chat = read("src/world/chat/Chat.css");
-  assert.match(chat, /\.chat-viewer \.pswp__button--close \.pswp__icn \{\s*color: #fff;/);
-  assert.match(chat, /\.chat-viewer \.pswp__counter \{\s*height: 60px;\s*margin-top: 0;\s*font: 600 13px\/60px var\(--font-ui\);/);
+  const viewer = read("src/world/chat/viewer.css");
+  assert.match(viewer, /\.pswp\.chat-viewer \{[^}]*--pv-cream: #fff8f3;[^}]*color: var\(--pv-cream\);/);
+  assert.match(viewer, /\n\.pv-top \{[^}]*display: flex;[^}]*align-items: center;/);
+  assert.match(viewer, /\n\.pv-round \{[^}]*width: 44px;[^}]*height: 44px;[^}]*color: inherit;/);
   const backgrounds = read("src/world/chat/theme/backgrounds.css");
   const dark = backgrounds.slice(backgrounds.indexOf(':root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom])[data-background="petals"]'));
   const petals = [...dark.slice(0, dark.indexOf("}")).matchAll(/--petal-\d: (#[0-9a-f]{6});/g)].map((m) => m[1]);

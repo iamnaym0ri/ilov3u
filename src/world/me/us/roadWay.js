@@ -101,3 +101,5 @@ export function edgeOf(points, off, apart, from = 0) {
 }
 /** Where the road comes over the edge, at `y`. */
 export const crossing = (points, y) => (points.reduce((best, p) => (Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best), points[0] ?? [WIDE / 2, 0]))[0];
+/** The place above or below, from "x h low high" (a word, so nothing is drawn again for it). */
+export const placeIn = (words) => (([x, h, low, high]) => ({ x, h, low, high }))(words.split(" ").map(Number));

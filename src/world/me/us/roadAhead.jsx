@@ -9,6 +9,7 @@ import { Stick, sized } from "./country.jsx";
 import { r } from "./road.jsx";
 import { Drift } from "./country.jsx";
 import { Birds, Bit, Heart, u } from "./roadLife.jsx";
+import { useDrawn } from "./roadDraw.js";
 import { WIDE } from "./roadWay.js";
 import { between } from "./sky.js";
 
@@ -68,13 +69,14 @@ export const WayDown = memo(function WayDown({ look }) {
   );
 });
 
-/** `i`: how many come before it. */
-export const Soon = memo(function Soon({ m, i, day, built, look, season }) {
+/** `i`: how many come before it. `parts`, `name`: when it's drawn, and in which light (roadDraw.js). */
+export const Soon = memo(function Soon({ name, parts, m, i, day, built, season }) {
+  const look = useDrawn(parts, name);
   const s = 1 - Math.min(6, i - 1) * 0.022;
   return (
-    <li className="soon" data-row="" style={{ height: u(soonTall(i)), "--i": i }}>
+    <li className="soon" data-row="" data-part={name} style={{ height: u(soonTall(i)), "--i": i }}>
       <span className="soon__cloud" style={{ [i % 2 ? "right" : "left"]: u(18), width: u(306), height: u(102), top: u((soonTall(i) - 102) / 2), scale: r(s * 100) / 100 }}>
-        <Blend look={look}>
+        {look && <Blend look={look}>
           {(now) => (
             <>
               <svg className="soon__shape" viewBox="0 0 306 102" aria-hidden="true" focusable="false">
@@ -86,7 +88,7 @@ export const Soon = memo(function Soon({ m, i, day, built, look, season }) {
               </span>
             </>
           )}
-        </Blend>
+        </Blend>}
         <span className="soon__words">
           <b>{m.label}</b>
           <span>{nice(m.date, { day: "numeric", month: "long", year: "numeric" })}</span>
@@ -131,7 +133,8 @@ const Cloth = ({ p: pens, w }) => {
   );
 };
 /** `row`: the day with its season and its feeling (as a hill of the road has it). */
-export const NextUp = memo(function NextUp({ row, day, built, look }) {
+export const NextUp = memo(function NextUp({ name, parts, row, day, built }) {
+  const look = useDrawn(parts, name);
   const { season, size } = row;
   const left = row.day - day;
   const wrapped = left <= 3;
@@ -141,8 +144,8 @@ export const NextUp = memo(function NextUp({ row, day, built, look }) {
   const base = 200; // where it stands
   const high = (size.h - size.foot) * more;
   return (
-    <li className="soon soon--next" data-row="" data-near={wrapped ? "very" : near ? "" : undefined} style={{ height: u(NEXT), color: "#46152a" }}>
-      <Blend look={look}>
+    <li className="soon soon--next" data-row="" data-part={name} data-near={wrapped ? "very" : near ? "" : undefined} style={{ height: u(NEXT), color: "#46152a" }}>
+      {look && <Blend look={look}>
         {(now) => {
           const p = now.p;
           const land = now.land(row);
@@ -199,7 +202,7 @@ export const NextUp = memo(function NextUp({ row, day, built, look }) {
             </>
           );
         }}
-      </Blend>
+      </Blend>}
       <span className="soon__say">
         <span><b>{row.label}</b><span>{nice(row.date, { weekday: "short", day: "numeric", month: "long" })}</span></span>
         <em>{inDays(left)}</em>

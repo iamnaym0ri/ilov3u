@@ -23,8 +23,9 @@
 /* #299 A1: once the day has a feeling, the tab bar takes the page's own tinted bg on every tab, like the
    chat (tint.css): its tab-bar-bg starts from white, not bg's pink, so the same 14% of a feeling's glow
    came out cream under pink pages (grumpy) or icy blue under lilac (lonely). A chosen chat look keeps
-   its own tab bar. */
-:root[data-feeling] body:not(:has(.chat:not([data-theme="lilac"]))) .app-tabs {
+   its own tab bar while the chat is open (data-chat-tone, below). Never `body:has(…)` for this: with it the browser goes
+   through the whole page for every little thing that comes or goes anywhere (half of all style work on the road, round 13). */
+:root[data-feeling]:not([data-chat-tone]) .app-tabs {
   --tab-bar-bg: var(--bg);
 }
 /* Under a chat with a look of its own the bar is the chat's ground, and its drawings and words are the ones
@@ -81,6 +82,8 @@
   --ti-gold: color-mix(in oklab, #f9ce70 62%, var(--tab-bar-bg));
   --ti-leaf: color-mix(in oklab, #80bc7c 72%, var(--tab-bar-bg));
   --ti-petal: color-mix(in oklab, #ffffff 80%, #f6a9b0);
+  grid-area: 1 / 1; /* (a drawing may lie in several sheets, one over the other, in their order, also while one of them moves) */
+  z-index: 0;
   overflow: visible;
 }
 .app-tabs__tab[aria-current="page"] svg { --ti-ink: color-mix(in oklab, var(--tab-active) 78%, #4a0f22); --ti-paper: #fffcf8; --ti-soft: #fbc6c5; --ti-red: #de3352; --ti-gold: #f9ce70; --ti-leaf: #6fb06d; --ti-petal: #fff; }

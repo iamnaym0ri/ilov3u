@@ -173,12 +173,15 @@ function AmbientCharms() {
   );
 }
 
+// (Only for a mouse. On a phone there'd be an empty canvas over the whole page, one layer more for everything that lies above it.)
 function CursorSparkles({ enabled }) {
   const ref = useRef(null);
+  const [mouse] = useState(() => matchMedia("(pointer: fine)").matches);
   useEffect(() => {
+    if (!mouse) return;
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
-    if (!enabled || !matchMedia("(pointer: fine)").matches) {
+    if (!enabled) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
@@ -238,8 +241,8 @@ function CursorSparkles({ enabled }) {
       window.removeEventListener("resize", resize);
       ctx.clearRect(0, 0, width, height);
     };
-  }, [enabled]);
-  return <canvas ref={ref} className="cursor-sparkles" aria-hidden="true" />;
+  }, [enabled, mouse]);
+  return mouse ? <canvas ref={ref} className="cursor-sparkles" aria-hidden="true" /> : null;
 }
 
 export function MotionToggle() {

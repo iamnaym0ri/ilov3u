@@ -6,8 +6,10 @@
 // Each plays a short act (moods.css): it begins and ends in the picture drawn here, which already tells the feeling.
 // The parts: `m-all` the whole body, `m-look` the face on it, `m-s1` what's there at rest, `m-s2` what takes its place in
 // the act, then eyes, brows, mouth and what belongs to it.
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { still as calm } from "../../../shared/edit/motion.js";
+import { laid } from "../../../shared/layers.jsx";
+import { MOOD_MOVING } from "./moving.js";
 
 const L = { stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round" };
 const F = { fill: "none", ...L };
@@ -446,6 +448,12 @@ const MOODS = {
     </>
   ),
 };
+// Laid out in sheets (shared/layers.jsx): what moves in a face is moved by the screen, not drawn anew by the page on every frame.
+const LAID = { moves: MOOD_MOVING, round: new Set(["m-pupil"]), box: "0 0 46 46" };
+const Laid = memo(function Laid({ feeling }) {
+  return laid(MOODS[feeling], LAID);
+});
+
 export const hasMood = (feeling) => Object.hasOwn(MOODS, feeling ?? "");
 
 /** How long each one's act is, with its rest (moods.css says the same: `--d`). */
@@ -475,9 +483,9 @@ function next() {
 /**
  * `size`: how wide its disc is. `life`: "full" plays its act again and again, with a rest in it; "soft" plays it once in a
  * while, one after the other with all the others that are soft; "still" is a picture. `bare`: the disc alone, without
- * what's round it (very small ones).
+ * what's round it (very small ones). `sheets`: for one that plays again and again on a page.
  */
-export function Mood({ feeling, size = 34, life = "full", bare = false }) {
+export function Mood({ feeling, size = 34, life = "full", bare = false, sheets = false }) {
   const root = useRef(null);
   useEffect(() => {
     const node = root.current;
@@ -495,13 +503,22 @@ export function Mood({ feeling, size = 34, life = "full", bare = false }) {
   if (!hasMood(feeling)) return null;
   const s = size / 32.600; // points to a unit of the drawing
   const [x, y, w, h] = bare ? [3.700, 9.700, 32.600, 32.600] : [0, 0, 46, 46];
+  const [wide, tall] = [w, h].map((n) => Math.round(n * s * 10) / 10);
+  if (sheets)
+    return (
+      <span ref={root} className={`us-face mood${bare ? " mood--bare" : ""}`} data-mood={feeling} data-sheets="" style={{ width: wide, height: tall, color: "var(--f-line)", "--d": `${ACT[feeling]}s` }} aria-hidden="true">
+        <span className="lay mood__in" style={{ transform: `scale(${s.toFixed(4)}) translate(${-x}px, ${-y}px)` }}>
+          <Laid feeling={feeling} />
+        </span>
+      </span>
+    );
   return (
     <svg
       ref={root}
       className={`us-face mood${bare ? " mood--bare" : ""}`}
       data-mood={feeling}
-      width={Math.round(w * s * 10) / 10}
-      height={Math.round(h * s * 10) / 10}
+      width={wide}
+      height={tall}
       viewBox={`${x} ${y} ${w} ${h}`}
       style={{ color: "var(--f-line)", "--d": `${ACT[feeling]}s` }}
       aria-hidden="true"

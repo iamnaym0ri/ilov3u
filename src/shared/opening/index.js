@@ -15,12 +15,14 @@
 //   (ways.js). Face ID holds it while the prompt is up (holdOpening). Capped, so a slow network never
 //   keeps anyone waiting: the app shows its own loaders. A tap hurries it.
 // - Reduce Motion, or the "still" choice: the launch image, the word fading in under it, a soft fade.
+// - The same run of the app, its page loaded again (lib/here.js): no scene, only the page's own ground until the page is there.
 // - Inside the app only; in local development with ?opening=1 (or ?opening=<scene id>).
 import { haptic, isNativeApp } from "../../lib/native.js";
 import { pickScene } from "./pick.js";
 import { playScene, sceneMarkup } from "./scenes.js";
 import { fadeAway, leaveUp, wait } from "./ways.js";
 import { pointOf } from "./stage.js";
+import { lockKept } from "../lockKept.js";
 import "../logo/duo.css";
 import "./opening.css";
 
@@ -30,6 +32,7 @@ const QUIET = "ilov3u:quiet-motion"; // PlayfulWorld's "still" choice, read befo
 const SCREEN_CAP_MS = 1800; // after the scene: how long a slow first screen may keep it up
 const HOLD_CAP_MS = 9000; // Face ID's own prompt: never longer than this from the start
 const STILL_MS = 450; // the calm version: the word is in
+const LOCK = "lock"; // what holds the quiet cover until the app's own lock is there
 const HURRY = 3; // a tap plays the rest this much faster
 
 let opening = null;
@@ -83,11 +86,11 @@ export const opensOnInk = (path) => /^\/world\/(draw(\?|$)|play\?(sketchbook=1(&
  * Starts the opening, once, if this launch should have one. Safe to call anywhere; it does nothing
  * on the website.
  */
-export function startOpening() {
+export function startOpening({ back = false } = {}) {
   if (opening || typeof document === "undefined") return;
   const asked = devChoice();
   const native = isNativeApp();
-  if (!native && !asked) return;
+  if (!native && !asked && !back) return;
   // Launched in the background (a notification action): nothing to show anyone.
   if (document.hidden && native) {
     hideNativeSplash();
@@ -100,6 +103,7 @@ export function startOpening() {
     setTimeout(hideNativeSplash, 2500);
     return;
   }
+  if (back) return coverQuietly();
   const quiet = matches("(prefers-reduced-motion: reduce)") || quietChosen();
   const scene = quiet ? null : pickScene({ asked });
 
@@ -149,6 +153,23 @@ export function startOpening() {
     }),
   );
   // Whatever happens, never longer than this.
+  setTimeout(() => leave(), HOLD_CAP_MS);
+}
+
+/** No scene: the ground lies over the page while it comes, and behind Face ID's own question if the app is locked. */
+function coverQuietly() {
+  const root = document.createElement("div");
+  root.className = "opening opening--quiet";
+  root.setAttribute("aria-hidden", "true");
+  root.innerHTML = `<div class="opening__cover"><div class="opening__view"></div></div>`;
+  document.body.appendChild(root);
+  document.documentElement.classList.add("opening-active");
+  const now = performance.now();
+  opening = { root, scene: null, u: 1, animations: [], loops: [], holds: new Set(), start: now, beat: 0, beatDone: true, beatAt: now, leaving: false, timers: [] };
+  // (Nothing of theirs is seen before the lock has come in: it isn't in this first piece of the app.)
+  if (isNativeApp() && lockKept()) opening.holds.add(LOCK);
+  hideNativeSplash();
+  setTimeout(watch, 70);
   setTimeout(() => leave(), HOLD_CAP_MS);
 }
 
@@ -220,6 +241,9 @@ export function holdOpening(reason = "hold") {
   opening.holds.add(token);
   return () => opening?.holds.delete(token);
 }
+
+/** The app's own lock is mounted (shared/AppLock.jsx): it stands in front of everything, or there's nothing to ask. */
+export const lockStands = () => void opening?.holds.delete(LOCK);
 
 /** Resolves once the scene has played (straight away when there's no opening, or it's leaving). */
 export function afterOpeningBeat() {

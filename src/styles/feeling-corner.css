@@ -13,7 +13,7 @@
 .daily-style-panel__head h2 { font: 700 30px/1.05 var(--font-hand); margin: 5px 0 3px; color: var(--theme-ink); max-width: 290px; }
 .daily-style-panel__head .icon-button { flex-shrink: 0; }
 .daily-style-panel__error { padding: 20px; }
-body:has(.daily-style-corner) .world-footer, body:has(.daily-style-corner) .public-footer { padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
+html[data-corner] :is(.world-footer, .public-footer) { padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
 :root .daily-style-dot { font-family: "Apple Color Emoji", "Segoe UI Emoji", var(--font-hand); }
 
 /* The name gets a flowing signature; the small charms move around it. */

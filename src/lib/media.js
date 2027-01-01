@@ -33,6 +33,11 @@ export function pageSafeSrc(value) {
 
 /** True for `media:<item id>`. */
 export const isMediaRef = (value) => typeof value === "string" && MEDIA_REF.test(value);
+/** A film just chosen on this phone (lib/ownFilm.js), by the address its picker gave it. Nobody else's page can know one. */
+const STAGE_URL = new RegExp(`^${MEDIA_SCHEME}://stage/(${UUID})/full$`, "i");
+export const stageUrl = (pick) => `${MEDIA_SCHEME}://stage/${pick}/full`;
+export const pickOf = (value) => (typeof value === "string" ? (STAGE_URL.exec(value)?.[1] ?? null) : null);
+
 /** The item id in a reference or a page address, or null. */
 export function itemOf(value) {
   if (typeof value !== "string") return null;
@@ -46,7 +51,7 @@ export function mediaUrl(ref, role = "full") {
   const id = itemOf(ref);
   // Not a sealed file's reference: only what the page may show as it is (QC6 F3): the app's own
   // files, a picture made on this phone (data:, blob:). Never an address from sealed content.
-  if (!id) return pageSafeSrc(ref);
+  if (!id) return pickOf(ref) ? ref : pageSafeSrc(ref);
   return coreAvailable() ? `${MEDIA_SCHEME}://item/${id}/${role === "thumb" ? "thumb" : "full"}` : `${PLACEHOLDER}#media=${id}`;
 }
 
@@ -117,8 +122,8 @@ export class MediaUnavailable extends Error {
 /** Whether this page can add files (the iPhone app; the website once its core lands). */
 export const canSendFiles = () => coreAvailable();
 
-const PIECE = 384 * 1024;
-function base64(bytes) {
+export const PIECE = 384 * 1024;
+export function base64(bytes) {
   let text = "";
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(text);

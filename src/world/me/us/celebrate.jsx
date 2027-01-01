@@ -10,7 +10,7 @@ import { momentOf } from "./landmarks.jsx";
 import { moodOf, partyOf } from "./occasions.js";
 import { r } from "./road.jsx";
 import { heartAt } from "./stopParts.jsx";
-import { measure } from "./wear.jsx";
+import { Hung, measure } from "./wear.jsx";
 
 const INK = "#46152a";
 const STAR = "M10 0 12.400 7.600 20 10 12.400 12.400 10 20 7.600 12.400 0 10 7.600 7.600Z";
@@ -151,14 +151,14 @@ function Hats({ box, kinds, tones, crowned }) {
     const look = () =>
       setHeads((had) => {
         if (had.length && had.every((one) => one.head.isConnected)) return had;
-        const both = [...(box.current?.closest(".walk")?.querySelectorAll(".walk__who svg.cr") ?? [])];
+        const both = [...(box.current?.closest(".walk")?.querySelectorAll(".walk__who .cr") ?? [])];
         return both.map((svg, i) => ({ ...measure(svg, kinds[i]), i })).filter((one) => one.head && one.top);
       });
     look();
     const timer = setInterval(look, 3000); // (one of them may just have been changed for another)
     return () => clearInterval(timer);
   }, [box, kinds]);
-  return heads.map(({ head, top, i }) => createPortal(<Hat top={top} tones={i ? [tones[1], tones[0], tones[2]] : tones} crown={crowned === i} />, head, `hat${i}`));
+  return heads.map(({ head, top, i }) => createPortal(<Hung on={head}><Hat top={top} tones={i ? [tones[1], tones[0], tones[2]] : tones} crown={crowned === i} /></Hung>, head, `hat${i}`));
 }
 
 const RAYS = Array.from({ length: 12 }, (_, i) => [Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6)]);

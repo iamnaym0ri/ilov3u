@@ -1962,8 +1962,10 @@ final class FlowUITests: XCTestCase {
     func testOpenOncePhoto() throws {
         ready(showing: "Message")
         element(startingWith: "a view-once photo, tap to view", timeout: 120).tap()
-        let close = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Close")).firstMatch
+        // (The app's own viewer, over the page: round 13.)
+        let close = app.buttons.matching(NSPredicate(format: "label == %@", "close")).firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 60), "the photo, opened; showing: \(onScreen())")
+        XCTAssertTrue(app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "photo")).firstMatch.waitForExistence(timeout: 60), "the photo itself")
         Thread.sleep(forTimeInterval: 2)
         close.tap()
         waitFor("a view-once photo, opened", timeout: 60)
@@ -3060,9 +3062,10 @@ final class FlowUITests: XCTestCase {
         let first = all[all.count - count]
         reveal(first)
         first.tap()
-        let counter = { (n: Int) in self.app.webViews.staticTexts.matching(NSPredicate(format: "label == %@", "\(n) / \(count)")).firstMatch }
-        XCTAssertTrue(counter(1).waitForExistence(timeout: 30), "the viewer at 1 / \(count); showing: \(onScreen())")
-        let view = app.webViews.firstMatch
+        // (The app's own viewer: the picture itself says which one it is, "photo, 1 of 10".)
+        let counter = { (n: Int) in self.app.images.matching(NSPredicate(format: "label ENDSWITH %@", "\(n) of \(count)")).firstMatch }
+        XCTAssertTrue(counter(1).waitForExistence(timeout: 30), "the viewer at 1 of \(count); showing: \(onScreen())")
+        let view = app.windows.firstMatch
         view.swipeLeft()
         XCTAssertTrue(counter(2).waitForExistence(timeout: 10), "swiped to 2 / \(count)")
         view.swipeLeft()
@@ -3077,7 +3080,7 @@ final class FlowUITests: XCTestCase {
             middle.press(forDuration: 0.05, thenDragTo: view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
             let gone = Date().addingTimeInterval(10)
             while counter(3).exists && Date() < gone { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
-            if counter(3).exists { tapExactly("Close") }
+            if counter(3).exists { app.buttons["close"].firstMatch.tap() }
             XCTAssertFalse(counter(3).exists, "the viewer closed")
             report("FLOW-VIEWER-CLOSED swipe down")
         }
@@ -3085,13 +3088,13 @@ final class FlowUITests: XCTestCase {
 
     /// The viewer closed by a swipe down (the one left open for its picture).
     func testViewerClose() throws {
-        let view = app.webViews.firstMatch
-        let open = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", " / ")).firstMatch
+        let view = app.windows.firstMatch
+        let open = app.images.matching(NSPredicate(format: "label CONTAINS %@", " of ")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10), "the viewer is open")
         view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         let gone = Date().addingTimeInterval(10)
         while open.exists && Date() < gone { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
-        if open.exists { tapExactly("Close") }
+        if open.exists { app.buttons["close"].firstMatch.tap() }
         XCTAssertFalse(open.exists, "the viewer closed")
         ready(showing: "Message")
         report("FLOW-VIEWER-CLOSED swipe down")

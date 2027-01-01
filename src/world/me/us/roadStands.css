@@ -1,0 +1,66 @@
+/* The photos and films along the whole road (roadStands.jsx): what they hang on, and they themselves as buttons on top. `--k`: one unit of the road (roadPage.css). */
+.rm-stand { position: absolute; display: block; overflow: visible; pointer-events: none; transform-origin: 50% 92%; }
+.rm-card { position: absolute; display: block; padding: 0; border: 0; background: none; color: #4a2036; cursor: pointer; }
+/* (A finger is wider than a picture on the line.) */
+.rm-card::after { content: ""; position: absolute; inset: -3px; }
+.rm-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
+.rm-hung { position: absolute; inset: 0; transform: rotate(var(--rm-turn)); transform-origin: 50% 3px; transition: transform var(--t-small) var(--rd-go); }
+.rm-card:active .rm-hung { transform: rotate(var(--rm-turn)) scale(.94); }
+.rm-paper { position: absolute; inset: 0; display: block; border-radius: calc(3 * var(--k)); background: linear-gradient(155deg, #fffefb, #f8efe8); box-shadow: 0 0 0 calc(1 * var(--k)) #6b3a4d, 0 calc(5 * var(--k)) calc(9 * var(--k)) calc(-3 * var(--k)) rgb(70 21 42 / 46%); }
+.rm-pic { position: absolute; left: calc(4 * var(--k)); right: calc(4 * var(--k)); top: calc(4 * var(--k)); bottom: calc(14.500 * var(--k)); border-radius: calc(1.5 * var(--k)); background: linear-gradient(160deg, #f3dfda, #dccbd9); }
+.rm-pic img, .rm-under img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: calc(1.5 * var(--k)); object-fit: cover; opacity: 0; }
+.rm-pic img { transition: opacity 320ms ease-out; }
+:is(.rm-pic, .rm-under) img[data-in] { opacity: 1; }
+.rm-when { position: absolute; left: 0; right: 0; bottom: calc(1.200 * var(--k)); font: 700 calc(12 * var(--k))/1 var(--font-hand, cursive); letter-spacing: -.02em; text-align: center; white-space: nowrap; }
+/* More of that day lie under it, and how many. */
+.rm-under { position: absolute; inset: 0; border-radius: calc(3 * var(--k)); border: calc(3.500 * var(--k)) solid #fbf3ec; box-shadow: 0 0 0 calc(1 * var(--k)) #6b3a4d; background: #e4d3d6; transform: rotate(7deg) translate(calc(2.500 * var(--k)), calc(1 * var(--k))); }
+.rm-under--b { transform: rotate(-6deg) translate(calc(-2 * var(--k)), calc(2 * var(--k))); }
+.rm-many { position: absolute; right: calc(-7 * var(--k)); top: calc(-5 * var(--k)); min-width: calc(19 * var(--k)); height: calc(19 * var(--k)); padding: 0 calc(4 * var(--k)); border-radius: calc(10 * var(--k)); background: #d6304f; box-shadow: 0 0 0 calc(1.500 * var(--k)) #fffaf6, 0 calc(2 * var(--k)) calc(4 * var(--k)) rgb(70 21 42 / 40%); color: #fff; font: 800 calc(11 * var(--k))/calc(19 * var(--k)) var(--font-ui); text-align: center; }
+/* What holds it: a pin, two clips, a peg. */
+.rm-paper::before { content: ""; position: absolute; z-index: 1; left: 50%; top: calc(-3 * var(--k)); width: calc(7 * var(--k)); height: calc(7 * var(--k)); margin-left: calc(-3.500 * var(--k)); border-radius: 50%; background: radial-gradient(circle at 36% 32%, #ffb3bf 0 20%, #d6304f 34%); box-shadow: 0 0 0 calc(1 * var(--k)) #46152a, 0 calc(2 * var(--k)) calc(2 * var(--k)) rgb(70 21 42 / 30%); }
+.rm-card:is([data-hold="line"], [data-hold="peg"]) .rm-paper::before { top: calc(-5.500 * var(--k)); width: calc(5 * var(--k)); height: calc(12 * var(--k)); margin-left: calc(-2.500 * var(--k)); border-radius: calc(1.500 * var(--k)); background: linear-gradient(90deg, #f3d3a0 0 40%, #cf9a60 41% 60%, #e3b87e 61%); box-shadow: 0 0 0 calc(.9 * var(--k)) #46152a; }
+.rm-card:is([data-hold="ledge"], [data-hold="ring"], [data-hold="film"]) .rm-paper::before { content: none; }
+/* Smaller on the line. */
+.rm-card[data-hold="line"] .rm-pic { left: calc(3 * var(--k)); right: calc(3 * var(--k)); top: calc(3 * var(--k)); bottom: calc(12.500 * var(--k)); }
+.rm-card[data-hold="line"] .rm-when { font-size: calc(10.500 * var(--k)); letter-spacing: -.045em; }
+.rm-card[data-hold="line"] .rm-when[data-long] { font-size: calc(9.500 * var(--k)); letter-spacing: -.065em; word-spacing: -.1em; }
+/* A film: a piece of it, dark, with the holes on both sides, a small play mark and how long it is. */
+.rm-card[data-film] .rm-paper { background: repeating-linear-gradient(90deg, #f7ead9 0 calc(3 * var(--k)), transparent 0 calc(6.500 * var(--k))) calc(3 * var(--k)) calc(2.200 * var(--k)) / calc(100% - 6 * var(--k)) calc(2.600 * var(--k)) no-repeat, repeating-linear-gradient(90deg, #f7ead9 0 calc(3 * var(--k)), transparent 0 calc(6.500 * var(--k))) calc(3 * var(--k)) calc(100% - 2.200 * var(--k)) / calc(100% - 6 * var(--k)) calc(2.600 * var(--k)) no-repeat, linear-gradient(155deg, #4a3350, #2c1a33); box-shadow: 0 0 0 calc(1 * var(--k)) #1f1026, 0 calc(5 * var(--k)) calc(9 * var(--k)) calc(-3 * var(--k)) rgb(40 12 40 / 50%); }
+.rm-card[data-film] .rm-pic { left: calc(3 * var(--k)); right: calc(3 * var(--k)); top: calc(7 * var(--k)); bottom: calc(7 * var(--k)); background: linear-gradient(160deg, #8c7196, #5a4468); }
+.rm-card[data-film] .rm-when { bottom: calc(8.500 * var(--k)); left: calc(5 * var(--k)); right: auto; padding: 0 calc(3.500 * var(--k)); border-radius: calc(3 * var(--k)); background: rgb(42 20 44 / 66%); color: #fff6ec; font-size: calc(10 * var(--k)); line-height: calc(11 * var(--k)); }
+.rm-play { position: absolute; left: 50%; top: 50%; width: calc(21 * var(--k)); height: calc(21 * var(--k)); margin: calc(-10.500 * var(--k)) 0 0 calc(-10.500 * var(--k)); visibility: hidden; }
+.rm-card[data-plays] .rm-play { visibility: visible; }
+.rm-long { position: absolute; right: calc(2 * var(--k)); top: calc(2 * var(--k)); padding: 0 calc(3 * var(--k)); border-radius: calc(3 * var(--k)); background: rgb(42 20 44 / 66%); color: #fff; font: 700 calc(8 * var(--k))/calc(11 * var(--k)) var(--font-ui); font-variant-numeric: tabular-nums; }
+.rm-card[data-film][data-hold="line"] .rm-pic { left: calc(2 * var(--k)); right: calc(2 * var(--k)); }
+.rm-card[data-film][data-hold="line"] .rm-when { left: calc(3 * var(--k)); padding: 0 calc(2 * var(--k)); font-size: calc(9.500 * var(--k)); }
+.rm-card[data-hold="line"] .rm-play { width: calc(17 * var(--k)); height: calc(17 * var(--k)); margin: calc(-8.500 * var(--k)) 0 0 calc(-8.500 * var(--k)); }
+/* One of theirs that may be sensitive isn't fetched at all until it's tapped (lib/sensitive.js). */
+.rm-pic[data-veil]::before { content: "tap to see"; position: absolute; inset: 0; display: grid; place-items: center; padding: 0 calc(4 * var(--k)); border-radius: inherit; background: linear-gradient(160deg, #d9c3d3, #b79db9); color: #3a1c36; font: 700 calc(10 * var(--k))/1.05 var(--font-hand, cursive); text-align: center; }
+.rm-card .rm-pic[data-veil] .rm-play { visibility: hidden; }
+
+/* At night they aren't the brightest thing on the hill. */
+[data-night] .rm-card:not([data-film]) .rm-paper { background: linear-gradient(155deg, #f3e8f1, #d3c2dc); }
+[data-night] .rm-pic { background: #57456f; }
+[data-night] .rm-pic img[data-in] { opacity: .9; }
+[data-night] .rm-under { border-color: #ddcfe2; }
+
+/* A pressed stack opens a little, like a fan. */
+.rm-under { transition: transform var(--t-small) var(--rd-go); }
+.rm-card:active .rm-under { transform: rotate(13deg) translate(calc(5 * var(--k)), calc(1 * var(--k))); }
+.rm-card:active .rm-under--b { transform: rotate(-12deg) translate(calc(-5 * var(--k)), calc(2 * var(--k))); }
+
+/* The first time their hill is seen (ThreadSheet.jsx: `data-come`) the stand grows out of the ground and its pictures are hung
+   up. From then on what hangs moves in the wind, each in its own time, and a film's play mark breathes. What's off the screen
+   rests (shared/rest.js). Only transform and opacity. */
+@media (prefers-reduced-motion: no-preference) {
+  .stop:not([data-come]) :is(.rm-hung, .rm-stand) { opacity: 0; }
+  .stop[data-come="now"] .rm-stand { animation: rm-rise 520ms cubic-bezier(.3, 0, .3, 1) var(--rm-late) backwards; }
+  .stop[data-come="now"] .rm-hung { animation: rm-hang 560ms cubic-bezier(.3, 0, .3, 1) var(--rm-late) backwards; }
+  .stop[data-come="yes"] .rm-card:is([data-hold="line"], [data-hold="peg"], [data-hold="ring"], [data-hold="pin"]) .rm-paper { transform-origin: 50% 0; animation: rm-wind calc(6.6s + var(--rm-own) * .5) ease-in-out var(--rm-own) infinite; }
+  .stop[data-come="yes"] .rm-card[data-hold="ring"] .rm-paper { transform-origin: 50% calc(-12 * var(--k)); }
+  .stop[data-come="yes"] .rm-card[data-plays] .rm-play { animation: rm-breathe 4.8s ease-in-out var(--rm-own) infinite; }
+}
+@keyframes rm-rise { 0% { opacity: 0; transform: translateY(5px) scale(.6); } 40% { opacity: 1; } 64% { transform: scale(1.04); } 84% { transform: scale(.992); } 100% { opacity: 1; transform: none; } }
+@keyframes rm-hang { 0% { opacity: 0; transform: rotate(calc(var(--rm-turn) - 9deg)) translateY(-9px) scale(.9); } 45% { opacity: 1; transform: rotate(calc(var(--rm-turn) + 5deg)) scale(1.03); } 72% { transform: rotate(calc(var(--rm-turn) - 2.4deg)); } 100% { opacity: 1; transform: rotate(var(--rm-turn)); } }
+@keyframes rm-wind { 0%, 100% { transform: none; } 22% { transform: rotate(1.8deg); } 48% { transform: rotate(-1.5deg); } 72% { transform: rotate(.9deg); } 88% { transform: rotate(-.4deg); } }
+@keyframes rm-breathe { 0%, 56%, 100% { transform: none; } 70% { transform: scale(1.13); } 84% { transform: scale(.98); } }

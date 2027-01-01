@@ -107,6 +107,45 @@ extension CoreHost {
         return entry
     }
 
+    // MARK: one step at a time, for sends that outlive the app (the app's SendJobs.swift)
+
+    /// A file, sealed to `output` with a key of its own: its reference (key, hash, sizes) and the sealed size.
+    public static func seal(_ plain: URL, to output: URL) throws -> (reference: String, bytes: Int64) {
+        let fm = FileManager.default
+        guard let size = (try? fm.attributesOfItem(atPath: plain.path)[.size] as? NSNumber)?.uint64Value else { throw MediaError.noFile }
+        if size > mediaMaxBytes { throw MediaError.tooBig }
+        try? fm.removeItem(at: output)
+        let reference = try sealFile(input: plain.path, output: output.path)
+        guard let sealed = (try? fm.attributesOfItem(atPath: output.path)[.size] as? NSNumber)?.int64Value, sealed > 0 else { throw MediaError.noFile }
+        return (reference, sealed)
+    }
+
+    /// Where a sealed file of `bytes` may go: the server's name for it and a link to put it there. Needs the session.
+    public func askForLink(bytes: Int64) throws -> (object: String, link: SendParcel.Link) {
+        let device = try core.status().deviceId
+        let (status, body) = perform(CoreRequest(id: 0, method: "POST", path: "/media", body: #"{"size":\#(bytes)}"#), device: device)
+        guard status == 200 else { throw MediaError.server(Int(status)) }
+        guard let answer = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              let object = answer["id"] as? String, let upload = answer["upload"] as? [String: Any],
+              let url = upload["url"] as? String, URL(string: url) != nil else { throw MediaError.noLink }
+        let link = SendParcel.Link(url: url, method: upload["method"] as? String ?? "PUT", headers: upload["headers"] as? [String: String] ?? [:], at: Date().timeIntervalSince1970)
+        return (object, link)
+    }
+
+    /// The items of one kind this very phone wrote since `since` (seconds), as SendRules asks for them.
+    public func writtenHere(since: Int64, kind: String = "chat") throws -> [SendRules.Written] {
+        let device = try core.status().deviceId
+        return try core.itemsWhere(kinds: [], since: since, limit: nil, before: nil).filter { $0.mine && $0.authorDevice == device && ($0.kind ?? "chat") == kind }.map { item in
+            let body = item.body.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+            return SendRules.Written(id: item.id, place: Int64(clamping: item.place), clientId: body?["clientId"] as? String, state: item.state)
+        }
+    }
+
+    /// The newest place in this phone's store, -1 in an empty one.
+    public func newestPlace() throws -> Int64 {
+        try core.itemsWhere(kinds: [], since: nil, limit: 1, before: nil).last.map { Int64(clamping: $0.place) } ?? -1
+    }
+
     /// Seals and uploads each file, then sends the `media` item that names them (its body: caption
     /// and the like). Returns the item's id once its requests went. (The app splits the two: the
     /// uploads off the core's queue, then `sendUploaded` on it; phase 5a.)
@@ -138,11 +177,11 @@ extension CoreHost {
 
     /// Downloads one object (a five-minute link from `GET /api/media/:id`) and opens it into
     /// `output`, checking its size, padding and hash. Nothing is left at `output` on failure.
-    public func downloadMedia(_ file: MediaFile, to output: URL, timeout: TimeInterval = 120) throws {
+    public func downloadMedia(_ file: MediaFile, to output: URL, timeout: TimeInterval = 120, progress: ((Double) -> Void)? = nil) throws {
         let fm = FileManager.default
         let sealed = fm.temporaryDirectory.appendingPathComponent("open-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: sealed) }
-        try downloadSealed(file, to: sealed, timeout: timeout)
+        try downloadSealed(file, to: sealed, timeout: timeout, progress: progress)
         try? fm.removeItem(at: output)
         try openFile(mediaRef: file.reference, input: sealed.path, output: output.path)
     }
@@ -150,7 +189,7 @@ extension CoreHost {
     /// Downloads one object as it's stored, still sealed, to `output` (request 491: the love note's
     /// widget picture is kept sealed on the phone and opened only to be shown). Its size is checked
     /// when it's opened (`openFile` with the item's reference). Nothing is left at `output` on failure.
-    public func downloadSealed(_ file: MediaFile, to output: URL, timeout: TimeInterval = 120) throws {
+    public func downloadSealed(_ file: MediaFile, to output: URL, timeout: TimeInterval = 120, progress: ((Double) -> Void)? = nil) throws {
         let fm = FileManager.default
         let device = try core.status().deviceId
         let (status, body) = perform(CoreRequest(id: 0, method: "GET", path: "/media/\(file.object)", body: nil), device: device, timeout: min(timeout, 20))
@@ -162,14 +201,17 @@ extension CoreHost {
         var fetched = false
         var code = 0
         try? fm.removeItem(at: output)
-        URLSession.shared.downloadTask(with: URLRequest(url: link, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)) { url, response, _ in
+        let task = URLSession.shared.downloadTask(with: URLRequest(url: link, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)) { url, response, _ in
             code = (response as? HTTPURLResponse)?.statusCode ?? 0
             if let url, (200..<300).contains(code) {
                 fetched = (try? fm.moveItem(at: url, to: output)) != nil
             }
             done.signal()
-        }.resume()
+        }
+        let watching = progress.map { told in task.progress.observe(\.fractionCompleted) { now, _ in told(min(1, max(0, now.fractionCompleted))) } }
+        task.resume()
         done.wait()
+        watching?.invalidate()
         guard fetched else { throw MediaError.server(code) }
     }
 

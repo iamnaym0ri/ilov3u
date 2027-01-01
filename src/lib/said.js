@@ -14,6 +14,7 @@ const tell = () => listeners.forEach((listener) => listener());
 export function said({ title, text = "", thumbs = [], mark = "heart", to = null }) {
   now = { id: ++count, title, text, thumbs: thumbs.filter(Boolean).slice(0, 3), mark, to };
   tell();
+  globalThis.window?.dispatchEvent(new CustomEvent("ilov3u:said", { detail: now })); // (the app's full-screen viewer lies over the island and says it itself)
 }
 export function unsaid(id) {
   if (now?.id !== id) return;

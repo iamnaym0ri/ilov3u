@@ -26,13 +26,18 @@ import { opensOnInk, startOpening } from "./shared/opening/index.js";
 import { startScheme } from "./lib/scheme.js";
 import { startStill } from "./lib/still.js";
 import { startKeyboardSlide } from "./lib/keyboardSlide.js";
+import { comeBack } from "./lib/here.js";
 import AppEntry from "./shared/opening/AppEntry.jsx";
 // A love note's canvas is in the first bundle: one tap from a widget is ink, with nothing to load.
 import DrawPage from "./world/draw/DrawPage.jsx";
 
+// The same run of the app, its page loaded again: back where they were, without the opening scene (lib/here.js).
+const back = isAppShell() ? comeBack() : null;
+
 // Opened cold by a love-note link (a widget, the Control: ios/App/App/MainViewController.swift
 // launchPath): the page starts on the canvas, so it's the first thing drawn (request 491).
-if (typeof window !== "undefined" && typeof window.__ILOV3U_LAUNCH__ === "string" && opensOnInk(window.__ILOV3U_LAUNCH__)) {
+// (It stands on the page for as long as the app runs: loaded again, it counts no more.)
+if (!back && typeof window !== "undefined" && typeof window.__ILOV3U_LAUNCH__ === "string" && opensOnInk(window.__ILOV3U_LAUNCH__)) {
   window.history.replaceState(null, "", window.__ILOV3U_LAUNCH__);
 }
 
@@ -80,7 +85,7 @@ const queryClient = new QueryClient({
 });
 
 // The app's opening animation goes up before anything renders (shared/opening; app only).
-startOpening();
+startOpening({ back: Boolean(back?.quiet) });
 
 const root = createRoot(document.getElementById("root"));
 root.render(

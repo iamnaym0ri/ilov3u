@@ -24,8 +24,9 @@ import { joinLive, wakeLive } from "./live.js";
 import { SIGNAL_LIMITS } from "../../shared/limits.js";
 import { typingDone } from "./presence.js";
 import { sessionKey } from "./session.js";
-import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, namedSignals, readsOf, signalKindBody, theirNewestOf, waitingIn } from "./chatItems.js";
+import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, messageOf, namedSignals, readsOf, signalKindBody, theirNewestOf, waitingIn } from "./chatItems.js";
 import { changedBody, keptMap } from "./kept.js";
+import { begin, jobOf, onJob, onSent, retryJob, sendJob, sendsByItself, takeBackJob, waitingJobs } from "./sendJobs.js";
 
 export { ALBUM_MAX };
 export const chatKey = ["core", "chat", "messages"];
@@ -70,6 +71,9 @@ function keepLocal(saved, local) {
       ...saved.media,
       items: savedItems.map((item, i) => {
         const mine = localItems[i];
+        // Sent by the phone itself: its finished file, over the small picture that stood here (and again at every later read).
+        const full = mine?.under && (mine.full ?? mine.localUrl);
+        if (mine?.under) return { ...item, under: mine.under, ...(full ? { localUrl: full } : {}), ...(item.poster ? { poster: { ...item.poster, localUrl: mine.under } } : {}) };
         if (!mine?.localUrl) return item;
         return { ...item, localUrl: mine.localUrl, ...(item.poster && mine.poster?.localUrl ? { poster: { ...item.poster, localUrl: mine.poster.localUrl } } : {}) };
       }),
@@ -180,10 +184,12 @@ export const flatten = (data) => (data?.pages ?? []).slice().reverse().flatMap((
 const chatPages = (queryClient) => ({
   queryKey: chatKey,
   queryFn: async ({ pageParam }) => {
-    const { page, side, ways } = await readItems({ before: pageParam ?? undefined });
+    // (What's still on its way from before is known by the time the first page is drawn.)
+    const [{ page, side, ways }] = await Promise.all([readItems({ before: pageParam ?? undefined }), pageParam == null ? followJobs(queryClient) : null]);
     const people = peopleOf(queryClient);
     if (pageParam == null) rememberSide(queryClient, side);
-    return pageOf(page, side, people, { more: page.length >= PAGE, ways });
+    const made = pageOf(page, side, people, { more: page.length >= PAGE, ways });
+    return pageParam == null ? { ...made, messages: inPlace(made.messages, jobsWaiting(made.messages, people)) } : made;
   },
   initialPageParam: null,
   getNextPageParam: (page) => page.cursor ?? undefined,
@@ -275,7 +281,8 @@ async function refreshOnce(queryClient, news) {
     const messages = fresh.messages.map((m) => (local.has(m.clientId) ? replaceEqualDeep(local.get(m.clientId), keepLocal(m, local.get(m.clientId))) : m));
     const arrived = new Set(messages.map((m) => m.clientId));
     const waiting = before.filter((m) => m.pending && !arrived.has(m.clientId));
-    return { pages: [{ ...fresh, messages: [...messages, ...waiting] }], pageParams: [null] };
+    waiting.push(...jobsWaiting([...messages, ...waiting], peopleOf(queryClient)));
+    return { pages: [{ ...fresh, messages: inPlace(messages, waiting) }], pageParams: [null] };
   });
 }
 
@@ -293,6 +300,87 @@ function addMessage(queryClient, message) {
 
 function removeMessage(queryClient, id) {
   queryClient.setQueryData(chatKey, (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, messages: page.messages.filter((m) => m.id !== id) })) });
+}
+
+// ---------- photos and films on their way (lib/sendJobs.js) ----------
+
+/**
+ * What's still on its way stands where it was sent, however long a film takes: behind what was there then (`behind`: the
+ * newest place, and what was itself still going), before what came since. Once it went it has a place of its own.
+ */
+export function inPlace(messages, waiting) {
+  if (!waiting.some((m) => m.behind)) return [...messages, ...waiting];
+  const out = messages.slice();
+  for (const one of waiting) {
+    const { place, ids = [] } = one.behind ?? {};
+    const at = place == null ? out.length : out.findLastIndex((m) => (m.pending ? (m.behind?.place ?? Infinity) <= place : m.place <= place) || ids.includes(m.clientId)) + 1;
+    out.splice(at, 0, one);
+  }
+  return out;
+}
+/** Where a message stands as it's sent. */
+function standing(queryClient) {
+  const list = flatten(queryClient.getQueryData(chatKey));
+  return { place: list.findLast((m) => !m.pending)?.place ?? 0, ids: list.filter((m) => m.pending).map((m) => m.clientId).slice(-8) };
+}
+
+const FAILURES = { big: "too_big" };
+/** How far a message on its way is, on the message itself. */
+function withJob(message, job) {
+  const failed = job.state === "failed";
+  const progress = failed ? undefined : Math.min(99, job.progress ?? 0);
+  const items = message.media?.items;
+  return {
+    ...message,
+    job: true,
+    failed,
+    failure: failed ? (FAILURES[job.why] ?? job.why ?? "failed") : undefined,
+    waits: !failed && job.state === "resting" ? (job.why ?? "offline") : undefined,
+    ...(items ? { media: { ...message.media, items: items.map((item, i) => ({ ...itemOnItsWay(job.files[i] ?? {}, item), progress })) } } : {}),
+  };
+}
+/** One photo or film on its way: the small picture this phone made, its size and length as soon as they're known. */
+function itemOnItsWay(file, item = {}) {
+  const under = item.under ?? file.thumb ?? undefined;
+  const type = file.type ?? item.type;
+  return {
+    ...item,
+    type,
+    under,
+    full: file.full ?? item.full ?? undefined,
+    width: file.width ?? item.width,
+    height: file.height ?? item.height,
+    ...(type === "video" ? { duration: file.duration ?? item.duration, ...(under ? { poster: { url: under, localUrl: under } } : {}) } : {}),
+  };
+}
+
+/** A message as the page draws it from a job alone: the app was closed meanwhile, and the phone still has it. */
+function messageOfJob(job, people) {
+  const parsed = (value) => (typeof value === "string" ? JSON.parse(value || "{}") : (value ?? {}));
+  const item = { id: `pending-${job.clientId}`, kind: "chat", mine: true, state: "open", version: 1, viewOnce: job.viewOnce, createdAt: job.at / 1000, body: parsed(job.body) };
+  const message = messageOf(item, people, { fileUrl: () => undefined });
+  return withJob({ ...message, pending: true, place: Infinity, behind: parsed(job.note).behind, media: message.media?.items ? { items: message.media.items.map(({ type, part }) => ({ type, part })) } : message.media }, job);
+}
+const jobsWaiting = (messages, people) => {
+  const there = new Set(messages.map((m) => m.clientId));
+  return waitingJobs().filter((job) => !there.has(job.clientId)).map((job) => messageOfJob(job, people));
+};
+
+let following = null;
+/** Draws what the phone says of the ones on their way, for as long as the app runs. */
+function followJobs(queryClient) {
+  if (!following) {
+    onJob((job) => updateMessage(queryClient, `pending-${job.clientId}`, (m) => withJob(m, job)));
+    onSent(({ id }) => {
+      roomChanged(queryClient);
+      refreshLatest(queryClient, about(id)).catch(() => {});
+    });
+    // (The chat never waits long for it: a slow answer joins when it comes.)
+    const asked = begin().then(() => waitingJobs().length && refreshLatest(queryClient, about()).catch(() => {}));
+    following = Promise.race([begin(), new Promise((r) => setTimeout(r, 800))]);
+    asked.catch(() => {});
+  }
+  return following;
 }
 
 const gone = (m) => ({ ...m, kind: "deleted", body: "", media: null, reactions: {}, leaving: false });
@@ -452,6 +540,10 @@ function mediaFor(message) {
 async function sendChat(picked, onProgress) {
   const message = picked.kind === "gif" && !picked.gif && picked.media?.sealed ? { ...picked, gif: await gifFile(picked.media) } : picked;
   const uploads = await uploadAll(filesOf(message), onProgress);
+  if (stopped.delete(message.clientId)) {
+    uploads.forEach((upload) => core().uploadDiscard(upload).catch(() => {}));
+    return null;
+  }
   const { kind, body, viewOnce } = itemOfMessage({ ...message, media: mediaFor(message) }, { uploads });
   try {
     return await core().send(kind, body, { uploads, viewOnce });
@@ -459,6 +551,31 @@ async function sendChat(picked, onProgress) {
     uploads.forEach((upload) => core().uploadDiscard(upload).catch(() => {}));
     throw error;
   }
+}
+
+/** Sent the page's own way, and stopped before they were up. */
+const stopped = new Set();
+
+/** Hands a message to the phone, which finishes it by itself: picked photos and films, or words right behind them. */
+async function sendByPhone(queryClient, message) {
+  const files = message.attachments ?? [];
+  const { body, viewOnce } = itemOfMessage({ ...message, media: files.length ? { items: files.map((a) => ({ type: a.type })) } : message.media });
+  const { behind, createdAt } = flatten(queryClient.getQueryData(chatKey)).find((m) => m.clientId === message.clientId) ?? {};
+  await followJobs(queryClient);
+  await sendJob({ clientId: message.clientId, body, viewOnce, files, note: { behind }, at: createdAt ? Date.parse(createdAt) : Date.now() });
+}
+/** Whether the phone sends this one: photos and films picked in the app, and words sent in the same go. */
+const byPhone = (message) => sendsByItself() && (Boolean(message.behindPhotos) || Boolean(message.attachments?.length && message.attachments.every((a) => a.native)));
+
+/** Photos sent while they were still being got ready (the page's own way): waited for, and drawn as each is there. */
+async function gotReady(queryClient, message) {
+  if (!message.attachments?.some((a) => a.done)) return message;
+  const all = await Promise.all(message.attachments.map((a) => a.done ?? a));
+  const bad = all.find((a) => a.error);
+  if (bad) throw Object.assign(new Error(bad.error), { code: "unread" });
+  const media = localMedia({ ...message, attachments: all });
+  updateMessage(queryClient, `pending-${message.clientId}`, (m) => ({ ...m, media }));
+  return { ...message, attachments: all };
 }
 
 /** Sends something that travels as a chat item and never shows in the chat (a drawing for their lock screen): its id. */
@@ -475,6 +592,8 @@ function localMedia(message) {
         width: a.width,
         height: a.height,
         ...(a.type === "video" ? { duration: a.duration, ...(a.poster ? { poster: { url: a.poster.previewUrl, localUrl: a.poster.previewUrl, width: a.poster.width, height: a.poster.height } } : {}) } : {}),
+        // (The phone's own: its small picture, until the finished one is there.)
+        ...(a.native ? { url: null, localUrl: undefined, under: a.previewUrl ?? undefined, full: a.full ?? undefined, ...(a.type === "video" && a.previewUrl ? { poster: { url: a.previewUrl, localUrl: a.previewUrl } } : {}) } : {}),
         progress: 0,
       })),
     };
@@ -505,10 +624,17 @@ export function sendMessageOptions(queryClient, me) {
       // `after`: what was sent just before this in the same go (a sticker before the words); this
       // one goes only once that has, so both phones keep the order it was sent in.
       const before = message.after;
+      if (jobOf(message.clientId)) return retryJob(message.clientId);
       const kept = outbox.get(message.clientId) ?? {};
-      const full = { ...message, attachments: message.attachments ?? kept.attachments, sticker: message.sticker ?? kept.sticker, voice: message.voice ?? kept.voice };
+      let full = { ...message, attachments: message.attachments ?? kept.attachments, sticker: message.sticker ?? kept.sticker, voice: message.voice ?? kept.voice };
       if (full.attachments?.length || full.sticker || full.voice) outbox.set(message.clientId, { attachments: full.attachments, sticker: full.sticker, voice: full.voice });
       if (before) await Promise.resolve(before).catch(() => {});
+      if (byPhone(full)) {
+        await sendByPhone(queryClient, full);
+        outbox.delete(message.clientId);
+        return null;
+      }
+      full = await gotReady(queryClient, full);
       let frame = 0;
       const id = await sendChat(full, (progress) => {
         cancelAnimationFrame(frame);
@@ -522,7 +648,10 @@ export function sendMessageOptions(queryClient, me) {
       return id;
     },
     onMutate: (message) => {
-      const { attachments: _a, sticker: _s, voice: _v, after: _after, ...rest } = message; // eslint-disable-line no-unused-vars
+      // "try again" for one the phone has: it stays where it is, and goes on.
+      const job = jobOf(message.clientId);
+      if (job) return updateMessage(queryClient, `pending-${message.clientId}`, (m) => withJob(m, { ...job, state: "going", why: null, progress: 0 }));
+      const { attachments: _a, sticker: _s, voice: _v, after: _after, behindPhotos: _b, ...rest } = message; // eslint-disable-line no-unused-vars
       addMessage(queryClient, {
         reactions: {},
         body: "",
@@ -533,6 +662,7 @@ export function sendMessageOptions(queryClient, me) {
         pending: true,
         failed: false,
         place: Infinity,
+        ...(byPhone(message) ? { job: true, behind: standing(queryClient) } : {}),
         createdAt: new Date().toISOString(),
       });
     },
@@ -540,60 +670,75 @@ export function sendMessageOptions(queryClient, me) {
     // and the core sends it.
     onError: (error, message) => {
       const fail = (failure) => updateMessage(queryClient, `pending-${message.clientId}`, (m) => ({ ...m, failed: true, failure }));
-      fail(error?.code === "too_big" || error?.status === 413 ? "too_big" : error?.code === "no_room" ? "no_room" : "failed");
+      fail(error?.code === "too_big" || error?.status === 413 ? "too_big" : ["no_room", "disk", "unread"].includes(error?.code) ? error.code : "failed");
       if (message.attachments?.length || outbox.get(message.clientId)?.attachments?.length) wasFull(queryClient).then((full) => full && fail("no_room"));
     },
   };
 }
 
 /**
- * Opens a view-once photo or video sent to me: its files are read once into this page's memory,
- * then the core forgets it (the key, the opened copy and the file, here and on the server: told
- * as it opens, so it can't be opened twice) before it shows. `show(slides)` gets the viewer's
- * slides and settles when the viewer closes; the object URLs go then.
+ * Opens a view-once photo or video sent to me. `show(slides, seen)` gets the viewer's slides and settles when the viewer
+ * closes. In the app (`inApp`, round 13) its own viewer opens the files into a temporary place and calls `seen` when all of it
+ * is on the screen: then the core forgets it (the key, the opened copy and the file, here and on the server), so it can't be
+ * opened twice. In a browser they're read into this page's memory first and it counts as seen before it shows; the object
+ * URLs go when the viewer closes.
  */
-export async function openOnceMessage(queryClient, message, show) {
+export async function openOnceMessage(queryClient, message, show, { inApp = false } = {}) {
   const items = mediaItems(message);
   if (!message.id || !items.length) return message;
+  const urls = [];
   const slides = await Promise.all(
     items.map(async (item) => {
+      const what = { type: item.type, width: item.width, height: item.height, duration: item.duration, alt: item.alt };
+      if (inApp) return { ...what, src: item.url };
       const { bytes, type } = await fileBytes(item.url);
-      return { type: item.type, src: URL.createObjectURL(new Blob([bytes], { type: item.mime ?? type ?? "application/octet-stream" })), width: item.width, height: item.height, alt: item.alt };
+      const src = URL.createObjectURL(new Blob([bytes], { type: item.mime ?? type ?? "application/octet-stream" }));
+      urls.push(src);
+      return { ...what, src };
     }),
   );
-  const urls = slides.map((slide) => slide.src);
-  await core()
-    .markViewed(message.id)
-    .catch(() => {});
-  await core()
-    .mediaForget(message.id)
-    .catch(() => {});
-  updateMessage(queryClient, message.id, (m) => ({ ...m, media: null, openedAt: new Date().toISOString() }));
+  let openedAt = null;
+  const seen = async () => {
+    if (openedAt) return;
+    openedAt = new Date().toISOString();
+    await core()
+      .markViewed(message.id)
+      .catch(() => {});
+    await core()
+      .mediaForget(message.id)
+      .catch(() => {});
+    updateMessage(queryClient, message.id, (m) => ({ ...m, media: null, openedAt }));
+  };
+  if (!inApp) await seen();
   try {
-    await show(slides);
+    await show(slides, seen);
   } finally {
     urls.forEach((url) => URL.revokeObjectURL(url));
-    refreshLatest(queryClient, about(message.id)).catch(() => {});
+    if (openedAt) refreshLatest(queryClient, about(message.id)).catch(() => {});
   }
-  return { ...message, media: null, openedAt: new Date().toISOString() };
+  return openedAt ? { ...message, media: null, openedAt } : message;
 }
 
 /** "Try again" for a message that's in this phone's store and didn't get through (`way` "failed"). */
 export const sendMessageAgain = (message) => core().sendAgain(message.id);
 
 /** Whether a failed message still has its files on this phone (so "try again" can work). */
-export const canRetry = (message) => !(mediaItems(message).some((item) => item.localUrl) || message.media?.localUrl) || outbox.has(message.clientId);
+export const canRetry = (message) => message.job && !outbox.has(message.clientId) ? !["long", "unread", "lost", "too_big"].includes(message.failure) : !(mediaItems(message).some((item) => item.localUrl) || message.media?.localUrl) || outbox.has(message.clientId);
 
 /** Forgets a message that never went (a failed or stuck send). */
 export function useDiscardMessage() {
   const queryClient = useQueryClient();
   return useCallback(
-    (message) => {
-      outbox.delete(message.clientId);
-      removeMessage(queryClient, message.id);
-    },
+    (message) => takeBack(queryClient, message.clientId),
     [queryClient],
   );
+}
+
+/** Takes a message back before it went: gone from the chat at once, whatever ran for it stops. */
+export function takeBack(queryClient, clientId) {
+  removeMessage(queryClient, `pending-${clientId}`);
+  if (jobOf(clientId)) return void takeBackJob(clientId).then((gone) => gone || refreshLatest(queryClient).catch(() => {}));
+  if (outbox.delete(clientId)) stopped.add(clientId);
 }
 
 /**
