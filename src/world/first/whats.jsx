@@ -30,14 +30,18 @@ const DRAWN = {
   thumbs: [["r", "r_", O, HEART, "translate(28 17) scale(2.300)"], ["", "r+", 2, "M18.500 12c.8-2.300 2.200-3.600 4.500-4"], ...finger(17, 21, 24).map(([, , ...one], i) => [i ? "l+" : "l", "l_", ...one]), ...finger(39, 21, -24)],
   half: [["l+", "l_", O, "M28 4a16 16 0 1 1 0 32 16 16 0 0 1 0-32Z"], ["", "l_", 2, "M20.500 18.500c1.200-1.800 3.200-1.800 4.400 0M31 18.500c1.200-1.800 3.200-1.800 4.400 0M23.500 24.500c2.300 3.300 6.700 3.300 9 0"], ["r", "", 0, "M17 23.500a2.300 1.500 0 1 1 4.600 0 2.300 1.500 0 1 1-4.600 0ZM34.400 23.500a2.300 1.500 0 1 1 4.600 0 2.300 1.500 0 1 1-4.600 0Z", "", 0.4], ["", "#ffffff", 2, "M16.500 14.500c1.300-3 3.500-5 6.500-6"], ...rings(44, 32, 1), ...finger(44, 31)],
   brush: [["l", "l_", O, "M5 33c6-1 7-5 11-5 4.500 0 6.500 3 5.500 6.500C20 40 11 41 5 33Z"], ["g", "g_", I, "M18 29 24 21l5 5-7.500 6.500Z"], ["w", "w_", O, "M24 21 43 4.500c2-1.700 5.500 1.700 3.800 3.800L29 26Z"], ["", "w+", 1.600, "M28.500 19.500 42.500 7"], ["p", "", 0, HEART, "translate(42 30) scale(1.100)"], ["g", "", 0, HEART, "translate(33 38) scale(.7)"]],
+  call: [["r", "r_", O, "M19 20c5 0 10.500 6.500 10.500 12 0 4.500-4.500 6-10.500 6S8.500 36.500 8.500 32C8.500 26.500 14 20 19 20Z"], ...[[6.500, 20.500, -24], [14, 12, -8], [24, 12, 8], [31.500, 20.500, 24]].map(([x, y, turn]) => ["r", "r_", I, "M0-5.200c2.200 0 3.600 2.400 3.600 5S2.200 4.800 0 4.800-3.600 2.400-3.600-.2-2.200-5.200 0-5.200Z", `translate(${x} ${y}) rotate(${turn})`]), ["", "r+", 1.800, "M13.500 28.500c1-2.300 2.400-3.700 4.400-4.300"], ...rings(41, 24, 2), ...finger(43, 21)],
+  stroke: [["g", "g_", O, "M9 17.500 7.500 6l8.500 5c4-1.400 8.500-1.400 12.500 0L37 6l-1.500 11.500c2.300 4.500 2 10.500-1.600 14.300-4.800 5-18.500 5-23.300 0C7 28 6.700 22 9 17.500Z"], ["", "g+", 2, "M12.500 18c1.300-2.600 3.200-4 5.500-4.600"], ["", "g_", 1.900, "M13 23.500c1.300 1.800 3.700 1.800 5 0M26.500 23.500c1.300 1.800 3.700 1.800 5 0"], ["", "g_", I, "M19.700 28.800c.3 1.500 2.300 1.500 2.500 0 .2 1.500 2.200 1.500 2.500 0"], ["r", "", 0, "M20.600 26.400h3.300l-1.650 2Z"], ["r", "r_", 0.9, HEART, "translate(47 8) scale(.95)"], ["r", "r_", 0.8, HEART, "translate(38.500 4.500) scale(.55)"], ...finger(39, 20, -40)],
+  button: [["c", "c_", O, "M22 5.500a17 17 0 1 1 0 34 17 17 0 0 1 0-34Z"], ["", "p-", 2.800, "M22 10a12.500 12.500 0 1 1 0 25 12.500 12.500 0 0 1 0-25Z"], ["", "r", 2.800, "M22 10a12.500 12.500 0 0 1 10.800 18.800"], ["r", "r_", I, HEART, "translate(22 22.800) scale(1.150)"], ["", "l_", 2.200, "M43.500 22.500H53M49 18l4.500 4.500L49 27"]],
+  room: [["w", "w_", O, "M9 19h38v19a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2Z"], ["r", "r_", O, "M28 4 52 19.500H4Z"], ["", "r+", 1.800, "M15 15 27 7.500"], ["s", "w_", I, "M14 24h11v10H14z"], ["", "w_", I, "M19.500 24v10M14 29h11"], ["p", "w_", I, "M32 40V27a4.500 4.500 0 0 1 9 0v13Z"], ["r", "", 0, HEART, "translate(36.500 30) scale(.5)"], ["g", "g_", 0.9, "M50 27c.6 3 1.400 3.800 4.400 4.400-3 .6-3.800 1.400-4.400 4.400-.6-3-1.400-3.800-4.400-4.400 3-.6 3.800-1.400 4.400-4.400Z"]],
 };
 export const Drawn = ({ of }) => (
-  <svg className="fs-thing" viewBox="0 0 56 45" aria-hidden="true" focusable="false">
+  <svg viewBox="0 0 56 45" aria-hidden="true" focusable="false">
     <Strokes of={DRAWN[of]} />
   </svg>
 );
 
-/** By section, as they stand in the tab bar: [drawing, line]. */
+/** By section, as they stand in the tab bar, and at last what is on every one of them: [drawing, line]. */
 export const WHATS = (name) => [
   ["shrine", [["turn", "swipe across the page, and you’re at the other shrine"]]],
   ["notes", [["wait", "a letter can wait for a day you choose, and only opens then"]]],
@@ -53,5 +57,11 @@ export const WHATS = (name) => [
     ["thumbs", "both your thumbs on the heart at the same time: a kiss"],
     ["half", `tap your own picture to tell ${name} how you are`],
     ["brush", "the brush changes how this page looks, for both of you"],
+  ]],
+  ["on every page", [
+    ["call", "tap twice where nothing else is, and your pet comes running"],
+    ["stroke", "stroke your pet slowly. it likes that more than a quick tap"],
+    ["button", "the little round button goes to whichever side you drag it"],
+    ["room", "tap it for your room. touch what’s in there, it says a word"],
   ]],
 ];

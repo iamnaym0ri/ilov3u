@@ -19,6 +19,8 @@ export function toys(l, dt) {
     one.size += (one.want - one.size) * (1 - Math.exp(-dt * (one.want ? 13 : 16)));
     if (!one.want && one.size < 0.03) delete t[key];
   }
+  // (Its bundle, as it stands by its cushion on its last day; as it goes it's packed anew: leaving.js.)
+  if (t.pack?.want === 0 && (t.pack.size -= dt * 6) < 0.05) delete t.pack;
   const b = t.ball;
   if (b && !b.held) {
     b.vy += G * dt;
@@ -63,7 +65,7 @@ export const moving = (l) => {
   const t = l.toys;
   if (t.ball && (t.ball.vx || t.ball.held || t.ball.y < l.room.floor - R - 0.5)) return true;
   if (t.yarn && (Math.abs(t.yarn.v) > 1 || t.yarn.home)) return true;
-  if (t.dot?.on || t.feather || t.fly || (t.dream && Math.abs(t.dream.want - t.dream.size) > 0.01)) return true;
+  if (t.dot?.on || t.feather || t.fly || t.pack?.want === 0 || (t.dream && Math.abs(t.dream.want - t.dream.size) > 0.01)) return true;
   return ["ball", "yarn", "bowl", "basket", "cushion", "bag"].some((k) => t[k] && Math.abs(t[k].want - t[k].size) > 0.01);
 };
 

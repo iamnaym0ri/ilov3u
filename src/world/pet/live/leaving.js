@@ -1,5 +1,7 @@
-// A week without anyone: it gets up slowly, packs a tiny bag, looks round once, and goes to look for the two of them. Seen once, by
-// whoever opens the app first after that; the note says the rest (GoneSheet.jsx).
+// A week without anyone. It thinks the two of them are gone, and that somebody has to go and find them. So on its last day it has
+// packed (idle.js: `lastDay`), and now it sits by its bundle and looks out. One thing is missing yet: the picture of the two, so
+// that it can show everybody whom it's looking for. Then it takes its bundle, looks round once, and goes. Seen once, by whoever
+// opens the app first after that; the note says the rest (GoneSheet.jsx).
 
 import { bagReady } from "./bag.js";
 
@@ -17,7 +19,7 @@ function* hop(l, one, to, ms = 340, up = 18) {
   };
 }
 
-/** Where everything lies before it wakes. */
+/** Where everything is before it goes: its bundle by its cushion, open once more; the picture of the two lies between them. */
 export function setOut(l) {
   bagReady();
   const { width } = l.room;
@@ -29,68 +31,60 @@ export function setOut(l) {
   l.dir = 1;
   l.rig.turnTo(1, { now: true });
   l.toys.cushion = { x, size: 1, want: 1 };
-  const at = x + 104 * u;
+  const at = x + 172 * u;
   l.toys.pack = {
     x: at, tied: 0, size: 1,
     bits: [
-      { kind: l.cat ? "yarn" : "ball", x: x + 56 * u, y: 0, spin: 0 },
-      { kind: "biscuit", cat: l.cat, x: at + 45 * u, y: 0, spin: 14 },
-      { kind: "picture", x: at + 69 * u, y: 0, spin: 9 },
+      { kind: l.cat ? "yarn" : "ball", x: at - 15 * u, y: 5 * u, spin: 160 },
+      { kind: "biscuit", cat: l.cat, x: at + 16 * u, y: 6 * u, spin: -12 },
+      { kind: "picture", x: x + 112 * u, y: 0, spin: -4 },
     ],
   };
-  l.rig.go("curl", { quick: true });
+  l.rig.go("sit", { quick: true });
   l.rig.rest();
-  l.rig.sleeps = true;
-  l.rig.s.lids.at = 1;
+  l.rig.lookAt({ x: 1, y: 0.12 });
 }
 
 export function* leaving(l) {
   const { rig, scale: u } = l;
   const pack = l.toys.pack;
-  const [toy, treat, photo] = pack.bits;
-  yield 260;
-  // Slowly, one after the other: its eyes, its head, its elbows.
-  rig.sleeps = false;
-  yield 400;
-  rig.go("sit");
-  yield 360;
+  const photo = pack.bits[2];
+  const slow = l.breed.stride * u * 2.2;
+  rig.lookAt({ x: 1, y: 0.12 });
+  yield 500;
+  // To you, a while; nobody says anything. Then it gets up.
   l.watchYou();
-  yield 560;
+  yield 950;
+  rig.lookAt({ x: 0.6, y: -0.9 });
+  yield 300;
+  yield* l.steps(photo.x - 50 * u, 0, 1);
   rig.lookAt(null);
-  rig.go("stand");
-  yield 260;
-  l.lift = 0;
-  l.goal = { x: pack.x - 70 * u, max: l.breed.stride * u * 1.9, fast: false };
+  l.goal = { x: photo.x - 46 * u, max: slow, fast: false };
   yield () => !l.goal;
-  // Its ball, a biscuit, the picture of the two: its nose only has to ask.
+  // The picture of the two: its nose on it for a moment, and it may come along.
   rig.go("sniff");
-  yield 170;
-  yield* hop(l, toy, { x: pack.x - 15 * u, y: 5 * u, spin: 160 }, 280, 15 * u);
+  yield 560;
+  yield* hop(l, photo, { x: pack.x + 2 * u, y: 7 * u, spin: -5 }, 460, 30 * u);
   l.say("packed");
-  yield 40;
-  yield* hop(l, treat, { x: pack.x + 16 * u, y: 6 * u, spin: -12 }, 280, 20 * u);
-  l.say("packed");
-  yield 40;
-  yield* hop(l, photo, { x: pack.x + 2 * u, y: 7 * u, spin: -5 }, 330, 26 * u);
-  l.say("packed");
-  yield 240;
+  yield 340;
   pack.tied = 1;
   l.say("tied");
   yield 260;
-  l.goal = { x: pack.x - 42 * u, max: l.breed.stride * u * 1.9, fast: false };
+  rig.go("stand");
+  l.goal = { x: pack.x - 42 * u, max: slow, fast: false };
   yield () => !l.goal;
   l.holds = "bag";
   delete l.toys.pack;
   rig.s.tag.v += 160;
   rig.go("stand");
-  yield 240;
+  yield 300;
   // Once it looks round: to its cushion, and to you.
   rig.lookAt(null);
   rig.doMove("lookBack");
   yield () => rig.move?.name !== "lookBack";
-  yield 80;
+  yield 140;
   const out = l.room.width + 90 * u;
-  l.goal = { x: out, max: l.breed.stride * u * 3.2, fast: false };
+  l.goal = { x: out, max: l.breed.stride * u * 3.8, fast: false };
   let last = l.x;
   yield () => {
     if (l.x - last > 19 * u) (last = l.x), l.say("print", { x: l.x - 18 * u });

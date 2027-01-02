@@ -45,7 +45,7 @@ function Item({ item }) {
 }
 
 /** One place, whole. `top`: only what the strip behind the clock needs, standing still. */
-const Place = memo(function Place({ bg, dark, top = false }) {
+export const Place = memo(function Place({ bg, dark, top = false }) {
   const place = placeOf(bg, dark);
   const node = useRef(null);
   const twin = top ? null : `place ${place.key} ${dark}`;

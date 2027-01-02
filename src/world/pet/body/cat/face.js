@@ -3,6 +3,7 @@
 import { RAD, clamp, mix } from "../bones.js";
 import { dot, edge, fill, line, pen, still } from "./pen.js";
 import { closed, skull } from "./shapes.js";
+import { crownTuft } from "../tufts.js";
 
 // ---------- eyes ----------
 // One eye, its outer corner to the right: big, nearly round, the outer corner a little higher.
@@ -188,6 +189,7 @@ export function headOf(ctx, breed, b, c, top) {
     ctx.restore();
   };
   const head = (q.head = skull(H, yaw));
+  if (b.rough) crownTuft(ctx, { x: spot(0)[0] * 0.5, top: H.top ?? -19, k: dir, much: b.rough, color: c.skin, ink: pen.ink, width: 3.6 * pen.k });
   for (const e of ears) put(e, () => edge(ctx, outer));
   edge(ctx, head);
   for (const e of ears)

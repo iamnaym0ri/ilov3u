@@ -11,36 +11,46 @@
   animation: fs-tour-in 620ms cubic-bezier(.22, 1, .36, 1) both;
 }
 .fs-tour[data-aside] { opacity: 0; pointer-events: none; }
+/* while the window is open the card waits behind it */
+.fs-tour[data-trying] { z-index: 130; }
+.fs-tour[data-trying] .fs-tour__card { opacity: 0; pointer-events: none; }
 .fs-tour[data-leaving] { opacity: 0; transform: translate3d(0, 30px, 0); pointer-events: none; transition: transform 240ms cubic-bezier(.5, 0, .75, 0), opacity 220ms linear; }
 .fs-tour__card {
   position: relative;
-  padding: 18px 18px 10px;
+  padding: 24px 18px 10px;
   border-radius: 24px;
   background: var(--surface-raised);
   box-shadow: 0 0 0 1px var(--border), 0 18px 40px -16px color-mix(in srgb, var(--primary-ink) 50%, transparent);
 }
 :where(:root[data-scheme="dark"]) .fs-tour__card { box-shadow: 0 0 0 1px var(--border), 0 18px 40px -14px rgb(0 0 0 / .75); }
+.fs-tour__card { transition: opacity 160ms linear; }
 .fs-tour__words { animation: fs-words-in 360ms cubic-bezier(.22, 1, .36, 1) both; }
-.fs-tour h2 { margin: 0; outline: none; font: 700 23px/1.15 var(--font-hand); color: var(--text); }
-.fs-tour p { margin: 5px 0 0; font: 500 15px/1.42 var(--font-ui); text-wrap: pretty; }
-.fs-tour__row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 8px; }
-.fs-tour__row button { min-height: 44px; border: 0; font: 700 15px/1.2 var(--font-ui); }
-.fs-tour__skip { justify-self: start; margin-left: -12px; padding: 0 12px; background: none; color: var(--text-muted); }
+/* (Only the card's own words: the window has its own, and the shows in it theirs.) */
+.fs-tour__words h2 { display: flex; align-items: center; min-height: 40px; margin: 0; padding-right: 148px; outline: none; font: 700 23px/1.15 var(--font-hand); color: var(--text); }
+.fs-tour:not([data-mode="chapter"]) .fs-tour__words h2 { padding-right: 84px; }
+.fs-tour__words p { margin: 6px 0 0; font: 500 15px/1.42 var(--font-ui); text-wrap: pretty; }
+.tr-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.tr-row button { min-height: 46px; border: 0; font: 700 15px/1.2 var(--font-ui); cursor: pointer; }
+.fs-tour__skip { margin: 0 auto 0 -12px; padding: 0 12px; background: none; color: var(--text-muted); }
 .fs-tour__skip:empty { visibility: hidden; }
-.fs-tour__next { justify-self: end; white-space: nowrap; padding: 0 20px; border-radius: 22px; background: var(--primary); color: var(--text-on-primary); }
+.tr-row__on { padding: 0 18px; border-radius: 23px; background: var(--primary-soft); color: var(--on-primary-soft); white-space: nowrap; }
+.tr-row__on:active { transform: scale(.96); }
+.fs-tour__next { white-space: nowrap; padding: 0 22px; border-radius: 23px; background: var(--primary); color: var(--text-on-primary); }
 .fs-tour__next:active { transform: scale(.96); }
-.fs-tour__dots { display: flex; gap: 7px; }
-.fs-tour__dots i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--primary-soft); box-shadow: 0 0 0 1px var(--border); }
-.fs-tour__dots i::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: var(--primary); opacity: 0; transform: scale(.4); transition: opacity 200ms linear, transform 320ms cubic-bezier(.3, 1.6, .5, 1); }
-.fs-tour__dots i[data-on]::after { opacity: 1; transform: none; }
+/* how far: a little road of dots at the card's top, filled as far as they've come; the two walk along on it */
+.tr-dots { position: absolute; z-index: 1; right: 42.5px; top: 56px; display: flex; gap: 6px; }
+.tr-dots i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--border); }
+.tr-dots i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--primary); opacity: 0; transform: scale(.4); transition: opacity 200ms linear, transform 320ms cubic-bezier(.3, 1.6, .5, 1); }
+.tr-dots i[data-seen]::after { opacity: .5; transform: none; }
+.tr-dots i[data-on]::after { opacity: 1; transform: scale(1.3); }
 .fs-tour__tip { position: absolute; left: 0; bottom: -10px; width: 24px; height: 11px; fill: var(--surface-raised); transition: transform 520ms cubic-bezier(.45, .05, .35, 1), opacity 160ms linear; }
 .fs-tour__tip[data-off] { opacity: 0; }
 
 /* the guides */
-.fs-tour__duo { position: absolute; z-index: 1; left: 0; top: 3px; width: 0; height: 0; font-size: 84px; transition: transform 520ms cubic-bezier(.45, .05, .35, 1); pointer-events: none; }
+.fs-tour__duo { position: absolute; z-index: 1; left: 0; top: 52px; width: 0; height: 0; font-size: 72px; transition: transform 520ms cubic-bezier(.45, .05, .35, 1); pointer-events: none; }
 .fs-tour__duo .fs-one { transition: transform 300ms cubic-bezier(.4, 0, .3, 1); }
-.fs-tour__duo .fs-one--lt { left: -19px; }
-.fs-tour__duo .fs-one--three { left: 18px; }
+.fs-tour__duo .fs-one--lt { left: -16px; }
+.fs-tour__duo .fs-one--three { left: 15px; }
 .fs-tour__duo .duo__face { transition: transform 320ms cubic-bezier(.3, 1.3, .5, 1); }
 .fs-tour__duo[data-eyes="up"] .duo__face { transform: translate3d(0, -.022em, 0); }
 .fs-tour__duo[data-eyes="down"] .duo__face { transform: translate3d(0, .02em, 0); }
@@ -54,28 +64,6 @@
 .fs-tour__hearts g { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
 .fs-tour__duo[data-kiss="kiss"] .fs-tour__hearts g { animation: fs-float 900ms calc(var(--fs-i) * 110ms) cubic-bezier(.2, .7, .4, 1) infinite; }
 
-.fs-tour__kiss {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 24px;
-  overflow: hidden;
-  background: var(--primary-soft);
-  color: var(--on-primary-soft);
-  font: 700 15px/1.2 var(--font-ui);
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.fs-tour__kiss::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--primary) 26%, transparent); transform: translate3d(-101%, 0, 0); transition: transform 300ms cubic-bezier(.4, 0, .3, 1); }
-.fs-tour__kiss[data-kiss]::before { transform: none; transition-duration: 420ms; }
-.fs-tour__kiss span { position: relative; }
-
 /* the ring: drawn by hand, and it only lies around the thing */
 .fs-ring { position: fixed; z-index: 125; pointer-events: none; animation: fs-ring-in 520ms cubic-bezier(.3, 1.3, .5, 1) both; }
 .fs-ring svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: fs-ring-calls 2.4s 700ms ease-in-out infinite; }
@@ -87,6 +75,8 @@
 @keyframes fs-float { 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(.3); } 30% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate3d(0, -12px, 0) scale(1.05); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .fs-tour, .fs-tour__words, .fs-tour__duo, .fs-tour__duo .fs-one, .fs-tour__duo .duo__face, .fs-tour__tip, .fs-tour__dots i::after, .fs-tour__kiss::before, .fs-ring, .fs-ring svg, .fs-tour__hearts g { animation: none !important; transition: none !important; }
+  .fs-tour, .fs-tour__words, .fs-tour__duo, .fs-tour__duo .fs-one, .fs-tour__duo .duo__face, .fs-tour__tip, .tr-dots i::after, .fs-ring, .fs-ring svg, .fs-tour__hearts g { animation: none !important; transition: none !important; }
   .fs-tour__duo[data-kiss="kiss"] .fs-tour__hearts g { opacity: 1; }
 }
+/* (at the pause and at the end the title needs the room: no dots) */
+.fs-tour:not([data-mode="chapter"]) .tr-dots { opacity: 0; }

@@ -1,5 +1,6 @@
 // What it's called on the page, and who did what.
 import { BREED_NAMES } from "../../lib/pet.js";
+import { favourOf } from "../../lib/petHeart.js";
 
 export const breedWords = (pet) => BREED_NAMES[pet.species]?.[pet.breed] ?? pet.species;
 /** One line about each, for whoever is choosing. */
@@ -27,3 +28,20 @@ export function allDone(cares, name, partner) {
   return all.sort((a, b) => b.at - a.at);
 }
 export const whoDid = (cares, name, partner) => allDone(cares, name, partner)[0] ?? null;
+
+/** Where it is, in a few words, for its card: "bed", "out" or "them" (PetCard.jsx). */
+export const whereWords = (where, partner) => (where === "bed" ? "at home, in bed" : where === "them" ? `with ${partner} right now` : "out with you");
+
+const TREATS = { food: "a bowl", water: "some fresh water", company: "a cuddle", play: "a game" };
+/**
+ * Whom it follows around these days (petHeart.js), said kindly to both of them: never a number, never who is ahead. What would please
+ * it most right now is what the other one could bring. "" as long as nobody has done anything for it.
+ */
+export function closeWords({ cares, how, name, partner, now }) {
+  const { who, mine, theirs } = favourOf(cares, now);
+  if (!mine && !theirs) return "";
+  if (who === "both") return `${name} is as close to you as to ${partner} right now`;
+  if (who === "me") return `${name} follows you around lately`;
+  const wish = Object.keys(TREATS).reduce((a, b) => (how.needs[b] < how.needs[a] ? b : a));
+  return `${name} is ${partner}’s shadow these days. ${TREATS[wish]} from you would be a lovely surprise`;
+}

@@ -133,6 +133,24 @@ export const leavingKey = (how) => (how?.gone ? Math.floor(how.where.at / 3600) 
 const listen = (fn) => (heard.add(fn), () => heard.delete(fn));
 export const usePetHere = () => useSyncExternalStore(listen, read, read);
 
+// ---------- where it is right now ----------
+let away = false;
+const sides = new Set();
+/** The pet's layer says so (PetLayer.jsx, where usePetTwo runs): it's on the other one's phone, or here. */
+export function tellPetAway(next) {
+  if (next === away) return;
+  away = next;
+  sides.forEach((fn) => fn());
+}
+const either = (fn) => {
+  const off = listen(fn);
+  sides.add(fn);
+  return () => (off(), sides.delete(fn));
+};
+const place = () => (read().basket ? "bed" : away ? "them" : "out");
+/** "bed": told to stay in it, "out": on this screen, "them": with the other one. Whoever asks is only woken when that changes. */
+export const usePetWhere = () => useSyncExternalStore(either, place, place);
+
 // ---------- asked from elsewhere (its card, the menu) ----------
 const asked = new Set();
 /** `askPet("fed")`: whoever shows it on the screen does it. */
@@ -141,6 +159,6 @@ export const onAsk = (fn) => (asked.add(fn), () => asked.delete(fn));
 
 // ---------- its sheets, from anywhere ----------
 const doors = new Set();
-/** `openPet("care")`, `openPet("adopt")`, `openPet("film")` (PetSheets.jsx, mounted once by CompanionHost.jsx). */
+/** `openPet("care")`, `openPet("how")`, `openPet("adopt")`, `openPet("film")` (PetSheets.jsx, mounted once by CompanionHost.jsx). */
 export const openPet = (what) => doors.forEach((fn) => fn(what));
 export const onOpenPet = (fn) => (doors.add(fn), () => doors.delete(fn));

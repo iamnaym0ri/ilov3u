@@ -68,6 +68,7 @@ class Heavy extends Spring {
 }
 
 /** `breed`: breeds.js. */
+const HANGS = [-44, -46, -32, -12, 8, 20];
 export class Rig {
   constructor(breed, pose = "sit") {
     this.b = breed;
@@ -459,7 +460,7 @@ export class Rig {
         this.twice = !this.twice && this.blinkAt - t < 0.1;
       }
     } else this.lid = 0;
-    s.lids.to = this.sleeps ? 1 : this.shut;
+    s.lids.to = this.sleeps ? 1 : Math.max(this.shut, this.dozes ?? 0); // (`dozes`: a hand on it, and it has no strength to smile)
 
     // --- its tail thinks for a few seconds, a slow wave that ends in the tip, and lies still again
     const wag = s.wag.at;
@@ -664,14 +665,17 @@ export class Rig {
     const flies = this.flies ?? 0;
     // (Going it writes one slow S into the air for every two rounds of steps.)
     const slow = (this.steps ?? 0) * 3.14159;
+    // (Held up it's a greeting. Sad, it hangs: down from its root, only the tip a little up from the ground.)
+    const hangs = clamp(rows.p[0].at / 30, 0, 1) * clamp((sad - 0.2) * 2.2, 0, 1);
     let deg = 0;
     let round = 0; // how far in front of it: then it's drawn over its legs
     for (let i = 0; i < TAIL; i++) {
       deg = rows.p[i].at;
       if (walks) deg = mix(deg, mix(T.walk[i], T.run[i], flies), walks);
+      if (hangs) deg = mix(deg, HANGS[i], hangs);
       if (i && i < 4) round += deg;
       const life = (1.4 + 4.6 * i) * Math.sin(swingAt - i * 0.72) * thinks + g * (1.6 + i * 2.3) * (1 - 0.5 * flies) * Math.sin(slow - i * 0.62);
-      deg += rows.t[i].at + life + (m.tail?.[i] ?? 0) + go("tail") * (0.4 + i * 0.3) + (hand ? (hand.root * 20 + hand.hips * 8) * (i < 2 ? 1 : 0.4) + hand.rough * (i - 2.5) * 5 : 0) + s.skid.at * (i < 3 ? 16 : 6) + along * (1 - i * 0.12) + arch * (i < 3 ? 14 : 6) - sad * (deg > -20 && deg < 120 ? 34 : 0) * (i < 3 ? 1 : 0.6);
+      deg += rows.t[i].at + life + (m.tail?.[i] ?? 0) + go("tail") * (0.4 + i * 0.3) + (hand ? (hand.root * 20 + hand.hips * 8) * (i < 2 ? 1 : 0.4) + hand.rough * (i - 2.5) * 5 : 0) + s.skid.at * (i < 3 ? 16 : 6) + along * (1 - i * 0.12) + arch * (i < 3 ? 14 : 6) - (1 - hangs) * sad * 34 * clamp((deg + 40) / 50, 0, 1) * clamp((135 - deg) / 40, 0, 1) * (i < 3 ? 1 : 0.6);
       const last = tail[i];
       const p = [last[0] - Math.cos(deg * RAD) * T.long[i], last[1] - Math.sin(deg * RAD) * T.long[i]];
       const r = T.round[i + 1];
@@ -694,7 +698,7 @@ export class Rig {
     // --- the face
     const lidMove = m.lids ?? 0;
     const lids = clamp(Math.max(this.lid, s.lids.at + Math.min(0, lidMove), lidMove, sad * 0.2), 0, 1);
-    const ears = go("ears") + sad * 40 + bump * 10 + s.skid.at * 12 - s.load.at * 6 + (hand ? hand.rough * 26 + hand.head * 4 : 0);
+    const ears = go("ears") + sad * 54 + bump * 10 + s.skid.at * 12 - s.load.at * 6 + (hand ? hand.rough * 26 + hand.head * 4 : 0);
     return {
       line, legs, tail, wrap, turned, front: this.front || m.front, lowDeg, upDeg, roll, press, under,
       tuck: s.tuck.at,

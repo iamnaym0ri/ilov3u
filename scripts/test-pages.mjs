@@ -33,7 +33,8 @@ test("The owner's three documents are kept byte for byte", () => {
   // #344 A: the final texts (ilov3u-legal-v4.zip: privacy-policy.md as privacy.md, terms.md, and
   // support.md, now the one true help text). Privacy, section 9: what Ably carries (request 474); Distance: the weather (request 548).
   // Round 7 (29 Dec 2026, build 30): the widgets, holding a notification, the thumb kiss, the daily question, the pet.
-  assert.equal(sha256("server/content/pages/privacy.md"), "47691927c305d87738aede870725cb2c8a093e17cb0ba71b668bb7e6f229ce34");
+  // Round 15 (2 Jan 2027): how many question cards are played, calling the pet on the other phone.
+  assert.equal(sha256("server/content/pages/privacy.md"), "75400c4d2262cb23db822937edf5a75461bf5360b33de7234ce56d589b7c24bf");
   assert.equal(sha256("server/content/pages/terms.md"), "ff4e47d0572af4c65b3e5530520aa7b27b83bee09854954256ac70a25b0fe9e7");
   assert.equal(sha256("server/content/pages/support.md"), "57792866ac53a6f78c1bebc3862b90a7f722bb6a47554c31ada913071a3f8ab1");
 });

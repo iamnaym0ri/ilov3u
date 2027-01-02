@@ -3,9 +3,10 @@
 //
 // Turning round isn't a mirror: seen from above its back is a bow (turn.js), its chest is round before its hips are, and halfway it
 // stands there round and short, looking at you. The head has a depth of its own and turns by itself.
-import { drawCollar } from "../collar.js";
+import { hangOn } from "../hangOn.js";
 import { MIDDLE, legFill, legInk, legOf, legOver, ruffFill, ruffInk, tailOf, trunk, trunkFill, trunkInk } from "./body.js";
 import { headOf } from "./head.js";
+import { backTufts } from "../tufts.js";
 import { clamp, mix, pen } from "./shapes.js";
 
 export { MIDDLE };
@@ -19,7 +20,8 @@ const coats = new Map();
 function dulled(breed, by) {
   let kept = coats.get(breed);
   if (!kept) coats.set(breed, (kept = []));
-  if (kept[by * 5]) return kept[by * 5];
+  const at = Math.round(by * 20);
+  if (kept[at]) return kept[at];
   const out = {};
   for (const [key, color] of Object.entries(breed.colors)) {
     if (!by || color[0] !== "#" || color.length !== 7) out[key] = color;
@@ -28,9 +30,11 @@ function dulled(breed, by) {
       out[key] = hex(c.map((v, i) => mix(v, grey * 0.94 + [6, 3, 4][i], by)));
     }
   }
-  return (kept[by * 5] = out);
+  return (kept[at] = out);
 }
 
+// On its back its tag has slid down onto its chest: how far, and how it lies there.
+const LIES = { x: -15, y: -3, tilt: -6 };
 /** Where its collar goes at this moment; what it looks like is collar.js. `part`: "band", "tag", or both. */
 function collarOf(ctx, breed, b, look, map, part) {
   const L = b.line, B = breed.band;
@@ -38,7 +42,7 @@ function collarOf(ctx, breed, b, look, map, part) {
   const k = b.turned ? clamp(b.turned.chest, -1, 1) : b.turn;
   const x = mix(cx, nx, B.at) + (B.x ?? 0) * k, y = Math.min(mix(cy, ny, B.at) + B.down, 73);
   const deg = clamp(-(b.upDeg - breed.back[1]) * 0.3 * k, -20, 20) + 8 * k;
-  drawCollar(ctx, { x, y, w: B.w, deg, k, swing: b.tag, pen: pen.k }, look, part);
+  hangOn(ctx, { x, y, w: B.w, deg, k, swing: b.tag, pen: pen.k }, look, part, clamp(b.roll - 1, 0, 1), LIES);
 }
 
 /** A leg on its way from one side to the other: as thick as both, `q` of the near one. */
@@ -66,11 +70,12 @@ function bitsOf(ctx, bits, c, map) {
 
 /**
  * The whole pet at one moment. `ctx` stands on the sheet (100 by 92, the ground at 86). `look`: { collar: { band, light },
- * tag, dull: 0 to 1, holds: what's in its mouth (ctx, x, y, dir) }.
+ * tag, dull: 0 to 1, rough: its fur, 0 to 1, holds: what's in its mouth (ctx, x, y, dir) }.
  */
 export function drawPet(ctx, breed, bones, look) {
   const b = bones;
-  b.dull = Math.round((look.dull ?? 0) * 5) / 5;
+  b.dull = Math.round((look.dull ?? 0) * 20) / 20;
+  b.rough = look.rough ?? 0;
   pen.k = look.fine ? 0.86 : 1;
   b.eyes = look.fine ? 1.1 : 1;
   b.holds = look.holds;
@@ -107,6 +112,7 @@ export function drawPet(ctx, breed, bones, look) {
 
   if (!b.wrap) tailOf(ctx, breed, b, c, map);
   far("bf"), back && far("bn"), far("ff");
+  if (b.rough) backTufts(ctx, { line: b.line, roll: b.roll, map, k, much: b.rough, color: c.coat, ink: c.ink, width: 3.6 * pen.k });
   // Everything on this side has one outline.
   trunkInk(ctx, breed, b, c, tr);
   if (!back) legInk(ctx, legs.bn, c);

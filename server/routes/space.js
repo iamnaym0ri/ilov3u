@@ -5,6 +5,7 @@ import { ablyConfigured, publish, rateLimiter } from "../lib/realtime.js";
 import { liveToken } from "../lib/comingBack.js";
 import { presenceOf, sayPresence } from "../lib/presence.js";
 import { thumbSaid } from "../lib/thumbs.js";
+import { ACTS } from "../../shared/petTwo.js";
 import { later } from "../push/content.js";
 import { getDb } from "../db/client.js";
 
@@ -68,6 +69,28 @@ spaceRoutes.post("/thumb", async (c) => {
   const me = meOf(c);
   if (!thumbAllowed(me.userId)) return slowDown(c);
   return c.json({ ok: true, ...thumbSaid(me, body.data.down) });
+});
+
+// One pet on two phones (round 15, shared/petTwo.js): it's called, it's stroked there, it strolls along, or somebody stands in a
+// section, said as a scrambled mark only the two phones can read. Passed on with this server's clock on the space's channel alone;
+// nothing is kept, not even in memory, and nothing is written down.
+const petAllowed = rateLimiter({ per: 24, ms: 10_000 });
+const part = z.number().min(0).max(1);
+const petBody = z.discriminatedUnion("what", [
+  z.object({ what: z.literal("at"), mark: z.string().regex(/^[A-Za-z0-9_-]{12}$/).nullable(), ask: z.literal(true).optional() }).strict(),
+  z.object({ what: z.literal("call"), x: part, y: part }).strict(),
+  z.object({ what: z.literal("stay") }).strict(),
+  z.object({ what: z.literal("goes"), x: part, act: z.enum(ACTS) }).strict(),
+]);
+spaceRoutes.post("/pet", async (c) => {
+  const body = petBody.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
+  const me = meOf(c);
+  if (!petAllowed(me.deviceId ?? me.userId)) return slowDown(c);
+  const now = Date.now();
+  const sent = ablyConfigured();
+  if (sent) later(publish(me.spaceId, "pet", { from: me.userId, ...body.data, now }));
+  return c.json({ ok: true, sent, now });
 });
 
 // Play together's quick, unsaved signals (a finger hovering, the dial moving, "typing…"): the latest

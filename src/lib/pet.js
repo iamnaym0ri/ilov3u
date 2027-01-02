@@ -3,13 +3,14 @@
 // no core, no timer. scripts/test-pet.mjs.
 //
 //   pet       one item, never edited: { species, breed, name, collar, wear?, setAt }  (`wear`: petWear.js)
-//   pet_care  one per person, edited only by them: { pet, fed, water, stroked, played, called?, calledFor?, left?, name?, collar?, setAt }
+//   pet_care  one per person, edited only by them: { pet, fed, water, stroked, played, called?, calledFor?, left?, name?, collar?, bed?, heart?, setAt }
 //
 // All times are seconds. `left: { food, water }` is how many hours of hunger a meal left behind: a very hungry pet needs a few of
-// them. `calledFor` is the leaving a call answers, so an old call never counts for a new one. Both may be missing (an older app).
+// them. `heart`: petHeart.js. `calledFor` is the leaving a call answers, so an old call never counts for a new one. Both may be missing (an older app).
 
 import { clockText } from "../../shared/phoneUnits.js";
-import { COLOURS, oldKeyOf, wearOf, wearText } from "./petWear.js";
+import { POINTS, heartAfter } from "./petHeart.js";
+import { COLOURS, bedOf, isBed, oldKeyOf, wearOf, wearText } from "./petWear.js";
 
 export const PET = "pet";
 export const PET_CARE = "pet_care";
@@ -202,7 +203,7 @@ export const TIRED = Object.freeze({ well: 0, peckish: 0.08, hungry: 0.3, weak: 
 
 // ---------- caring ----------
 /**
- * What this phone saves after `did` ("fed", "water", "stroked", "played", "called", "name", "collar"): the whole new body, or null
+ * What this phone saves after `did` ("fed", "water", "stroked", "played", "called", "name", "collar", "bed"): the whole new body, or null
  * when there's nothing worth saving (strokes at most once in five minutes, a full pet leaves its bowl).
  */
 export function careBody(pet, cares, did, now = Date.now(), value) {
@@ -212,6 +213,7 @@ export function careBody(pet, cares, did, now = Date.now(), value) {
   const how = howIsIt(pet, cares, now);
   const body = { ...before, pet: pet.id, fed: mine?.fed || 0, water: mine?.water || 0, stroked: mine?.stroked || 0, played: mine?.played || 0, setAt: at };
   const left = { food: mine?.left.food ?? 0, water: mine?.left.water ?? 0 };
+  if (POINTS[did]) body.heart = heartAfter(mine, did, at);
   if (did === "called") {
     if (!how.gone || how.where.heard.mine) return null;
     return { ...body, called: at, calledFor: Math.floor(how.where.at) };
@@ -220,6 +222,7 @@ export function careBody(pet, cares, did, now = Date.now(), value) {
     const text = cleanName(value);
     return text && text !== nameOf(pet, cares) ? { ...body, name: { text, at } } : null;
   }
+  if (did === "bed") return isBed(value) && value !== bedOf(cares) ? { ...body, bed: { key: value, at } } : null;
   if (did === "collar") return isWear(value) && wearText(wearOf(value)) !== collarKeyOf(pet, cares) ? { ...body, collar: { ...collarBody(value), at } } : null;
   if (how.gone) return null;
   if (did === "fed" || did === "water") {
@@ -283,7 +286,7 @@ export function stateWords(how, now = Date.now()) {
   if (how.body === "curled") return "curled up tight, saving its strength";
   if (how.body === "weak") return `very ${word}, and resting`;
   if (how.body === "hungry") return `${word} ${sinceWords(from(hours, 40), now)}`;
-  if (how.mood === "hiding") return "hiding in its basket";
+  if (how.mood === "hiding") return "hiding in its bed";
   if (how.mood === "huddled") return "a little lonely";
   if (how.body === "peckish") return `a little ${word}`;
   if (how.mood === "seeks") return "would love some company";

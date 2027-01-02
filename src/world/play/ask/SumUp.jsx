@@ -59,5 +59,6 @@ export default function SumUp({ sum, cards, two, set, aloud, onLook, onMore, onC
 
 function split(card, them) {
   if (HOW[card.set] === "who") return card.mine.who === "me" ? `you said you, ${them} said ${them}` : `you said ${them}, ${them} said you`;
+  if (HOW[card.set] === "see") return `you: ${card.question.labels[card.mine.takes - 1]}. ${them}: ${card.question.labels[card.theirs.takes - 1]}`;
   return `you: ${card.question[card.mine.pick]}. ${them}: ${card.question[card.theirs.pick]}`;
 }

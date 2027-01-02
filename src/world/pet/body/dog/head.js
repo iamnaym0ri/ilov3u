@@ -8,6 +8,7 @@
 //            chin: [y, z, r], nose: how big, grin: how far its mouth is open when it's only content }
 //   eyes   { at: [x, y], shape, size, iris, glow, lash }, marks: what's painted on it, brows, blush
 import { RAD, clamp, cloud, curve, fill, hull, ink, made, mix, oval, path, pen, ribbon, soft, tufts } from "./shapes.js";
+import { crownTuft } from "../tufts.js";
 
 const EYES = {
   round: "M-4.3.2C-4.300-3.300-2.300-5.200 0-5.200 2.500-5.200 4.400-3.200 4.400.1 4.400 3.300 2.500 5.100 0 5.100-2.500 5.100-4.300 3.400-4.300.2Z",
@@ -88,7 +89,7 @@ function earsOf(H, E, L, b, deepOf) {
     const flat = h.flop ? side * mix(48, E.curls ? -14 : -42, soft(-24, 24, -side * h.tilt * L.sign)) + back * 0.06 : 0;
     const turn = E.hangs
       ? mix(side * (180 - E.lean) - L.dir * L.side * (back * 0.55 + (E.fore ?? 0)) + side * L.c * back * 0.5 - clamp(h.tilt, -34, 34) * L.sign * 0.7, flat, h.flop ?? 0)
-      : side * E.lean * mix(1, 0.8, L.side) - L.dir * L.side * (back * 0.8 + (E.back ?? 0)) + side * L.c * back * 0.75;
+      : side * (E.lean * mix(1, 0.8, L.side) + (h.droop ?? 0)) - L.dir * L.side * (back * 0.8 + (E.back ?? 0)) + side * L.c * back * 0.75;
     const wide = E.hangs ? mix(1, near ? 1.06 : 0.78, L.side) : mix(1, near ? 1 : 0.86, L.side);
     const long = E.hangs ? 1 - Math.abs(back) * 0.0016 : 1 - clamp(back, 0, 70) * 0.0036;
     const line = earLine(E, x, y, turn, side * lag * (E.hangs ? 1 : 0.8) + (E.hangs ? -face * lag * 0.6 : 0), wide, long);
@@ -419,6 +420,7 @@ export function headOf(ctx, breed, b, c, top) {
     ink(ctx, OUT, c.ink, one.shape);
   }
   H.behind?.(how, true);
+  if (b.rough && !H.top) crownTuft(ctx, { top: -H.ball[1], k: L.s || L.sign, much: b.rough, color: c.head ?? c.coat, ink: c.ink, width: OUT * 0.9 * pen.k });
   ctx.strokeStyle = c.ink;
   ctx.lineWidth = OUT * pen.k;
   ctx.stroke(skull);

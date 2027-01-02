@@ -1,6 +1,5 @@
-// What travels from one page of the slideshow to the next (design/intro PROPOSAL.md section 10): the
-// notification's heart becomes the letter's seal, and so on to the sign-in. `data-share="n"` marks the
-// thing on page n and on the page after it. Each is measured once, at rest; in between, a copy of both
+// What travels from one page of the slideshow to the next, up to the sign-in: the small heart that stands on each window between the two
+// of them. `data-share="n"` marks it on page n and on the page after it (a thing in the middle has both: "0 1"). Each is measured once, at rest; in between, a copy of both
 // flies over the pages, one fading into the other, while the real ones hide.
 import { clamp, lerp, smooth } from "./swipe.js";
 
@@ -8,11 +7,13 @@ import { clamp, lerp, smooth } from "./swipe.js";
 const OFF = 0.15, ON = 0.85;
 /** How high it jumps on its way, in points, and how far it tilts. */
 const LOOKS = [
-  { lift: 46, tilt: 14 }, // the heart, to the seal: a little hop
-  { lift: 18, tilt: -3 }, // the letter, to mochi's message
-  { lift: 26, tilt: -4 }, // the photo, to its frame
-  { lift: 30, tilt: 6 }, // the portrait, to the round photo
-  { lift: 64, tilt: 10 }, // the days' heart, to the sign-in: they carry it there
+  { lift: 40, tilt: 14 },
+  { lift: 54, tilt: -12 },
+  { lift: 36, tilt: 10 },
+  { lift: 58, tilt: -14 },
+  { lift: 40, tilt: 12 },
+  { lift: 52, tilt: -10 },
+  { lift: 64, tilt: 10 }, // to the sign-in: they carry it there
 ];
 /** The pictures move a little further than their page (pager.js). */
 export const AHEAD = 1.16;
@@ -33,7 +34,7 @@ export function makeFlights(layer) {
     const last = shares.map(read);
     show("ready");
     const first = shares.map(read);
-    return shares.map((node, i) => ({ n: Number(node.dataset.share), node, first: first[i], last: last[i] }));
+    return shares.flatMap((node, i) => node.dataset.share.split(" ").map((n) => ({ n: Number(n), node, first: first[i], last: last[i] })));
   }
   function set(n, side, end) {
     (ends[n] ??= [])[side] = end;
@@ -90,7 +91,8 @@ export function makeFlights(layer) {
   function follow(pos, width, steady, finished) {
     const n = Math.floor(pos), f = pos - n;
     let flying = null;
-    for (let i = 0; i < ends.length; i++) {
+    // (The one that's over first: two flights share the thing on the page between them.)
+    for (const i of [...ends.keys()].sort((a, b) => (a === n) - (b === n))) {
       const on = i === n && f > OFF && f < ON && Boolean(ends[i]?.[0] && ends[i]?.[1]) && steady(i) && steady(i + 1);
       const flight = on ? (made[i] ??= make(i)) : made[i];
       if (!flight) continue;

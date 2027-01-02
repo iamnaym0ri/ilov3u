@@ -22,11 +22,24 @@ const THINGS = {
   bowl: [[10, 0, 70, 30]],
   toy: [[24, 0, 84, 24]],
   cushion: [[-53, 0, 53, 26]],
+  packs: [[-53, 0, 88, 26], [58, 0, 88, 36]], // (its cushion, and its bundle beside it)
   basket: [[-54, 0, 54, 40]],
 };
 /** What it does there, and how high it lies. */
-const AS = { weak: [["lie"], 0], bowl: [["sit", "big"], 0], toy: [["sit", "big"], 0], cushion: [["small"], 9], basket: [["neat"], 11], nest: [["lie", "small"], 20] };
+const AS = { weak: [["lie"], 0], bowl: [["sit", "big"], 0], toy: [["sit", "big"], 0], cushion: [["small"], 9], packs: [["neat"], 9], basket: [["neat"], 11], nest: [["lie", "small"], 20] };
 AS.nest.things = THINGS.basket; // (at home on its card: it lies in it)
+
+/** The bed that stands on the page: how high it is, in units (home/beds.js: the house 122, the box 64, the others 50; its rim counts less). */
+const TALL = { house: 118, box: 60 };
+let beds = 0;
+export function setBedTall(bed) {
+  const tall = TALL[bed] ?? 46;
+  if (THINGS.basket[0][3] === tall) return;
+  THINGS.basket[0][3] = tall; // (the same one as AS.nest.things)
+  beds++;
+}
+/** Another number, another bed: whoever keeps outlines (life.js) has to measure again. */
+export const bedNow = () => beds;
 
 /** An animal's outline while it does `kind` of things, looking right, in units over the ground: [left, bottom, right, top]. */
 export function shapeOf(breed, kind) {
@@ -47,9 +60,9 @@ const STEP = 4;
 const AIR = 4;
 /**
  * The place nearest to `near` on the ground at `y`, between `x0` and `x1`, where every one of `shapes` covers nothing:
- * `{ x, dir }`, or null. `dir`: the way it has to look there (`way` if that's possible).
+ * `{ x, dir }`, or null. `dir`: the way it has to look there (`way` if that's possible; `only`: or not at all).
  */
-export function spotFor(shapes, { y, x0, x1, busy, near, way = 1, u, wide = Infinity, pad = AIR }) {
+export function spotFor(shapes, { y, x0, x1, busy, near, way = 1, only = false, u, wide = Infinity, pad = AIR }) {
   const high = Math.max(...shapes.flat().map((one) => one[3])) * u;
   const here = busy.filter((word) => word[3] > y - high - pad && word[1] < y + pad);
   let best = null;
@@ -58,7 +71,7 @@ export function spotFor(shapes, { y, x0, x1, busy, near, way = 1, u, wide = Infi
   for (let far = 0; far <= most && !best; far += STEP)
     for (const x of far ? [from - far, from + far] : [from]) {
       if (best || x < x0 || x > x1) continue;
-      const dir = [way, -way].find((d) => shapes.every((shape) => fitsAt(shape, { x, y, dir: d, u, busy: here, wide, pad })));
+      const dir = (only ? [way] : [way, -way]).find((d) => shapes.every((shape) => fitsAt(shape, { x, y, dir: d, u, busy: here, wide, pad })));
       if (dir) best = { x, dir };
     }
   return best;

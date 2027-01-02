@@ -6,13 +6,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { haptic } from "../../../lib/native.js";
 import { usePartnerPresence } from "../../../lib/presence.js";
+import { picturesAhead } from "../../../lib/askPictures.js";
 import { seeAsk, useHeartAsk, useSitting } from "../../../lib/useAsk.js";
 import { prefersLessMotion } from "../../../shared/effects.js";
 import { useNight } from "../../sketchbook/art.jsx";
 import { burst, fly, stillness } from "../games/_solo/motion.js";
 import { Answers, Front } from "./CardFace.jsx";
 import { DECKS, HOW, asked, toned } from "./sets.js";
-import { sumUp } from "./sum.js";
+import { knewOf, sumUp } from "./sum.js";
 import SumUp from "./SumUp.jsx";
 import { useKeep } from "./useKeep.js";
 import { Back, Before, Close, Go, Heart, Keep, Who, useTwo } from "./parts.jsx";
@@ -107,6 +108,8 @@ function Table({ set, aloud, onClose }) {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [done]);
+  // (The pictures of the cards to come, while there's time.)
+  useEffect(() => void picturesAhead(cards.slice(at).map((one) => one.question)), [cards, at]);
   const sum = useMemo(() => sumUp(cards), [cards]);
   const again = () => {
     haptic("light");
@@ -171,7 +174,7 @@ function Dealt({ card, came, two, dark, shape, aloud, sit, first, alone, onNext,
     if (!turned) return undefined;
     seeAsk([card.key]);
     onTurned(card.key);
-    const t = setTimeout(() => meet(box.current, card.same), less ? 0 : card.same ? 800 : 400); // (the two halves are together then)
+    const t = setTimeout(() => meet(box.current, HOW[card.set] !== "see" ? card.same : knewOf(card).me && knewOf(card).them), less ? 0 : card.same ? 800 : 400); // (the two halves are together then)
     return () => clearTimeout(t);
   }, [turned]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -179,14 +182,15 @@ function Dealt({ card, came, two, dark, shape, aloud, sit, first, alone, onNext,
     if (card.gone) return void (haptic("light"), setNod((n) => n + 1));
     if (card.open) return;
     fresh.current = true;
-    haptic(body.pick ? "medium" : "success");
+    const tapped = body.pick || HOW[card.set] === "see";
+    haptic(tapped ? "medium" : "success");
     seat.current = node ? box.current?.querySelector(".qa-side-up .qa-seat .qa-half[data-on][data-whose=me], .qa-side-up [data-given] .qa-half")?.getBoundingClientRect() : null;
     timers.current.forEach(clearTimeout);
     sit.answer(card.key, body);
     // Nobody there to wait for: it goes to their pile by itself. (With them here it stays until it turns, or until "next".)
     // Has the other one the app open, they may be sitting at this very card: the first one waits a little for them.
     const stay = there && !alone.current;
-    if (!card.theirs && !sit.here) later(stay ? HOLD : body.pick ? LOOK : 620, () => { if (seen.current.theirs || seen.current.here) return; alone.current = true; onNext("wait"); });
+    if (!card.theirs && !sit.here) later(stay ? HOLD : tapped ? LOOK : 620, () => { if (seen.current.theirs || seen.current.here) return; alone.current = true; onNext("wait"); });
   };
   // My half of the heart goes over to what I chose.
   useLayoutEffect(() => {
@@ -248,7 +252,7 @@ function Dealt({ card, came, two, dark, shape, aloud, sit, first, alone, onNext,
 function meet(box, alike) {
   if (alike === null || !box) return void haptic("success");
   haptic(alike ? "success" : "light");
-  const spot = alike && !stillness() && box.querySelector(".qa-side-down .qa-whole");
+  const spot = alike && !stillness() && box.querySelector(".qa-side-down :is(.qa-whole, .qa-four)");
   if (!spot) return;
   const [a, b] = [box.getBoundingClientRect(), spot.getBoundingClientRect()];
   burst(box, b.left + b.width / 2 - a.left, b.top + b.height / 2 - a.top, { count: 7, kinds: ["heart"], far: 58, size: 14, delay: 60 });

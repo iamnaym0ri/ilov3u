@@ -4,10 +4,12 @@
 import { behindOf } from "./milestones.js";
 import { moodOf } from "./occasions.js";
 import { daysOf, halves, standsOf, tallKept } from "./roadKept.js";
+import { standsOfWins } from "./wins.js";
 import { groundOn } from "./roadLight.js";
 import { besideOf, lowOf, sideOf, sizeOf, tallOf, WIDE } from "./roadWay.js";
 import { seasonOf } from "./sky.js";
 
+const WORDS = 22; // under a little flag stands what it's for
 export const FIRST = 330; // how tall the picture of day one is
 
 const lands = new Map(); // (what lies on the ground on a day, there: it's asked again with every row that comes)
@@ -22,9 +24,10 @@ export const keyOf = (row) => row.name ?? (row.fold ? `fold${row.fold}` : String
 /**
  * `pictures`: every photo and film they kept, in the order of their days (roadKept.js piecesAlong); `sure`: while not all of them are
  * here, everything after this day is ("": they're all here); `sizes(row)`: how large its place is drawn ({ w, h }), or null;
+ * `flags`: their little victories in the order of their days (wins.js): those between two places have a low hill of their own;
  * `as`: just these, in this order (for looking at them).
  */
-export function rowsOf({ list, day, opened, place, pictures = [], sure = "", sizes = () => null, as = null }) {
+export function rowsOf({ list, day, opened, place, pictures = [], sure = "", sizes = () => null, flags = [], as = null }) {
   let n = 0; // where each would be with everything unfolded: nothing changes sides as a stretch unfolds
   const long = day > 1100; // years of it: a sign for each year is enough
   const places = (as ?? behindOf(list, day, opened)).map((m) => {
@@ -35,7 +38,16 @@ export function rowsOf({ list, day, opened, place, pictures = [], sure = "", siz
   // What they kept: on the day of a place it hangs there, all the rest on a hill of its own above the place it came after.
   const days = daysOf(pictures);
   let left = days.length;
+  let wins = flags.length;
   const all = places.flatMap((row, i) => {
+    const won = [];
+    while (wins > 0 && (row.day === 1 || flags[wins - 1].on >= row.from)) won.unshift(flags[(wins -= 1)]);
+    const newer = places[i - 1]?.from ?? dateOf(list, day);
+    const poles = standsOfWins(won);
+    const flagged = won.length ? [{ along: poles, halves: poles.length > 1 ? [[poles[0]], [poles[1]]] : [[], poles], won: true, name: `won${places[i - 1]?.day ?? places[i - 1]?.fold ?? ""}`, since: row.from, until: newer, date: won.at(-1).on, nth: row.nth + 4, mood: "kept" }] : [];
+    return [...flagged, ...below(row, i)];
+  });
+  function below(row, i) {
     const mine = [];
     while (left > 0 && (row.day === 1 || days[left - 1].on >= row.from)) mine.unshift(days[(left -= 1)]);
     if (row.from <= sure) return [row];
@@ -45,7 +57,7 @@ export function rowsOf({ list, day, opened, place, pictures = [], sure = "", siz
     if (!mine.length) return [kept];
     const stands = standsOf(mine);
     return [{ along: stands, halves: halves(stands), name: `kept${places[i - 1]?.day ?? places[i - 1]?.fold ?? ""}`, since: row.from, until, date: stands.at(-1).to, nth: row.nth + 7, mood: "kept" }, kept];
-  });
+  }
   let was = null;
   const rows = all.map((m) => {
     const on = landOn(place, m.date);
@@ -62,7 +74,7 @@ export function rowsOf({ list, day, opened, place, pictures = [], sure = "", siz
   // (Under today and under a tunnel the road needs a little way first.)
   // … and where the board of a season stands on its foot, room for that.
   rows.forEach((row, i) => row.along && ([row.drop, row.board] = [i ? (rows[i - 1].fold ? 16 : 0) : 34, highSign(rows[i + 1], row)]));
-  const tall = (row, above) => (row.along ? tallKept(row) : tallOf(row) + (above?.fold && (row.nth - above.nth) % 2 === 0 ? 44 : 0));
+  const tall = (row, above) => (row.along ? tallKept(row) + (row.won ? WORDS : 0) : tallOf(row) + (above?.fold && (row.nth - above.nth) % 2 === 0 ? 44 : 0));
   return rows.map((row, i) => ({ ...row, h: tall(row, rows[i - 1]) + (i || row.along ? 0 : 34), over: dressed(rows[i - 1]), around: [rows[i - 1]?.mood, rows[i + 1]?.mood].filter((mood) => mood && mood !== "kept") }));
 }
 /** Past a string of lights the road is already where the board of the season would be: it stands higher, on the hill of memories above. */
@@ -73,7 +85,7 @@ const dateOf = (list, day) => {
 };
 /** The rows, where nothing changed the very ones of before (`had`): what's drawn already isn't drawn again. */
 export function steady(rows, had) {
-  const sign = (row) => `${keyOf(row)}|${[row.h, row.nth, row.label, row.date, row.title, row.newSeason, row.over, row.ford, row.brook, row.today, row.around, row.size.w, row.items?.length, row.since, row.until].join()}|${(row.along ?? row.kept ?? []).map((one) => `${one.key}${one.to}${one.pieces.map((piece) => piece.key).join()}`).join()}`;
+  const sign = (row) => `${keyOf(row)}|${[row.h, row.nth, row.label, row.date, row.title, row.newSeason, row.over, row.ford, row.brook, row.today, row.around, row.size.w, row.items?.length, row.since, row.until].join()}|${(row.along ?? row.kept ?? []).map((one) => `${(one.won ?? []).map((flag) => `${flag.cheer?.id}${flag.words}`).join()}${one.key}${one.to}${one.pieces.map((piece) => piece.key).join()}`).join()}`;
   const old = new Map((had ?? []).map((row) => [sign(row), row]));
   return rows.map((row) => {
     const same = old.get(sign(row));

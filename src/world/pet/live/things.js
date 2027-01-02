@@ -1,12 +1,15 @@
 // What lies about: a ball, a ball of yarn and its thread, bowls, the basket, the red dot, a feather on its string. The same line and
 // flat colours as the pet. `things(layer)` keeps one small drawing for each and moves it; nothing here decides anything.
 import { INK } from "../body/draw.js";
+import { bedOr } from "../../../lib/petWear.js";
+import { BED_HALF, bedArt } from "../home/beds.js";
+import { overEdge } from "../home/overEdge.js";
 import { BUNDLE, CLOTH, PICTURE, biscuit } from "./bag.js";
 
 const L = `stroke="${INK}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"`;
 const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" focusable="false">${inner}</svg>`;
 
-export const BALL = `<circle cx="13" cy="13" r="10.6" fill="#d3e36c"/><path d="M23.6 13A10.6 10.6 0 0 1 5.2 20.2C12.6 22.6 20.2 19 21.4 6.6A10.6 10.6 0 0 1 23.6 13Z" fill="#a9c04a"/><path d="M4.6 7C9.6 8.4 12.8 6.4 13.6 2.6M22 18.8C17 17 13.2 19.2 12.4 23.4" fill="none" stroke="#fffbe4" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 11.4c.3-1.4.9-2.5 1.7-3.5" fill="none" stroke="#f6fbc4" stroke-width="1.7" stroke-linecap="round"/><circle cx="13" cy="13" r="10.6" fill="none" ${L}/>`;
+export const BALL = `<circle cx="13" cy="13" r="10.6" fill="#d3e36c"/><path d="M23.6 13A10.6 10.6 0 0 1 5.2 20.2C12.6 22.6 20.2 19 21.4 6.6A10.6 10.6 0 0 1 23.6 13Z" fill="#a9c04a"/><path d="M4.6 7C9.6 8.4 12.8 6.4 13.6 2.6M22 18.8C17 17 13.2 19.2 12.4 23.4" fill="none" stroke="#fffbe4" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 11.4c.3-1.4.9-2.5 1.7-3.5" fill="none" stroke="#f6fbc4" stroke-width="1.7" stroke-linecap="round"/><path d="M10 12.200l.9.700M14.400 9.600l1 .3M11.400 16.600l.9.5M16.200 14.200l1 .2M7.600 15l.6.9M17.200 9.800l.4 1" fill="none" stroke="#b9cd55" stroke-width="1" stroke-linecap="round"/><circle cx="13" cy="13" r="10.6" fill="none" ${L}/>`;
 const BONE = `<path d="M5.4 14.6C6 10.6.4 9.8-.4 13.4c-4.2.2-4 5.6-.2 6-1.8 3.2 1.8 6.2 4.4 4.2 1.8 2.6 5.6 1.2 5.4-2l8-1.6c1.2 3 5.4 2.4 5.6-.6 3.8.6 5.6-4 2.6-6 2.6-2.4.6-6.4-2.6-5.6-1-3.6-6.2-3-6.2 1Z" transform="translate(1.5 0)" fill="#fff4de" ${L}/><path d="M9.4 18.6l7.6-1.6" fill="none" stroke="#e5cfa4" stroke-width="2" stroke-linecap="round"/>`;
 // (Felt, stitched, with a red woollen tail; it stands on the ground as the ball does.)
 export const MOUSE = `<path d="M21.600 20.600C25.200 20.400 25.400 16.200 22.800 15.400" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M21.600 20.600C25.200 20.400 25.400 16.200 22.800 15.400" fill="none" stroke="#e0647c" stroke-width="1.700" stroke-linecap="round"/><path d="M2.200 20.600C2.400 15.600 7.400 10.200 13.600 10.600 18.800 11 22 15.400 22.200 21.200 22.200 22.600 21.400 23.400 20 23.400H4.600C3 23.400 2.100 22.200 2.200 20.600Z" fill="#c3b0e2" ${L}/><path d="M3.300 20.400C8.400 21.600 15.600 21.400 21 18.600 21.200 20.400 21 22.300 19.800 22.300H4.800C3.700 22.300 3.200 21.500 3.300 20.400Z" fill="#a48fcd"/><path d="M14.800 13.400l1.200 2.200M17.600 15l.6 2.200" fill="none" stroke="#8c76b8" stroke-width="1.200" stroke-linecap="round"/><circle cx="10.200" cy="10.800" r="3.600" fill="#c3b0e2" ${L}/><circle cx="10.200" cy="11" r="1.700" fill="#f7b0bd"/><circle cx="6.400" cy="17" r="1.200" fill="${INK}"/><circle cx="2.400" cy="19.600" r="1.500" fill="#ee7f8b"/>`;
@@ -33,12 +36,21 @@ const bowl = ({ kind, cat }) => {
     : cat
       ? `<path d="M14.8 17.6c2-2.6 5.6-2.6 7.4-.4l2.8-1.9v4.6l-2.8-1.9c-1.8 2.2-5.4 2.2-7.4-.4Z" fill="#fff3e8"/><circle cx="17.3" cy="17.1" r=".7" fill="${dark}"/>`
       : `<path d="M20 20.6c-1.4-1-3.1-2.2-3.1-3.9 0-1.2.9-2 1.9-1.9.6 0 1 .4 1.2.9.2-.5.6-.9 1.2-.9 1-.1 1.9.7 1.9 1.9 0 1.7-1.7 2.9-3.1 3.9Z" fill="#fff3e8"/>`;
-  return `<path d="M3 8.4c.6 2.9 8 5 17 5s16.4-2.1 17-5l1.7 11.8c.2 1.6-.9 2.6-2.5 2.6H3.8c-1.6 0-2.7-1-2.5-2.6Z" fill="${c}"/><path d="M36.6 10.4 38 20.2c.2 1.5-.8 2.2-2 2.2H22c8-.6 13-4.4 14.6-12Z" fill="${dark}" opacity=".45"/><path d="M3.2 9c1.2 2.6 8.2 4.4 16.8 4.4S35.6 11.6 36.8 9l.4 2.4c-2 2.7-9 4.4-17.2 4.4S4.8 14.1 2.8 11.4Z" fill="${light}"/><path d="M4.7 15.8l-.6 3.4" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.7" stroke-linecap="round"/>${sign}<path d="M3 8.4c.6 2.9 8 5 17 5s16.4-2.1 17-5l1.7 11.8c.2 1.6-.9 2.6-2.5 2.6H3.8c-1.6 0-2.7-1-2.5-2.6Z" fill="none" ${L}/>`;
+  return `<path d="M3 8.4c.6 2.9 8 5 17 5s16.4-2.1 17-5l1.7 11.8c.2 1.6-.9 2.6-2.5 2.6H3.8c-1.6 0-2.7-1-2.5-2.6Z" fill="${c}"/><path d="M36.6 10.4 38 20.2c.2 1.5-.8 2.2-2 2.2H22c8-.6 13-4.4 14.6-12Z" fill="${dark}" opacity=".45"/><path d="M3.2 9c1.2 2.6 8.2 4.4 16.8 4.4S35.6 11.6 36.8 9l.4 2.4c-2 2.7-9 4.4-17.2 4.4S4.8 14.1 2.8 11.4Z" fill="${light}"/><path d="M3.400 12.300C8 15 13.500 16.300 20 16.300S32 15 36.600 12.300C36 15 34.600 14.800 34 16.600 33.500 18 32 17.600 31.700 16.200 31.400 15 29.800 15.500 29.400 16.700 29 18 27.400 17.600 27 16.500 26.600 15.600 24 16 20 16S13.800 15.700 13.200 16.700C12.600 17.900 11.200 17.500 10.900 16.300 10.600 15.200 9 15.400 8.500 16.800 8 18.200 6.300 17.800 6 16.200 5.700 14.800 4 14.900 3.400 12.300Z" fill="${light}"/><path d="M4.100 17.200l-.4 2.400" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.600" stroke-linecap="round"/><g transform="translate(0 1.700)">${sign}</g><path d="M3 8.4c.6 2.9 8 5 17 5s16.4-2.1 17-5l1.7 11.8c.2 1.6-.9 2.6-2.5 2.6H3.8c-1.6 0-2.7-1-2.5-2.6Z" fill="none" ${L}/>`;
 };
-export const BASKET_BACK = `<path d="M6 22C6 8 24 3 48 3s42 5 42 19v10H6Z" fill="#a8703f" ${L}/><path d="M13 23c1-9 16-13 35-13s34 4 35 13v9H13Z" fill="#8a5730"/><path d="M12 30c4-9 17-12 36-12s32 3 36 12Z" fill="#fbe3d4"/>`;
-export const BASKET_FRONT = `<path d="M3 16.4C3 13 5.4 11.6 9 12.4c23 5 55 5 78 0 3.6-.8 6 .6 6 4L88.6 32c-.6 2.4-2 3.4-4.6 3.4H12C9.4 35.4 8 34.4 7.4 32Z" fill="#c98a50" ${L}/><path d="M6.6 23.4c24 5.4 58 5.4 82.8 0M20 17.6l1.4 17M34 19.4l.6 15.6M48 20v15M62 19.4L61.4 35M76 17.6l-1.4 17" fill="none" stroke="#a0683a" stroke-width="2" stroke-linecap="round"/><path d="M5 13.4c-1.6-3 .6-5.4 4-4.6 24 5.4 54 5.4 78 0 3.4-.8 5.6 1.6 4 4.6-26 6.4-60 6.4-86 0Z" fill="#e2a566" ${L}/>`;
-// (Low, so all of it is seen that lies on it.)
-export const CUSHION = `<path d="M3.4 12C3.400 5.600 20 2.200 46 2.200s42.600 3.400 42.600 9.800S84 21 78 21H14C8 21 3.400 18.400 3.400 12Z" fill="#c9627a" ${L}/><path d="M9 11c1-4.400 16-6.400 37-6.400S82 6.600 83 11s-16 5.600-37 5.600S8 15.400 9 11Z" fill="#f3b3b9"/><path d="M14 9.400c4-1.800 11-2.900 19-3.200" fill="none" stroke="#fde0de" stroke-width="1.800" stroke-linecap="round"/>`;
+/** A bowl standing somewhere by itself, `full`: 0 to 1. */
+export const bowlArt = ({ kind = "food", cat = false, full = 1 }) => bowlBack({ kind, cat }).replace("transform-origin:50% 82%", `transform-origin:50% 82%;transform:scale(${(0.62 + 0.38 * full).toFixed(2)},${(0.25 + 0.75 * full).toFixed(2)});opacity:${full > 0.02 ? 1 : 0}`) + bowl({ kind, cat });
+// (Low, so all of it is seen that lies on it: quilted, piped, a tassel at either end, and a dent in the middle.)
+const TASSEL = (x, way) => `<circle cx="${x + way * 1.600}" cy="12.800" r="3.100" fill="#fff1e6" stroke="${INK}" stroke-width="1.900"/><path d="M${x + way * 1.600 - 1.500} 12.200l1.100 1.100M${x + way * 1.600 + 0.400} 11.400l1 1M${x + way * 1.600 + 0.200} 14.200l.9.4" stroke="#e8b9bd" stroke-width=".9" stroke-linecap="round"/>`;
+export const CUSHION =
+  TASSEL(5.400, -1) + TASSEL(86.600, 1) +
+  `<path d="M5 11.400C5 5.600 21 2.300 46 2.300S87 5.600 87 11.400C87.600 18.400 84.600 21.300 78 21.300H14C7.400 21.300 4.400 18.400 5 11.400Z" fill="#c9627a" ${L}/>` +
+  `<path d="M6.600 13.400C12 17.800 28 19 46 19S80 17.800 85.400 13.400C85.600 18 83.600 20 78 20H14C8.400 20 6.400 18 6.600 13.400Z" fill="#a8455f"/>` +
+  `<path d="M6.600 10.800C8 6 22 3.600 46 3.600S84 6 85.400 10.800C85 15.200 70 17 46 17S7 15.200 6.600 10.800Z" fill="#f3b3b9"/>` +
+  `<path d="M9.400 8.800C14 5.700 27 4.400 46 4.400S78 5.700 82.600 8.800C74 7 60 6.300 46 6.300S18 7 9.400 8.800Z" fill="#fde0de"/>` +
+  `<path d="M20 11.200C22 7.800 33 7 46 7S70 7.800 72 11.200C69 14.400 58 15.200 46 15.200S23 14.400 20 11.200Z" fill="#e5949f"/><path d="M26.500 11.300C29 9.200 37 8.700 46 8.700S63 9.200 65.500 11.300C62 13.500 55 13.900 46 13.900S30 13.500 26.500 11.300Z" fill="#d67f8d"/>` +
+  `<path d="M12.600 11.400l5.200-.5M14.600 13.400l3.600-1.600M79.400 11.400l-5.200-.5M77.400 13.400l-3.600-1.600" fill="none" stroke="#d67f8d" stroke-width="1.100" stroke-linecap="round"/>` +
+  `<path d="M6.800 12.400C12 16.700 28 17.900 46 17.900S80 16.700 85.200 12.400" fill="none" stroke="#fff1e6" stroke-width="1.900" stroke-linecap="round"/><path d="M6.800 12.400C12 16.700 28 17.900 46 17.900S80 16.700 85.200 12.400" fill="none" stroke="#d9909c" stroke-width="1.900" stroke-dasharray=".9 2.300"/>`;
 const FEATHER = `<path d="M12.600 1.500C17.600 5.400 20.200 11.600 18.600 17.400L16 17.600 17.700 20.800C16.700 24 14.800 26.800 12 29 9 26.600 7 23.800 6.100 20.400L8.600 19.400 5.500 16.800C4.500 11 7.400 5 12.600 1.500Z" fill="#a8d3f6" ${L}/><path d="M12.700 3.200C16.800 7 18.700 12 17.500 16.300L14 16.500 16.500 21C15.600 23.500 14.200 25.700 12.200 27.400 12.800 19 13 10.600 12.700 3.200Z" fill="#79aee2"/><path d="M12.600 6.500C12.900 14 12.600 21.500 12 30M12.800 12.400l3-2.600M12.700 17l2.600-2.200M12.500 12.400L9.300 10M12.500 16.800L9.400 14.400M12.200 22.400L9.800 20.600" fill="none" stroke="#41729f" stroke-width="1.200" stroke-linecap="round"/><circle cx="12" cy="31.800" r="2.700" fill="#f7ca75" stroke="${INK}" stroke-width="1.900"/><circle cx="11.300" cy="31.100" r=".8" fill="#fff3cf"/>`;
 
 // Its wings are two hearts lying on their sides, folded together with every stroke.
@@ -58,6 +70,15 @@ const DREAMS = {
 const dreamArt = ({ kind, way }) =>
   `<g class="pt-cloud"><g fill="#fffaf5" stroke="${INK}" stroke-width="1.700"><circle cx="5" cy="42" r="2.300"/><circle cx="10.500" cy="35.500" r="3.500"/><path d="M18 30.500c-5 .3-7.800-3-7-6.800.6-3 3.200-4.600 5.600-4.400C15.800 14 19.600 10.600 24 11.600 26 7.400 31.600 6 35.400 9.200c4.600-2 9.600.8 9.800 5.600 4 .9 5.800 4 5 7.400-.8 3.500-4 5.400-7.200 4.800-2 3.600-7 4.800-10.600 2.500-3.800 3.300-10.600 3.300-14.400 1Z" stroke-linejoin="round"/></g><g transform="translate(31 20.400) scale(${way < 0 ? -1 : 1} 1)">${DREAMS[kind] ?? DREAMS.heart}</g></g>`;
 
+/** One of its beds (home/beds.js), half of it behind the pet. */
+const bed = (one, half) => {
+  const { tall, ...art } = bedArt(one.kind, one);
+  return { w: BED_HALF * 2, h: tall + 2, art: () => `<svg viewBox="${-BED_HALF} ${-tall} ${BED_HALF * 2} ${tall + 2}" width="${BED_HALF * 2}" height="${tall + 2}" aria-hidden="true" focusable="false">${art[half]}</svg>`, at: [BED_HALF, tall], back: half === "back" };
+};
+let home = { bed: "wicker", name: "" };
+/** Which bed is theirs, and the name on it: for whoever draws a life that doesn't say so itself (`life.home`). */
+export const setHome = (bed, name = "") => void (home = { bed: bedOr(bed), name });
+
 const KINDS = {
   fly: { w: 26, h: 24, art: (one) => svg(26, 24, flyArt(one)), at: [13, 20] },
   dream: { w: 54, h: 46, art: (one) => svg(54, 46, dreamArt(one)), at: [3, 45] },
@@ -65,8 +86,8 @@ const KINDS = {
   yarn: { w: 26, h: 26, art: () => svg(26, 26, YARN), at: [13, 13] },
   bowlBack: { w: 40, h: 24, art: (one) => svg(40, 24, bowlBack(one)), at: [20, 22.8], back: true },
   bowl: { w: 40, h: 24, art: (one) => svg(40, 24, bowl(one)), at: [20, 22.8] },
-  basketBack: { w: 96, h: 36, art: () => svg(96, 36, BASKET_BACK), at: [48, 36], back: true },
-  basketFront: { w: 96, h: 37, art: () => svg(96, 37, BASKET_FRONT), at: [48, 36] },
+  basketBack: (one) => bed(one, "back"),
+  basketFront: (one) => bed(one, "front"),
   cushion: { w: 92, h: 23, art: () => svg(92, 23, CUSHION), at: [46, 22], back: true },
   cloth: { w: 69, h: 19, art: () => svg(69, 19, CLOTH), at: [34, 17], back: true },
   bundle: { w: 36, h: 39, art: () => svg(36, 39, BUNDLE), at: [18, 37] },
@@ -80,9 +101,9 @@ const KINDS = {
 export function things(back, front) {
   const on = {};
   const node = (key, one) => {
-    const kind = KINDS[key];
-    const id = `${key}:${one.kind ?? ""}`;
+    const id = `${key}:${one.kind ?? ""}:${one.name ?? ""}${one.mess ? ":mess" : ""}`;
     if (on[key]?.id === id) return on[key].el;
+    const kind = typeof KINDS[key] === "function" ? KINDS[key](one) : KINDS[key];
     on[key]?.el.remove();
     const el = document.createElement("div");
     el.className = `pt-thing pt-thing--${key}`;
@@ -106,6 +127,7 @@ export function things(back, front) {
   let thread = null;
   let string = null;
   let dot = null;
+  let over = null;
   const line = (name) => {
     const el = document.createElement("div");
     el.className = name;
@@ -160,10 +182,12 @@ export function things(back, front) {
         }
       } else drop("bowl"), drop("bowlBack");
       if (t.basket) {
-        const s = `translate3d(${n(t.basket.x)}px,${y0 + 1}px,0) scale(${n(t.basket.size * 100) / 100 * u * 1.16})`;
-        move("basketBack", t.basket, s);
-        move("basketFront", t.basket, s);
+        const own = l.home ?? home, one = { kind: own.bed, name: own.name, mess: Boolean(own.mess) };
+        const s = `translate3d(${n(t.basket.x)}px,${y0 + 1}px,0) scale(${(t.basket.size * u).toFixed(3)})`;
+        move("basketBack", one, s);
+        move("basketFront", one, s);
       } else drop("basketBack"), drop("basketFront");
+      over = overEdge(over, front, l);
       if (t.cushion) move("cushion", t.cushion, `translate3d(${n(t.cushion.x)}px,${y0 + 1}px,0) scale(${n(t.cushion.size * 100) / 100 * u * 1.2})`);
       else drop("cushion");
       const p = t.pack;
@@ -171,7 +195,7 @@ export function things(back, front) {
         const put = (key, one, s) => move(key, one, `translate3d(${n(one.x)}px,${n(y0 - (one.y ?? 0))}px,0) rotate(${n(one.spin ?? 0)}deg) scale(${n(s * 100) / 100})`);
         if (p.tied) {
           for (const key of ["cloth", "bit0", "bit1", "bit2"]) drop(key);
-          move("bundle", p, `translate3d(${n(p.x)}px,${y0}px,0) scale(${n(u * 85) / 100})`).classList.add("pt-pop");
+          move("bundle", p, `translate3d(${n(p.x)}px,${y0}px,0) scale(${n(u * 85 * (p.size ?? 1)) / 100})`).classList.add("pt-pop");
         } else {
           put("cloth", { x: p.x, y: 0 }, u);
           p.bits.forEach((one, k) => (one.gone ? drop(`bit${k}`) : put(`bit${k}`, k ? one : { ...one, y: one.y + 9.8 * u }, u * 0.92)));
@@ -207,8 +231,8 @@ export function things(back, front) {
     ball: () => on.ball?.el ?? null,
     clear() {
       for (const key of Object.keys(on)) drop(key);
-      for (const one of [thread, string, dot]) one?.remove();
-      thread = string = dot = null;
+      for (const one of [thread, string, dot, over?.canvas]) one?.remove();
+      thread = string = dot = over = null;
     },
   };
 }

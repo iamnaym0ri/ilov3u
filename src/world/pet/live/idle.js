@@ -5,6 +5,7 @@
 import { clamp } from "../body/bones.js";
 import { butterfly, dreaming } from "./butterfly.js";
 import { catIdles } from "./catIdles.js";
+import { bagReady } from "./bag.js";
 import { asleep, circle, dogIdles } from "./dogIdles.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -133,6 +134,7 @@ export function* roam(l, card = l.draw(), to = null) {
     return;
   }
   l.aside = false;
+  if (l.two && !l.led) l.say("goes", { x: to.x, act: how === "trot" ? "run" : "walk" });
   if (["lie", "chin", "loaf", "curl", "side"].includes(l.rig.end)) yield* l.pose("sit");
   // First it looks there; then it goes. And a long way isn't gone in one: halfway there may be something to smell.
   const seen = l.x > 0 && l.x < l.room.width;
@@ -187,7 +189,7 @@ function* makeRoom(l, wants = l.wants, more = {}) {
 function* toBed(l, kind = "basket", up = 20, way = 1) {
   const other = l.toys[kind === "basket" ? "cushion" : "basket"];
   if (other?.want) yield* l.outOfBed();
-  const takes = l.wants[0];
+  const takes = l.wants.find((one) => l.find([one], { near: l.side, jump: false })) ?? l.wants.at(-1);
   const now = l.toys[kind]?.want ? l.toys[kind].x : null;
   const inward = (x) => (x < l.room.width / 2 ? 1 : -1);
   let to = null;
@@ -222,8 +224,43 @@ function* curledUp(l) {
   yield* l.pose("curl");
   l.rig.sleeps = true;
   while (true) {
-    yield rnd(9000, 18000);
+    yield rnd(9000, 18000) * (0.3 + l.worn.rest);
     if (Math.random() < 0.6) yield* l.move("peek");
+  }
+}
+/**
+ * Its last day before it goes to look for them: its bundle is packed and stands beside its cushion, at the edge of the screen. It sits
+ * there and looks out, and over its shoulder at you: nothing has been decided yet, one bowl, one hand, and it stays.
+ */
+function* lastDay(l) {
+  bagReady();
+  const before = l.toys.pack;
+  yield* toBed(l, "cushion", 9, -1);
+  // (Is there much to read down here, it stands right before the cushion: nothing more is covered by it then.)
+  const free = !l.aside && l.takes[0] === "packs";
+  l.toys.pack = { ...before, x: l.x + l.dir * (free ? 72 : 49) * l.scale, tied: 1, size: 1, want: 1, bits: [] };
+  l.rig.sleeps = false;
+  yield* l.pose("sit");
+  while (true) {
+    l.rig.lookAt({ x: 1, y: 0.12 });
+    yield rnd(3800, 7000);
+    const what = pick([["you", 4], ["sigh", 3], ["bag", l.toys.pack?.want ? 2 : 0], ["lies", l.rig.end === "sit" ? 2 : 0]]);
+    if (what === "you") {
+      // Over its shoulder, a long look: is somebody there after all?
+      l.rig.lookAt(null);
+      yield* l.move("lookBack");
+      l.watchYou();
+      l.wag(0.2);
+      yield 1700;
+      l.wag(0);
+    } else if (what === "sigh") yield* l.move("sigh");
+    else if (what === "bag") (l.rig.lookAt({ x: 0.7, y: -1 }), yield 1500);
+    else {
+      yield* l.pose("chin");
+      l.rig.lookAt({ x: 1, y: 0.2 });
+      yield rnd(7000, 12000);
+      yield* l.pose("sit");
+    }
   }
 }
 /** Flat on the ground beside its empty bowl, its chin down, its eyes up at you. */
@@ -236,7 +273,7 @@ function* veryWeak(l) {
   try {
     while (true) {
       l.rig.lookAt({ x: -0.25, y: 0.9 });
-      yield rnd(5000, 10000);
+      yield rnd(5000, 10000) * (0.6 + l.worn.rest);
       const what = pick(want?.[0] === "small" ? [["sigh", 3], ["twitch", 2], ["peek", 2]] : [["liftHead", 3], ["sigh", 3], ["bowl", l.toys.bowl ? 3 : 0], ["lickMouth", 2]]);
       if (what === "bowl") (l.rig.lookAt({ x: 1, y: -0.3 }), yield 1700);
       else yield* l.move(what);
@@ -251,7 +288,7 @@ function* isHungry(l) {
   else if (l.misplaced) yield* makeRoom(l);
   yield* l.pose(rest(l));
   while (true) {
-    yield rnd(3500, 8000);
+    yield rnd(3000, 7000) * (0.6 + 1.3 * l.worn.rest);
     const far = l.stays || l.aside ? 0 : 1;
     const what = pick([["you", 4], ["lick", l.fits(here(l)) ? 3 : 0], ["sigh", 3], ["go", far * 3], ["lie", l.fits(["neat", "lie"]) ? 2 : 0], ["bowl", far * 2]]);
     if (what === "you") (l.watchYou(), yield 700, yield* l.move("atYou"));
@@ -351,7 +388,7 @@ function* bored(l) {
 /** One thing after the other, for as long as nobody wants anything. */
 export function* idle(l) {
   l.holds = null;
-  for (const key of ["ball", "yarn", "bowl"]) if (l.toys[key]) l.toys[key].want = 0;
+  for (const key of ["ball", "yarn", "bowl", l.packs ? "" : "pack"]) if (l.toys[key]) l.toys[key].want = 0;
   l.wag(0);
   l.rig.sleeps = false;
   l.rig.pant = false;
@@ -375,7 +412,7 @@ export function* idle(l) {
       continue;
     }
     if (how) {
-      if (how.body === "curled") yield* curledUp(l);
+      if (how.body === "curled") yield* l.packs ? lastDay(l) : curledUp(l);
       if (how.body === "weak") yield* veryWeak(l);
       if (how.mood === "hiding") yield* hiding(l);
       if (how.body === "hungry") yield* isHungry(l);
@@ -398,7 +435,7 @@ export function* idle(l) {
     if (!["sit", "lie", "loaf", "chin"].includes(l.rig.end) || !l.fits(here(l, "neat"))) yield* l.pose(rest(l));
     yield rnd(2000, 7200);
     if (l.misplaced) continue;
-    if (!l.careful && !l.leafing && l.time > l.rests) {
+    if (!l.careful && !l.leafing && !l.led && l.time > l.rests) {
       yield* roam(l);
       continue;
     }

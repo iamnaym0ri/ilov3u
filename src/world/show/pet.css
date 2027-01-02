@@ -1,0 +1,20 @@
+/* The pet to try (Pet.jsx): a piece of a chat it walks over, and a tray to choose from, which is its ground. */
+.tr-pet { position: absolute; inset: 0; overflow: hidden; background: var(--bg); touch-action: manipulation; }
+.tr-pet__day { position: absolute; left: 0; right: 0; top: 14px; margin: 0; text-align: center; font: 600 12.5px/1 var(--font-ui); color: var(--text-muted); }
+.tr-pet__says { position: absolute; margin: 0; padding: 11px 16px; border-radius: 20px; font: 500 15px/20px var(--font-ui); white-space: nowrap; }
+.tr-pet__says--them { left: 14px; top: 26%; border-bottom-left-radius: 7px; background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border); }
+.tr-pet__says--me { right: 14px; top: 53%; border-bottom-right-radius: 7px; background: var(--primary-soft); color: var(--on-primary-soft); }
+.tr-pet__hit { width: 88px; height: 84px; margin-left: -12px; margin-top: -20px; touch-action: none; }
+.tr-pet__tray { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 7px; height: 78px; padding: 11px 8px; box-sizing: border-box; border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: 0 -1px 0 color-mix(in srgb, var(--text) 7%, transparent), 0 -8px 20px -14px var(--shadow); }
+.tr-pet > .tr-pet__over { z-index: 4; }
+.tr-pet__tray button { position: relative; flex: 0 1 58px; min-width: 0; height: 56px; margin: 0; padding: 4px 0 0; border: 0; border-radius: 16px; background: var(--surface-sunken); cursor: pointer; overflow: hidden; }
+.tr-pet__tray button:active { transform: scale(.95); }
+.tr-pet__tray [aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--primary); background: var(--primary-soft); }
+.tr-pet__tray button > * { display: block; margin: 0 auto; }
+.tr-pet__rings { position: absolute; z-index: 5; width: 0; height: 0; pointer-events: none; }
+.tr-pet__rings::before, .tr-pet__rings::after { content: ""; position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; box-sizing: border-box; border: 2.5px solid var(--primary); border-radius: 50%; opacity: 0; animation: tr-pet-ring 620ms cubic-bezier(.2, .7, .3, 1) both; }
+.tr-pet__rings::after { animation-delay: 150ms; }
+.tr-pet__heart { position: absolute; width: 24px; height: 22px; margin: -20px 0 0 -12px; overflow: visible; pointer-events: none; fill: var(--primary); stroke: #fff; stroke-width: .9; opacity: 0; animation: tr-pet-heart 1.5s cubic-bezier(.2, .7, .4, 1) both; }
+@keyframes tr-pet-ring { 0% { opacity: .95; transform: scale(.25); } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes tr-pet-heart { 0% { opacity: 0; transform: translateY(14px) scale(.3); } 25% { opacity: 1; transform: translateY(0) scale(1.1); } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px) scale(1) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .tr-pet__rings { display: none; } .tr-pet__heart { animation: none; opacity: 1; } }

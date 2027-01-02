@@ -1,9 +1,6 @@
-/* The slideshow (Intro.jsx): its frame, and the pictures on its pages (Scenes.jsx) with how they build.
-   Written as finished: `data-state` on a page says whether it's still to be built (ready: its first
-   frame, held), building (active) or done (nothing here moves). The top bar, the big line and the
-   button are the first run's own (journey.css, AppSignIn.css), so the two read as one.
-   Colours: the palette's tokens; a real thing in its material. What copies an iOS widget, notification
-   or letter has that thing's own colours (--w-*, --post-*). */
+/* The slideshow (Intro.jsx): its frame. What's in the windows brings its own styles (../../show). `data-state` on a page: ready
+   (nothing written yet), active (its line writes itself) or done. The top bar, the big line and the button are the first run's own
+   (journey.css, AppSignIn.css), so the two read as one. */
 .intro {
   --jy-type: ui-rounded, "SF Pro Rounded", var(--font-ui, system-ui), sans-serif;
   --jy-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
@@ -73,7 +70,7 @@
   pointer-events: none;
 }
 .intro .intro-dots {
-  width: 109px;
+  width: calc(var(--dots) * 16px + 29px);
   gap: 0;
 }
 .intro .intro-dots > i:not(.jy-dots__pill) {
@@ -81,7 +78,7 @@
 }
 .intro .intro-dots b {
   position: absolute;
-  top: -13px;
+  top: -10px;
   width: 16px;
   height: 44px;
 }
@@ -94,7 +91,7 @@
 }
 .intro .intro-dots .intro-dots__full {
   position: absolute;
-  left: 80px;
+  left: calc(var(--dots) * 16px);
   top: 0.5px;
   fill: var(--mat-ruby, #be2e4d);
   stroke: var(--mat-ruby, #be2e4d);
@@ -105,7 +102,8 @@
 .intro-pages {
   position: relative;
   flex: 1;
-  width: min(100%, 430px);
+  /* (A little nearer to the edges than the words: on the narrowest phone a show has the room it needs.) */
+  width: min(100% + 16px, 430px);
   min-height: 0;
 }
 .intro-page {
@@ -119,16 +117,40 @@
 .intro-page[data-away="true"][data-near="true"] {
   visibility: visible;
 }
-/* The picture: 354 x 392 points, sized to the room there is (pager.js sets --k and --top). */
+/* A page's picture: as large as there's room for, never smaller than a show needs (pager.js sets --wide, --tall, --k and --top). */
 .intro-scene {
   position: absolute;
   left: 50%;
   top: var(--top, 8px);
-  width: 354px;
-  height: 392px;
-  margin-left: -177px;
+  width: var(--wide, 354px);
+  height: calc(var(--tall, 384px) + 4px);
+  margin-left: calc(var(--wide, 354px) / -2);
   transform: scale(var(--k, 1));
   transform-origin: 50% 0;
+}
+/* the window, and the heart that stands on it */
+.in-win {
+  --tr-tall: var(--tall, 384px);
+  position: absolute;
+  inset: 4px 0 0;
+  border-radius: 26px;
+  background: var(--surface-sunken);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), var(--rest), 0 16px 30px -22px var(--shadow);
+}
+.in-win .tr-show {
+  border-radius: inherit;
+}
+/* (Also while it plays by itself: the first touch does at once what it's for.) */
+.intro-page:not([inert]) .in-win,
+.intro-page:not([inert]) .in-win .tr-show {
+  pointer-events: auto;
+}
+.in-heart {
+  position: absolute;
+  left: calc(50% + var(--heart, 0px) - 9px);
+  top: -19px; /* (the same small gap above the window on every page) */
+  width: 18px;
+  height: 18px;
 }
 .intro-page__picture,
 .intro-page__words {
@@ -137,6 +159,8 @@
   pointer-events: none;
 }
 .intro-page__words {
+  left: 8px;
+  right: 8px;
   top: auto;
   bottom: var(--under, 0);
   height: var(--words, 190px);
@@ -175,6 +199,52 @@
   stroke-width: 3.2;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+.intro-page[data-page="widgets"] { --heart: 32px; }
+.intro-page[data-page="stickers"] { --heart: 27px; }
+.intro-page[data-page="mail"] { --heart: 27px; }
+.intro-page[data-page="shrine"] { --heart: 37px; }
+.intro-page[data-page="far"] { --heart: 25px; }
+.intro-page[data-page="play"] { --heart: 31px; }
+.intro-page[data-page="pet"] { --heart: 17px; }
+/* (What the line is about has a line of its own.) */
+.intro-page:is([data-page="far"], [data-page="play"], [data-page="pet"]) .jy-line > span:has(+ .jy-mark)::after {
+  content: "\A";
+  white-space: pre;
+}
+.intro-page:is([data-page="far"], [data-page="play"], [data-page="pet"]) .jy-title {
+  text-wrap: wrap;
+}
+/* What to do in the window: one line, and it's always there. */
+.in-try {
+  position: relative;
+  height: 24px;
+  margin: 9px 0 0;
+  color: var(--primary-ink);
+  font: 700 clamp(16px, 4.5vw, 18px) / 24px var(--font-hand);
+  white-space: nowrap;
+}
+.in-try span {
+  display: inline-block;
+  transform-origin: 0 60%;
+}
+.in-try[data-did] span {
+  animation: in-did 460ms var(--jy-spring) both;
+}
+.intro-page[data-state="active"] .in-try:not([data-did]) span {
+  animation: in-try 420ms var(--out) 900ms both;
+}
+@keyframes in-did {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(4px);
+  }
+}
+@keyframes in-try {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 /* Nothing is written yet on a page that's only being pulled in. */
 .intro-page[data-state="ready"] .intro-page__words > * {
@@ -274,758 +344,32 @@
 .intro-scene em {
   font-style: normal;
 }
-.intro-app {
-  position: relative;
-  display: block;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: #fbeaf5;
-  box-shadow: inset 0 0 0 0.5px #e7d6df;
-}
-.intro-app i {
-  position: absolute;
-  inset: 20% 9%;
-}
-.intro-app svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.intro-from {
-  position: relative;
-  display: block;
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-.intro-from__face {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 50%;
-}
-.intro-from__face svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.intro-from .intro-app {
-  position: absolute;
-  right: -3px;
-  bottom: -2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 3.5px;
-  box-shadow: 0 0 0 1.2px var(--surface-raised);
-}
-.intro-note {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  border-radius: 17px;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.intro-touch {
-  position: absolute;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--surface-raised) 55%, transparent);
-  box-shadow: inset 0 0 0 2px var(--primary-ink);
-  opacity: 0;
-}
-.intro-caption {
-  position: absolute;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.in-photo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.in-photo > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.fr-one,
-.fr-two,
-.fr-three,
-.fr-four,
-.fr-five {
-  position: absolute;
-  inset: 0;
-}
-
-/* =====================================================================
-   1 · signals (0 to 2900 ms): a tap on the widget 560, the heart flies 620 to 1060 and lands on their
-   lock screen, the notification 1080, the heart drops into it 1270 to 1500; the drawing's card 1640,
-   and it draws itself from 1780
-   ===================================================================== */
-.fr-phone {
-  position: absolute;
-  overflow: hidden;
-  box-sizing: border-box;
-  border: 4px solid var(--surface-raised);
-  border-radius: 30px;
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.fr-mine {
-  left: 0;
-  top: 46px;
-  width: 206px;
-  height: 322px;
-  background: linear-gradient(170deg, #ffe9e2, #f7ccd0 62%, #edbccb);
-}
-:root[data-scheme="dark"] .fr-mine {
-  background: linear-gradient(170deg, #5b3947, #452a3b 62%, #38233a);
-}
-.fr-theirs {
-  left: 186px;
-  top: 92px;
-  width: 168px;
-  height: 276px;
-}
-.fr-theirs .fr-island {
-  margin-left: -14px;
-}
-.fr-theirs .phone-screen__clock {
-  inset: 26px 0 auto 18px;
-}
-.fr-theirs .phone-screen__clock small {
-  font-size: 9px;
-}
-.fr-theirs .phone-screen__clock strong {
-  font-size: 40px;
-}
-.fr-theirs .phone-screen[data-paper] .phone-screen__clock {
-  opacity: 0.82;
-}
-.fr-island {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 7px;
-  width: 46px;
-  height: 12px;
-  margin-left: -23px;
-  border-radius: 8px;
-  background: #2b1119;
-}
-.fr-widget {
-  position: absolute;
-  border-radius: 18px;
-  overflow: hidden;
-  box-shadow: 0 0 0 0.5px #46152a1f, 0 2px 5px -2px #46152a40;
-}
-.fr-widget--wide {
-  left: 8px;
-  top: 24px;
-}
-.fr-widget--jar {
-  left: 8px;
-  top: 120px;
-}
-.fr-widget--note {
-  left: 104px;
-  top: 120px;
-}
-/* (So small, a tile is only its picture, a little bigger.) */
-.fr-widget--wide .wg-word {
-  display: none;
-}
-.fr-widget--wide .wg-thing {
-  transform: scale(1.36);
-}
-.fr-apps {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 218px;
-  display: flex;
-  justify-content: space-between;
-}
-.fr-apps i {
-  display: block;
-  width: 31px;
-  height: 31px;
-  border-radius: 8px;
-  background: #ffffff8c;
-}
-.fr-apps--dock {
-  left: 6px;
-  right: 6px;
-  top: auto;
-  bottom: 6px;
-  padding: 7px 8px;
-  border-radius: 20px;
-  background: #ffffff4d;
-}
-:root[data-scheme="dark"] .fr-apps i {
-  background: #ffffff26;
-}
-:root[data-scheme="dark"] .fr-apps--dock {
-  background: #ffffff1a;
-}
-.fr-tap {
-  left: 7px;
-  top: 41px;
-}
-.in1-fly {
-  position: absolute;
-  left: 20px;
-  top: 100px;
-  width: 20px;
-  height: 20px;
-  opacity: 0;
-}
-.in1-fly i {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.fr-note {
-  left: 22px;
-  right: 6px;
-  top: 92px;
-  gap: 7px;
-  padding: 10px 8px;
-}
-.intro-note__words {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.intro-note__words b {
-  display: block;
-  color: var(--text);
-  font-size: 10.5px;
-  font-weight: 750;
-  line-height: 1.28;
-}
-.intro-note__words small {
-  position: absolute;
-  right: 1px;
-  top: 13px;
-  font-size: 7.5px;
-  font-weight: 600;
-  color: var(--text-faint);
-}
-.in1-landed {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  vertical-align: -2.5px;
-}
-/* The drawing, on glass: the card it really comes on (draw/doors.css). */
-.fr-card {
-  position: absolute;
-  left: 22px;
-  right: 6px;
-  top: 150px;
-  height: 66px;
-  display: grid;
-  align-content: center;
-  border-radius: 17px;
-  background: linear-gradient(#ffffff52, #ffffff38);
-  box-shadow: inset 0 0 0 1px #ffffff5c;
-}
-.fr-card .ink-canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.in1-burst {
-  position: absolute;
-  left: 87px;
-  top: 78px;
-}
-.in1-burst > * {
-  position: absolute;
-  opacity: 0;
-}
-.in1-burst__big {
-  left: -18px;
-  top: -18px;
-  width: 36px;
-  height: 36px;
-}
-.in1-burst__ring {
-  left: -30px;
-  top: -30px;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--mat-ruby);
-}
-.in1-burst__mini {
-  left: -5px;
-  top: -5px;
-  width: 10px;
-  height: 10px;
-}
-.fr-caption--a,
-.fr-caption--b {
-  top: 374px;
-}
-.fr-caption--a {
-  left: 0;
-  width: 186px;
-}
-.fr-caption--b {
-  left: 206px;
-  width: 148px;
-}
-
-/* =====================================================================
-   2 · a letter (0 to 1800 ms). First frame: the sealed envelope (the heart of page 1 lands as its seal).
-   The seal lifts 340 · the flap 460 · the letter comes out 620 to 1240 · the seal lands on it, signed
-   ===================================================================== */
-.fr-post {
-  position: absolute;
-  left: 18px;
-  top: 208px;
-  width: 246px;
-  height: 184.5px;
-}
-.fr-post__part {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fr-post__in {
-  transform-origin: 50% 21.4%;
-}
-.fr-post__flap {
-  opacity: 0;
-  transform: scaleY(0);
-  transform-origin: 50% 21.4%;
-}
-.fr-post__slot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -260px;
-  bottom: 9px;
-  overflow: hidden;
-}
-.fr-letter {
-  position: absolute;
-  left: 10px;
-  top: 58px;
-  width: 226px;
-  height: 338px;
-  color: var(--pk, #6a2337);
-}
-.fr-letter > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.fr-letter__words {
-  position: absolute;
-  inset: 26px 12px auto 20px;
-  display: grid;
-  justify-items: start;
-}
-.fr-letter__words i {
-  font: normal 400 17px/1.2 var(--font-hand);
-  opacity: 0.75;
-}
-.fr-letter__words b {
-  margin-top: 6px;
-  font: 400 24px/1.3 var(--font-hand);
-  white-space: nowrap;
-}
-.fr-letter__words em {
-  margin-top: 12px;
-  font: normal 400 23px/1.2 var(--font-hand);
-}
-.fr-seal {
-  position: absolute;
-  left: 162px;
-  top: -22px;
-  width: 46px;
-  height: 46px;
-}
-.fr-seal > * {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.intro .fr-jar {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 98px;
-  height: auto;
-}
-
-/* =====================================================================
-   3 · the chat (0 to 1900 ms): mine 280, the voice note 440, the photo 620; from then on it changes its
-   world now and then
-   ===================================================================== */
-.fr-three {
-  top: 46px;
-  overflow: hidden;
-  border-radius: 28px;
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.intro .fr-chat {
-  --ca-low: 0px;
-  --ca-high: 44px;
-  position: absolute;
-  inset: 0;
-  display: block;
-  isolation: isolate;
-  overflow: hidden;
-  color: var(--chat-ink);
-  font-family: var(--font-ui, system-ui), sans-serif;
-  text-align: left;
-}
-.fr-chat .chat__backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.fr-chat:not(.fr-chat--cats) {
-  opacity: 0;
-}
-.fr-chat__bar {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 46px;
-  padding: 0 14px;
-  background: var(--chat-bar);
-  border-bottom: 1px solid var(--chat-line);
-  color: var(--chat-bar-ink);
-}
-.fr-chat__face {
-  width: 30px;
-  height: 30px;
-  overflow: hidden;
-  border-radius: 50%;
-}
-.fr-chat__face svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.fr-chat__bar b {
-  font-size: 15px;
-  font-weight: 700;
-}
-.fr-chat__bar small {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 700;
-  opacity: 0.8;
-}
-.fr-chat__bar .intro-glyph {
-  width: 12px;
-  height: 12px;
-}
-.fr-chat__list {
-  position: absolute;
-  inset: 46px 0 0;
-  display: block;
-}
-.intro :is(.fr-chat, .fr-chat__fly) .msg {
-  position: absolute;
-  display: block;
-  margin: 0;
-}
-.intro :is(.fr-chat, .fr-chat__fly) .bubble {
-  position: relative;
-  display: block;
-  box-sizing: border-box;
-  padding: 9px 14px;
-  border-radius: 18px;
-  background: var(--chat-theirs);
-  color: var(--chat-theirs-ink);
-  max-width: none;
-  font-size: 14.5px;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.intro .fr-chat .msg[data-mine] .bubble {
-  background: var(--chat-mine);
-  color: var(--chat-mine-ink);
-}
-/* (The first message with its own colours about it: it's the one that travels.) */
-.fr-chat__fly {
-  position: absolute;
-  left: 14px;
-  top: 18px;
-  display: block;
-  overflow: visible;
-}
-.intro .fr-chat__fly .msg {
-  position: relative;
-}
-.fr-chat__two {
-  right: 14px;
-  top: 74px;
-}
-.fr-chat__three {
-  left: 14px;
-  top: 130px;
-}
-.intro .fr-chat .bubble.fr-chat__voice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.fr-chat__voice svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-}
-.fr-chat__voice > span {
-  display: flex;
-  align-items: center;
-  gap: 2.5px;
-  height: 20px;
-}
-.fr-chat__voice i {
-  width: 2.5px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.75;
-}
-.fr-chat__voice small {
-  font-size: 11px;
-  opacity: 0.8;
-}
-.fr-chat__photo {
-  position: absolute;
-  right: 14px;
-  top: 174px;
-  width: 108px;
-  height: 118px;
-}
-.fr-chat__photo .in-photo {
-  box-sizing: border-box;
-  border: 3px solid #fffaf4;
-  border-radius: 18px;
-}
-
-/* =====================================================================
-   4 · the shrine (0 to 1900 ms): the portrait settles, their name writes itself 420, the shelf 600, the
-   candle catches 1120
-   ===================================================================== */
-.fr-name {
-  position: absolute;
-  inset: 0 0 auto;
-  display: grid;
-  justify-items: center;
-  color: var(--text);
-}
-.fr-name .name-art {
-  height: 46px;
-}
-.fr-name__line {
-  position: relative;
-  display: block;
-  width: 180px;
-  height: 20px;
-  margin-top: -4px;
-  color: var(--mat-ruby);
-}
-.fr-name__line svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.fr-name__line .art-ruby {
-  opacity: 0;
-}
-.fr-name__heart {
-  position: absolute;
-  left: 162px;
-  top: 2px;
-  width: 12px;
-  height: 12px;
-}
-.intro .fr-four .shrine-portrait {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 72px;
-  margin: 0;
-}
-.intro .fr-four .shrine-portrait__frame {
-  width: 186px;
-}
-.fr-ledge {
-  --it-w: 72px;
-  z-index: 2;
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 34px;
-}
-.fr-ledge .ledge__shelf {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.fr-ledge__thing {
-  position: absolute;
-  bottom: 20px;
-  width: var(--it-w);
-}
-.fr-ledge__tulips {
-  left: 206px;
-}
-.fr-ledge__note {
-  left: 132px;
-}
-.fr-ledge__candle {
-  left: 58px;
-}
-.fr-ledge__glow {
-  position: absolute;
-  left: -5px;
-  bottom: 0;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #ffcf8a66, #ffcf8a00);
-  opacity: 0;
-  transition: opacity 700ms ease;
-}
-.fr-four[data-lit] .fr-ledge__glow {
-  opacity: 1;
-}
-
-/* =====================================================================
-   5 · the road (0 to 1700 ms): it's there and they walk; the line with the games comes down 300, one
-   after the other
-   ===================================================================== */
-.fr-road {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 46px;
-  display: block;
-  overflow: hidden;
-  border-radius: 28px;
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.fr-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 276px;
-  height: 116px;
-}
-.fr-line > svg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 354px;
-  height: 40px;
-  overflow: visible;
-}
-.fr-line > svg path {
-  fill: none;
-  stroke: var(--mat-ruby);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.fr-line__game {
-  --r: -3deg;
-  position: absolute;
-  top: 13px;
-  left: 22px;
-  width: 92px;
-  height: 84px;
-  transform: rotate(var(--r));
-  transform-origin: 50% 0;
-}
-.fr-line__game[data-n="1"] {
-  --r: 0deg;
-  left: 131px;
-  top: 22px;
-}
-.fr-line__game[data-n="2"] {
-  --r: 3deg;
-  left: 240px;
-}
-.fr-line__game img {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border: 3px solid var(--surface-raised);
-  border-radius: 16px;
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.fr-line__game i {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: -6px;
-  width: 7px;
-  height: 17px;
-  margin-left: -3.5px;
-  border-radius: 2.5px;
-  background: linear-gradient(90deg, #e7bd85, #d9a76a);
-  box-shadow: inset 0 0 0 0.75px #a8743c;
-}
-.fr-line__heart {
-  position: absolute;
-  left: 112px;
-  top: 6px;
-  width: 22px;
-  height: 22px;
-}
-.fr-line__in {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---------- the foot, as tall as on every other step (journey.css) ---------- */
+/* ---------- the foot: only the button ("skip" is at the top). Lower than on the steps after it, so the windows have the room ---------- */
 .intro {
-  --fr-foot: 172px;
+  --fr-foot: 112px;
+}
+@media (max-height: 800px) {
+  .intro {
+    --fr-foot: 76px;
+  }
 }
 @media (max-height: 700px) {
   .intro {
-    --fr-foot: 164px;
+    --fr-foot: 54px;
   }
-  .intro-foot {
-    gap: 6px;
+  .intro .intro-nav {
+    margin: 2px 0 4px;
+  }
+}
+/* (The thumb kiss and its words, whole in the lowest window.) */
+@media (max-height: 739px) {
+  .intro .tr-far__hold {
+    --p: 47px;
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .in-try span {
+    animation: none !important;
   }
 }

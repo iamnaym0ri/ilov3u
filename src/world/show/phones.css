@@ -1,0 +1,47 @@
+/* What the shows with phones in them share (phones.jsx). An iPhone's own things keep the iPhone's colours. */
+.in-phone { position: absolute; box-sizing: border-box; border-radius: 38px; background: #4a2f3c; box-shadow: inset 0 0 0 1.500px #7b5a68, 0 1px 2px #2c0f1a33, 0 14px 26px -14px #2c0f1a80; }
+.in-phone__glass { position: absolute; inset: 5px; display: block; overflow: hidden; border-radius: 33px; isolation: isolate; }
+.in-phone__island { position: absolute; left: 50%; top: 11px; width: 52px; height: 14px; margin-left: -26px; border-radius: 8px; background: #2b1119; }
+
+.in-icon { position: relative; display: block; width: 100%; height: 100%; border-radius: 28%; background: #fbeaf5; box-shadow: inset 0 0 0 0.5px #e7d6df; }
+.in-icon i { position: absolute; inset: 20% 9%; }
+.in-icon svg { display: block; width: 100%; height: 100%; }
+.pl-mark.in-star { top: -3px; right: -3px; }
+
+/* their lock screen */
+.in-lock { position: absolute; inset: 0; display: block; color: #fff; font-family: var(--font-ui); }
+.in-evening { position: absolute; inset: 0; width: 100%; height: 100%; }
+.in-lock .phone-screen__clock { position: absolute; inset: 21px 0 auto; display: grid; justify-items: center; font-variant-numeric: tabular-nums; }
+.in-lock .phone-screen__clock small { font-size: 10px; font-weight: 650; line-height: 1.2; opacity: .95; }
+.in-lock .phone-screen__clock strong { font-size: 38px; font-weight: 650; line-height: .98; letter-spacing: -.02em; }
+.in-lock__news { position: absolute; left: 7px; right: 7px; top: 71px; display: block; height: 46px; }
+.in-lock__lands { position: absolute; left: 30px; top: 94px; width: 1px; height: 1px; }
+.in-lock__dark { position: absolute; inset: 0; background: #12091a; opacity: .58; transition: opacity 900ms ease; pointer-events: none; }
+.in-lock[data-lit] .in-lock__dark { opacity: 0; transition-duration: 160ms; }
+
+.in-ban { position: absolute; inset: 0 0 auto; z-index: 1; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 9px 0 8px; border-radius: 15px; background: #fff6f3ee; color: #46152a; text-align: left; box-shadow: 0 1px 1px #2c0f1a26; animation: in-ban-in 420ms var(--pop) both; transform-origin: 50% 0; }
+.in-ban[data-under] { z-index: 0; animation: in-ban-under 260ms var(--go) both; }
+.in-ban__who { position: relative; flex: none; width: 29px; height: 29px; }
+.in-ban__who .tr-face { overflow: hidden; border-radius: 50%; }
+.in-ban__who .in-icon { position: absolute; right: -3px; bottom: -2px; width: 13px; height: 13px; box-shadow: 0 0 0 1.200px #fff6f3; }
+.in-ban__words { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.in-ban__words b { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; }
+.in-ban__words b > i { min-width: 0; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.in-ban__words small { color: #7d5866; font-size: 10.5px; font-weight: 600; line-height: 1.2; }
+.in-ban__sign { flex: none; display: block; line-height: 0; }
+.in-ban__sign .signal-said, .in-ban__sign .signal-glyph__own { font-size: 13px; line-height: 1; }
+.in-ban em { position: absolute; right: 10px; bottom: 7px; color: #94707c; font-size: 9.5px; font-style: normal; font-weight: 600; }
+@keyframes in-ban-in { from { opacity: 0; transform: translateY(-18px) scale(.9); } }
+@keyframes in-ban-under { from { transform: none; opacity: 1; } to { transform: translateY(9px) scale(.93); opacity: .7; } }
+
+/* what flies */
+.in-flight { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+.in-flies { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.in-flies > i, .in-flies > i > *, .in-flies--bit > * { position: absolute; }
+.in-flies :is(svg, .signal-said, .signal-glyph__own, .in-sign) { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.in-sign { display: block; line-height: 1; }
+
+.in-bits { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.in-flies .signal-glyph__own, .in-flies .signal-said { font-size: 23px !important; line-height: 1; }
+
+@media (prefers-reduced-motion: reduce) { .in-ban { animation: none; } .in-ban[data-under] { opacity: .7; transform: translateY(9px) scale(.93); } .in-lock__dark { transition: none; } }

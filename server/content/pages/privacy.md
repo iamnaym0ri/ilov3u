@@ -146,7 +146,8 @@ Our server keeps some information in plain form, because it can't run the app wi
 - How far you've got in each game: your best scores, the charms and fortunes you've drawn, and your
   stickers, with the day and the game each came from.
 - It never sees what you write, draw or photograph for a game yourself (section 2).
-- How many times each game is played each week by everyone, with nothing that says who played.
+- How many times each game is played each week by everyone, and how many question cards of each deck, with nothing that
+  says who played.
 
 **Safety**
 - Reports (section 7).
@@ -166,7 +167,9 @@ address it came from. Section 11 says how long those last.
 **Live updates.** While the app is open, a live connection tells your phone that something new has
 arrived. It also shows your partner when you're in the app, when you're typing, and which game you have
 open. It shows your partner when you hold out a thumb for a thumb kiss, too; our server remembers that for a
-few seconds. While you play, it carries quick signals, such as where your finger is pointing or how far you've
+few seconds. While you both have the app open, it tells your partner's phone when you call
+or stroke your pet, and whether you're both in the same part of the app; which part is scrambled, so only your two phones
+know. While you play, it carries quick signals, such as where your finger is pointing or how far you've
 turned a dial. Our server remembers only whether you last had the app open, left it or closed it, for an
 hour at most. None of the rest is stored, and we can't read what you write in it.
 
@@ -486,7 +489,7 @@ These companies handle information for us, or receive it from your phone when yo
   items and files. Your phone sends and fetches locked photos, videos and voice notes straight from its
   storage, so it sees your phone's IP address then.
 - **Ably** runs the live connection while the app is open. It sees your phone's IP address, the
-  numbers for your space, account and device, when you're in the app or typing, when you hold out a thumb, which game you're
+  numbers for your space, account and device, when you're in the app or typing, when you hold out a thumb or call your pet, which game you're
   playing and whose turn it is, and the quick signals in section 3. It also carries locked copies of
   what you send each other on their way to the other phone. It can't open them.
 - **Apple** delivers notifications, signs you in, tells us whether you're an adult if you let it, keeps

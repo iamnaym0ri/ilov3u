@@ -5,7 +5,10 @@ import { haptic } from "../../lib/native.js";
 import { still } from "../../shared/edit/motion.js";
 import { collarOf, tagText } from "../../lib/pet.js";
 import { shine } from "./glint.js";
+import { heartUp } from "./hearts.js";
 import { breedOf } from "./body/breeds.js";
+import { atBed } from "./home/atBed.js";
+import { meets, movesIn, showsIt } from "./home/shows.js";
 import { drawStill } from "./body/still.js";
 import { leaving, setOut } from "./live/leaving.js";
 import { Life } from "./live/life.js";
@@ -13,9 +16,12 @@ import { View } from "./live/View.js";
 
 /**
  * `enter`: "in" it walks in from the side, "leaves" it packs its bag and goes (`onLeft`), "basket" it lies in its basket, else it's simply there. `label`: what VoiceOver says of
- * it; without `onTap` it's only looked at. `foot`: the ground, px over the lower edge.
+ * it; without `onTap` it's only looked at. `foot`: the ground, px over the lower edge. `bed`: { kind, name, mess } which one it lies in
+ * (home/beds.js), `bedX`: where that stands. `quiet`: part of something that is one button itself: no finger reaches it.
+ * `film`: a small moving picture it plays again and again (home/films.js) while most of it can be seen; `props`: what the picture moves. `met`:
+ * it's one of a row that waits to be met (AdoptSheet.jsx); once it's the one in front it gets up and says hello.
  */
-const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null, tall = 150, scale = 1, foot = 16, enter = null, label, onTap, onStroke, onAte, onLeft, className = "" }, ref) {
+const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null, tall = 150, scale = 1, foot = 16, enter = null, label, onTap, onStroke, onAte, onLeft, bed = null, bedX = null, quiet = false, film = null, props = null, met = null, className = "" }, ref) {
   const box = useRef(null);
   const [back, front, canvas, hit] = [useRef(null), useRef(null), useRef(null), useRef(null)];
   const kept = useRef(null);
@@ -32,6 +38,7 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
       say: (what, more) => {
         if (what === "landed" || what === "sat") haptic("light");
         if (what === "purr" || what === "tick") haptic("selection");
+        if (what === "heart") (heartUp(box.current, more), haptic("selection"));
         if (what === "stroked" && more.long > 0.8) says.current.onStroke?.();
         if (what === "packed" || what === "tied") haptic(what === "tied" ? "medium" : "light");
         if (what === "print") print(more.x);
@@ -48,19 +55,32 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
     life.room = room;
     life.y = room.floor;
     life.nook = enter === "basket";
+    if (bed) life.home = { bed: bed.kind, name: bed.name, mess: bed.mess };
     if (enter === "in" && !still()) {
       life.x = left ? -70 : width + 70;
       life.run("come", Life.back(life, left, width / 2));
     } else if (enter === "leaves") {
       setOut(life);
       life.run("leaving", leaving(life));
-    } else if (enter === "basket") life.toys.basket = { x: width / 2, size: 1, want: 1 };
+    } else if (enter === "basket") {
+      life.x = bedX ?? width / 2;
+      life.toys.basket = { x: life.x, size: 1, want: 1 };
+      // (Here it stays in its bed, however it is: home/atBed.js.)
+      life.next = () => life.run("idle", atBed(life));
+      life.next();
+    }
+    if (film) {
+      film.start(life);
+      // (Calm, or played again and again.)
+      life.next = () => (life.calmly ? life.run("film", (function* () { film.calm(life, props.current); while (true) yield 60000; })()) : life.run("film", film.play(life, props.current)));
+      life.next();
+    }
     const view = new View({ life, back: back.current, front: front.current, canvas: canvas.current, hit: hit.current, look: { collar: collarOf(collar), tag: tagText(name), font: getComputedStyle(document.body).fontFamily } });
     if (how) life.setHow({ ...how, settled: true });
     kept.current = { life, view };
     if (import.meta.env.DEV) window.petStageLab = { life, view };
     // Off the screen, or the app in the background: it rests.
-    const seen = new IntersectionObserver(([one]) => view.ticker.block("away", !one.isIntersecting));
+    const seen = new IntersectionObserver(([one]) => view.ticker.block("away", !one.isIntersecting), { threshold: film || met !== null ? 0.6 : 0 });
     seen.observe(box.current);
     const hidden = () => view.ticker.block("hidden", document.hidden);
     document.addEventListener("visibilitychange", hidden);
@@ -79,12 +99,33 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
   }, [how]);
   const shines = Boolean(how?.shines && enter !== "leaves");
   useEffect(() => (shines ? shine(() => kept.current?.life, () => box.current) : undefined), [shines]);
+  const worn = useRef(collar);
   useEffect(() => {
-    const view = kept.current?.view;
+    const { life, view } = kept.current ?? {};
     if (!view) return;
     view.look = { ...view.look, collar: collarOf(collar), tag: tagText(name) };
+    // (Something new on: it shows it.)
+    if (worn.current !== collar && enter !== "basket" && enter !== "leaves" && !["eat", "come"].includes(life.job)) life.run("shows", showsIt(life)), view.wake();
+    worn.current = collar;
     view.paint();
-  }, [collar, name]);
+  }, [collar, name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const { life, view } = kept.current ?? {};
+    if (!life || !bed) return;
+    const swap = () => {
+      life.home = { bed: bed.kind, name: bed.name, mess: bed.mess };
+      view.paint();
+    };
+    // (Another one: it has to be tried at once.)
+    if (life.home?.bed !== bed.kind && life.lift) life.run("shows", movesIn(life, swap)), view.wake();
+    else swap();
+  }, [bed?.kind, bed?.name, bed?.mess]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const { life, view } = kept.current ?? {};
+    if (met && life && life.job !== "come") life.run("shows", meets(life)), view.wake();
+  }, [met]);
 
   const from = useRef(null);
   const at = (event) => {
@@ -99,6 +140,15 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
     if (event.type === "pointerdown") return void (life.sees(x, y, true), view.wake());
     if (enter !== "basket" && !life.low && !life.calmly && life.job !== "eat") life.come(x);
   };
+  if (quiet)
+    return (
+      <span ref={box} className={`pt-stage pt-stage--quiet ${className}`.trim()} style={{ height: tall }} aria-hidden="true">
+        <span ref={back} className="pt-toys" />
+        <canvas ref={canvas} className="pt-body" />
+        <span ref={front} className="pt-toys" />
+        <i ref={hit} hidden />
+      </span>
+    );
   return (
     <div ref={box} className={`pt-stage ${className}`.trim()} style={{ height: tall }} data-sheet-no-drag="" onPointerDown={beside} onClick={beside}>
       <div ref={back} className="pt-toys" aria-hidden="true" />

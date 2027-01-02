@@ -9,11 +9,11 @@ import { DP } from "./dp.js";
 import { CL } from "./cl.js";
 
 export const SETS = Object.freeze({
-  ml: Object.freeze({ words: ML, editions: Object.freeze([422]) }),
-  tt: Object.freeze({ words: TT, editions: Object.freeze([323]) }),
-  wr: Object.freeze({ words: WR, editions: Object.freeze([265]) }),
-  fn: Object.freeze({ words: FN, editions: Object.freeze([261]) }),
-  us: Object.freeze({ words: US, editions: Object.freeze([260]) }),
-  dp: Object.freeze({ words: DP, editions: Object.freeze([300]) }),
-  cl: Object.freeze({ words: CL, editions: Object.freeze([180]) }),
+  ml: Object.freeze({ words: ML, editions: Object.freeze([422, 330]) }),
+  tt: Object.freeze({ words: TT, editions: Object.freeze([323, 181]) }),
+  wr: Object.freeze({ words: WR, editions: Object.freeze([265, 332]) }),
+  fn: Object.freeze({ words: FN, editions: Object.freeze([261, 322]) }),
+  us: Object.freeze({ words: US, editions: Object.freeze([260, 291]) }),
+  dp: Object.freeze({ words: DP, editions: Object.freeze([300, 322]) }),
+  cl: Object.freeze({ words: CL, editions: Object.freeze([180, 131]) }),
 });

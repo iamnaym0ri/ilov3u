@@ -61,7 +61,28 @@ q-421 tt-0242 · q-351 dp-0132 · q-449 us-0187 · q-285 us-0141 · ml-0120 fn-0
 dp-0022 dp-0216 · q-357 ml-0114 · us-0196 dp-0170 · dp-0116 dp-0160 · us-0117 dp-0218 · tt-0200 fn-0229 · q-136 us-0141 ·
 q-425 us-0002 · q-292 ml-0144 · q-168 cl-0048 · wr-0168 us-0136 · ml-0080 tt-0238 · ml-0336 tt-0284 · q-315 us-0027 ·
 q-442 dp-0092 · q-098 ml-0053 · fn-0245 us-0114 · dp-0080 cl-0032 · q-129 ml-0410 · q-126 tt-0261 · dp-0030 dp-0170 ·
-q-379 dp-0283 · wr-0231 cl-0086 · ml-0225 tt-0173 · ml-0111 ml-0141`.trim().split(/\s*·\s*/));
+q-379 dp-0283 · wr-0231 cl-0086 · ml-0225 tt-0173 · ml-0111 ml-0141 ·
+wr-0575 fn-0331 · q-204 us-0408 · q-297 us-0408 · q-400 us-0263 · wr-0183 us-0394 · tt-0466 cl-0080 · us-0137 dp-0367 ·
+us-0079 dp-0620 · us-0263 cl-0016 · us-0091 us-0374 · q-187 fn-0449 · tt-0162 us-0436 · fn-0423 us-0231 · us-0456 cl-0152 ·
+ml-0053 tt-0339 · ml-0065 tt-0421 · q-074 wr-0440 · tt-0484 dp-0361 · us-0481 dp-0351 · wr-0502 dp-0244 · us-0462 dp-0089 ·
+us-0491 dp-0244 · cl-0247 cl-0249 · us-0125 dp-0369 · q-333 tt-0475 · q-251 cl-0311 · ml-0229 dp-0542 · q-248 us-0521 ·
+us-0494 dp-0071 · us-0032 dp-0366 · q-042 us-0277 · us-0270 cl-0035 · cl-0001 cl-0289 · dp-0180 dp-0390 · ml-0483 wr-0290 ·
+q-422 us-0316 · wr-0556 dp-0404 · tt-0186 wr-0517 · us-0144 us-0465 · q-357 wr-0295 · us-0101 dp-0319 · dp-0089 cl-0199 ·
+wr-0295 cl-0010 · q-484 dp-0533 · ml-0444 us-0307 · tt-0090 fn-0547 · ml-0171 dp-0570 · q-146 fn-0406 · ml-0552 wr-0183 ·
+fn-0312 dp-0342 · us-0241 us-0326 · us-0187 dp-0383 · us-0370 us-0432 · fn-0071 us-0354 · us-0264 us-0318 · us-0062 dp-0526 ·
+q-003 us-0295 · us-0084 us-0285 · ml-0130 cl-0298 · tt-0152 dp-0607 · q-039 dp-0598 · q-035 fn-0274 · us-0244 us-0446 ·
+ml-0348 cl-0245 · q-006 wr-0445 · dp-0172 dp-0378 · wr-0206 dp-0561 · dp-0003 dp-0341 · q-292 us-0536 · tt-0300 dp-0533 ·
+fn-0558 cl-0189 · us-0492 cl-0242 · fn-0312 dp-0208 · q-344 dp-0530 · dp-0124 dp-0540 · us-0217 us-0515 · us-0462 cl-0199 ·
+q-357 cl-0220 · q-430 dp-0580 · tt-0300 us-0330 · q-169 cl-0247 · cl-0010 cl-0220 · wr-0524 dp-0143 · us-0513 cl-0067 ·
+tt-0205 us-0437 · wr-0355 dp-0351 · q-246 ml-0552 · q-169 cl-0249 · ml-0027 ml-0448 · q-422 tt-0491 · fn-0263 us-0536 ·
+q-448 dp-0390 · wr-0550 fn-0313 · cl-0020 cl-0273 · wr-0295 cl-0220 · dp-0119 dp-0531 · ml-0238 ml-0482 · q-105 us-0356 ·
+fn-0540 dp-0310 · q-452 dp-0490 · wr-0502 dp-0170 · ml-0101 us-0550 · q-422 dp-0520 · wr-0556 fn-0202 · q-246 us-0394 ·
+tt-0004 wr-0511 · tt-0213 tt-0470 · tt-0036 dp-0426 · ml-0492 dp-0383 · tt-0049 dp-0380 · q-417 dp-0520 · wr-0046 dp-0595 ·
+q-351 fn-0551 · tt-0482 wr-0050 · q-047 us-0500 · ml-0037 fn-0140 · q-484 dp-0596 · dp-0095 dp-0520 · tt-0311 tt-0451 ·
+q-449 dp-0383 · q-268 cl-0220 · fn-0075 fn-0407 · q-285 dp-0611 · dp-0089 dp-0421 · wr-0502 us-0196 · tt-0008 tt-0482 ·
+q-028 fn-0513 · us-0491 dp-0170 · dp-0580 cl-0151 · us-0250 us-0324 · dp-0208 dp-0342 · ml-0166 cl-0088 · q-221 ml-0271 ·
+q-002 wr-0445 · q-444 dp-0395 · ml-0452 dp-0444 · tt-0100 wr-0556 · q-077 us-0160 · q-071 ml-0431 · fn-0280 us-0368 ·
+q-069 dp-0563 · wr-0502 us-0491 · ml-0210 fn-0423 · wr-0543 us-0448 · tt-0029 dp-0574 · wr-0582 us-0531`.trim().split(/\s*·\s*/));
 const pairs = closest([...daily, ...all]);
 const tooClose = ({ near, words }) => words > 1 && near >= 0.62;
 const open = (text, n) => text.split(" ").slice(0, n).join(" ");
@@ -74,7 +95,7 @@ if (process.env.LOOK) {
 }
 
 test("seven sets, as the game reads them, and the editions add up", () => {
-  assert.deepEqual(Object.keys(SETS), NAMES);
+  assert.deepEqual(Object.keys(SETS).filter((set) => set !== "pc"), NAMES); // (pictures: test-ask-pictures.mjs)
   for (const set of NAMES) {
     const { words, editions } = SETS[set];
     assert.ok(Object.isFrozen(words) && words.length > 0);

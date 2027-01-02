@@ -26,11 +26,12 @@ class Node {
   removeAttribute(name) { this.marks.delete(name); }
   matches(selector) { return selector === `.${this.className}`; }
   contains(node) { return node === this || this.children.includes(node); }
+  getElementsByTagName() { return this.children.flatMap((node) => [node, ...node.getElementsByTagName()]); }
   before(node) { main.children.splice(main.children.indexOf(this), 0, node); node.parent = main; }
   remove() { main.children = main.children.filter((one) => one !== this); }
   animate(frames, options) {
-    const one = { id: options.id, node: this, frames, options };
-    one.finished = new Promise((ok, no) => Object.assign(one, { finish: () => ok(one), cancel: () => (running.delete(one), no(new Error("cancelled"))) }));
+    const one = { id: options.id, node: this, frames, options, playState: "running", pause: () => (one.playState = "paused"), play: () => (one.playState = "running") };
+    one.finished = new Promise((ok, no) => Object.assign(one, { finish: () => ok(one), cancel: () => ((one.playState = "idle"), running.delete(one), no(new Error("cancelled"))) }));
     one.finished.catch(() => {});
     running.add(one);
     return one;
@@ -50,7 +51,7 @@ globalThis.location = { pathname: "/world/home", search: "" };
 let little = false;
 globalThis.matchMedia = () => ({ matches: little });
 const { arrived, gliding, goToTab, handOver, onGoing, onStands, pageShown, passing, setGo } = await import("../src/shared/glide.js");
-const { isOut, putAway, takeOut } = await import("../src/shared/shelf.js");
+const { isOut, makeReady, putAway, takeOut } = await import("../src/shared/shelf.js");
 const { rest } = await import("../src/shared/rest.js");
 
 const tick = () => new Promise((go) => setTimeout(go, 5));
@@ -82,10 +83,10 @@ beforeEach(async () => {
 });
 onGoing((key) => told?.push(key));
 
-test("the bar knows at once, the old page gives way at once, and the work only begins after the next picture", async () => {
+test("the bar knows at once, the page that was there just stays, and the work only begins after the next picture", async () => {
   const done = goToTab("mail");
   assert.deepEqual(told, ["mail"]);
-  assert.deepEqual([...running].map((one) => one.node), pages.home.children);
+  assert.equal(running.size, 0, "nothing half-way is seen while the new one is put together");
   assert.deepEqual(asked, []);
   await picture();
   assert.deepEqual(asked, ["mail"]);
@@ -147,7 +148,7 @@ test("called back before anything has changed, the page only comes home", async 
   assert.equal(running.size, 0);
 });
 
-test("first the new ground covers the old page, then what's on it comes: never both see-through", async () => {
+test("the new page comes all at once, in a breath, and nothing of it moves", async () => {
   goToTab("mail");
   await picture();
   react();
@@ -155,9 +156,33 @@ test("first the new ground covers the old page, then what's on it comes: never b
   const ground = coming.filter((one) => one.options.pseudoElement);
   const words = coming.filter((one) => !one.options.pseudoElement);
   assert.equal(ground.length, 1);
-  assert.equal(words.length, 4);
-  for (const one of words) assert.ok(one.options.delay >= ground[0].options.duration);
-  for (const one of running) for (const frame of one.frames) assert.ok(Object.keys(frame).every((name) => ["translate", "opacity", "easing"].includes(name)));
+  assert.equal(words.length, 2);
+  for (const one of coming) assert.ok(!one.options.delay && one.options.duration === ground[0].options.duration && one.options.duration <= 180);
+  for (const one of running) for (const frame of one.frames) assert.ok(Object.keys(frame).every((name) => ["opacity", "easing"].includes(name)));
+});
+
+test("it's drawn first and comes up then, also when the next tap is faster; what was called off stays off", async () => {
+  const ins = () => [...running].filter((one) => one.id === "sx-in");
+  goToTab("mail");
+  await picture();
+  react();
+  assert.ok(ins().length && ins().every((one) => one.playState === "paused" && (one.frames[0].opacity ?? 1) > 0));
+  await picture();
+  assert.ok(ins().every((one) => one.playState === "running"));
+  await finish("sx-in");
+  assert.equal(gliding(), false);
+  goToTab("chat");
+  await picture();
+  react();
+  const chat = ins();
+  goToTab("me");
+  await picture();
+  react();
+  assert.ok(chat.every((one) => one.playState !== "paused"));
+  const me = ins().filter((one) => !chat.includes(one));
+  me.forEach((one) => one.cancel());
+  await picture();
+  assert.ok(me.every((one) => one.playState === "idle"));
 });
 
 test("where the page was scrolled to, the old one stays where it's seen", async () => {
@@ -175,6 +200,33 @@ test("where the page was scrolled to, the old one stays where it's seen", async 
   assert.equal(pages.home.style.top, "");
   window.scrollY = 0;
   heard.scroll();
+});
+
+test("a page nobody has been to is worked out under the one that shows, and waits on the shelf; a tap in the middle of it wins", async () => {
+  globalThis.CSS = { supports: () => true };
+  // (Piece by piece, from the top: first only its frame, and a picture for each.)
+  const list = Array.from({ length: 20 }, () => new Node("card")), shown = () => list.filter((node) => node.style.display === "").length;
+  pages.chat.children = [new Node("head"), new Node("body", [new Node("only", list)])];
+  const ready = makeReady(pages.chat);
+  assert.equal(shown(), 0);
+  assert.ok(pages.chat.hasAttribute("data-sx-old") && pages.chat.style.display === "");
+  assert.equal(pageShown(), pages.home);
+  assert.equal(main.children.length, 6, "covered by a ground, for the page that has none");
+  const steps = [];
+  for (let i = 0; i < 9; i += 1) await picture(), steps.push(shown());
+  assert.deepEqual(steps, [3, 6, 9, 12, 15, 18, 20, 20, 20]);
+  assert.equal(await ready, true);
+  assert.equal(main.children.length, 5);
+  assert.ok(pages.chat.hasAttribute("data-sx-away") && pageShown() === pages.home);
+  const cards = Array.from({ length: 4 }, () => new Node("card"));
+  pages.me.children = [new Node("head"), new Node("body", cards)];
+  const other = makeReady(pages.me);
+  assert.ok(cards.every((node) => node.style.display === "none"));
+  takeOut(pages.me); // (they've tapped on it)
+  assert.ok(cards.every((node) => node.style.display === ""), "all of it is there at once");
+  await picture(), await picture();
+  assert.equal(await other, false);
+  assert.ok(isOut(pages.me), "it stays where it's seen");
 });
 
 test("with Reduce Motion it simply changes", async () => {

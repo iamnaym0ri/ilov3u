@@ -3,6 +3,7 @@
 //
 //   ask  { question: "ml-0012", pick?: "i" | "you" | "a" | "b" | "skip" | "said", text?, setAt }   one per person and question, changed by
 //                                                                                                 its author until both are in
+//   ask  { question: "pc-0012", text: "24", setAt }   a picture card: which of the four they'd take, and which one they think the other takes
 //   ask  { tell: { n: 1..50, open }, setAt }   a bell: the only one that asks for a notification; it says how many, never what
 //
 // The partner's answer is on this phone as soon as they gave it. Until this person has answered too, nothing hands it on.
@@ -14,6 +15,10 @@ export const TELL_MAX = 50;
 
 /** How a set is answered: a vote for one of the two, one of two sides, or words. */
 export const VOTES = Object.freeze({ ml: ["i", "you"], tt: ["a", "b"], wr: ["a", "b"] });
+/** A picture card: mine, and my guess, as two digits in the words (so the core of build 35 already takes it). */
+export const PICTURES = "pc";
+const TAKES = /^[1-4][1-4]$/;
+export const takesOf = (text) => (TAKES.test(text ?? "") ? { takes: Number(text[0]), guess: Number(text[1]) } : null);
 const KEY = /^([a-z]{2})-(\d{4})$/;
 /** The set of a question's key, or null. */
 export const setOf = (key) => KEY.exec(key ?? "")?.[1] ?? null;
@@ -25,7 +30,8 @@ const wordsIn = (body) => (typeof body.text === "string" ? body.text.trim() : ""
 export const putAway = (body) => (body?.pick === "skip" || body?.pick === "said" ? body.pick : null);
 /** A real answer to its question: a vote where there's voting, else words. */
 export const answers = (body) => {
-  const votes = VOTES[setOf(body?.question)];
+  const set = setOf(body?.question), votes = VOTES[set];
+  if (set === PICTURES) return Boolean(!putAway(body) && takesOf(wordsIn(body)));
   return votes ? votes.includes(body.pick) : Boolean(setOf(body?.question) && !putAway(body) && wordsIn(body));
 };
 /** An item that says something about a question. */

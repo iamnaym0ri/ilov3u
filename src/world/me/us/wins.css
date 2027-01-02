@@ -1,0 +1,46 @@
+/* The little victories by the road (WonHill.jsx) and the sheet of one (WinSheet.jsx), round 15. `--k`: one unit of the road. */
+.fs-won { position: absolute; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fs-won:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 14px; }
+.fs-won__art { position: relative; display: block; height: calc(110 * var(--k)); }
+.fs-won__art svg:not(.st-burst svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.fs-won:active .fs-won__art { transform: scale(.95); }
+.fs-won__sway { animation: fs-won-sway 5.4s ease-in-out infinite; }
+.fs-won__words { position: relative; display: grid; justify-items: center; gap: 1px; margin: calc(3 * var(--k)) calc(-8 * var(--k)) 0; }
+.fs-won__words b { max-width: calc(124 * var(--k)); font: 800 14px/1.15 var(--font-ui); text-wrap: balance; }
+.fs-won__words span { font: 650 12.5px/1.25 var(--font-ui); opacity: .86; }
+.stop:not([data-come]) .fs-won__sway, .stop[data-rest] .fs-won__sway { animation-play-state: paused; }
+@keyframes fs-won-sway { 0%, 100% { transform: rotate(-1.6deg); } 46% { transform: rotate(2.2deg); } 70% { transform: rotate(.4deg); } }
+
+.fs-win { display: grid; gap: 4px; margin: 0; padding: 0 0 6px; list-style: none; }
+.fs-win__one { position: relative; display: grid; justify-items: center; gap: 2px; padding: 2px 0 14px; text-align: center; }
+.fs-win__one + .fs-win__one { padding-top: 18px; border-top: 1px solid var(--line, color-mix(in srgb, var(--text) 10%, transparent)); }
+.fs-win__cup { position: relative; display: block; width: 148px; margin: -4px 0 2px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fs-win__cup svg { display: block; width: 100%; overflow: visible; }
+.fs-win__cup > span { display: block; transform-origin: 50% 100%; animation: fs-win-up 620ms cubic-bezier(.3, 1.4, .5, 1) 120ms backwards; }
+.fs-win__cup[data-again] > span { animation: fs-win-hop 620ms ease-in-out; }
+.fs-win__says { display: grid; gap: 2px; }
+.fs-win__act { display: grid; justify-items: center; align-content: start; min-height: 112px; }
+.fs-win__go svg { flex: none; width: 19px; }
+.fs-win__one b { font: 800 21px/1.2 var(--font-ui); text-wrap: balance; }
+.fs-win__one small { color: var(--text-muted); font: 600 14.5px/1.35 var(--font-ui); }
+.fs-win__go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 14px; padding: 0 24px; border: 0; border-radius: 26px; background: var(--primary); color: var(--text-on-primary); font: 800 17px/1 var(--font-ui); cursor: pointer; }
+.fs-win__go:active { transform: scale(.97); }
+.fs-win__note { max-width: 300px; margin: 9px 0 0; color: var(--text-faint); font: 600 13.5px/1.4 var(--font-ui); text-wrap: balance; }
+.fs-win__sent { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; margin-top: 14px; color: var(--primary-ink); font: 750 16px/1.25 var(--font-ui); }
+.fs-win__sent svg { flex: none; width: 22px; animation: fs-win-up 520ms cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.fs-win__back { min-height: 44px; margin: -6px 0 0; padding: 0 14px; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+.fs-win--many .fs-win__one { grid-template-columns: 96px 1fr; column-gap: 14px; align-items: center; justify-items: start; padding: 4px 0 12px; text-align: left; }
+.fs-win--many .fs-win__one + .fs-win__one { padding-top: 14px; }
+.fs-win--many .fs-win__cup { grid-row: 1 / 3; width: 96px; }
+.fs-win--many .fs-win__says { align-self: end; }
+.fs-win--many .fs-win__one b { font-size: 17px; }
+.fs-win--many .fs-win__act { display: flex; align-items: center; align-self: start; min-width: 0; max-width: 100%; min-height: 50px; }
+/* (One line, as tall as the button was: nothing below it moves.) */
+.fs-win--many .fs-win__act[data-wrong] { flex-wrap: wrap; }
+.fs-win--many .fs-win__sent > span { display: -webkit-box; max-height: 2.5em; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.fs-win--many .fs-win__go { min-height: 44px; margin-top: 6px; padding: 0 18px; font-size: 15px; }
+.fs-win--many .fs-win__sent { min-height: 44px; margin-top: 6px; font-size: 14.5px; }
+.fs-win--many .fs-win__back { flex: none; margin: 6px 0 0 4px; padding: 0 8px; }
+@keyframes fs-win-up { 0% { opacity: 0; transform: translateY(14px) scale(.5); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes fs-win-hop { 0%, 100% { transform: none; } 18% { transform: scale(1.06, .9); } 46% { transform: translateY(-12%) scale(.97, 1.05); } 74% { transform: scale(1.04, .95); } }
+@media (prefers-reduced-motion: reduce) { .fs-won__sway, .fs-win__cup > span, .fs-win__sent svg { animation: none !important; } }

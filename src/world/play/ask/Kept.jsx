@@ -24,7 +24,7 @@ export function Small({ card, two, onOpen }) {
             <span className="qa-small__said"><i data-who="them">{two.them.short}</i><span>{card.theirs.text}</span></span>
           </>
         ) : (
-          <span className="qa-small__pick"><span aria-hidden="true" data-alike={alike || undefined}><Half whose="me" /><Half whose="them" /></span>{how === "who" ? verdict(card, two.them.short) : alike ? `both ${card.question[card.mine.pick]}` : `you ${card.question[card.mine.pick]}, ${two.them.short} ${card.question[card.theirs.pick]}`}</span>
+          <span className="qa-small__pick"><span aria-hidden="true" data-alike={alike || undefined}><Half whose="me" /><Half whose="them" /></span>{how !== "half" ? verdict(card, two.them.short) : alike ? `both ${card.question[card.mine.pick]}` : `you ${card.question[card.mine.pick]}, ${two.them.short} ${card.question[card.theirs.pick]}`}</span>
         )}
       </span>
       {card.kept && <span className="qa-small__kept" role="img" aria-label="kept in our memories"><Heart size={14} /></span>}

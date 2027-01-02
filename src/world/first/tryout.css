@@ -1,0 +1,30 @@
+/* The window of a chapter (TryOut.jsx). It lies where the card of the tour lies (tour.css), and is as wide. */
+.tr-dim { position: fixed; z-index: 128; inset: 0; background: rgb(40 14 26 / .46); animation: tr-dim-in 260ms linear both; touch-action: none; }
+.tr-dim[data-going] { opacity: 0; transition: opacity 220ms linear; animation: none; }
+.tr-win { position: absolute; left: 0; right: 0; bottom: 0; --tr-tall: clamp(372px, calc(100svh - var(--app-safe-top, 20px) - var(--app-tabs-h, 56px) - 184px), 430px); padding: 0 4px; border-radius: 26px; background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border), 0 24px 50px -18px rgb(50 10 30 / .55); outline: none; transform-origin: 50% 100%; transition: transform 260ms cubic-bezier(.22, 1, .36, 1); animation: tr-win-in 460ms cubic-bezier(.22, 1, .36, 1) both; }
+.tr-win[data-going] { opacity: 0; transform: translate3d(0, 40px, 0) scale(.97); pointer-events: none; animation: none; transition: transform 240ms cubic-bezier(.5, 0, .75, 0), opacity 200ms 30ms linear; }
+.tr-win__head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 2px 0 0 14px; touch-action: none; -webkit-user-select: none; user-select: none; }
+.tr-win__title { min-width: 0; animation: tr-line-in 320ms cubic-bezier(.22, 1, .36, 1) both; }
+.fs-tour .tr-win__title h2 { display: block; min-height: 0; padding: 0; margin: 0; outline: none; font: 700 21px/1.1 var(--font-hand); color: var(--text); }
+.tr-win__title small { display: block; margin-top: 1px; font: 500 12.5px/1.3 var(--font-ui); color: var(--text-muted); }
+.tr-win__x { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+.tr-win__x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.tr-win__show { animation: tr-show-in 300ms linear both; }
+.tr-win__foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; min-height: 64px; padding: 8px 8px 8px 14px; }
+.fs-tour .tr-win__foot p { margin: 0; font: 600 15px/1.32 var(--font-ui); color: var(--text); text-wrap: balance; }
+.tr-win__foot p span { display: block; animation: tr-line-in 320ms cubic-bezier(.22, 1, .36, 1) both; }
+.tr-win[data-done] .tr-win__foot p { color: var(--primary-ink); }
+.tr-win__on { min-height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 15px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; transition: background-color 220ms linear, color 220ms linear; }
+.tr-win[data-done] .tr-win__on { background: var(--primary); color: var(--text-on-primary); animation: tr-on-calls 620ms 420ms cubic-bezier(.3, 1.4, .5, 1); }
+.tr-win__on:active { transform: scale(.96); }
+.tr-win__plus { grid-column: 1 / -1; margin: 4px 6px 4px 0; font: 500 12.5px/1.38 var(--font-ui); color: var(--text-muted); }
+.tr-win__plus b { font-weight: 700; color: var(--text); }
+
+@keyframes tr-dim-in { from { opacity: 0; } }
+@keyframes tr-win-in { from { opacity: 0; transform: translate3d(0, 56px, 0) scale(.95); } 40% { opacity: 1; } }
+@keyframes tr-line-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
+@keyframes tr-show-in { from { opacity: 0; } }
+@keyframes tr-on-calls { 40% { transform: translate3d(0, -4px, 0) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) {
+  .tr-dim, .tr-win, .tr-win__title, .tr-win__show, .tr-win__foot p span, .tr-win[data-done] .tr-win__on { animation: none; transition: none; }
+}

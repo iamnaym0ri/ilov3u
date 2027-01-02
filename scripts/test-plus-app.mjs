@@ -109,7 +109,7 @@ test("the gate: with plus off nothing opens, and every plus-thing tap goes throu
   const gated = ["src/world/chat/SignalPicker.jsx", "src/world/chat/SignalCard.jsx", "src/world/chat/SignalMaker.jsx", "src/world/chat/WidgetSignals.jsx", "src/world/chat/emoji/OursSheet.jsx", "src/shrine/stage/Ledge.jsx", "src/shrine/editor/gate.jsx", "src/world/plus/lookGate.jsx", "src/world/plus/mailGate.jsx", "src/world/me/us/CritterSheet.jsx", "src/world/me/us/UsTitle.jsx", "src/world/me/us/rings/DressUp.jsx", "src/world/me/us/counts/CountSheet.jsx"];
   for (const file of gated) assert.match(read(file), /usePlusGate\(\)/, file);
   assert.match(read("src/world/plus/gate.jsx"), /if \(!LIMITS_ON \|\| !PLUS_ON \|\| paid\) return ALL;/, "off, everything passes");
-  // Never after the intro: the intro has no plan page, and nothing in it opens the paywall.
+  // Not in the intro itself: it has no plan page. By itself it opens once, after the name (test-plus-table.mjs, plus/firstOffer.js).
   assert.doesNotMatch(read("src/world/onboarding/intro/Intro.jsx") + read("src/shared/opening/AppEntry.jsx"), /openPaywall|PlusHost|Paywall/);
 });
 
@@ -192,5 +192,5 @@ test("the paywall's words: the store's prices, a trial only when the store gave 
   // The month's worth of a year is written the way the store wrote the price.
   const euro = planCards([{ packageType: "ANNUAL", product: { identifier: "y", price: 29.99, priceString: "29,99 €", currencyCode: "EUR" } }], {}, "en-US")[0];
   assert.equal(euro.perMonth, "2,50 € a month");
-  for (const file of ["words.js", "Paywall.jsx", "Welcome.jsx", "PlusNote.jsx", "rows.jsx", "gate.jsx"]) assert.doesNotMatch(read(`src/world/plus/${file}`).replace(/\/\/.*$/gm, ""), /[$€£]\d/, `no price is typed in ${file}`);
+  for (const file of ["words.js", "Paywall.jsx", "First.jsx", "plans.js", "Table.jsx", "table.js", "Welcome.jsx", "PlusNote.jsx", "rows.jsx", "gate.jsx"]) assert.doesNotMatch(read(`src/world/plus/${file}`).replace(/\/\/.*$/gm, ""), /[$€£]\d/, `no price is typed in ${file}`);
 });

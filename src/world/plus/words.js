@@ -4,11 +4,15 @@ import { BUY } from "../../lib/purchases.js";
 
 export const PAYWALL = Object.freeze({
   name: "ilov3u plus",
-  headline: "say it bigger, together", // (and a red "<3")
+  /** The whole page's two lines; the word in the middle of the second is marked. */
+  free1: "being together is free.",
+  free2: ["making it", "yours", "is plus."],
   both: "one of you pays. you both get plus.",
   /** What the button does, in the store's words: a free week only when the store said this person gets one. */
   join: (card) => (!card ? "ilov3u plus" : card.trialDays > 0 ? `start ${card.trialDays} days free` : `join for ${card.price} a ${card.period}`),
   free: "or continue with free",
+  stay: "stay with free",
+  all: "free and plus, side by side",
   back: "keep looking around",
   again: "try again",
   loading: "getting the plans…",

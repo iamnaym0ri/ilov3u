@@ -1,0 +1,15 @@
+/* Near and far to try (Far.jsx): the two skies on top, the thumb kiss under them. */
+.tr-far { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(var(--header-bg), var(--bg)); }
+.tr-far__sky { flex: none; }
+.tr-far__sky .apart__who { cursor: default; }
+.tr-far__hop { position: absolute; inset: 0; transform-origin: 50% 94%; }
+.tr-far[data-joined] .tr-far__hop { animation: tr-far-hop 1s ease-in-out infinite; }
+@keyframes tr-far-hop { 0%, 46%, 100% { transform: none; } 8% { transform: scale(1.06, .92); } 24% { transform: translateY(-11%) scale(.97, 1.04); } 38% { transform: scale(1.04, .95); } }
+.tr-far__km { position: absolute; z-index: 4; left: 50%; top: 49px; margin: 0; padding: 5px 11px 6px; border-radius: 14px; background: rgb(255 250 246 / .92); color: #46152a; font: 600 12.5px/1.2 var(--font-ui); white-space: nowrap; transform: translateX(-50%); }
+.tr-far__km b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tr-far__hold { --p: clamp(46px, 15.5vw, 60px); position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; cursor: pointer; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.tk-card.tr-far__card { margin-top: 8px; }
+.tr-far__words { margin: 0; color: var(--text); text-align: center; }
+.tr-far__words b { display: block; font: 700 20px/1.15 var(--font-hand); animation: tr-far-word 260ms ease-out both; }
+@keyframes tr-far-word { from { opacity: 0; transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .tr-far[data-joined] .tr-far__hop, .tr-far__words b { animation: none; } }

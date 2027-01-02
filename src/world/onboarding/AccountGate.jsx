@@ -25,9 +25,13 @@ import { Choice, Go, InviteCornerContext, putKeyboardAway, Soft, Step, Wrong } f
 import { setJoining, useJoining } from "../../lib/joining.js";
 import "./Onboarding.css";
 import { pointOut } from "../../shared/missing/missing.js";
+import { PLUS_ON } from "../../../shared/limits.js";
+import { useFirstOffer } from "../plus/firstOffer.js";
 
 // #344 B1: settings without a space, its own chunk (it draws Us → Settings' account screens).
 const GateSettings = lazy(() => import("./GateSettings.jsx"));
+// Free and plus side by side, once, before the invite (plus/firstOffer.js says why there). With plus off it isn't in the build.
+const FirstOffer = PLUS_ON ? lazy(() => import("../plus/First.jsx")) : null;
 
 /**
  * #344 B1: the steps before pairing (the age, the keys, the recovery code, the name) carry
@@ -188,6 +192,7 @@ function AccountGateSteps({ session, joining, children }) {
   const [redo, setRedo] = useState(false); // back from pairing to their name and picture
   const [unsure, setUnsure] = useState(false); // a step asked how the account is now, and there was no answer
   const ageOk = Boolean(account.data?.ageConfirmed);
+  const offer = useFirstOffer({ userId: me?.id, soon: native && ageOk && core?.state === "ready", joining, space: Boolean(session.space) });
   const hasKeys = account.data?.hasKeys;
 
   // #354: a store this phone keeps for someone else is asked about first, before the age step or
@@ -308,6 +313,7 @@ function AccountGateSteps({ session, joining, children }) {
         initial={card}
         from={card?.name ? "picture" : "name"}
         onDone={(made) => {
+          offer.take();
           setCard(made);
           setRedo(false);
         }}
@@ -339,6 +345,11 @@ function AccountGateSteps({ session, joining, children }) {
               queryClient.invalidateQueries({ queryKey: spaceLifeKey });
             }}
           />
+        )}
+        {FirstOffer && offer.here && (
+          <Suspense fallback={null}>
+            <FirstOffer userId={me.id} ahead={offer.ahead} />
+          </Suspense>
         )}
         {/* #344 B1: "a message from ilov3u" and the terms' one ask reach people without a space too. */}
         <AccountNotice where="settings" />

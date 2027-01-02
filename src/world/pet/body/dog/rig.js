@@ -207,7 +207,7 @@ export class Rig {
   next() {
     const one = this.way.shift();
     if (!one) return;
-    this.wait = (one[1] / 1000) / Math.sqrt(this.b.quick ?? 1);
+    this.wait = (one[1] / 1000) / Math.sqrt(this.b.quick ?? 1) / (this.brisk && !this.slow && !this.low ? 1.7 : 1); // (`brisk`: somebody calls)
     this.kick(this.pose, one[0]);
     this.aim(one[0]);
     if (!one[1]) this.way.length = 0;
@@ -567,7 +567,7 @@ export class Rig {
         this.twice = !this.twice && this.blinkAt - this.t < 0.1;
       }
     } else this.lid = 0;
-    s.lids.to = this.sleeps ? 1 : this.shut;
+    s.lids.to = this.sleeps ? 1 : Math.max(this.shut, this.dozes ?? 0); // (`dozes`: a hand on it, and it has no strength to smile)
     this.wags.step(dt, clamp(s.wag.at, 0, 1));
     for (const k of ["bn", "bf"]) (this.feet[k].glad ??= 0), (this.feet[k].glad += ((this.feet[k].may ? 1 : 0) - this.feet[k].glad) * Math.min(1, dt * 12));
     this.rests.step(dt, this.t, !(this.sleeps || this.walking || this.airborne || this.calmly));
@@ -911,8 +911,8 @@ export class Rig {
         at: top, tilt, flop: s.flop.at, yaw: s.yaw.at + this.rests.yaw.at, pitch: clamp(s.pitch.at + (m.nod ?? 0), -1.5, 1.5), gx: s.gx.at, gy: s.gy.at, lids, wink: m.wink ?? 0, joy,
         happy: joy > 0.5, jaw: clamp(Math.max(s.jaw.at, m.jaw ?? 0, (0.6 + pant * 0.16) * this.panting, glee * 0.5), 0, 1.4), tongue: Math.max(m.tongue ?? 0, this.panting, s.tongue.at, glee * 0.5), tongueSway: pant * 1.2, lickTo: m.lickTo ?? 0, licks: m.licks ?? 0,
         grin: (1 - clamp(s.lids.at, 0, 1)) * (1 - clamp(sad * 3, 0, 1)),
-        sad, snout: m.snout ?? 0, puff: (m.puff ?? 0), flap: m.flap ?? 0, flare: m.flare ?? 0, brow: Math.max(s.brow.at, m.brow ?? 0), smile: 0.25 + wag * 0.4 + this.panting * 0.4 + (m.smile ?? 0),
-        ear: s.ear.at + go("ears") + ears(0) + petted * 13 + rubs * 7 + sad * (b.ears.hangs ? 10 : 42) + (this.hearN ?? 0), ear2: s.ear2.at + go("ears") * 0.85 + ears(1) + petted * 11 + rubs * 6 + sad * (b.ears.hangs ? 10 : 42) + (this.hearF ?? 0),
+        sad, droop: b.ears.hangs ? 0 : sad * (b.ears.droops ?? 40), snout: m.snout ?? 0, puff: (m.puff ?? 0), flap: m.flap ?? 0, flare: m.flare ?? 0, brow: Math.max(s.brow.at, m.brow ?? 0), smile: 0.25 + wag * 0.4 + this.panting * 0.4 + (m.smile ?? 0),
+        ear: s.ear.at + go("ears") + ears(0) + petted * 13 + rubs * 7 + sad * (b.ears.hangs ? 10 : 26) + (this.hearN ?? 0), ear2: s.ear2.at + go("ears") * 0.85 + ears(1) + petted * 11 + rubs * 6 + sad * (b.ears.hangs ? 10 : 26) + (this.hearF ?? 0),
         earTip: clamp(s.tip.at + go("ears") * 0.8 + (m.earTip ?? 0) - ears(0) * 0.3, -60, 60), earTip2: clamp(s.tip2.at + go("ears") * 0.7 + (m.earTip ?? 0) - ears(1) * 0.3, -60, 60),
       },
       tag: clamp(s.tag.at + go("ears") * 0.5 + (m.tag ?? 0), -50, 50),

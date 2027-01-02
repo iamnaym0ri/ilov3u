@@ -7,6 +7,10 @@ import CareSheet from "./CareSheet.jsx";
 import GoneSheet from "./GoneSheet.jsx";
 import HelloSheet from "./HelloSheet.jsx";
 import { leavingKey, petHere, setPetHere } from "./usePet.js";
+import { tagText } from "../../lib/pet.js";
+import { bedOf } from "../../lib/petWear.js";
+import { setBedTall } from "./live/places.js";
+import { setHome } from "./live/things.js";
 import "./pet.css";
 import "./petCard.css";
 
@@ -51,11 +55,14 @@ export default function PetSheets({ pet, cares, how, name, collar, now, open, on
   }, [pet, home, how?.gone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const gone = Boolean(how?.gone);
+  // The bed that stands on the page is the one they chose (live/things.js draws it).
+  const bed = pet ? bedOf(cares) : null;
+  useEffect(() => void (bed && (setHome(bed, tagText(name)), setBedTall(bed))), [bed, name]);
   const its = { pet, cares, how, name, collar, now, partner, me };
   return (
     <>
-      {pet && <CareSheet {...its} open={open === "care" && !gone} onClose={close} onFilm={() => onOpen("film")} />}
-      {pet && <GoneSheet {...its} open={open === "care" && gone} onClose={close} />}
+      {pet && <CareSheet {...its} start={open === "how" ? "how" : null} open={(open === "care" || open === "how") && !gone} onClose={close} onFilm={() => onOpen("film")} />}
+      {pet && <GoneSheet {...its} open={(open === "care" || open === "how") && gone} onClose={close} />}
       {pet && <HelloSheet {...its} open={hello} onClose={() => setHello(false)} />}
       <Suspense fallback={null}>
         {open === "adopt" && <AdoptSheet taken={Boolean(pet)} partner={partner} onClose={close} />}

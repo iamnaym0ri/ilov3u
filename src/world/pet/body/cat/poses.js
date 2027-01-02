@@ -24,7 +24,7 @@ export const POSES = {
   /** Its back a bow, its nose at its own tail. */
   curl: { hip: [9, 0], back: [34, -46], short: 0.82, fat: [[1.12, 1.24], [1.1, 1.3], [1, 1.2], [1, 1]], neck: [-86, 2], head: 14, feet: { fn: 0, ff: 3, bn: 12, bf: 12 }, heel: 1, small: NONE, tuck: 1, seat: 1, arms: 1, ears: 5, tail: [-88, -140, -170, -182, -190, -204] },
   side: { hip: [-3, 0.6], back: [-2, -3], neck: [-52, 7], head: 24, roll: 1, up: { fn: [19, -2.6], ff: [23, -8], bn: [23, -2.6], bf: [27, -8] }, paws: { fn: -52, ff: -46, bn: -40, bf: -34 }, ears: 10, seat: 1, tail: [-14, 0, 6, 12, 20, 34] },
-  back: { hip: [-4, 0.8], back: [-2, 0], neck: [-20, 14], head: -128, roll: 2, up: { fn: [-17, -33], ff: [-14, -37], bn: [-3, -31], bf: [-1, -34] }, paws: { fn: -138, ff: -150, bn: -112, bf: -100 }, ears: 52, seat: 1, tail: [-14, 2, 8, 14, 24, 44] },
+  back: { hip: [-4, 0.8], back: [-2, 0], neck: [-17, 20], head: -128, roll: 2, up: { fn: [-17, -33], ff: [-14, -37], bn: [-3, -31], bf: [-1, -34] }, paws: { fn: -138, ff: -150, bn: -112, bf: -100 }, ears: 52, seat: 1, tail: [-14, 2, 8, 14, 24, 44] },
   // --- on its way
   /** Up from sitting: the weight goes over the front feet, then the back comes. */
   rise: { hip: [2, 5.4], back: [8, 14], neck: [-20, 2], head: 4, feet: { fn: -4, ff: -4, bn: 3, bf: 5 }, tail: [6, 24, 40, 50, 48, 40], ears: 4 },

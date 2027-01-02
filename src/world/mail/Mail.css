@@ -73,11 +73,6 @@ html.app-shell .mail .app-section__head { padding-bottom: 14px; }
 
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .mail-body[data-coming] > * { animation: mail-come var(--t-page) var(--go) both; }
-  .mail-body[data-coming] > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
-  .mail-body[data-coming] > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
-  .mail-body[data-coming] > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
-  .mail-body[data-coming] > :nth-child(n + 5) { animation-delay: calc(var(--stagger) * 4); }
   .mail-skeletons i { animation: mail-breathe 1.8s ease-in-out infinite alternate; }
   .mail-toast { animation: mail-toast-in var(--t-panel) var(--go) both; }
   .mail-toast[data-leaving] { animation: mail-toast-out var(--t-out) var(--leave) both; }
@@ -86,10 +81,9 @@ html.app-shell .mail .app-section__head { padding-bottom: 14px; }
   html[data-little-motion]:not([data-little-motion="off"]) .sealed .envelope-art[data-idle] .wax__shine { animation: mail-shine calc(var(--idle) * 1.5) ease-in-out 1s infinite; }
 }
 /* "little animations" off: nothing comes, turns or stamps; it's just there */
-html[data-little-motion="off"] :is(.mail-body[data-coming] > *, .mail-turn, .mail-toast, .mail-skeletons i) { animation: none; }
+html[data-little-motion="off"] :is(.mail-turn, .mail-toast, .mail-skeletons i) { animation: none; }
 .mail [data-in-view="no"] * { animation-play-state: paused !important; }
 
-@keyframes mail-come { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
 @keyframes mail-breathe { from { opacity: 0.9; } to { opacity: 0.45; } }
 @keyframes mail-toast-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96); } }
 @keyframes mail-toast-out { to { opacity: 0; transform: translate3d(0, 10px, 0); } }

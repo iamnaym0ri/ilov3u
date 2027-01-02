@@ -1,12 +1,14 @@
-// A week without anyone. How it gets up, packs a tiny bag and goes is seen once, by whoever comes first; after that its room is
-// empty, its paw prints lead away, and a note hangs there. The two bring it home by calling: each holds and calls its name,
-// whenever they come by.
+// A week without anyone: it thought the two of them were lost, and went to look for them. How it puts their picture into its
+// bundle and goes is seen once, by whoever comes first; after that its cushion is empty, its paw prints lead away, and a note
+// hangs there. The two bring it home by calling: each holds and calls its name, whenever they come by. Who has called already is
+// seen at one look: their faces, left and right of the way home.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { still } from "../../shared/edit/motion.js";
 import { haptic } from "../../lib/native.js";
-import Note from "./Note.jsx";
+import Caller, { usePictures } from "./Caller.jsx";
+import Note, { Paw } from "./Note.jsx";
 import PetStage from "./PetStage.jsx";
 import { CUSHION } from "./live/things.js";
 import { leavingKey, petHere, setPetHere, useCare } from "./usePet.js";
@@ -14,7 +16,7 @@ import { leavingKey, petHere, setPetHere, useCare } from "./usePet.js";
 const HOLD = 1100;
 
 /** Its room: with it, as it packs, or without it. */
-function Room({ pet, name, collar, how, going, seen, onLeft }) {
+function Room({ pet, name, collar, how, going, seen, onLeft, onSkip }) {
   return (
     <div className="pt-room pt-gone" data-empty={!going || undefined}>
       {seen ? (
@@ -25,15 +27,42 @@ function Room({ pet, name, collar, how, going, seen, onLeft }) {
           ))}
         </span>
       ) : (
-        <PetStage breed={pet.breed} name={name} collar={collar} how={how} tall={196} scale={1.16} foot={26} enter="leaves" onLeft={onLeft} />
+        <PetStage breed={pet.breed} name={name} collar={collar} how={how} tall={196} scale={1.16} foot={26} enter="leaves" onLeft={() => onLeft()} />
       )}
       {going ? (
-        <button type="button" className="pt-gone__skip" onClick={onLeft}>
+        <button type="button" className="pt-gone__skip" onClick={onSkip}>
           skip
         </button>
       ) : (
         <Note fresh={!seen} />
       )}
+    </div>
+  );
+}
+
+const Heart = () => (
+  <svg className="pt-heard__heart" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20.400C6.400 16.600 3.200 13.400 3.200 9.600 3.200 6.900 5.300 4.900 7.800 4.900c1.800 0 3.300 1 4.200 2.500.900-1.500 2.400-2.500 4.200-2.500 2.500 0 4.600 2 4.600 4.700 0 3.800-3.200 7-8.800 10.800Z" fill="currentColor" stroke="var(--surface)" strokeWidth="2.400" strokeLinejoin="round" paintOrder="stroke" />
+  </svg>
+);
+/** You and your partner, and between you what there is to do. */
+function Two({ mine, theirs, partner, children }) {
+  const pictures = usePictures();
+  const one = (own, called, name) => (
+    <span className="pt-heard__one" data-called={called || undefined}>
+      <span className="pt-heard__face">
+        <Caller mine={own} picture={own ? pictures.mine : pictures.theirs} name={name} size={46} />
+        {called && <Heart />}
+      </span>
+      {name}
+      <span className="sr-only">{called ? "called it" : "hasn’t called yet"}</span>
+    </span>
+  );
+  return (
+    <div className="pt-heard">
+      {one(true, mine, "you")}
+      {children}
+      {one(false, theirs, partner)}
     </div>
   );
 }
@@ -55,9 +84,9 @@ export default function GoneSheet({ open, pet, how, name, collar, partner, onClo
     setScene(fresh ? "going" : "seen");
     if (!fresh) setPetHere({ seen: { ...petHere().seen, left: key } });
   }, [open, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const left = () => {
+  const left = (then = "gone") => {
     setPetHere({ seen: { ...petHere().seen, left: key } });
-    setScene("gone");
+    setScene(then);
   };
 
   const call = () => {
@@ -100,21 +129,34 @@ export default function GoneSheet({ open, pet, how, name, collar, partner, onClo
   const going = scene === "going";
   return (
     <>
-      <EditSheet open={open} doneOnly title={going ? name : `${name}’s basket is empty`} onClose={onClose}>
+      <EditSheet open={open} doneOnly title={going ? name : `${name} went to look for you`} onClose={onClose}>
         <div className="pt-sheet pt-sheet--gone">
-          <Room {...{ pet, name, collar, how, going }} seen={scene === "seen"} onLeft={left} />
+          <Room {...{ pet, name, collar, how, going }} seen={scene === "seen"} onLeft={left} onSkip={() => left("seen")} />
           <div className="pt-gone__call" data-shut={going || undefined} inert={going}>
             <div>
               {mine ? (
-                <p className="pt-small" aria-live="polite">
-                  it heard you. now it’s listening for {partner}.
-                </p>
+                <>
+                  <p className="pt-small" aria-live="polite">
+                    it heard you and turned round. now it’s listening for {partner}.
+                  </p>
+                  <Two {...{ mine, theirs, partner }}>
+                    <span className="pt-heard__way" aria-hidden="true">
+                      {[0, 1, 2, 3, 4, 5].map((k) => (
+                        <i key={k} data-lit={k > 2 || undefined} style={{ transform: `translateY(${k % 2 ? 5 : -5}px) rotate(-76deg)` }}>
+                          <Paw size={15} />
+                        </i>
+                      ))}
+                    </span>
+                  </Two>
+                </>
               ) : (
                 <>
-                  <p className="pt-small">{theirs ? `${partner} called ${name}. it’s listening for you too.` : `${name} comes home when you’ve both called. you first, or ${partner}.`}</p>
-                  <button ref={button} type="button" className="pt-call" aria-label={`call ${name}`} onPointerDown={start} onPointerUp={stop} onPointerCancel={stop} onContextMenu={(event) => event.preventDefault()} onClick={(event) => event.detail === 0 && call()}>
-                    <span>call {name}</span>
-                  </button>
+                  <p className="pt-small">{theirs ? `${partner} has called, and ${name} turned round. it’s listening for you too.` : `it thought you two were lost. call it, each of you, and it comes home.`}</p>
+                  <Two {...{ mine, theirs, partner }}>
+                    <button ref={button} type="button" className="pt-call" aria-label={`call ${name}`} onPointerDown={start} onPointerUp={stop} onPointerCancel={stop} onContextMenu={(event) => event.preventDefault()} onClick={(event) => event.detail === 0 && call()}>
+                      <span>call {name}</span>
+                    </button>
+                  </Two>
                   <p className="pt-small">{short ? "a little longer: it’s far away" : "press and hold"}</p>
                 </>
               )}

@@ -3,6 +3,8 @@
 // Each has its own sheet (`box`), its place in the room (`at`: left, top, width, in the room's units) and its outline (`edge`), which
 // is all that shows of it until then.
 
+import { EXTRAS } from "./extras.js";
+
 const PAINT = {
   r: ["#e34a63", "#bd2a49", "#f68c9b", "#8c1b38"], // love red
   p: ["#fbd0d2", "#f0aeb6", "#fff0ee", "#a8475c"], // rose
@@ -276,7 +278,7 @@ export const THINGS = {
 
 /** One of them on its own sheet. `part`: the basket's "back" or "front"; `room`: what it needs to know (a date, a feeling). */
 export function Thing({ of, part = "draw", about, className = "", box = null }) {
-  const thing = THINGS[of];
+  const thing = of in THINGS ? THINGS[of] : EXTRAS[of];
   const [w, h] = thing.box;
   return (
     <svg className={`fs-thing ${className}`.trim()} viewBox={(box ?? [0, 0, w, h]).join(" ")} aria-hidden="true" focusable="false">
@@ -293,11 +295,14 @@ export function Thing({ of, part = "draw", about, className = "", box = null }) 
   );
 }
 /** Where it'll stand: its outline, in pencil. */
-export const Edge = ({ of }) => (
-  <svg className="fs-edge" viewBox={[0, 0, ...THINGS[of].box].join(" ")} aria-hidden="true" focusable="false">
-    <path d={THINGS[of].edge} />
-  </svg>
-);
+export const Edge = ({ of }) => {
+  const { box, edge } = THINGS[of] ?? EXTRAS[of];
+  return (
+    <svg className="fs-edge" viewBox={[0, 0, ...box].join(" ")} aria-hidden="true" focusable="false">
+      <path d={edge} />
+    </svg>
+  );
+};
 
 // ---------- the moving boxes ----------
 

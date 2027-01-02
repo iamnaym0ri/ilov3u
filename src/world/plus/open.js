@@ -22,6 +22,10 @@ export function openPaywall(reason = "settings", about = {}) {
   return true;
 }
 
+/** By itself, the one time after the intro (firstOffer.js): may it open now? `plans`: the store's cards, as far as they've come. */
+export const mayOffer = ({ on = PLUS_ON, joining = false, space = false, said = false, plus = null, plans = null }) =>
+  Boolean(on && !joining && !space && !said && plus && !plus.on && plans?.length);
+
 export const WELCOME_EVENT = "ilov3u:plus-welcome";
 
 /** "welcome back" after a restore from settings. */

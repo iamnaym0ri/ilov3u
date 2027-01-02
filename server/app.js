@@ -9,6 +9,7 @@ import { clientIp } from "./auth/rateLimit.js";
 import { sessionRoutes } from "./routes/session.js";
 import { meRoutes } from "./routes/me.js";
 import { gamesRoutes } from "./routes/games.js";
+import { pictureRoutes } from "./routes/pictures.js";
 import { jobRoutes } from "./routes/jobs.js";
 import { pushRoutes } from "./routes/push.js";
 import { mediaLocalRoutes, mediaRoutes } from "./routes/media.js";
@@ -91,6 +92,8 @@ app.route("/demo", demoRoutes);
 app.route("/session", sessionRoutes);
 // Signed web-bundle updates: public, behind APP_UPDATES (routes/appBundle.js).
 app.route("/app-bundle", appBundleRoutes);
+// The question cards' pictures: public, the same for everyone (routes/pictures.js).
+app.route("/pictures", pictureRoutes);
 
 // Signed in, with or without a space (sections 1-8). The age question comes first for everything
 // but the account itself and its devices.
@@ -117,7 +120,7 @@ app.route("/webhooks/revenuecat", revenuecatRoutes);
 
 // The space: its life (GET, leave, reopen) for anyone who has or just had one; the live bits for
 // members only.
-const SPACE_LIVE = new Set(["/api/space/typing", "/api/space/live", "/api/space/presence", "/api/space/thumb"]);
+const SPACE_LIVE = new Set(["/api/space/typing", "/api/space/live", "/api/space/presence", "/api/space/thumb", "/api/space/pet"]);
 app.use("/space", requireAccount());
 app.use("/space/*", (c, next) => (SPACE_LIVE.has(c.req.path) ? requireMember() : requireAccount())(c, next));
 app.route("/space", spaceRoutes);

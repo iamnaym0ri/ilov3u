@@ -75,6 +75,24 @@ export async function countPlay(db, game, now = new Date()) {
     .onConflictDoUpdate({ target: [gameStats.game, gameStats.week], set: { plays: sql`${gameStats.plays} + 1` } });
 }
 
+/**
+ * The question cards answered in one sitting, deck by deck (`{ ml: { n, far } }`, routes/games.js checks them): added to this week's
+ * totals of everyone, as a game's plays are, so it shows when a deck needs more of them. `far`: how much of it these two have been
+ * through, in tenths. No space, no person, no question.
+ */
+export async function countCards(db, decks, now = new Date()) {
+  const week = weekOf(now);
+  const rows = Object.entries(decks).flatMap(([deck, { n, far }]) => [
+    { game: `ask-${deck}`, week, plays: n },
+    { game: `ask-${deck}-far-${far}`, week, plays: 1 },
+  ]);
+  if (!rows.length) return;
+  await db
+    .insert(gameStats)
+    .values(rows)
+    .onConflictDoUpdate({ target: [gameStats.game, gameStats.week], set: { plays: sql`${gameStats.plays} + excluded.plays` } });
+}
+
 /** Puts the stickers `granted` earned into the space's sticker book, as `me`'s, and their cards. */
 export async function giveStickers(db, me, game, granted, { now = new Date() } = {}) {
   const cards = [];

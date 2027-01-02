@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import JarCard from "./home/JarCard.jsx";
 import Letters from "./home/Letters.jsx";
 import Notes from "./home/Notes.jsx";
@@ -26,8 +26,6 @@ function waiting(letters, notes) {
 }
 const newest = (key) => (a, b) => String(b[key] ?? "").localeCompare(String(a[key] ?? ""));
 
-let arrived = false; // the page's own coming in, once each time the app opens
-
 export default function MailHome({ mail, stats, jar, jarAct, onOpenLetter, onOpenNote, onPull, onWrite, onCancelNote, cancelling }) {
   const people = useMailPeople();
   const { upcoming } = mail;
@@ -38,14 +36,6 @@ export default function MailHome({ mail, stats, jar, jarAct, onOpenLetter, onOpe
 
   const body = useRef(null);
   useSoft(body);
-  // The first time in: the page comes up once, a piece at a time.
-  const [coming, setComing] = useState(() => !arrived);
-  useEffect(() => {
-    arrived = true;
-    const timer = setTimeout(() => setComing(false), 900);
-    return () => clearTimeout(timer);
-  }, []);
-
   const from = people.partner.name.toLowerCase();
   const theirs = mail.letters.length + mail.written.length;
   const subtitle = waiting(unreadLetters, unreadNotes) ?? (theirs + notes.length ? "everything you two have written, kept right here" : "your little mailbox for two");
@@ -55,7 +45,7 @@ export default function MailHome({ mail, stats, jar, jarAct, onOpenLetter, onOpe
         <h1 className="app-section__title">notes &amp; letters</h1>
         <p className="app-section__subtitle">{subtitle}</p>
       </header>
-      <div ref={body} className="app-section__body mail-body" data-coming={coming || undefined}>
+      <div ref={body} className="app-section__body mail-body">
         <JarCard key="jar" jar={jar} since={mail.jarSince} act={jarAct} onPull={onPull} />
         <WriteScenes key="write" name={from} onWrite={onWrite} />
         <Letters key="letters" letters={letters} count={theirs ? exchanged(stats, "letters", theirs) : 0} onOpen={onOpenLetter} onWrite={onWrite} />

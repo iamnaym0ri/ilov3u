@@ -1,0 +1,51 @@
+/* Free and plus side by side (Table.jsx). The two columns are the picture's evening and its day; the thread hangs between them. */
+.in-f { --eve: #33346a; --eve-ink: #f6edff; --day: #ffe9a8; --day-ink: #85152f; padding: 4px 16px 20px; color: var(--text); -webkit-user-select: text; user-select: text; }
+:root[data-scheme="dark"] .in-f { --eve: #2b2c5c; --day: #ffe2a0; }
+.in-f table { width: 100%; max-width: 440px; margin: 0 auto; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.in-f :is(th, td) { box-sizing: border-box; padding: 0; text-align: left; font-weight: 500; }
+.in-f thead td { width: auto; }
+.in-f .in-f__head { width: 72px; }
+.in-f .in-f__head--plus { width: 84px; }
+
+/* the two words stay at the top while the rows go by */
+.in-f thead :is(td, th) { position: sticky; z-index: 2; top: -1px; height: 52px; background: var(--surface); } /* (as high as the cross that stays over it) */
+.in-f .in-f__head { text-align: center; font: 700 23px/1 var(--font-hand); }
+.in-f .in-f__head--free { background: radial-gradient(circle at 100% 100%, var(--eve) 15.500px, var(--surface) 16px) 0 0 / 16px 16px no-repeat, linear-gradient(var(--eve), var(--eve)); color: var(--eve-ink); }
+.in-f .in-f__head--plus { background: radial-gradient(circle at 0 100%, var(--day) 15.500px, var(--surface) 16px) 100% 0 / 16px 16px no-repeat, linear-gradient(var(--day), var(--day)); color: var(--day-ink); }
+
+.in-f tbody th { padding: 5px 10px 5px 0; font-size: 14.500px; line-height: 18px; color: var(--text); text-wrap: pretty; }
+.in-f tbody tr:not(.in-f__part) > * { height: 34px; }
+.in-f .in-f__part th { padding: 16px 0 5px; font: 700 20px/24px var(--font-hand); white-space: nowrap; }
+.in-f tbody:first-of-type .in-f__part th { padding-top: 0; }
+.in-f__part span { display: inline-grid; place-items: center; width: 32px; height: 28px; margin: 0 7px 0 -2px; vertical-align: -7px; }
+.in-f__part span svg { display: block; max-width: 32px; max-height: 32px; }
+
+.in-f .in-f__cell { position: relative; padding: 0 3px; text-align: center; font-size: 13.500px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; }
+.in-f .in-f__cell--free { background: var(--eve); box-shadow: 0 1px var(--eve); color: var(--eve-ink); }
+.in-f .in-f__cell--plus { background: var(--day); box-shadow: 0 1px var(--day); color: var(--day-ink); } /* (the shadow: no hairline between two rows) */
+.in-f .in-f__cell--plus[data-more] { font-size: 15.500px; font-weight: 800; }
+.in-f__cell > svg { display: block; width: 19px; height: 19px; margin: 0 auto; fill: #b9a8e6; }
+.in-f__cell--plus > svg { fill: #d2789a; }
+.in-f__cell--plus[data-more] > svg { width: 22px; height: 22px; fill: #c5284c; }
+.in-f__cell > i { display: block; width: 11px; height: 2px; margin: 0 auto; border-radius: 1px; background: currentColor; opacity: .38; }
+/* the thread */
+.in-f .in-f__cell--plus::before, .in-f .in-f__head--plus::before { content: ""; position: absolute; left: -1.250px; top: 0; bottom: -1px; width: 2.500px; background: #c5284c; }
+.in-f tfoot td { height: 26px; }
+.in-f tfoot .in-f__cell { box-shadow: none; }
+.in-f tfoot .in-f__cell--free { border-radius: 0 0 0 16px; }
+.in-f tfoot .in-f__cell--plus { border-radius: 0 0 16px; }
+.in-f tfoot .in-f__cell--plus::before { bottom: 8px; }
+.in-f tfoot svg { position: absolute; left: -11px; bottom: -8px; width: 22px; height: 22px; fill: #c5284c; }
+
+.in-f section { max-width: 440px; margin: 20px auto 0; }
+.in-f h3 { position: sticky; z-index: 2; top: -1px; margin: 0 0 4px; padding-left: 50px; background: var(--surface); font: 700 21px/52px var(--font-hand); color: var(--text); white-space: nowrap; }
+.in-f__good { display: grid; gap: 11px; max-width: 440px; margin: 0 auto; padding: 0; list-style: none; }
+.in-f__good li { display: flex; align-items: center; gap: 11px; }
+.in-f__good li > span { flex: none; display: grid; place-items: center; width: 34px; height: 34px; }
+.in-f__good svg { display: block; width: 34px; height: 34px; }
+.in-f__good p { margin: 0; font-size: 14.500px; line-height: 19px; text-wrap: pretty; }
+.in-f__good :is(b, small) { display: block; font-size: 13.500px; font-weight: 600; line-height: 18px; color: var(--primary-ink); }
+.in-f__good small { font-weight: 500; color: var(--text-muted); }
+.in-f__good--mend { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border-strong); }
+.in-f__word { max-width: 440px; margin: 22px auto 0; text-align: center; }
+.in-f__word p { margin: 0 0 9px; font: 700 17px/22px var(--font-hand); color: var(--primary-ink); text-wrap: balance; }

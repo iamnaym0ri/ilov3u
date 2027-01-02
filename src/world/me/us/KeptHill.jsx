@@ -14,7 +14,7 @@ import { Cards, Holder, turnsOf } from "./roadStands.jsx";
 import { WIDE, crossing, hill, placeIn, pointsOf, wayOf } from "./roadWay.js";
 import { between, inkOn } from "./sky.js";
 
-const Ground = memo(function Ground({ id, row, last, next, i, x, before, after, look, spots }) {
+export const Ground = memo(function Ground({ id, row, last, next, i, x, before, after, look, spots }) {
   const { h, season, nth } = row;
   const p = look.p;
   const [land, below] = [look.land(row), look.land(next)];

@@ -9,6 +9,8 @@
 // Nothing here imports the slideshow: the front door reads this before it loads anything.
 
 export const SEEN = "ilov3u:intro-seen";
+/** How many pages it has (pages.js): the sign-in behind it shows as many dots. (scripts/test-intro.mjs compares them.) */
+export const INTRO_PAGES = 7;
 
 const storage = () => {
   try {

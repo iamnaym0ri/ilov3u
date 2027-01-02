@@ -1,0 +1,52 @@
+/* The shrine to try (Shrine.jsx). What's in it is styled where it belongs (shrine/stage). */
+.tr-shr { --app-safe-top: 0px; --tray: 92px; --dye: var(--dye-l); --light: var(--light-l); --pal-soft: var(--pal-soft-l); --pal-line: var(--pal-line-l); --pal-accent: var(--pal-accent-l); --thread: #c5284c; position: absolute; inset: 0; overflow: hidden; touch-action: manipulation; }
+.tr-shr[data-side="dark"] { --light: var(--light-d); --pal-accent: var(--pal-accent-d); --it-shadow: rgb(8 2 5 / .3); --it-steam: rgb(250 230 236 / .62); --it-spark: #ffdc8c; --thread: #ff8fa6; }
+:root[data-scheme="dark"] .tr-shr { --dye: var(--dye-d); --pal-soft: var(--pal-soft-d); --pal-line: var(--pal-line-d); }
+/* the place stands behind, down to the tray */
+.tr-shr > .scene { position: absolute; inset: 0 0 calc(var(--tray) - 22px); }
+.tr-shr button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.tr-shr__name { position: absolute; left: 0; right: 0; top: 10px; display: grid; justify-items: center; pointer-events: none; }
+.tr-shr__name .name-art { height: 40px; }
+.tr-shr__name :is(.shrine-name__swash, .nl) { display: block; width: 150px; height: 16px; margin-top: -4px; color: var(--thread); }
+.tr-shr__name .shrine-name__swash :is(.art-ruby, .art-swash__line) { fill: currentColor; stroke: none; }
+.tr-shr[data-side="dark"] .name-art { --ink: #fff1e4; }
+
+.tr-shr__portrait { position: absolute; left: calc(50% - 80px); top: 62px; width: 160px; }
+.tr-shr__portrait .shrine-portrait { margin: 0; }
+.tr-shr__portrait .shrine-portrait__frame { width: calc(108px + (var(--tr-tall, 380px) - 380px) * .6); }
+
+/* the shelf: its things stand on `bottom` of this strip */
+.tr-shr__shelf { --it-w: 56px; position: absolute; left: 10px; right: 10px; bottom: calc(var(--tray) + 24px); height: 12px; }
+.tr-shr__shelf .ledge__shelf { top: 4px; }
+.tr-shr__thing { position: absolute; z-index: 1; bottom: -2px; width: var(--it-w); transform: translateX(-50%); }
+.tr-shr__thing > span { position: relative; display: block; transform-origin: 50% 93%; }
+.tr-shr__thing[data-away] { opacity: .35; }
+.tr-shr__glow { position: absolute; left: 13%; bottom: -46px; width: 190px; height: 190px; margin-left: -95px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 138 / .8), rgb(255 204 118 / .3) 42%, rgb(255 204 118 / .07) 74%, transparent); opacity: 0; transition: opacity 1.2s ease-out; pointer-events: none; }
+.tr-shr[data-side="dark"] .tr-shr__glow { opacity: 0; background: radial-gradient(closest-side, rgb(255 206 122 / .5), rgb(248 170 72 / .24) 40%, rgb(236 146 54 / .05) 76%, transparent); }
+.tr-shr .tr-shr__glow[data-on] { opacity: 1; }
+.tr-shr__spot { position: absolute; z-index: 0; bottom: 0; width: 40px; height: 12px; margin-left: -20px; border-radius: 50%; background: color-mix(in oklab, var(--it-flame-light) 62%, transparent); box-shadow: inset 0 0 0 2px var(--it-flame-mid); opacity: .85; transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); }
+.tr-shr__spot[data-over] { opacity: 1; transform: scale(1.35); }
+.tr-shr__held { --it-w: 64px; position: absolute; z-index: 30; left: -32px; top: -58px; width: 64px; pointer-events: none; }
+
+/* the tray */
+.tr-shr__tray { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--tray); border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: 0 -1px 0 color-mix(in srgb, var(--text) 7%, transparent), 0 -8px 20px -14px var(--shadow); }
+.tr-shr__tabs { display: flex; justify-content: center; gap: 2px; height: 34px; }
+.tr-shr__tabs button { position: relative; height: 44px; margin-top: -4px; padding: 0 13px; color: var(--text-muted); font: 600 14px/1 var(--font-ui); }
+.tr-shr__tabs span { position: relative; display: block; padding: 5px 2px; }
+.tr-shr__tabs span::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 2.5px; border-radius: 2px; background: var(--primary); opacity: 0; transform: scaleX(.3); transition: opacity .16s, transform .24s cubic-bezier(.3, 1.3, .5, 1); }
+.tr-shr__tabs [aria-pressed="true"] { color: var(--text); }
+.tr-shr__tabs [aria-pressed="true"] span::after { opacity: 1; transform: none; }
+.tr-shr__row { display: flex; justify-content: center; gap: 8px; height: 56px; animation: tr-shr-row .24s ease-out both; }
+.tr-shr__row > button { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; touch-action: none; }
+.tr-shr__row[data-tab="gifts"] > button { background: var(--surface-sunken); }
+.tr-shr__row > button:active { transform: scale(.95); }
+.tr-shr__gift { --it-w: 38px; width: 38px; transition: opacity .16s, transform .2s; }
+[data-away] > .tr-shr__gift { opacity: .25; transform: scale(.86); }
+.tr-shr__row .frame-thumb { --thumb: 42px; height: 50px; }
+.tr-shr__row > [aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--primary); }
+.tr-shr__place > .backdrop-thumb { border-radius: 13px; }
+.tr-shr__row .pl-mark { top: -3px; right: -3px; }
+@keyframes tr-shr-row { from { opacity: 0; transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .tr-shr__row { animation: none; } }
+html[data-little-motion="off"] .tr-shr__row { animation: none; }

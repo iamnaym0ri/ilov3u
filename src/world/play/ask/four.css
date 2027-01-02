@@ -1,0 +1,49 @@
+/* The card with four pictures (Four.jsx). The pictures are square-ish and take what room the card has; under each its name waits for it. */
+.qa-face[data-how="see"] { padding-inline: 15px; }
+.qa-face[data-how="see"]:not(.qa-face--said) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.qa-face[data-how="see"]:not(.qa-face--said) .qa-face__q { padding: 5px 6px 2px; }
+.qa-face[data-how="see"] .qa-q { font-size: 29px; }
+.qa-face[data-how="see"] .qa-q[data-small] { font-size: 24px; }
+.qa-four { grid-area: how; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; }
+.qa-four[data-said], .qa-four:not([data-step]):not([data-said]) { grid-template-rows: minmax(0, 1fr); }
+.qa-four__ask { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; margin: 0; color: var(--qa-ink); font: 700 16px/1.2 var(--font-ui); }
+.qa-four__ask > span:last-child { animation: qa-say var(--t-small) var(--go) backwards; }
+.qa-four__half { flex: none; width: 27px; height: 26px; }
+.qa-four__half .qa-half { width: 100%; height: 100%; }
+.qa-four__half[data-thinking] .qa-half { animation: qa-think 1.500s var(--move) infinite; }
+.qa-four__grid { display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 9px; min-height: 0; }
+.qa-four__one { position: relative; display: block; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 15px; background: none; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--pop), opacity var(--t-small) linear; }
+button.qa-four__one { cursor: pointer; touch-action: manipulation; }
+button.qa-four__one:active { transform: scale(0.965); transition-duration: var(--t-tap); }
+.qa-four__pic { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit; background: linear-gradient(155deg, var(--qa-soft), color-mix(in srgb, var(--qa-lit) 55%, var(--qa-soft))); box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--qa-back) 60%, transparent); }
+.qa-four__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--t-small) linear; -webkit-user-drag: none; }
+.qa-four__pic[data-there] img { opacity: 1; }
+/* (its name, where the picture takes its time or can't be had; the picture lies over it) */
+.qa-four__name { padding: 6px 10px 40px; color: var(--qa-ink); font: 700 20px/1.14 var(--font-hand); text-wrap: balance; animation: qa-four-name var(--t-small) 700ms linear backwards; }
+@keyframes qa-four-name { from { opacity: 0; } }
+/* a frame round what was taken, drawn over the picture so nothing moves */
+.qa-four__one::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3.500px var(--qa-mine), inset 0 0 0 5px #fff; opacity: 0; transform: scale(1.03); transition: opacity var(--t-tap) linear, transform var(--t-small) var(--pop); pointer-events: none; }
+.qa-four__one[data-guess]::after { box-shadow: inset 0 0 0 3.500px var(--qa-theirs), inset 0 0 0 5px #fff; }
+.qa-four__one[data-mine][data-guess]::after { box-shadow: inset 0 0 0 3.500px var(--qa-theirs), inset 0 0 0 7px var(--qa-mine), inset 0 0 0 8.500px #fff; }
+.qa-four__one:is([data-mine], [data-guess])::after { opacity: 1; transform: none; }
+.qa-four__given { position: absolute; z-index: 2; left: 50%; bottom: 9px; width: 50px; height: 48px; margin-left: -25px; pointer-events: none; filter: drop-shadow(0 2px 3px #4a171f66); }
+.qa-four__given .qa-half { position: absolute; inset: 0; width: 100%; height: 100%; animation: qa-four-in 340ms var(--pop) backwards; }
+@keyframes qa-four-in { from { opacity: 0; transform: translateY(-22px) scale(1.25); } }
+.qa-four[data-step="done"] .qa-four__one:not([data-mine]):not([data-guess]) { opacity: 0.5; }
+/* turned over */
+.qa-four[data-said] .qa-four__one:not([data-took]) { opacity: 0.62; }
+.qa-four[data-said] .qa-four__one:not([data-took]) .qa-four__pic { filter: saturate(0.6); }
+.qa-four .qa-side__by { inset: auto 6px 7px; flex-wrap: wrap; }
+.qa-four .qa-by { padding-right: 9px; font-size: 13.5px; }
+.qa-four__thought { position: absolute; z-index: 2; left: 50%; bottom: 8px; max-width: calc(100% - 12px); padding: 5px 10px; border-radius: 99px; background: var(--qa-paper); color: var(--qa-write); font: 700 13px/1.15 var(--font-ui); white-space: nowrap; transform: translateX(-50%); }
+.qa-side-down .qa-four__thought { animation: qa-count 300ms 760ms var(--pop) backwards; }
+.qa-face[data-how="see"] .qa-verdict { font-size: 32px; }
+@media (max-height: 700px) {
+  .qa-face[data-how="see"] .qa-kick > :first-child { zoom: 0.72; }
+  .qa-face[data-how="see"] .qa-q { font-size: 25px; }
+  .qa-four__ask { min-height: 27px; font-size: 15px; }
+  .qa-face[data-how="see"] .qa-verdict { margin: 8px 0 0; font-size: 27px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-four__one::after, .qa-four__pic img { transition: none; }
+}

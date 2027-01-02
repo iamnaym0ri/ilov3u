@@ -185,6 +185,44 @@ const Pet = ({ round }) => {
   );
 };
 
+// ---- two taps on the floor, and it comes running
+const Called = () => (
+  <>
+    <Cloth is={art.RoomCloth} name="room" />
+    <span className="set-bit set-bit--deal" style={{ left: 0, top: 0, width: 340, height: 270, "--set-x": "190px", animationDelay: "1500ms", animationDuration: "620ms" }}>
+      <Bit is={art.Tail} name="tail" box={art.TAIL} x={186} y={160} w={62} move="wag" late={2100} from="20% 88%" />
+      <Bit is={art.Body} name="body" box={art.BODY} x={114} y={146} w={100} />
+      <Bit is={art.Face} name="face" box={art.FACE} x={112} y={84} w={104} move="nod" late={2100} from="50% 84%">
+        <span className="set-glad" style={{ animationDelay: "2100ms" }}>
+          <Painted id="set:new:glad" box={art.FACE} width={104}>
+            <art.Face glad />
+          </Painted>
+        </span>
+      </Bit>
+    </span>
+    <Bit is={art.Love} name="love" box={art.LOVE} x={92} y={104} w={26} move="given" late={2450} />
+    <Bit is={art.Hand} name="hand" box={art.HAND} x={62} y={176} w={54} move="twice" late={300} />
+  </>
+);
+
+// ---- the seven places of the look around, one after the other
+const PLACES = [["turn", 45, 150], ["wait", 82, 106], ["make", 128, 78], ["card", 180, 70], ["thumbs", 228, 92], ["button", 244, 138], ["call", 212, 178]];
+const Around = () => (
+  <>
+    <Cloth is={art.QuietCloth} name="quiet" />
+    {PLACES.map(([of, x, y], i) => (
+      <Bit key={of} is={art.Knack} name="knack" box={art.KNACK} x={x} y={y} w={50} move="stand" late={350 + i * 230}>
+        <span className="set-knack">
+          <Painted id={`set:new:knack:${of}`} box={[0, 0, 56, 45]} width={34}>
+            <Drawn of={of} />
+          </Painted>
+        </span>
+      </Bit>
+    ))}
+    <Bit is={art.Hand} name="hand" box={art.HAND} x={232} y={196} w={54} move="hand" late={2100} />
+  </>
+);
+
 // ---- this chest: its drawers come open one by one
 const DRAWERS = [
   { y: 115, icons: ["bell", "look"] },
@@ -246,7 +284,9 @@ export const Bows = () => (
  * changes this list and NEWS_ROUND (seen.js): then the dot on settings' row is there again until it was opened once.
  */
 export const NEWS = [
-  { key: "questions", title: "questions for the two of you", words: "you both answer, and the card turns over. in play, under your sketchbook.", Scene: Questions, needs: "ask" },
+  { key: "called", title: "it comes when you call", words: "tap twice where nothing else is, and your pet comes running. it’s the same one on both your phones.", Scene: Called, needs: "pet" },
+  { key: "questions", title: "so many more questions", words: "nearly 4,000 cards now. one you’ve both answered doesn’t come back.", Scene: Questions, needs: "ask" },
+  { key: "around", title: "a look around, with things to try", words: "seven little windows, and nothing you do in them is sent. it’s further down, in “ilov3u”.", Scene: Around },
   { key: "little", title: "little things nobody tells you", words: "tap twice on a message: a heart. there’s more in “what’s what”, further down.", Scene: LittleThings },
   { key: "flowers", title: "flowers that look like flowers", words: "petals, veins and all. send one, and look closely.", Scene: Flowers },
   { key: "wardrobe", title: "a whole new wardrobe", words: "dresses, coats, something for the stars. the paper doll won’t know what to pick.", Scene: Wardrobe },

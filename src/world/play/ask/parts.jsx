@@ -23,6 +23,9 @@ export function useTwo() {
 }
 export const Who = ({ one, size, flip = false, ring = true }) => <Photo picture={one.picture} name={one.initial} ring={ring ? one.ring : undefined} size={size} flip={flip} />;
 
+/** Who said it: their face and their name. */
+export const By = ({ who, two, says = "" }) => <span className="qa-by" data-who={who}><Who one={two[who]} size={26} ring={false} /><span>{who === "me" ? "you" : two.them.short}</span>{says}</span>;
+
 // ---------------------------------------------------------------- the heart in two halves
 const LEFT = "M24 11.500C30.500 19 17.500 27.500 24 40.500C23.200 40.500 4.500 29.200 4.500 15.800A10.200 10.200 0 0 1 24 11.500Z";
 const RIGHT = "M24 11.500C30.500 19 17.500 27.500 24 40.500C24.800 40.500 43.500 29.200 43.500 15.800A10.200 10.200 0 0 0 24 11.500Z";

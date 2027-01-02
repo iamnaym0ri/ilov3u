@@ -1,6 +1,6 @@
 // Where the plus paywall and "it's yours" open (lists/83), once, in the app's shell: when somebody wants to keep a plus
 // thing (gate.jsx) or from settings; then, once the store says yes, the welcome, and straight back to that thing, put on.
-// Never after the intro, and never for somebody who has plus. PLUS_ON off: nothing here is drawn, fetched or listened for.
+// Never by itself (the one time it does, before there's an app, is First.jsx), and never for somebody who has plus. PLUS_ON off: nothing here is drawn, fetched or listened for.
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAccount, useNames } from "../../lib/account.js";
 import { tellNativeLimits } from "../../lib/core.js";

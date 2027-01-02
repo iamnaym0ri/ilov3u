@@ -1,0 +1,39 @@
+/* Somebody calls the pet over from the other phone (CallBubble.jsx). It comes in from the edge of the screen, and its name is called out letter by letter. */
+.pt-callout { --pt-callout: #fffaf3; --pt-ink: #46152a; position: fixed; z-index: 95; pointer-events: none; }
+.pt-callout[data-way="right"] { right: max(6px, env(safe-area-inset-right)); }
+.pt-callout[data-way="left"] { left: max(6px, env(safe-area-inset-left)); }
+.pt-callout__in { position: relative; display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 9px 7px 15px; border: 2.600px solid var(--pt-ink); border-radius: 26px 23px 25px 24px / 25px 26px 22px 27px; background: var(--pt-callout); box-shadow: 0 5px 16px rgb(70 21 42 / .18); animation: pt-callout-in .56s cubic-bezier(.25, 1.500, .45, 1) both; }
+.pt-callout__in::after { content: ""; position: absolute; left: 18px; right: 44%; top: 4px; height: 7px; border-top: 2px solid #ffffff; border-radius: 50%; opacity: .9; }
+.pt-callout[data-way="right"] .pt-callout__in { flex-direction: row-reverse; transform-origin: 100% 100%; --pt-from: 84px; }
+.pt-callout[data-way="left"] .pt-callout__in { padding: 6px 15px 7px 9px; transform-origin: 0% 100%; --pt-from: -84px; }
+.pt-callout__tail { position: absolute; bottom: -24px; overflow: visible; }
+.pt-callout[data-way="right"] .pt-callout__tail { right: 1px; }
+.pt-callout[data-way="left"] .pt-callout__tail { left: 1px; transform: scaleX(-1); }
+.pt-callout .pt-caller { --surface: #fffaf3; }
+.pt-callout[data-leaves] .pt-callout__in { animation: pt-callout-out .26s cubic-bezier(.5, 0, .9, .5) both; }
+@keyframes pt-callout-in { 0% { transform: translate3d(var(--pt-from), 10px, 0) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes pt-callout-out { 30% { transform: translate3d(0, -2px, 0) scale(1.040); opacity: 1; } 100% { transform: translate3d(var(--pt-from), 8px, 0) scale(.4); opacity: 0; } }
+
+.pt-cry { display: inline-flex; align-items: baseline; color: #c02343; font: 700 25px/1.1 var(--font-hand); white-space: pre; }
+.pt-cry > span { display: inline-block; transform: translate3d(0, var(--up), 0); animation: pt-cry .5s calc(120ms + var(--k) * 46ms) cubic-bezier(.3, 1.700, .5, 1) backwards, pt-cry-on .62s calc(700ms + var(--k) * 46ms) ease-in-out 1; }
+@keyframes pt-cry { from { transform: translate3d(0, .5em, 0) scale(.2); opacity: 0; } }
+@keyframes pt-cry-on { 40% { transform: translate3d(0, calc(var(--up) - .17em), 0) scale(1.060); } }
+
+/* This person calls it, and it's over there. */
+.pt-shout { position: fixed; z-index: 95; width: 0; height: 0; pointer-events: none; }
+.pt-shout > span { position: absolute; left: -150px; top: 0; display: flex; align-items: center; justify-content: center; gap: 8px; width: 300px; animation: pt-shout 1.300s cubic-bezier(.3, .1, .5, 1) both; }
+/* (Cut out like a sticker: to be read over anything, by day and by night.) */
+.pt-shout .pt-cry { --pt-edge: #fffaf3; font-size: 29px; text-shadow: 2.2px 0 var(--pt-edge), -2.2px 0 var(--pt-edge), 0 2.2px var(--pt-edge), 0 -2.2px var(--pt-edge), 1.600px 1.600px var(--pt-edge), -1.600px 1.600px var(--pt-edge), 1.600px -1.600px var(--pt-edge), -1.600px -1.600px var(--pt-edge), 0 3.500px 5px rgb(70 21 42 / .34); }
+.pt-shout { --pt-to: 0; }
+.pt-shout[data-way="left"] { --pt-to: -120px; }
+.pt-shout[data-way="right"] { --pt-to: 120px; }
+@keyframes pt-shout { 0% { transform: translate3d(0, 16px, 0) scale(.7); opacity: 0; } 18%, 55% { transform: none; opacity: 1; } 100% { transform: translate3d(var(--pt-to), -18px, 0) scale(.82); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-callout__in, .pt-callout[data-leaves] .pt-callout__in { animation: pt-callout-calm .3s linear both; }
+  .pt-callout[data-leaves] .pt-callout__in { animation-direction: reverse; }
+  .pt-cry > span { animation: none; }
+  .pt-shout > span { animation: pt-shout-calm 1.300s linear both; }
+}
+@keyframes pt-callout-calm { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pt-shout-calm { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }

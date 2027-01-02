@@ -17,7 +17,8 @@
   overflow: visible;
   contain: none;
 }
-.pt-layer[data-covered] {
+.pt-layer[data-covered],
+.pt-layer[data-elsewhere] {
   visibility: hidden;
 }
 .pt-body,
@@ -60,20 +61,49 @@
 .pt-hit:focus-visible {
   outline: 2px solid var(--focus-ring);
 }
+/* One heart for each stroke (hearts.js): the whole of it floats up, the heart in it pops out and sways. */
 .pt-heart {
   position: absolute;
-  color: var(--accent-red);
-  animation: pt-heart 1.300s cubic-bezier(.2, .7, .3, 1) both;
+  display: block;
+  pointer-events: none;
+  animation: pt-heart 1.700s cubic-bezier(.22, .62, .4, 1) both;
 }
 .pt-heart svg {
   display: block;
-  fill: currentColor;
+  overflow: visible;
+  transform-origin: 50% 80%;
+  animation: pt-heart-sways 1.700s ease-in-out both;
 }
 @keyframes pt-heart {
-  0% { transform: translate3d(0, 14px, 0) scale(.2); opacity: 0; }
-  22% { transform: translate3d(-1px, 0, 0) scale(1.120) rotate(-6deg); opacity: 1; }
-  60% { transform: translate3d(2px, -12px, 0) scale(1) rotate(5deg); opacity: 1; }
-  100% { transform: translate3d(0, -26px, 0) scale(.8); opacity: 0; }
+  0% { transform: translate3d(0, 12px, 0); opacity: 0; }
+  12% { transform: translate3d(0, 2px, 0); opacity: 1; }
+  68% { transform: translate3d(0, -40px, 0); opacity: 1; }
+  100% { transform: translate3d(0, -56px, 0); opacity: 0; }
+}
+@keyframes pt-heart-sways {
+  0% { transform: scale(.2) rotate(0); }
+  16% { transform: scale(1.180, 1.080) rotate(calc(var(--pt-way) * -8deg)); }
+  28% { transform: scale(.96, 1.020) rotate(calc(var(--pt-way) * -4deg)); }
+  52% { transform: translateX(calc(var(--pt-way) * 7px)) scale(1) rotate(calc(var(--pt-way) * 11deg)); }
+  78% { transform: translateX(calc(var(--pt-way) * -4px)) scale(.94) rotate(calc(var(--pt-way) * -9deg)); }
+  100% { transform: translateX(calc(var(--pt-way) * 2px)) scale(.7) rotate(0); }
+}
+.pt-heart[data-quiet] {
+  animation-duration: 2.600s;
+}
+.pt-heart[data-quiet] svg {
+  animation-duration: 2.600s;
+}
+/* (Reduce Motion: it's there for a moment, in its place.) */
+.pt-heart[data-calm] {
+  animation: pt-heart-calm 1.700s ease both;
+}
+.pt-heart[data-calm] svg {
+  animation: none;
+}
+@keyframes pt-heart-calm {
+  0%, 100% { transform: translate3d(0, -16px, 0); opacity: 0; }
+  25%, 70% { transform: translate3d(0, -16px, 0); opacity: 1; }
 }
 
 /* It's cared for as well as can be (glint.js). */

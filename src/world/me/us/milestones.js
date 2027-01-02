@@ -190,9 +190,13 @@ const STEPS = [
   { key: "signals", icon: "hug", steps: [10, 100, 500, 1000], words: (n) => `${n.toLocaleString("en-GB")} hugs, kisses and hearts`, more: (n) => some(n, "hug, kiss or heart", "hugs, kisses and hearts") },
   { key: "games", icon: "play", steps: [1, 10, 50, 100], words: (n) => (n === 1 ? "the first game together" : `${n} games together`), more: (n) => some(n, "game", "games") },
   { key: "streak", icon: "flame", steps: [3, 7, 30, 100, 365], words: (n) => `${n} days in a row`, more: (n) => some(n, "day in a row", "days in a row") },
+  // (Round 15. Never change the steps above: what a phone has seen won is kept as how many of them.)
+  { key: "answers", icon: "answer", steps: [7, 30, 100, 365], words: (n) => (n === 7 ? "a whole week of answers" : `${n} days you both answered`), more: (n) => some(n, "day you both answer", "days you both answer") },
+  { key: "questions", icon: "cards", steps: [10, 50, 200, 500], words: (n) => `${n} questions you both answered`, more: (n) => some(n, "card for both of you", "cards for both of you") },
+  { key: "pet", icon: "paw", steps: [30, 100, 365], words: (n, { pet } = {}) => (n === 30 ? `${pet || "your pet"}’s first month` : n === 365 ? `a year with ${pet || "your pet"}` : `${n} days with ${pet || "your pet"}`), more: (n, { pet } = {}) => `${some(n, "day", "days")} with ${pet || "your pet"}` },
 ];
 /**
- * `numbers`: { messages, letters, notes, signals, games, streak }: the newest reached and the next of each. `had`: how many
+ * `numbers`: { messages, letters, notes, signals, games, streak, answers, questions, pet; names: { pet } }: the newest reached and the next of each. `had`: how many
  * of each were won already ({ key: level }): what has been won once is never taken away, also when a streak begins anew.
  */
 export function victories(numbers = {}, had = {}) {
@@ -201,7 +205,8 @@ export function victories(numbers = {}, had = {}) {
     const level = Math.max(steps.filter((n) => now >= n).length, Math.min(steps.length, Number(had?.[key]) || 0));
     const won = steps.slice(0, level);
     const next = steps[level] ?? null;
-    return { key, icon, now, won: won.map(words), level, of: steps.length, at: won.at(-1) ?? 0, next: next ? { at: next, words: words(next), left: next - now, more: more(next - now), share: now / next } : null };
+    const say = (n) => words(n, numbers.names);
+    return { key, icon, now, steps, won: won.map(say), level, of: steps.length, at: won.at(-1) ?? 0, next: next ? { at: next, words: say(next), left: next - now, more: more(next - now, numbers.names), share: now / next } : null };
   });
 }
 /** The one they're nearest to: the most of its way is done. */

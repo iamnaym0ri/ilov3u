@@ -109,13 +109,13 @@ final class FlowUITests: XCTestCase {
 
     // MARK: the steps
 
-    // #411: the intro on a fresh install (ILOV3U_FLOW_PLUS). The pages say where they are ("page 2 of 5").
+    // #411: the intro on a fresh install (ILOV3U_FLOW_PLUS). The pages say where they are ("page 2 of 7").
 
     /// The intro is up, on its first page.
     func testIntroShown() throws {
         allowSystemAlerts()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 120), "ready: the app's web view")
-        waitFor("page 1 of 5", timeout: 120)
+        waitFor("page 1 of 7", timeout: 120)
         settle()
     }
 
@@ -126,7 +126,7 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 30), "the next button; showing: \(onScreen())")
         settle(timeout: 5)
         next.tap()
-        waitFor("page \(page) of 5")
+        waitFor("page \(page) of 7")
         settle()
     }
 
@@ -134,7 +134,7 @@ final class FlowUITests: XCTestCase {
     func testIntroBack() throws {
         let page = try XCTUnwrap(settings["FLOW_PAGE"], "FLOW_PAGE")
         app.webViews.firstMatch.swipeRight(velocity: .fast)
-        waitFor("page \(page) of 5")
+        waitFor("page \(page) of 7")
         settle()
     }
 
@@ -386,11 +386,11 @@ final class FlowUITests: XCTestCase {
 
     // MARK: lists/146: build 16 (the top bar; the keyboard slides the page)
 
-    /// A fresh install: the five pages by "next", each pictured, back once by its button, and the sign-in.
+    /// A fresh install: the seven pages by "next", each pictured, back once by its button, and the sign-in.
     func testIntroTour() throws {
         try testIntroShown()
-        for page in 1...5 {
-            waitFor("page \(page) of 5")
+        for page in 1...7 {
+            waitFor("page \(page) of 7")
             settle()
             Thread.sleep(forTimeInterval: 1.5)
             snap("\(page)")
@@ -400,13 +400,13 @@ final class FlowUITests: XCTestCase {
             XCTAssertLessThan(corner.frame.midY, skip.frame.midY, "skip is under the button (round 7)")
             if page == 2 {
                 app.webViews.buttons["back"].firstMatch.tap()
-                waitFor("page 1 of 5")
+                waitFor("page 1 of 7")
                 settle()
                 tap("next")
-                waitFor("page 2 of 5")
+                waitFor("page 2 of 7")
                 settle()
             }
-            if page < 5 { tap("next") }
+            if page < 7 { tap("next") }
         }
         tap("continue")
         waitFor("new person (development)", timeout: 60)
@@ -1044,7 +1044,7 @@ final class FlowUITests: XCTestCase {
         entry.tap()
         Thread.sleep(forTimeInterval: 2.5)
         labels("4-ours")
-        // The app's widgets, a page each across the sheet ("page 1 of 5"): to Love note's rectangular one.
+        // The app's widgets, a page each across the sheet ("page 1 of 7"): to Love note's rectangular one.
         let rectangle = springboard.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ AND value ==[c] %@", "ilov3u, Love note", "Widget, Rectangular"))
         for _ in 0..<8 where hittable(rectangle) == nil {
             // From the sheet's edge (the next page's peek): a drag that starts on a preview adds it.

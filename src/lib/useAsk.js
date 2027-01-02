@@ -17,6 +17,8 @@ import { tellTrouble } from "./optimistic.js";
 import { usePartnerPresence } from "./presence.js";
 import { useSession } from "./session.js";
 import { ASK, askedOf, blankOf, comingOf, countsOf, newsOf, openedOf, seedOf, seeing, settle, sit, waitingOf } from "./ask.js";
+import { api } from "./api.js";
+import { playedBody } from "./askCounts.js";
 import { createAsks } from "./askStore.js";
 import { askMarks, enterAsk, keepsAsks, mark, useAskMarks, useAskReady } from "./askTurn.js";
 
@@ -182,7 +184,13 @@ export function useSitting({ set = "mix", size = 10, aloud = false } = {}) {
 
   useEffect(() => enterAsk(), []);
   const leave = useRef(null);
-  leave.current = () => (aloud ? Promise.resolve(null) : asks.ring({ here }));
+  const played = useRef(new Set()); // answered since it was last told (askCounts.js)
+  leave.current = () => {
+    const body = playedBody([...played.current], asks.now());
+    played.current.clear();
+    if (body) api("/me/games/cards", { method: "POST", body }).catch(() => {}); // (nobody notices whether it arrived)
+    return aloud ? Promise.resolve(null) : asks.ring({ here });
+  };
   useEffect(() => {
     const away = () => document.visibilityState === "hidden" && leave.current();
     document.addEventListener("visibilitychange", away);
@@ -195,6 +203,7 @@ export function useSitting({ set = "mix", size = 10, aloud = false } = {}) {
     // (The one more that comes for a skipped card is laid out in the same moment: the sitting never looks over in between.)
     const say = (key, answer) => {
       const done = asks.say(key, answer);
+      if (answer?.pick !== "skip") played.current.add(key);
       const now = asks.now();
       setSitting((was) => was && settle(was, now));
       return done;

@@ -1,16 +1,21 @@
-// Its own sheet: how it is, everything somebody can do for it, who did what, and the few things that are only for this phone.
-import { useEffect, useRef, useState } from "react";
+// Its own sheet: how it is, whom it follows around, everything somebody can do for it, who did what, what it wears and where it
+// sleeps, and the few things that are only for this phone. Its collars, its beds and the cards that tell how it is have a page each.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { haptic } from "../../lib/native.js";
 import { NAME_MAX, cleanName, daysWith, stateWords, tagText, whenWords } from "../../lib/pet.js";
-import { wearWords } from "../../lib/petWear.js";
+import { BEDS, bedOf, wearWords } from "../../lib/petWear.js";
 import PetStage from "./PetStage.jsx";
 import Room from "./Room.jsx";
 import Wardrobe, { WearPicture } from "./Wardrobe.jsx";
 import { Needs } from "./needs.jsx";
+import BedShelf from "./home/BedShelf.jsx";
+import HowCards from "./home/HowCards.jsx";
+import { BedPicture } from "./home/Nook.jsx";
+import { Paw } from "./Note.jsx";
 import { IDLES } from "./live/idle.js";
-import { allDone, breedWords, daysWords } from "./words.js";
-import { askPet, setPetHere, useCare, usePetHere } from "./usePet.js";
+import { allDone, breedWords, closeWords, daysWords } from "./words.js";
+import { askPet, petHere, setPetHere, useCare, usePetHere } from "./usePet.js";
 
 export default function CareSheet(props) {
   return (
@@ -20,22 +25,37 @@ export default function CareSheet(props) {
   );
 }
 
-function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) {
+function Care({ pet, cares, how, name, collar, now, partner, start = null, onClose, onFilm }) {
   const care = useCare();
   const here = usePetHere();
   const stage = useRef(null);
   const [text, setText] = useState(name);
-  // What it's trying on: saved once, when it's chosen or the sheet is shut (each save goes to the other phone).
+  const bed = bedOf(cares);
+  const [page, setPage] = useState(start); // null: the sheet itself, "wear", "bed" or "how"
+  // What it's trying, a collar or a bed: saved once, when it's chosen or the sheet is shut (each save goes to the other phone).
   const [trying, setTrying] = useState(null);
-  const worn = useRef(null);
-  worn.current = trying && trying !== collar ? trying : null;
-  const wearIt = () => worn.current && care("collar", worn.current);
-  useEffect(() => () => void (worn.current && care("collar", worn.current)), [care]);
+  const tries = useRef(null);
+  tries.current = trying && trying !== (page === "bed" ? bed : collar) ? [page === "bed" ? "bed" : "collar", trying] : null;
+  const keep = useCallback(() => void (tries.current && care(...tries.current)), [care]);
+  useEffect(() => keep, [keep]);
+  const back = () => {
+    haptic("light");
+    keep();
+    tries.current = null;
+    setTrying(null);
+    setPage(null);
+  };
+  const to = (next, what = null) => (haptic("light"), setTrying(what), setPage(next));
+  // (Told once: its card doesn't offer it any more.)
+  useEffect(() => {
+    if (page === "how" && petHere().seen?.how !== pet.id) setPetHere({ seen: { ...petHere().seen, how: pet.id } });
+  }, [page, pet.id]);
   useEffect(() => setText(name), [name]);
   const life = () => stage.current?.life();
   const later = useRef(0);
   useEffect(() => () => clearInterval(later.current), []);
 
+  const weak = how.body === "weak" || how.body === "curled";
   const doIt = (did) => {
     const one = life();
     haptic("light");
@@ -58,6 +78,8 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
       care("stroked");
     }
     if (did === "played") {
+      // (Too tired to play: it lifts its head, and that's all it can do.)
+      if (weak) return void one?.tapped();
       if (!here.basket && !how.gone && document.querySelector(".pt-layer")) {
         onClose();
         setTimeout(() => askPet("play"), 380);
@@ -74,8 +96,8 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
     else setText(name);
   };
   const done = allDone(cares, name, partner).slice(0, 3);
-  const weak = how.body === "weak" || how.body === "curled";
-  const wears = trying ?? collar;
+  const wears = page === "wear" ? trying ?? collar : collar;
+  const close = closeWords({ cares, how, name, partner, now });
   const room = (
       <Room collar={wears}>
         <p className="pt-room__say" aria-live="polite">
@@ -84,20 +106,52 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
         <PetStage ref={stage} breed={pet.breed} name={name} collar={wears} how={how} tall={168} scale={1.02} foot={20} label={`${name}, your ${breedWords(pet)}, ${stateWords(how, now)}. double tap to say hello`} onStroke={() => care("stroked")} />
       </Room>
   );
-  if (trying !== null)
+  if (page === "wear")
     return (
-      <div className="pt-sheet pt-sheet--wear" ref={toTop}>
+      <div className="pt-sheet pt-sheet--wear" ref={toTop} key="wear">
         {room}
-        <Wardrobe value={trying} name={name} species={pet.species} onPick={setTrying} />
-        <button type="button" className="pt-go" onClick={() => (haptic("light"), wearIt(), setTrying(null))}>
-          {trying === collar ? "back" : `${name} loves it`}
+        <Wardrobe value={wears} name={name} species={pet.species} onPick={setTrying} />
+        <button type="button" className="pt-go" onClick={back}>
+          {wears === collar ? "back" : `${name} loves it`}
+        </button>
+      </div>
+    );
+  if (page === "bed") {
+    const lies = trying ?? bed;
+    return (
+      <div className="pt-sheet" ref={toTop} key="bed">
+        <Room collar={collar}>
+          <PetStage breed={pet.breed} name={name} collar={collar} how={how} tall={186} scale={1.02} foot={20} enter="basket" bed={{ kind: lies, name: tagText(name), mess: false }} label={`${name} in ${BEDS[lies]}`} onStroke={() => care("stroked")} />
+        </Room>
+        <BedShelf value={lies} name={name} onPick={setTrying} />
+        <p className="pt-small">the same one stands on your page, and on {partner}’s.</p>
+        <button type="button" className="pt-go" onClick={back}>
+          {lies === bed ? "back" : `${name} sleeps here`}
+        </button>
+      </div>
+    );
+  }
+  if (page === "how")
+    return (
+      <div className="pt-sheet" ref={toTop} key="how">
+        <HowCards breed={pet.breed} name={name} collar={collar} bed={bed} partner={partner} />
+        <button type="button" className="pt-go" onClick={back}>
+          back to {name}
         </button>
       </div>
     );
   return (
     <div className="pt-sheet">
       {room}
-      <Needs how={how} name={name} onDo={doIt} off={weak ? "play" : null} />
+      {close && (
+        <p className="ph-close">
+          <svg width="17" height="16" viewBox="0 0 24 23" aria-hidden="true">
+            <path d="M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z" fill="#e0475b" stroke="#46152a" strokeWidth="1.800" />
+          </svg>
+          <span>{close}</span>
+        </p>
+      )}
+      <Needs how={how} name={name} cat={pet.species === "cat"} onDo={doIt} resting={weak} />
       <p className="pt-small">
         once a day keeps {name} well. twice a day, and {name} shines.
       </p>
@@ -125,7 +179,7 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
       )}
       <button type="button" role="switch" aria-checked={Boolean(here.basket)} className="pt-row" onClick={() => (haptic("selection"), setPetHere({ basket: !here.basket }))}>
         <span>
-          stay in the basket
+          stay in its bed
           <small>only on this phone</small>
         </span>
         <span className={`us-switch${here.basket ? " is-on" : ""}`} aria-hidden="true" />
@@ -134,12 +188,28 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
         <span>name</span>
         <input value={text} maxLength={NAME_MAX * 2} autoCapitalize="none" autoCorrect="off" enterKeyHint="done" onChange={(event) => setText(event.target.value)} onBlur={saveName} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
       </label>
-      <button type="button" className="pt-row pt-row--wear" onClick={() => (haptic("light"), setTrying(collar))}>
+      <button type="button" className="pt-row pt-row--wear" onClick={() => to("wear", collar)}>
         <span>
           collar and tag
           <small>{wearWords(collar)}</small>
         </span>
-        <WearPicture wear={collar} tag={tagText(name)} width={76} tall={48} scale={1.7} lift={10} />
+        <WearPicture wear={collar} tag={tagText(name)} width={84} tall={56} scale={1.85} lift={12} close />
+      </button>
+      <button type="button" className="pt-row pt-row--wear" onClick={() => to("bed", bed)}>
+        <span>
+          its bed
+          <small>{BEDS[bed]}</small>
+        </span>
+        <span className="ph-row__bed">
+          <BedPicture bed={bed} name={name} warm={false} scale={bed === "house" ? 0.46 : 0.66} />
+        </span>
+      </button>
+      <button type="button" className="pt-row" onClick={() => to("how")}>
+        <span>
+          how it is with {name}
+          <small>five small pictures</small>
+        </span>
+        <Paw size={22} className="ph-row__paw" />
       </button>
       {how.where.home > 0 && (
         <button type="button" className="pt-row" onClick={onFilm}>

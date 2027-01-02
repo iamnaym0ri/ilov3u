@@ -3,7 +3,7 @@
 //
 // It reads fast after years of it: `createBook` keeps what it knows and looks only at the items that are new or changed.
 import { SETS } from "./asks/index.js";
-import { VOTES, answers, isAsk, isBell, placeOf, putAway, setOf } from "./askItems.js";
+import { PICTURES, VOTES, answers, isAsk, isBell, placeOf, putAway, setOf, takesOf } from "./askItems.js";
 
 export * from "./askItems.js";
 export { SETS };
@@ -17,13 +17,15 @@ const older = (a, b) => num(a.createdAt) - num(b.createdAt) || (String(a.id) < S
 /** A question's key: its set and its place there, for good. */
 export const keyAt = (set, place) => `${set}-${String(place + 1).padStart(4, "0")}`;
 const known = new Map();
-/** `{ key, set, words }`, or `{ key, set, a, b }` where there are two sides; null when this phone's library is older than the other one's. */
+/** ["which sofa?", "012.07 a green sofa", …]: each picture's name, and what it shows in a few words (read out, and there while it isn't). */
+const pictured = (key, set, [words, ...four]) => ({ key, set, words, pictures: Object.freeze(four.map((one) => one.slice(0, 6))), labels: Object.freeze(four.map((one) => one.slice(7))) });
+/** `{ key, set, words }`, `{ key, set, a, b }` where there are two sides, or `{ key, set, words, pictures, labels }` (four names, picturePack.js, and what each shows); null when this phone's library is older than the other one's. */
 export function questionOf(key) {
   if (known.has(key)) return known.get(key);
   const set = setOf(key);
   const words = (Object.hasOwn(SETS, set ?? "") ? SETS[set].words : [])[placeOf(key) - 1];
   if (!words) return null;
-  const question = Object.freeze(Array.isArray(words) ? { key, set, a: words[0], b: words[1] } : { key, set, words });
+  const question = Object.freeze(set === PICTURES ? pictured(key, set, words) : Array.isArray(words) ? { key, set, a: words[0], b: words[1] } : { key, set, words });
   known.set(key, question);
   return question;
 }
@@ -63,12 +65,14 @@ function partsOf(set, seed, sets) {
 }
 // Ten cards of a mix: taps and words by turns, twice from each set that's only a tap, once from each with words.
 const MIX = ["tap", "word", "tap", "tap", "word", "tap", "word", "tap", "tap", "word"];
+// Where there are picture cards (they came later, in an edition of their own), two of the ten are one.
+const MIX_SEEN = ["tap", "word", "see", "tap", "word", "tap", "word", "see", "tap", "word"];
 /**
  * The mix's own order. It takes each set from its end, so somebody who plays one set by itself (from its beginning) doesn't use up the
  * mix's share of it. Nothing deep or tender opens a round.
  */
 function mixOf(seed, sets) {
-  const taps = Object.keys(sets).filter(isVote), wordy = Object.keys(sets).filter((set) => !isVote(set));
+  const taps = Object.keys(sets).filter(isVote), wordy = Object.keys(sets).filter((set) => !isVote(set) && set !== PICTURES);
   const editions = Math.max(...Object.values(sets).map((set) => set.editions.length));
   const parts = Object.fromEntries(Object.keys(sets).map((set) => [set, partsOf(set, seed, sets)]));
   const out = [];
@@ -79,8 +83,8 @@ function mixOf(seed, sets) {
       const words = shuffled(wordy, roll);
       const light = words.findIndex((set) => set !== "dp" && set !== "cl");
       if (light > 0) [words[0], words[light]] = [words[light], words[0]];
-      const turn = { tap: [...shuffled(taps, roll), ...shuffled(taps, roll)], word: words };
-      for (const kind of MIX) {
+      const turn = { tap: [...shuffled(taps, roll), ...shuffled(taps, roll)], word: words, see: [PICTURES, PICTURES] };
+      for (const kind of heap[PICTURES]?.length ? MIX_SEEN : MIX) {
         const key = heap[turn[kind].shift()]?.pop();
         if (key) out.push(key);
       }
@@ -110,6 +114,8 @@ const newest = (items) => items.reduce((best, item) => (!best || num(item.body.s
  * - `open`: both have answered. `gone`: "skip" or "said", by `goneBy` ("me", "them"): it's over for both, and no answer shows any more.
  * - `waits`: "me" (the partner has answered, this person hasn't), "them", or null.
  * - `same`: both voted alike; null without a vote or while it isn't open.
+ * - On a picture card each answer has `takes` and `guess` (1 to 4), and an open card `knew: { me, them }`: whether this person, and the
+ *   partner, guessed right. `same`: both took the same one.
  * - `at`: when the later of the two answers was given; `came`: when theirs came into being; both in seconds. `late`: theirs came after mine.
  * - `parent`: the older of the two answers, what a memory of it is kept under; `ids`: both.
  */
@@ -119,7 +125,7 @@ function cardOf(key, mineAll, theirsAll, pending) {
   const set = setOf(key);
   const gone = putAway(mine?.body) ?? putAway(theirs?.body);
   const both = Boolean(mine && theirs && !gone);
-  const said = ({ id, body }, own) => ({ id, pick: body.pick ?? null, text: body.text?.trim() ?? "", at: num(body.setAt), ...(set === "ml" ? { who: (body.pick === "i") === own ? "me" : "them" } : {}) });
+  const said = ({ id, body }, own) => ({ id, pick: body.pick ?? null, text: set === PICTURES ? "" : body.text?.trim() ?? "", at: num(body.setAt), ...(set === "ml" ? { who: (body.pick === "i") === own ? "me" : "them" } : set === PICTURES ? takesOf(body.text?.trim()) : {}) });
   const card = {
     key,
     set,
@@ -138,6 +144,10 @@ function cardOf(key, mineAll, theirsAll, pending) {
     ids: both ? [mine.id, theirs.id].filter(Boolean) : [],
   };
   if (both && isVote(set)) card.same = set === "ml" ? card.mine.who === card.theirs.who : card.mine.pick === card.theirs.pick;
+  if (both && set === PICTURES) {
+    card.same = card.mine.takes === card.theirs.takes;
+    card.knew = { me: card.mine.guess === card.theirs.takes, them: card.theirs.guess === card.mine.takes };
+  }
   return card;
 }
 const wordsOf = ({ question: _question, ...card }) => JSON.stringify(card); // eslint-disable-line no-unused-vars
@@ -260,11 +270,11 @@ const byNews = (a, b) => b.at - a.at || (a.key < b.key ? -1 : 1);
 /**
  * All of it in numbers: `{ sets: { ml: { all, left, both, waiting, theirTurn, votes, same, me, them }, … }, waiting, theirTurn, both, beyond }`.
  * `left`: what this person can still answer. `same` of `votes`: how often both voted alike; `me`, `them`: how often both meant this person,
- * or the partner. `beyond`: theirs that this phone's library doesn't have yet. Worked out once for a book.
+ * or the partner. `knew`: how often this person guessed the partner's picture, `known`: the other way round. `beyond`: theirs that this phone's library doesn't have yet. Worked out once for a book.
  */
 export function countsOf(book) {
   if (counted.has(book)) return counted.get(book).counts;
-  const sets = Object.fromEntries(SET_KEYS.map((set) => [set, { all: SETS[set].words.length, left: SETS[set].words.length, both: 0, waiting: 0, theirTurn: 0, votes: 0, same: 0, me: 0, them: 0 }]));
+  const sets = Object.fromEntries(SET_KEYS.map((set) => [set, { all: SETS[set].words.length, left: SETS[set].words.length, both: 0, waiting: 0, theirTurn: 0, votes: 0, same: 0, me: 0, them: 0, knew: 0, known: 0 }]));
   const counts = { sets, waiting: 0, theirTurn: 0, both: 0, beyond: 0 };
   const waiting = [], opened = [];
   for (const card of book.cards.values()) {
@@ -292,6 +302,8 @@ export function countsOf(book) {
         set.same += 1;
         if (card.set === "ml") set[card.mine.who] += 1;
       }
+      if (card.knew?.me) set.knew += 1;
+      if (card.knew?.them) set.known += 1;
     }
   }
   counted.set(book, { counts, waiting, opened, sorted: false });

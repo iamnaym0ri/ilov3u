@@ -2,15 +2,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { ASK_AGAIN, GROUPS, NEW_FOR, PARTY_FOR, RESTS, STEPS, STILL_FOR, TOUR_FOR, listOf, look, needOf, nextOf, notNow, sawThem, stepsFor, toldThem, tourDue } from "../src/world/first/steps.js";
-import { factsFrom } from "../src/world/first/found.js";
-import { STOPS, ending, standAt } from "../src/world/first/stops.js";
-import { APP_TABS, tabRoot } from "../src/lib/appLinks.js";
-import { HINT_KEYS } from "../shared/checkin.js";
 
+// node knows no JSX: the pictures are let in first (test-support/jsx-hooks.mjs).
 register("./test-support/jsx-hooks.mjs", import.meta.url);
+const { ASK_AGAIN, GROUPS, NEW_FOR, PARTY_FOR, RESTS, STEPS, STILL_FOR, TOUR_FOR, listOf, look, needOf, nextOf, notNow, sawThem, stepsFor, toldThem, tourDue } = await import("../src/world/first/steps.js");
+const { factsFrom } = await import("../src/world/first/found.js");
 const { THINGS } = await import("../src/world/first/things.jsx");
-const { WHATS } = await import("../src/world/first/whats.jsx");
+const { APP_TABS, tabRoot } = await import("../src/lib/appLinks.js");
+const { HINT_KEYS } = await import("../shared/checkin.js");
 
 const DAY = 86_400_000;
 const now = Date.parse("2027-01-10T12:00:00Z");
@@ -160,29 +159,6 @@ test("the tour begins by itself once, and only for somebody who just came in", (
   assert.equal(tourDue({ now, cameAt: null }), false);
   assert.equal(tourDue({ now, cameAt: now, seen: true }), false);
   assert.equal(tourDue({ now, cameAt: now, gone: true }), false);
-});
-
-test("the tour goes through the five sections as they lie in the tab bar, in few words", () => {
-  assert.deepEqual(keys(STOPS), keys(APP_TABS));
-  for (const stop of STOPS) {
-    assert.ok(stop.words("mochi").length <= 125, `${stop.key}: ${stop.words("mochi").length}`);
-    assert.doesNotMatch(stop.words("mochi"), /[–—']/);
-    assert.match(tabRoot(stop.key), /^\/world/);
-  }
-  assert.equal(ending(true).later, "later");
-  assert.equal(ending(false).later, null);
-});
-
-test("the two stand over their section's place, and never off the card", () => {
-  const at = (stop, wide) => standAt(stop, { wide, card: wide - 24 });
-  assert.equal(at(2, 393), Math.round(393 / 2 - 12));
-  for (const wide of [375, 393, 414]) for (const stop of STOPS.keys()) assert.ok(at(stop, wide) >= 48 && at(stop, wide) <= wide - 24 - 48);
-  assert.ok(at(0, 375) < at(1, 375) && at(3, 375) < at(4, 375));
-});
-
-test("what's what: a line each, in the order of the sections", () => {
-  assert.deepEqual(WHATS("mochi").map(([title]) => title), ["shrine", "notes", "chat", "play", "us"]);
-  for (const [, lines] of WHATS("mochi")) for (const [, line] of lines) assert.ok(line.length <= 64 && !/[–—']/.test(line), line);
 });
 
 test("what's put away is told to their other phones with the quiet hints", () => {

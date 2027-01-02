@@ -123,3 +123,34 @@
 /* A mini and the like: tall enough for the bigger page, not for all of its air. */
 @media (min-height: 740px) and (max-height: 830px) { .pl-row { min-height: 30px; } .pl-over .pl-plan { min-height: 72px; } .pl-stage, .pl-thing { height: 82px; } }
 @media (min-height: 880px) { .pl-stage, .pl-thing { height: 112px; } .pl-top { padding-top: calc(env(safe-area-inset-top) + 18px); } .pl-row { min-height: 37px; } }
+
+.pl-plan[data-long] .pl-plan__price { font-size: 21px; letter-spacing: -.025em; white-space: nowrap; }
+.pl-plan[data-long="more"] .pl-plan__price { font-size: 17.500px; }
+.pl-plan[data-long] .pl-plan__save { bottom: 26px; }
+
+/* ---------- the whole page: night and day, then every row ---------- */
+.pl-whole { --in-n: 280px; --in-nk: 1; }
+.pl-whole { padding-top: env(safe-area-inset-top); background: var(--surface); }
+.pl-whole .pl-top { overflow: hidden auto; padding-top: 0; }
+.pl-whole .pl-picture { flex: none; padding: 6px 10px 0; }
+.pl-whole .in-n { border-radius: 24px; }
+.pl-whole .pl-page { flex: none; display: block; padding: 12px 20px 2px; border-radius: 0; }
+.pl-whole .pl-head { font-size: 25px; line-height: 27px; }
+.pl-whole .pl-head b { position: relative; font-weight: 700; color: var(--primary-ink); }
+.pl-whole .pl-both { margin: 3px 0 4px; }
+.pl-whole .pl-x { top: calc(env(safe-area-inset-top) + 8px); left: 12px; }
+.pl-whole .pl-x::before { content: ""; position: absolute; z-index: -1; inset: 5px; border-radius: 50%; background: #fffaf5; box-shadow: 0 1px 5px rgb(40 6 20 / .3); }
+.pl-whole .pl-x { color: #46152a; }
+.pl-whole .pl-foot { position: relative; z-index: 3; padding-top: 10px; box-shadow: 0 -1px 0 var(--border), 0 -12px 22px -18px var(--shadow); }
+.pl-whole .pl-free { width: 100%; max-width: 400px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--text); }
+.pl-over .pl-more { align-self: center; min-height: 44px; margin-top: 2px; padding: 0 14px; font: 700 18px/1.1 var(--font-hand); color: var(--primary-ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+@media (max-height: 739px) {
+  .pl-whole { --in-n: 222px; --in-nk: .79; }
+  .pl-whole .pl-head { font-size: 22px; line-height: 24px; }
+  .pl-whole .pl-page { padding-top: 9px; }
+  .pl-whole .pl-foot { padding-top: 8px; }
+  .pl-whole .pl-plan { min-height: 64px; padding-block: 6px; }
+  .pl-whole .pl-join { margin-top: 7px; }
+  .pl-whole .pl-free { min-height: 40px; }
+}
+@media (min-height: 880px) { .pl-whole { --in-n: 306px; --in-nk: 1.06; } }

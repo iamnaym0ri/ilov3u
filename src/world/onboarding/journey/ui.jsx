@@ -74,9 +74,8 @@ export function Words({ title, how = "pop", mark = "band" }) {
   );
 }
 
-const STEPS = 5;
-/** How far along: five dots, then the heart (your person). The same dots as the slideshow. */
-function Dots({ at, says }) {
+/** How far along: five dots, then the heart (your person). The same dots as the slideshow. `steps`: after the slideshow there are as many as it has pages. */
+function Dots({ at, says, steps: STEPS = 5 }) {
   return (
     <div className="jy-dots" role="img" aria-label={says ?? (at > STEPS ? "all done" : at === STEPS ? "last step: your person" : `step ${at + 1} of ${STEPS + 1}`)}>
       {Array.from({ length: STEPS }, (_, i) => (
@@ -129,7 +128,7 @@ export function InviteCorner({ busy = false }) {
  * a moment of its own, kept at least that many ms). `atSays`: the dots' words, when they aren't this journey's.
  * A component that shows another step of its own gives each one a `key`.
  */
-export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, corner = true, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
+export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, steps, corner = true, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
   const root = useRef(null);
   useClearTop();
   const low = Boolean(useContext(InviteCornerContext)) || at !== undefined;
@@ -173,7 +172,7 @@ export function Step({ title, how = "pop", line, act = "still", detail, tall, at
         {low && (back || at !== undefined) && (
           <div className="jy-nav">
             {back}
-            {at !== undefined && <Dots at={at} says={atSays} />}
+            {at !== undefined && <Dots at={at} says={atSays} steps={steps} />}
           </div>
         )}
         {foot && <div className="jy-foot">{foot}</div>}

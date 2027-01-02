@@ -1,25 +1,25 @@
 // From one section to the next, on every iPhone the same way (round 14; before it the browser's own view transitions, which hold
 // the old picture still until the new page is worked out, and a small animation where there are none).
 //
-//   the finger     the bar shows where it goes, and the page that was there begins to give way, in the very next picture
-//   the new page   is put together meanwhile. The screen itself moves the old one, so nothing of that work is seen
-//   it comes       its ground covers the old page where it lies, and then what's on it glides in from its own side
+//   the finger     the bar shows where it goes, in the very next picture. The page that was there just stays: nothing half-way is ever
+//                  seen, however long the new one takes
+//   the new page   is put together meanwhile
+//   it comes       all of it at once, over the old one, in a breath (round 15, the owner: "barely noticeable … like a background thing").
+//                  Only a page that opens over its own section also comes a little from its side, so one knows the way back
 //
 // Both pages are the real ones, no pictures of them: the old one lies under the new one a moment longer (`handOver`, KeptTabs.jsx)
-// and is put away when all stands. Only what lies on a page moves. Grounds, the tab bar, the pet on it and the strip at the top
-// stay. Another tap in the middle is obeyed from wherever everything is by then, and of many quick ones only the last has to be
+// and is put away when all stands. The tab bar, the pet on it and the strip at the top stay. Another tap in the middle is obeyed from wherever everything is by then, and of many quick ones only the last has to be
 // worked out. Only `translate` and `opacity`, so the screen does it by itself.
 import { still } from "./edit/motion.js";
 import { isOut, keepUnder, putAway, takeOut } from "./shelf.js";
 
 const ORDER = ["home", "mail", "chat", "play", "me"]; // left to right, as in the tab bar
-const AWAY = 28; // px the old page gives way …
-const FROM = 48; // … and how far off the new one begins
+const AWAY = 10; // px the old page gives way to one over it …
+const FROM = 18; // … and how far off that one begins
 const LEAVE = "cubic-bezier(.25, .6, .35, 1)";
 const COME = "cubic-bezier(.22, .8, .24, 1)";
-// First the new page's ground covers the old page, only then does what's on it come: two pages seen through each other are a muddle,
-// and the dearest thing a screen can be asked to draw.
-const TIME = { leave: 460, ground: 90, seen: 150, come: 340, pet: 90 };
+// (So short that two pages seen through each other are no muddle yet, and long enough that nothing jumps.)
+const TIME = { leave: 260, seen: 150, come: 260, pet: 90 };
 
 /**
  * What moves of a page, its ground (`over`: what of it lies elsewhere), and what comes up with the rest but stays in place (`front`).
@@ -97,8 +97,11 @@ function drawn(node) {
   const css = getComputedStyle(node);
   return { x: parseFloat(css.translate) || 0, seen: Number(css.opacity) };
 }
-const UP = [{ opacity: 0, easing: "cubic-bezier(.2, .5, .4, 1)" }, { opacity: 1 }];
+// (Not from 0: what can't be seen at all, WebKit doesn't draw, and then it would move an empty sheet.)
+const UP = [{ opacity: 0.01, easing: "cubic-bezier(.2, .5, .4, 1)" }, { opacity: 1 }];
 const stop = (list) => list?.forEach((one) => one.cancel());
+/** What waits for its first picture sets off. (What was called off meanwhile stays off.) */
+const setOff = (list) => list?.forEach((one) => one.playState === "paused" && one.play());
 
 /** When the next picture has gone to the screen. (What the screen moves by itself goes on then, however long the page thinks.) */
 function afterPicture(then) {
@@ -117,15 +120,17 @@ const kept = (before) => ({ ins: before?.ins, slides: before?.slides, held: befo
 /** The page on screen begins to give way, from wherever it is. */
 function leave(one, before) {
   const home = one.key === current && !one.inside;
-  const nodes = partsOf(one.page).move;
+  // (To another section nothing moves, so nothing is asked either: the finger is answered in the same picture. What was on its way goes on.)
+  const nodes = one.inside || before?.slides?.length || before?.outs?.length ? partsOf(one.page).move : [];
   const from = before ? nodes.map(drawn) : nodes.map(() => ({ x: 0, seen: 1 }));
+  const to = home || !one.inside ? 0 : -AWAY * one.way;
   // (The same page, called elsewhere. Or the one that was just coming: it turns round where it is.)
   if (before?.page === one.page) stop(before.outs);
   else if (before) (one.rest = [...one.rest, ...(before.outs ?? [])]), stop(before.slides);
-  one.outs = nodes.map((node, i) => slide("out", node, from[i].x, home ? 0 : -AWAY * one.way, home ? 220 : TIME.leave, LEAVE));
+  one.outs = nodes.map((node, i) => slide("out", node, from[i].x, to, to ? TIME.leave : 200, LEAVE));
   const pet = document.querySelector(".pt-layer[data-page]"); // (on a card it goes with its page; on the bar it stays)
   stop(before?.pet);
-  one.pet = pet && !home ? [slide("out", pet, 0, -AWAY * one.way, TIME.leave, LEAVE), run("out", [pet], [{ opacity: 1 }, { opacity: 0 }], TIME.pet)] : [];
+  one.pet = pet && !home ? [run("out", [pet], [{ opacity: 1 }, { opacity: 0 }], TIME.pet)] : [];
 }
 
 /**
@@ -193,6 +198,7 @@ export function handOver(page, comes, from, to, way = null) {
   const one = now;
   // What lay under it is done for. (If it's the one that comes back now, it only gets up.) What's still coming up on the page that
   // lies down now goes on: nothing of it jumps.
+  setOff(one.ins);
   one.rest.push(...(one.ins ?? []));
   one.ins = null;
   one.grounds.forEach((ground) => (ground.style.zIndex = -3));
@@ -229,10 +235,14 @@ export function arrived(key) {
     one.grounds.push(ground);
     grounds.push([ground]);
   }
-  const then = { delay: TIME.ground };
-  one.slides = move.map((node) => slide("in", node, FROM * one.way, 0, TIME.come, COME, then));
-  one.ins = [...one.slides, ...grounds.map((each) => run("in", each, UP, TIME.ground)), ...[...move, ...front].map((node) => run("in", [node], UP, TIME.seen, then))];
-  if (key === one.key) Promise.allSettled(one.slides.map((each) => each.finished)).then(() => now === one && end(true));
+  one.slides = one.inside ? move.map((node) => slide("in", node, FROM * one.way, 0, TIME.come, COME)) : [];
+  one.ins = [...one.slides, ...[...grounds, ...[...move, ...front].map((node) => [node])].map((each) => run("in", each, UP, TIME.seen))];
+  // The first picture of a page may take as long as the whole breath, and then all that's seen of it is a cut. So it's drawn first, and
+  // comes up from there.
+  const coming = one.ins;
+  coming.forEach((each) => each.pause());
+  afterPicture(() => setOff(coming));
+  if (key === one.key) Promise.allSettled(one.ins.map((each) => each.finished)).then(() => now === one && end(true));
   else one.way = sideOf(key, one.key);
 }
 

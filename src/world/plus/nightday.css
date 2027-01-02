@@ -1,0 +1,67 @@
+/* Free and plus as night and day (NightDay.jsx): the same picture twice, the plus one cut off along the thread. Only transforms move. */
+.in-n { position: relative; height: var(--in-n, 280px); overflow: hidden; background: #1c1d42; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
+.in-n__cut, .in-n__inner, .in-n__side { position: absolute; inset: 0; }
+.in-n__cut { overflow: hidden; will-change: transform; }
+.in-n__inner { will-change: transform; }
+.in-n__side { overflow: hidden; --thread: #c5284c; }
+.in-n__side[data-side="dark"] { --it-shadow: rgb(8 2 5 / .3); --it-steam: rgb(250 230 236 / .62); --it-spark: #ffdc8c; }
+/* the land is drawn for a whole phone: from its horizon down is what's seen */
+.in-n__land { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--in-n, 280px) * 1.74); container-type: inline-size; }
+.in-n__land .scene__fade { inset: 0; }
+.in-n__light { position: absolute; left: calc(50% + 88px * var(--in-nk, 1)); top: calc(10px * var(--in-nk, 1)); width: calc(62px * var(--in-nk, 1)); height: calc(62px * var(--in-nk, 1)); max-width: none; }
+
+/* everything else stands on one stage of 375 points, as large as there's room */
+.in-n__stage { position: absolute; left: 50%; bottom: 0; width: 375px; height: 280px; margin-left: -187.5px; background: none; transform: scale(var(--in-nk, 1)); transform-origin: 50% 100%; }
+.in-n__name { position: absolute; left: 0; right: 0; top: 0; display: grid; justify-items: center; }
+.in-n__name .name-art { height: 44px; }
+.in-n__side[data-of="free"] .name-art { --ink: #fff1e4; }
+.in-n__portrait { position: absolute; left: 50%; top: 42px; width: 150px; margin-left: -75px; }
+.in-n__portrait .shrine-portrait { margin: 0; }
+.in-n__portrait .shrine-portrait__frame { width: 104px; }
+
+.in-n__shelf { --it-w: 50px; position: absolute; left: 10px; right: 10px; bottom: 60px; height: 12px; }
+.in-n__shelf > .ledge__shelf { position: absolute; left: 0; top: 4px; width: 100%; height: auto; max-width: none; }
+.in-n__thing { position: absolute; bottom: -2px; width: var(--it-w); transform: translateX(-50%); }
+.in-n__glow { position: absolute; left: 9%; bottom: -52px; width: 170px; height: 170px; margin-left: -85px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 206 122 / .55), rgb(248 170 72 / .24) 42%, rgb(236 146 54 / .05) 76%, transparent); }
+.in-n__side[data-of="plus"] .in-n__glow { opacity: .35; }
+
+/* the letter leans on the wall, its foot on the shelf */
+.in-n__letter { position: absolute; left: 24px; bottom: 2px; width: 88px; height: 99px; transform: rotate(-4deg); transform-origin: 0 100%; filter: none; }
+.in-n__letter > svg:first-child { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.in-n__letter p { position: absolute; inset: 0; box-sizing: border-box; margin: 0; color: var(--pk); font: 700 12.500px/1.25 var(--font-hand); }
+.in-n__letter > :last-child { position: absolute; right: 6px; bottom: 9px; }
+
+/* the phone too */
+.in-n__phone { position: absolute; right: 10px; bottom: 2px; box-sizing: border-box; width: 92px; height: 146px; padding: 4px; border-radius: 18px; background: #3a2630; box-shadow: inset 0 0 0 1px #7b5a68, 0 1px 2px rgb(20 6 12 / .3); transform: rotate(3.500deg); transform-origin: 100% 100%; }
+.in-n__glass { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 13px; }
+.in-n .in-n__glass > .chat-preview { position: absolute; inset: 0; height: auto; gap: 8px; padding: 10px 5px; border: 0; border-radius: 0; }
+.in-n .in-n__glass .msg .bubble { padding: 4px 8px; font-size: 10.500px; line-height: 1.25; white-space: nowrap; }
+
+.in-n__glass > b { position: absolute; z-index: 1; left: 0; right: 0; top: 9px; overflow: hidden; padding: 0 8px; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 9.500px; font-weight: 700; color: #6b3a22; }
+.in-n__side[data-of="free"] .in-n__glass > b { color: #ede7f3; }
+/* (A chat's own stylesheet isn't there before the first chat: what a bubble is at least.) */
+:where(.in-n__glass) .bubble { position: relative; max-width: 100%; border-radius: var(--chat-radius, 15px); background: var(--chat-theirs); color: var(--chat-theirs-ink); }
+:where(.in-n__glass) .msg[data-mine] .bubble { background: var(--chat-mine); color: var(--chat-mine-ink); }
+
+/* the two words, on paper tape at the upper corners */
+.in-n__tag { position: absolute; bottom: 12px; z-index: 2; padding: 3px 12px 4px; border-radius: 4px; font: 700 19px/1.1 var(--font-hand); }
+.in-n__tag--free { left: 14px; background: #37376a; color: #fff3e2; transform: rotate(-2deg); }
+.in-n__tag--plus { right: 14px; background: #ffe08a; color: #8a1733; transform: rotate(2deg); }
+
+/* the thread, and the knot one pulls */
+.in-n__thread { position: absolute; left: 0; top: 0; bottom: 0; width: 0; z-index: 3; will-change: transform; }
+.in-n__thread > svg { position: absolute; left: -20px; top: 0; width: 40px; height: 100%; max-width: none; overflow: visible; }
+.in-n__thread path { fill: none; stroke: #c5284c; stroke-width: 3; stroke-linecap: round; }
+.in-n__thread .in-n__shine { stroke: #fff8ee; stroke-width: 6.500; }
+.in-n__knot { position: absolute; left: -26px; bottom: 0; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; outline-offset: 2px; }
+.in-n__knot i { display: block; width: 44px; height: 44px; border-radius: 50%; background: #fffaf4; box-shadow: 0 0 0 2px #c5284c, 0 4px 12px -3px rgb(60 8 26 / .5); }
+.in-n__knot svg { display: block; width: 44px; height: 44px; }
+.in-n__knot .in-n__heart { fill: #c5284c; stroke: none; }
+.in-n__knot .in-n__ways { stroke: #a8485f; stroke-width: 2.200; stroke-linejoin: round; }
+.in-n:not([data-pulled]) .in-n__knot i { animation: in-n-beat 2.400s 4s ease-in-out infinite; }
+@keyframes in-n-beat { 0%, 40%, 100% { transform: none; } 12% { transform: scale(1.1); } 24% { transform: scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .in-n .in-n__knot i { animation: none; } }
+
+/* (On a dark phone it's day on this side all the same: the shelf and the page keep their light colours.) */
+:root[data-scheme="dark"] .in-n__side[data-of="plus"] { --shelf-1: color-mix(in oklab, #fdf0dc 88%, var(--pal-soft, #fdf0dc)); --shelf-2: color-mix(in oklab, #efd2ae 86%, var(--pal-line, #efd2ae)); --shelf-3: color-mix(in oklab, #dcb488 84%, var(--pal-line, #dcb488)); --shelf-4: #a06a4c; --shelf-shine: rgb(255 255 255 / .75); }
+:root[data-scheme="dark"] .in-n__side[data-of="plus"] .stationery[data-paper="petals"] { --p: #f5f3e5; --p2: #fbfaf1; --pl: #a9b487; --pi: #cfdbb0; --pa: #ef9fae; --pb: #8aa96c; --pc: #f2c868; --pk: #37402b; --pm: #65704d; }

@@ -4,8 +4,9 @@
 // Turning round isn't a mirror: seen from above its back is a bow (turn.js), its chest is round before its hips are, and halfway it
 // stands there round and short, looking at you. The head is a ball its face lies on, and turns by itself.
 import { clamp, mix } from "../bones.js";
-import { drawCollar } from "../collar.js";
+import { hangOn } from "../hangOn.js";
 import { headOf } from "./face.js";
+import { backTufts } from "../tufts.js";
 import { INK, dot, dulled, edge, fill, inner, line, pen } from "./pen.js";
 import { closed, limb, onPaw, open, pawPoints, smooth, torso, turnedTorso } from "./shapes.js";
 import { MIDDLE } from "../turn.js";
@@ -228,6 +229,10 @@ function sheen(ctx, at, color, much) {
   ctx.fill();
   ctx.globalAlpha = 1;
 }
+// On its side and on its back its tag slides down onto its chest: how far, and how it lies there.
+const LIES = { x: -22, y: -2, tilt: -7 };
+// Its chin on the ground, it lies on its tag: then that's all under it, never half a name.
+const UNDER = { x: 9, y: -11, tilt: 0 };
 /** Where its collar goes at this moment; what it looks like is collar.js. `part`: "band", "tag", or both. */
 function collarOf(ctx, breed, b, look, map, k, part) {
   const L = b.line;
@@ -236,16 +241,18 @@ function collarOf(ctx, breed, b, look, map, k, part) {
   const B = breed.band;
   const x = mix(cx, nx, B.at), y = Math.min(mix(cy, ny, B.at) + B.down, 68.8); // (its tag never hangs below the ground)
   const deg = clamp(-(b.upDeg - breed.back[1]) * 0.35 * k, -24, 24) + 8 * k;
-  drawCollar(ctx, { x, y, w: B.w, deg, k, swing: b.tag, pen: pen.k }, look, part);
+  const under = clamp((L[3][1] - 64.8) / 2, 0, 1) * (1 - clamp(b.roll * 1.6, 0, 1));
+  hangOn(ctx, { x, y, w: B.w, deg, k, swing: b.tag, pen: pen.k }, look, part, under || clamp(b.roll / 2, 0, 1), under ? UNDER : LIES);
 }
 
 /**
  * The whole cat at one moment. `ctx` stands on the sheet (100 by 92, the ground at 86). `look`: { collar: { band, light },
- * tag, dull: 0 to 1, holds: what's in its mouth (ctx, x, y, dir) }.
+ * tag, dull: 0 to 1, rough: its fur, 0 to 1, holds: what's in its mouth (ctx, x, y, dir) }.
  */
 export function drawPet(ctx, breed, bones, look) {
   const b = bones;
-  b.dull = Math.round((look.dull ?? 0) * 5) / 5;
+  b.dull = Math.round((look.dull ?? 0) * 20) / 20;
+  b.rough = look.rough ?? 0;
   b.fine = look.fine;
   pen.k = look.fine ? 0.86 : 1;
   b.holds = look.holds;
@@ -280,6 +287,7 @@ export function drawPet(ctx, breed, bones, look) {
 
   // --- one animal, one line round it
   const before = (lying ? ["bf", "ff", "bn", "fn"] : farBefore ? ["bn", "ff", "fn"] : ["bn", "fn"]).filter((key) => legs[key] && key !== b.front && !(key[0] === "f" && tuck > 0.98));
+  if (b.rough) backTufts(ctx, { line: b.line, roll: b.roll, map, k, much: b.rough, color: c.skin, ink: pen.ink, width: 3.6 * pen.k });
   edge(ctx, body);
   const much = (key) => (key === "bn" ? 1 - hindBack : key === "ff" && !lying ? farBefore : 1);
   // (One that's drawn behind as well has its line from there.)

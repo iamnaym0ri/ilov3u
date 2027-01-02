@@ -19,6 +19,8 @@ import { createHttpClient } from "@ably/pubsub-server";
 //            /space/presence; lib/presence.js keeps the last word in memory for an hour at most)
 //   thumb    { from: user id, down, now }, and thumbs { at, now }: the thumb kiss (routes/space.js POST
 //            /space/thumb; lib/thumbs.js keeps it in memory for seconds)
+//   pet      { from: user id, what, mark?, x?, y?, act?, now }: one pet on two phones (routes/space.js POST /space/pet; nothing
+//            of it is kept anywhere, and the mark of a section is scrambled)
 //   space    { status, ... } pairing, closing, reopening (lib/invites.js, lib/spaceLife.js)
 //   duo, here, live   play together (lib/duo.js, routes/space.js POST /space/live)
 // and presence: each phone enters with its device id as the client id ("here now"; the token maps

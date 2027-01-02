@@ -1,74 +1,44 @@
-// The plus paywall: their two little ones sit on the edge of the page with the thing somebody tapped between them, then
-// what plus adds, two plans, the trial on a thread, one button. Prices, periods and trials are the store's own words,
-// never typed in; the price is the biggest thing on a plan. It opens only when somebody wants to keep a plus thing, or
-// from settings. Behind PLUS_ON (PlusHost.jsx).
-import { useCallback, useEffect, useRef, useState } from "react";
+// The plus paywall, in two sizes. Whole (after the intro, and from settings): free and plus side by side, first as a picture that goes
+// from evening to day under the finger (NightDay.jsx), then every row (Table.jsx). Short (somebody wants to keep a plus thing): that
+// thing between their two little ones and what plus adds, with the whole one a tap away. Under both the same foot: two plans, the
+// trial on a thread, one button, and the free way as easy to find. Prices, periods and trials are the store's own words, never typed
+// in; the price is the biggest thing on a plan. Behind PLUS_ON (PlusHost.jsx, First.jsx).
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePartnerCard } from "../../lib/account.js";
 import { haptic } from "../../lib/native.js";
 import { BUY, theStore } from "../../lib/purchases.js";
-import { planCards, smallPrint, timeline } from "../../../shared/plus.js";
+import { smallPrint, timeline } from "../../../shared/plus.js";
 import LogoWord from "../../shared/LogoWord.jsx";
 import { LegalText } from "../legal/LegalSheet.jsx";
 import { Critter } from "../me/us/critters.jsx";
 import "../me/us/critters.css";
 import { useUs } from "../play/games/_solo/us.jsx";
 import { isWaiting, keepGrant, keepWaiting } from "./kept.js";
+import NightDay from "./NightDay.jsx";
 import Over, { Cross } from "./Over.jsx";
+import { PLUS_TEST, inTime, usePlans } from "./plans.js";
 import { rowsFor } from "./rows.jsx";
+import Table from "./Table.jsx";
 import { NOTES, PAYWALL, partOf } from "./words.js";
-import { plusKey, usePlus } from "./usePlus.js";
+import { plusKey } from "./usePlus.js";
 import "./paywall.css";
-
-/* global __ILOV3U_PLUS_TEST__ */
-const PLUS_TEST = typeof __ILOV3U_PLUS_TEST__ !== "undefined" && __ILOV3U_PLUS_TEST__ === true;
-const PATIENCE_MS = 15_000; // a store that never answers is a store that didn't
-const inTime = (work) => Promise.race([work, new Promise((_, no) => setTimeout(() => no(new Error("the store didn’t answer")), PATIENCE_MS))]);
-
-/** The store and its two plans: `{ cards, failed, store, again }`; `cards` is null while they're on their way. */
-function usePlans(userId) {
-  const plus = usePlus();
-  const [state, setState] = useState({ cards: null, failed: false });
-  const store = useRef(null);
-  const live = useRef(true);
-  const load = useCallback(async () => {
-    setState({ cards: null, failed: false });
-    try {
-      const cards = await inTime(
-        (async () => {
-          const key = plus.data.storeKey ?? (PLUS_TEST ? null : (await plus.refetch()).data?.storeKey);
-          const s = await theStore({ key, userId, plusTest: PLUS_TEST });
-          store.current = s;
-          const [offering, eligibility] = [await s.offering(), await s.eligibility()];
-          return planCards(offering?.packages ?? [], eligibility);
-        })(),
-      );
-      if (live.current) setState({ cards, failed: cards.length === 0 });
-    } catch {
-      if (live.current) setState({ cards: [], failed: true });
-    }
-  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    live.current = true;
-    load();
-    return () => {
-      live.current = false;
-    };
-  }, [load]);
-  return { ...state, store, again: load };
-}
 
 /**
  * `about`: what they tapped, `{ reason, name, art, head, line, free: { words, act } }` (open.js). `onClose`: back to where they
- * were, still trying it on. `onFree`: the free way. `onBought({ restore })`: plus is on (the welcome follows).
+ * were, still trying it on. `onFree`: the free way. `onBought({ restore })`: plus is on (the welcome follows). `ahead`: the plans,
+ * asked for already (plans.js).
  */
-export default function Paywall({ userId, about = {}, leaving, onClose, onFree, onBought }) {
+export default function Paywall({ userId, about = {}, ahead, leaving, onClose, onFree, onBought }) {
   const queryClient = useQueryClient();
   const us = useUs();
-  const { cards, failed, store, again } = usePlans(userId);
+  const partner = usePartnerCard().data;
+  const { cards, failed, store, again } = usePlans(userId, ahead);
   const [period, setPeriod] = useState("year");
   const [note, setNote] = useState(() => (isWaiting() ? NOTES.waiting : ""));
   const [busy, setBusy] = useState(null); // "buy" | "restore"
   const [page, setPage] = useState(null); // the terms or the privacy page, over this one
+  const [whole, setWhole] = useState(!about.name && !about.head);
   const card = cards?.find((c) => c.period === period) ?? cards?.[0] ?? null;
   const steps = timeline(card);
 
@@ -108,40 +78,57 @@ export default function Paywall({ userId, about = {}, leaving, onClose, onFree, 
     setPeriod(next);
   };
 
+  const free = about.free?.words;
   return (
-    <Over label={PAYWALL.name} className="pl-pay" leaving={leaving} onClose={page ? () => setPage(null) : onClose}>
+    <Over label={PAYWALL.name} className={whole ? "pl-pay pl-whole" : "pl-pay"} leaving={leaving} onClose={page ? () => setPage(null) : onClose}>
       <button type="button" className="pl-x" aria-label="close" onClick={onClose}>
         <Cross />
       </button>
-      <div className="pl-top">
-        <p className="pl-logo" role="img" aria-label={PAYWALL.name}>
-          <LogoWord />
-          <b aria-hidden="true">plus</b>
-        </p>
-        <div className="pl-stage" aria-hidden="true">
-          <span className="pl-one">
-            <Critter name={us.me.critter} size={78} sit />
-          </span>
-          {about.art && <span className="pl-thing">{about.art}</span>}
-          <span className="pl-one">
-            <Critter name={us.them.critter} size={78} sit flip lead={1} />
-          </span>
+      {whole ? (
+        <div key="whole" className="pl-top">
+          <div className="pl-picture">
+            <NightDay them={shownAs(partner)} />
+          </div>
+          <div className="pl-page">
+            <h2 className="pl-head">{PAYWALL.free1}<br />{PAYWALL.free2[0]} <b>{PAYWALL.free2[1]}</b> {PAYWALL.free2[2]}</h2>
+            <p className="pl-both">{PAYWALL.both}</p>
+          </div>
+          <Table />
         </div>
-        <div className="pl-page">
-          <h2 className="pl-head" data-long={(about.name?.length ?? 0) > 12 || undefined}>{about.head ?? (about.name ? partOf(about.name) : <>{PAYWALL.headline} <i aria-hidden="true">&lt;3</i></>)}</h2>
-          <p className="pl-both">{about.line ?? PAYWALL.both}</p>
-          <ul className="pl-rows">
-            {rowsFor(about.reason).map((row) => (
-              <li key={row.key} className="pl-row">
-                <span className="pl-row__art" aria-hidden="true">
-                  {row.art}
-                </span>
-                {row.words}
-              </li>
-            ))}
-          </ul>
+      ) : (
+        <div key="short" className="pl-top">
+          <p className="pl-logo" role="img" aria-label={PAYWALL.name}>
+            <LogoWord />
+            <b aria-hidden="true">plus</b>
+          </p>
+          <div className="pl-stage" aria-hidden="true">
+            <span className="pl-one">
+              <Critter name={us.me.critter} size={78} sit />
+            </span>
+            {about.art && <span className="pl-thing">{about.art}</span>}
+            <span className="pl-one">
+              <Critter name={us.them.critter} size={78} sit flip lead={1} />
+            </span>
+          </div>
+          <div className="pl-page">
+            <h2 className="pl-head" data-long={(about.name?.length ?? 0) > 12 || undefined}>{about.head ?? partOf(about.name)}</h2>
+            <p className="pl-both">{about.line ?? PAYWALL.both}</p>
+            <ul className="pl-rows">
+              {rowsFor(about.reason).map((row) => (
+                <li key={row.key} className="pl-row">
+                  <span className="pl-row__art" aria-hidden="true">
+                    {row.art}
+                  </span>
+                  {row.words}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="pl-more" onClick={() => (haptic("light"), setWhole(true))}>
+              {PAYWALL.all}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       <div className="pl-foot">
         {!failed && (
           <div className="pl-plans" role="radiogroup" aria-label="plans" data-n={cards?.length ?? 2}>
@@ -158,7 +145,7 @@ export default function Paywall({ userId, about = {}, leaving, onClose, onFree, 
           {busy === "buy" ? <Dots /> : failed ? PAYWALL.again : PAYWALL.join(card)}
         </button>
         <button type="button" className="pl-free" onClick={onFree ?? onClose}>
-          {about.free?.words ? `or ${about.free.words}` : PAYWALL.free}
+          {free ? (whole ? free : `or ${free}`) : whole ? PAYWALL.stay : PAYWALL.free}
         </button>
         <p className="pl-fine">{card ? smallPrint(card) : failed ? "" : PAYWALL.loading}</p>
         <p className="pl-links">
@@ -187,10 +174,15 @@ export default function Paywall({ userId, about = {}, leaving, onClose, onFree, 
   );
 }
 
+/** In the picture stands their person, if this phone knows their face; else a drawn one. */
+const shownAs = (them) => (them?.picture && them.name ? { name: them.name, picture: them.picture } : { name: "mochi", drawn: "mochi" });
+
 function Plan({ card, chosen, onPick }) {
+  // (A price may be long, "RM 149,90": it steps down in size, and never into the heart.)
+  const long = card.price.length > 9 ? "more" : card.price.length > 7 ? "yes" : undefined;
   const said = [card.price, `a ${card.period}`, card.perMonth, card.save].filter(Boolean).join(", ");
   return (
-    <button type="button" className="pl-plan" role="radio" aria-checked={chosen} aria-label={said} onClick={onPick}>
+    <button type="button" className="pl-plan" data-long={long} role="radio" aria-checked={chosen} aria-label={said} onClick={onPick}>
       <span className="pl-plan__price">{card.price}</span>
       <span className="pl-plan__per">a {card.period}</span>
       {card.perMonth && <span className="pl-plan__small">{card.perMonth}</span>}

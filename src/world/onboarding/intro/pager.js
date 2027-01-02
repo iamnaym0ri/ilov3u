@@ -3,13 +3,13 @@
 // flies between two pages, and the two of them (cast.js). So it can be caught, turned back or thrown on
 // at any moment, and nothing has to wait for anything.
 //
-// A page builds its picture once, from the moment it's turned to: `data-state` on it is "ready" (its
-// first frame, held), "active" (building, build.css) or "done". The page after the last one is the
+// A page writes its line once, from the moment it's turned to: `data-state` on it is "ready" (nothing written
+// yet), "active" (writing) or "done". What's in its window plays and rests by itself (Intro.jsx, `onRest`). The page after the last one is the
 // sign-in, which is a screen of the first run's journey (../journey/journey.js: "the slideshow in front
 // of the first step"). It has been waiting behind the pages and takes over from the last one; swiping
 // back gives it back.
 //
-// Transform and opacity only. Reduce Motion: pages don't follow the finger or build; they cross-fade.
+// Transform and opacity only. Reduce Motion: pages don't follow the finger; they cross-fade.
 import { haptic } from "../../../lib/native.js";
 import { afterOpeningLeft } from "../../../shared/opening/index.js";
 import { behindFront, closeFront, leaveFront, openFront, seatStage, unseatStage } from "../journey/journey.js";
@@ -22,22 +22,32 @@ import { atRest, clamp, letGoSpeed, springAt, stretchy, turnedTo } from "./swipe
 const LAST = DOOR - 1;
 /** The words move further than their page, and are gone sooner. */
 const WORDS_AHEAD = 1.34;
-/** A picture, in points; and how far it may grow on a big phone. */
-const WIDE = 354, TALL = 392, BIGGEST = 1.12;
+/** A window, in points: what a show needs at least (show/index.js), and what it gets where there's room. Only a smaller phone draws it smaller. */
+const LEAST = { wide: 343, tall: 372 }, MOST = { wide: 356, tall: 396 };
+/** The edge the two of them stand on is this far down a picture (cast.js). */
+const EDGE = 4;
 const DECIDES = 8; // points before a finger means something
 const AFTER_DRAG = 80; // ms: the click a drag ends with isn't one
 const TAPPING = 350; // ms: closer together than this, taps are one run of taps
 const LANDING = 0.05; // of a page: this close, they touch down
 const FADE = 150;
 const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Something in a window that's drawn on, pulled or pushed: that finger is its own. (Whatever says so itself, or takes its touches from the browser.) */
+export function holds(on) {
+  const win = on.closest?.(".in-win");
+  if (!win) return false;
+  if (on.closest("[data-holds]")) return true;
+  for (let node = on; node && node !== win; node = node.parentElement) if (/none|pan-x|pan-y/.test(getComputedStyle(node).touchAction)) return true;
+  return false;
+}
 const now = () => performance.now();
 const along = (points) => `translate3d(${points.toFixed(2)}px, 0, 0)`;
 
 /**
  * `root`: the slideshow's element (Intro.jsx). `onTurn(n)`: page n is the one now (DOOR: the sign-in).
- * `onSeen`: they've reached the sign-in. `onDone`: it never began, and isn't needed any more.
+ * `onRest(n)`: it has arrived there and stands. `onSeen`: they've reached the sign-in. `onDone`: it never began, and isn't needed any more.
  */
-export function makePager(root, { onTurn, onSeen, onDone }) {
+export function makePager(root, { onTurn, onRest, onSeen, onDone }) {
   const $ = (selector) => root.querySelector(selector);
   const pages = [...root.querySelectorAll(".intro-page")];
   const layers = pages.map((page) => ({ picture: page.querySelector(".intro-page__picture"), words: page.querySelector(".intro-page__words"), copy: page.querySelector(".intro-copy") }));
@@ -63,6 +73,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
   let pulled = false; // let go where it was: what they did there goes on
   let swallow = 0; // until then, a click is the end of a drag
   let lastTap = 0, openedAt = 0;
+  let stoodSince = now(), lastTouch = 0; // (quiet)
   const turned = pages.map(() => -1e9); // when each page was turned to
   const measured = new Set();
   const timers = new Set();
@@ -99,12 +110,15 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
   function size() {
     const width = root.clientWidth, wide = field.clientWidth, tall = field.clientHeight;
     const words = Math.ceil(Math.max(...layers.map(({ copy }) => copy.offsetHeight)));
-    const spare = tall - words - 10;
-    const k = Math.round(Math.min(BIGGEST, wide / WIDE, spare / TALL) * 1000) / 1000;
+    const spare = tall - words - 8 - EDGE;
+    const w = clamp(wide, LEAST.wide, MOST.wide), h = clamp(spare, LEAST.tall, MOST.tall);
+    const k = Math.round(Math.min(1, wide / w, spare / h) * 1000) / 1000;
     // What's left over goes above the picture (the two of them stand on it), between, and under the words.
-    const free = Math.max(0, spare - TALL * k);
-    const top = Math.round(Math.max(4, free * 0.5));
+    const free = Math.max(0, spare - h * k);
+    const top = Math.round(free * 0.56);
     root.style.setProperty("--under", `${Math.round(Math.min(12, free * 0.2))}px`);
+    root.style.setProperty("--wide", `${w}px`);
+    root.style.setProperty("--tall", `${Math.round(h)}px`);
     const next = { width, k, top: field.offsetTop + top, x: field.offsetLeft + wide / 2 };
     if (room && Object.keys(next).every((key) => room[key] === next[key])) return false;
     room = next;
@@ -242,6 +256,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     else cast.landed();
   }
   function arrive() {
+    stoodSince = now();
     render();
     pages.forEach((_, n) => n !== target && stateOf(n) === "active" && finish(n));
     if (target === DOOR) {
@@ -250,6 +265,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
       standing = true;
       acted = null;
       root.dataset.at = "door";
+      onRest(DOOR);
       return;
     }
     if (opened) {
@@ -258,6 +274,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     }
     root.dataset.at = target;
     drawAhead();
+    if (started) onRest(target);
     if (standing) return;
     standing = true;
     if (acted !== target) act(target);
@@ -374,9 +391,11 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
   const onDoor = ({ target: on }) => opened && target === DOOR && door.el.contains(on) && door.el.getAttribute("aria-busy") !== "true" && !on.closest("[role=dialog], dialog");
   const last = () => (door ? DOOR : LAST);
   function down(event) {
+    lastTouch = now();
     // (Not while the pages dissolve. After that only the dots are still on their way.)
     if (event.button || !event.isPrimary || !started || (mark !== null && pos !== target)) return;
     if (!root.contains(event.target) && !onDoor(event)) return;
+    if (holds(event.target)) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, on: false, trail: [[event.timeStamp, event.clientX]] };
   }
   function move(event) {
@@ -506,6 +525,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
       root.dataset.at = 0;
       findDoor();
       commit(0);
+      later(calm() ? 0 : 700, () => target === 0 && !drag?.on && !spring && onRest(0));
       if (calm()) act(0, { walk: true });
       else {
         acted = 0;
@@ -527,8 +547,11 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
       go(target + 1);
     },
     back: () => go(target - 1),
-    /** "skip". (With the plan page, pages.js, this stops there.) */
     skip: () => go(DOOR),
+    /** Nothing has moved for `ms`: something may be put up that costs a frame or two. */
+    quiet: (ms) => started && !drag?.on && !spring && mark === null && now() - Math.max(stoodSince, lastTouch) > ms,
+    /** They did what a page is for: the two of them are glad. */
+    cheer: () => standing && target < DOOR && !calm() && cast.cheer(),
     /** An invite has come: on to the sign-in, now. */
     leave: () => (started ? go(DOOR) : onDone()),
   };

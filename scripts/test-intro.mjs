@@ -37,10 +37,24 @@ test("the front door: the sign-in sits behind the last page; no plus page in the
   assert.equal(flow.match(/skipIntro\(\)\n\s+ready\(showing: signIn\)/g)?.length, 2);
 });
 
-test("no emoji or kaomoji in the intro but the two signals of one's own: locks and hearts are our drawn glyphs", async () => {
-  const scenes = await readFile(new URL("../src/world/onboarding/intro/Scenes.jsx", import.meta.url), "utf8");
-  const words = scenes.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").replace(/^const SIGNALS = .*$/m, "");
-  assert.doesNotMatch(words, /\p{Extended_Pictographic}|[\u2709\uFE0F\uFE36\u02D8]/u);
-  assert.match(scenes, /<Glyph name="lock" \/>/);
-  assert.match(scenes, /<RubyHeart/);
+test("seven pages, each one a show to hold; as many as the front door leafs past; no word about plus", async () => {
+  const { PAGES, DOOR } = await import("../src/world/onboarding/intro/pages.js");
+  const { INTRO_PAGES } = await import("../src/world/onboarding/intro/introSeen.js");
+  const { SHOWS } = await import("../src/world/show/index.js");
+  assert.equal(PAGES.length, 7);
+  assert.equal(DOOR, PAGES.length);
+  assert.equal(INTRO_PAGES, PAGES.length, "the sign-in behind it knows where it is");
+  assert.equal(new Set(PAGES.map((page) => page.id)).size, PAGES.length);
+  for (const page of PAGES) {
+    assert.ok(SHOWS[page.id]?.load && SHOWS[page.id].todo && SHOWS[page.id].done, `${page.id} can be tried`);
+    assert.doesNotMatch(`${page.title} ${page.says ?? ""} ${SHOWS[page.id].todo("mochi")} ${SHOWS[page.id].done("mochi")}`, /\bplus\b|[\u2013\u2014]/i, page.id);
+  }
+});
+
+test("no emoji or kaomoji in the intro's own words and drawings: hearts and marks are ours", async () => {
+  for (const file of ["Intro.jsx", "pages.js", "flights.js", "cast.js"]) {
+    const source = (await readFile(new URL(`../src/world/onboarding/intro/${file}`, import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    assert.doesNotMatch(source, /\p{Extended_Pictographic}|[\u2709\uFE0F\uFE36\u02D8]/u, file);
+  }
+  assert.match(await readFile(new URL("../src/world/onboarding/intro/Intro.jsx", import.meta.url), "utf8"), /<RubyHeart/);
 });

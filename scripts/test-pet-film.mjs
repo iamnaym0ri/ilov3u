@@ -44,7 +44,7 @@ test("Reduce Motion: its four pictures are in the right order", () => {
   }
 });
 
-test("the leaving: everything packed, one look back, out at the edge, within twelve seconds", () => {
+test("the leaving: the picture of the two goes into its bundle, one look back, out at the edge, within twelve seconds", () => {
   for (const key of Object.keys(BREEDS))
     for (const width of [343, 382]) {
       const said = [];
@@ -61,7 +61,7 @@ test("the leaving: everything packed, one look back, out at the edge, within twe
         sound(life.rig.bones());
       }
       assert.ok(i / 60 < 12, `${key}: ${i / 60}`);
-      assert.equal(said.filter((s) => s === "packed").length, 3);
+      assert.equal(said.filter((s) => s === "packed").length, 1);
       assert.ok(said.indexOf("tied") > said.lastIndexOf("packed") && said.includes("print") && life.x > width && life.holds === "bag");
     }
 });

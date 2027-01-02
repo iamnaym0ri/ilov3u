@@ -9,7 +9,7 @@ import RoomArt from "./RoomArt.jsx";
 const line = { stroke: "var(--pl-line)", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" };
 
 /** A chat at night, with your own hill behind it. */
-const Chat = () => (
+export const Chat = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
     <path d="M7 3.5h18a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-17a4 4 0 0 1 4-4Z" fill="#4a4a86" {...line} />
     <path d="M3.8 22c4-4.5 8-4.2 11.5-1.5 3.8-3.6 8.5-3.5 12.9.4v3.6a3.3 3.3 0 0 1-3.2 3.2H7a3.3 3.3 0 0 1-3.2-3.2Z" fill="#7f78bd" />

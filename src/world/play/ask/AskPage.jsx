@@ -7,7 +7,7 @@ import { useAppBack } from "../../../shared/AppFrame.jsx";
 import { useNight, useWide } from "../../sketchbook/art.jsx";
 import { Painted } from "../games/_solo/paint.jsx";
 import { BOX, BoxArt } from "./boxArt.jsx";
-import { DECKS, SET_KEYS, toned } from "./sets.js";
+import { ALL_KEYS, DECKS, toned } from "./sets.js";
 import { Art, Back, Heart, Keep, Talk, Who, useTwo } from "./parts.jsx";
 import { Look, Small } from "./Kept.jsx";
 import { useKeep } from "./useKeep.js";
@@ -24,13 +24,14 @@ function Deck({ set, state, dark, width, onPlay, aloud }) {
   const thick = done ? 0 : left > 250 ? 4 : left > 100 ? 3 : left > 20 ? 2 : 1;
   const name = DECKS[set].name;
   return (
-    <button type="button" className="qa-pack" data-done={done || undefined} style={{ ...toned(set), "--thick": thick }} onClick={() => onPlay(set)} aria-label={`${name}, ${DECKS[set].says}. ${done ? "all answered" : `${left} left`}${waiting && !aloud ? `, ${waiting} waiting for you` : ""}`}>
+    <button type="button" className="qa-pack" data-set={set} data-done={done || undefined} style={{ ...toned(set), "--thick": thick }} onClick={() => onPlay(set)} aria-label={`${name}, ${DECKS[set].says}. ${done ? "all answered" : `${left} left`}${waiting && !aloud ? `, ${waiting} waiting for you` : ""}`}>
       <span className="qa-pack__stack" aria-hidden="true">
         {waiting > 0 && !aloud && <u />}
         {Array.from({ length: thick }, (_, i) => <i key={i} style={{ "--k": thick - i }} />)}
         <Back set={set} dark={dark} width={width} />
       </span>
       <span className="qa-pack__name" aria-hidden="true">{name}</span>
+      {set === "pc" && <small className="qa-pack__says" aria-hidden="true">{DECKS[set].says}</small>}
       <small aria-hidden="true">{done ? "all answered" : left < all ? `${counted(left)} left` : `${counted(left)} cards`}</small>
     </button>
   );
@@ -79,7 +80,7 @@ export default function AskPage({ onPlay, covered = false }) {
                 <span className="qa-pack__name" aria-hidden="true">{DECKS.mix.name}</span>
                 <small aria-hidden="true">{DECKS.mix.says}</small>
               </button>
-              {SET_KEYS.map((set) => <Deck key={set} set={set} state={state.sets[set]} dark={dark} width={pack} onPlay={play} aloud={aloud} />)}
+              {ALL_KEYS.filter((set) => state.sets[set]).map((set) => <Deck key={set} set={set} state={state.sets[set]} dark={dark} width={pack} onPlay={play} aloud={aloud} />)}
             </>
           )}
         </div>
@@ -99,7 +100,7 @@ function LookBack({ two, state }) {
   const [set, setSet] = useState("all"), [open, setOpen] = useState(null);
   const { cards, whole, more } = useAnswered(set);
   const heart = useHeartAsk(), keep = useKeep();
-  const chips = SET_KEYS.filter((one) => state.sets[one].both > 0);
+  const chips = ALL_KEYS.filter((one) => state.sets[one]?.both > 0);
   const now = open && (cards.find((card) => card.key === open.key) ?? open);
   return (
     <section className="qa-look" aria-labelledby="qa-look-title">

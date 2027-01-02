@@ -30,4 +30,4 @@ export function bagInMouth(ctx, x, y, dir, swing = 0) {
   ctx.restore();
 }
 /** Ready before it's needed. */
-export const bagReady = () => ((bundle ??= picture(BUNDLE, 36, 39)), bundle.decode?.().catch(() => {}) ?? Promise.resolve());
+export const bagReady = () => (typeof Image === "undefined" ? Promise.resolve() : ((bundle ??= picture(BUNDLE, 36, 39)), bundle.decode?.().catch(() => {}) ?? Promise.resolve()));

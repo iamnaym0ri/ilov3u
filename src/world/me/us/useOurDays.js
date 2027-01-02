@@ -14,6 +14,7 @@ export function useOurDays(since, day, own) {
   const them = usePartnerCard().data?.name ?? null;
   return useMemo(() => {
     const birthdays = { mine, theirs };
-    return { list: since && day >= 1 ? ourDays({ since, until: day + FAR, own, kept, birthdays, them }) : [], kept, birthdays, them };
+    const days = own?.filter((m) => !m.won); // (a victory they celebrated is a flag, no day of its own: wins.js)
+    return { list: since && day >= 1 ? ourDays({ since, until: day + FAR, own: days, kept, birthdays, them }) : [], kept, birthdays, them };
   }, [since, day, own, kept, mine, theirs, them]);
 }

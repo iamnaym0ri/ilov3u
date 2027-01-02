@@ -168,7 +168,9 @@ export function petted(r) {
   const { s, palm } = r, much = s.hand.at;
   if (Math.abs(much) < 0.004) return null;
   const at = r.handAt ?? 0.5, flat = LIES.has(r.pose) ? 0.7 : r.pose === "sit" ? 1 : 1.35;
-  const body = !palm || palm.zone === "back" || palm.zone === "tail" ? 1 : 0.12;
+  // (A hand that goes from its head to its back does it softly, and one that's lifted leaves it where it was.)
+  const on = !palm ? (r.onBody ?? 1) : palm.zone === "back" || palm.zone === "tail" ? 1 : 0.12;
+  const body = (r.onBody = (r.onBody ?? on) + (on - (r.onBody ?? on)) * 0.2);
   const head = palm && (palm.zone === "head" || palm.zone === "chin" || palm.zone === "cheek") ? 1 : 0;
   r.onHead = (r.onHead ?? head) + (head - (r.onHead ?? head)) * 0.2;
   const k = much * body * flat * (1 - 1.5 * s.rough.at);

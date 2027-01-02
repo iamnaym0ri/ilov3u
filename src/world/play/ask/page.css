@@ -14,6 +14,13 @@ html.app-shell #root.qa-page-cloth::before { background: linear-gradient(90deg, 
 .qa-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 14px; align-items: start; }
 .qa-pack, .qa-mix { display: grid; justify-items: center; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--go); }
 .qa-mix { grid-column: span 2; }
+/* the deck with pictures: lying across, as its photos do */
+.qa-pack[data-set="pc"] { grid-column: 1 / -1; grid-template-columns: 31% minmax(0, 1fr); align-items: center; justify-items: start; gap: 0 18px; box-sizing: border-box; padding: 14px 16px 16px 14px; border-radius: 20px; background: color-mix(in srgb, var(--qa-soft) 62%, var(--qa-cloth)); text-align: left; }
+.qa-pack[data-set="pc"] .qa-pack__stack { grid-row: 1 / span 3; }
+.qa-pack[data-set="pc"] .qa-pack__name { align-self: end; margin: 0; font-size: 25px; }
+.qa-pack[data-set="pc"] .qa-pack__says { margin: 0; color: var(--qa-onto); font-size: 14px; }
+.qa-pack[data-set="pc"] .qa-pack__says + small { align-self: start; }
+:root[data-scheme="dark"] .qa-pack[data-set="pc"] { background: color-mix(in srgb, var(--qa-deep) 55%, var(--qa-cloth)); }
 .qa-pack:active, .qa-mix:active { transform: scale(0.97); }
 .qa-pack__name { max-width: 100%; margin-top: 9px; font: 700 18.5px/1.08 var(--font-hand); overflow-wrap: break-word; text-wrap: balance; }
 .qa-mix .qa-pack__name { margin-top: 4px; font-size: 22px; }

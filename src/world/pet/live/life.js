@@ -5,14 +5,18 @@
 // time; a finger, a bowl or a ball simply starts another, from whatever the body is doing right then (rig.js finds the way).
 import { clamp } from "../body/bones.js";
 import { Rig } from "../body/rig.js";
-import { TIRED } from "../../../lib/pet.js";
+import { comesOver, crosses, dragsOver, goesAlong, listens } from "./visit.js";
+import { longAlone, packsNow, wornBy } from "./worn.js";
 import { idle, roam } from "./idle.js";
 import { catSees } from "./catIdles.js";
 import { dogSees } from "./dogIdles.js";
+import { besides, called, planned } from "./call.js";
 import * as care from "./care.js";
+import { cheers } from "./cheer.js";
 import { flies, goes, hangs, leap } from "./going.js";
 import * as play from "./play.js";
-import { boxesAt, fitsAt, leastOver, lowered, onLedge, over, peekFrom, shapeOf, shuffled, spotFor } from "./places.js";
+import { stroked } from "./stroke.js";
+import { bedNow, boxesAt, fitsAt, leastOver, lowered, onLedge, over, peekFrom, shapeOf, shuffled, spotFor } from "./places.js";
 
 /** So high it jumps at once (px); higher up it goes over whatever is on the way. And so high when there's nothing on the way. */
 const LEAP = 230;
@@ -39,6 +43,11 @@ const HOLDS = 0.33;
 function* after(l, card, to) {
   yield 500;
   yield* roam(l, card, to);
+}
+
+/** With the other one: nothing happens here. */
+function* stays() {
+  while (true) yield 60000;
 }
 
 export class Life {
@@ -71,6 +80,7 @@ export class Life {
     this.give = this.giveV = 0; // how flat it is just now: under a finger, as it lands; below zero: longer
     this.pressed = 0; // since when a finger lies on it
     this.saw = null; // a finger somewhere on the page
+    this.called = null; // where somebody tapped twice, as the room counts
     this.turned = 0; // the whole of it, swinging from a finger (degrees)
     this.turnedV = 0;
     this.goal = null;
@@ -80,6 +90,7 @@ export class Life {
     this.nook = false; // it's at home in its basket (its card), not out on the page
     this.stays = false; // "sit": it stays here until called
     this.how = null;
+    this.worn = wornBy(0);
     this.toys = {}; // ball, yarn, bowl, dot, feather, basket: where each is; Stage.jsx draws them
     this.holds = null;
     this.done = [];
@@ -93,6 +104,8 @@ export class Life {
     this.been = []; // the edges it was on last, `lately`: when it was last in each third of the screen
     this.lately = [0, 0, 0];
     this.visit = null; // on something somebody may want: until when it stays there
+    this.elsewhere = false; // with the other one; `two`: on both screens at once, `led`: the other phone says where it strolls (visit.js)
+    this.two = this.led = false;
     this.rests = 0; // until when it doesn't want to go anywhere
     this.leaf = -99; // when somebody last scrolled, `leaves`: until when they're taken to be leafing through the page
     this.leaves = 0;
@@ -101,19 +114,24 @@ export class Life {
 
   // ---------- how it is ----------
   setHow(how) {
-    const was = this.how;
+    const was = this.how, packed = Boolean(this.packs);
     this.how = how;
     if (!how) return;
     const s = this.rig.s;
-    this.dull = TIRED[how.body];
+    // (How far on it is, not only which stage: worn.js.)
+    const worn = (this.worn = wornBy(longAlone(how)));
+    this.packs = packsNow(how);
+    this.dull = worn.grey;
+    this.rough = worn.rough;
     const lonely = how.mood === "huddled" || how.mood === "hiding";
-    s.sad.to = { well: 0, peckish: 0.06, hungry: 0.62, weak: 0.85, curled: 0.7 }[how.body] || (lonely ? 0.6 : 0);
-    this.rig.low = clamp(this.dull * 1.4 + (lonely ? 0.7 : 0), 0, 1);
+    s.sad.to = Math.max(worn.sad, lonely ? 0.6 : 0);
+    this.rig.low = clamp(Math.max(worn.low * 0.84, lonely ? 0.7 : 0), 0, 1);
     this.rig.slow = how.body === "curled" || how.body === "weak";
     if (how.settled) {
+      s.sad.at = s.sad.to; // (and looks it from the first moment)
       this.settled = this.time + 1.5; // (as it is when it's first seen: it lies there already)
       if (this.job === "idle") this.settle();
-    } else if ((!was || was.body !== how.body || was.mood !== how.mood) && this.job === "idle") this.next();
+    } else if ((!was || was.body !== how.body || was.mood !== how.mood || packed !== this.packs) && this.job === "idle") this.next();
   }
   get weak() {
     return this.how?.body === "weak" || this.how?.body === "curled";
@@ -141,12 +159,14 @@ export class Life {
     this.aside = false; // looking in from the side, because there's no room (idle.js); `peeks`: what it does there
     this.rig.lookAt(null);
     this.rig.happy = false;
+    this.rig.brisk = job === "called" ? 1.6 : 0;
     if (this.cat) (this.rig.hunt = this.rig.purrs = false), (this.rig.dark = this.night); // (how wide its pupils are)
     if (this.rig.move && this.rig.move.one.pose == null) this.rig.dropMove();
     else if (this.rig.move) this.rig.endMove();
   }
   /** Nothing in particular: idle.js. */
   next() {
+    if (this.elsewhere) return this.run("over", stays());
     this.run("idle", idle(this));
   }
   think(dt) {
@@ -214,6 +234,7 @@ export class Life {
 
   // ---------- where it stays (places.js) ----------
   shape(kind) {
+    if (this.measured !== bedNow()) (this.measured = bedNow()), (this.shapes = {}); // (another bed, higher or lower)
     return (this.shapes[kind] ??= shapeOf(this.breed, kind));
   }
   /** All of `kinds` cover nothing there. */
@@ -229,7 +250,7 @@ export class Life {
   get wants() {
     const { body, mood } = this.how ?? {};
     if (this.nook) return [["nest"]];
-    if (body === "curled") return [["cushion"]];
+    if (body === "curled") return this.packs ? [["packs"], ["cushion"]] : [["cushion"]];
     if (body === "weak") return [["weak"], ["lie"], ["small"]];
     if (mood === "hiding") return [["basket"]];
     if (body !== "hungry" && mood === "huddled") return [["small"]];
@@ -251,7 +272,8 @@ export class Life {
         if (want.length > 1) want = want.filter((kind) => kind !== "lie");
         if (want.some((kind) => !PERCH.has(kind))) continue;
       }
-      const at = spotFor(want.map((kind) => this.shape(kind)), { ...on, busy, near, way, u: this.scale, wide: width, pad });
+      const out = want[0] === "packs"; // (packed, it looks out at the side, never into the room)
+      const at = spotFor(want.map((kind) => this.shape(kind)), { ...on, busy, near, way: out ? (near < width / 2 ? -1 : 1) : way, only: out, u: this.scale, wide: width, pad });
       if (at) return { ...at, want, on };
     }
     return null;
@@ -280,7 +302,7 @@ export class Life {
    * long. `free`: on something, too. Null: careful, and nothing's free anywhere.
    */
   somewhere(free) {
-    const all = this.levels(true);
+    const all = this.levels(!this.two); // (on two screens at once it stays on the ground: that's the same on both)
     const third = (one) => this.third(one.el ? one.y : Infinity);
     this.lately[this.third(this.y)] = this.time;
     const turn = THIRDS.map((much, n) => much * Math.min(8, 1 + (this.time - this.lately[n]) / 20));
@@ -357,7 +379,7 @@ export class Life {
   }
   /** The side it keeps to when it isn't well. */
   get side() {
-    const half = 55 * this.scale;
+    const half = (this.packs ? 90 : 55) * this.scale; // (its bundle stands between it and the edge)
     return this.x < this.room.width / 2 ? half + 2 : this.room.width - half - 2;
   }
   /** Where it looks in from the side, `{ x, dir, kind }`: what covers nothing there, or the least (places.js). */
@@ -383,7 +405,7 @@ export class Life {
     this.rests = this.time + 5 + Math.random() * 9;
     const { wants } = this;
     const bed = this.lift ? this.bed : null;
-    const at = this.find(wants, { near: this.nook || (!bed && !["cushion", "basket", "small"].includes(wants[0][0])) ? this.x : this.side, jump: true });
+    const at = this.find(wants, { near: this.nook || (!bed && !["cushion", "packs", "basket", "small"].includes(wants[0][0])) ? this.x : this.side, jump: true });
     if (at?.on.el && at.on.el !== this.room.el) this.mount(at.on);
     else if (at?.on.el !== this.room.el && this.room.ledge) this.unmount();
     const to = at ?? this.edge();
@@ -395,6 +417,7 @@ export class Life {
     this.peeks = to.kind;
   }
   settle() {
+    if (this.elsewhere || this.job === "over") return;
     this.put();
     const { aside } = this;
     if (this.job === "idle") this.next();
@@ -408,12 +431,14 @@ export class Life {
     if (by == null) return false;
     const room = lowered({ base: this.room.floor, ...this.room }, by);
     this.y += by;
+    if (this.called) this.called.y += by;
     this.room = onLedge(room, { ...on, y: on.y + by });
     return true;
   }
   unmount(measured) {
     const { by, room } = this.page?.off(measured) ?? { by: 0, room: { ...this.room, floor: this.room.base, ledge: null, el: null } };
     this.y -= by;
+    if (this.called) this.called.y -= by;
     this.room = room;
   }
   /** To a place it has found (`find`, `somewhere`), on whichever level, and turned the way it fits there. */
@@ -454,11 +479,59 @@ export class Life {
     yield 130;
     return true;
   }
+  /** The same when it's called: straight to where it takes off, and up with the swing it has. */
+  *bound(to, how) {
+    const high = this.y - to.on.y;
+    const far = clamp(Math.abs(high) * 0.34, 30, 104) * (high > 0 ? 1 : 0.5);
+    const from = this.inside(clamp(this.x, to.x - far, to.x + far)); // (near enough already? Then from right here)
+    if (this.lift || Math.abs(from - this.x) > 26) yield* this.walk(from, { how, pace: how === "run" ? 1.3 : 1, through: how === "run" });
+    yield* this.face(to.x);
+    this.watch(to.x, to.on.y);
+    yield* this.loads(Math.abs(high), how === "run" ? 0.55 : 1);
+    this.rig.lookAt(null);
+    const now = this.still({ ...to, dir: this.dir, want: null });
+    if (!now || (now.on.el && !this.mount(now.on))) return false;
+    if (!now.on.el) this.unmount();
+    this.jump(now.x, high > 0 ? high + 24 : 20);
+    yield () => !this.air;
+    yield how === "run" ? 60 : 160;
+    return true;
+  }
+  /** Weak, and up on something: down it goes, carefully. */
+  *climbs() {
+    yield* this.pose("sit");
+    yield 500;
+    yield* this.toGround();
+    yield 600;
+  }
+  /** Without any motion it's simply there. */
+  *appears(to) {
+    const on = to.way.at(-1);
+    if (on && !this.low) {
+      if (on.el) this.mount(on);
+      else this.unmount();
+    }
+    this.x = this.inside(to.x);
+    this.y = this.room.floor - this.lift;
+    this.aside = false;
+    this.visit = this.time + 10;
+    yield* this.pose("sit");
+    this.watchYou();
+    yield 4000;
+  }
+  /** Where it goes for that tap, and how (call.js). */
+  plan() {
+    const reach = this.weak ? "ground" : this.low ? "low" : "well";
+    return planned(this.called, { levels: this.levels(true), x: this.x, reach });
+  }
+  nextTo(x, on) {
+    return besides(this, x, on);
+  }
   /** Down on its back legs, its eyes where it wants to go: the longer, the further that is. */
-  *loads(high = 60) {
+  *loads(high = 60, slow = 1) {
     yield* this.pose("crouch");
     const from = this.time;
-    const long = 0.15 + Math.min(0.2, high * 0.0007) + (this.low ? 0.15 : 0);
+    const long = (0.15 + Math.min(0.2, high * 0.0007)) * slow + (this.low ? 0.15 : 0);
     while (this.time - from < long) {
       this.rig.setOff?.(Math.min(1, (this.time - from) / (long * 0.8)));
       yield 15;
@@ -507,6 +580,7 @@ export class Life {
       return;
     }
     const side = this.x < x ? -1 : 1;
+    if (this.low && up < 10) return yield* this.steps(x, lift, side);
     yield* this.walk(x + side * 62 * this.scale, { how: "walk" });
     yield* this.face(x);
     yield* this.loads();
@@ -515,10 +589,30 @@ export class Life {
     yield () => !this.air;
     yield 180;
   }
+  /** It has no strength to leap: one foot after the other it steps onto its cushion at `x`, or down from it. */
+  *steps(x, lift, side) {
+    const [rim, top] = [58 * this.scale, 34 * this.scale];
+    const bed = lift ? x : this.x;
+    const high = lift || this.lift;
+    if (lift) yield* this.walk(x + side * rim, { how: "walk", through: true });
+    yield* this.face(x);
+    yield* this.pose("stand");
+    this.goal = { x: lift ? x : this.inside(x), max: 2.1 * this.breed.stride * this.scale, fast: false };
+    const stands = (to) => ((this.y += this.lift - to), (this.lift = to)); // (its feet on it all the way)
+    yield () => {
+      const t = clamp((rim - Math.abs(this.x - bed)) / (rim - top), 0, 1);
+      stands(high * t * t * (3 - 2 * t));
+      return !this.goal;
+    };
+    for (let n = 0; n < 9 && Math.abs(this.lift - lift) > 0.05; n++) (stands(this.lift + (lift - this.lift) * 0.45), yield 16);
+    stands(lift);
+    yield 260;
+  }
   /** And out again. */
   *hopOut() {
     if (!this.lift) return;
     const dir = this.x < this.room.width / 2 ? 1 : -1;
+    if (this.low && !this.calmly && this.toys.cushion && this.lift < 10 * this.scale) return yield* this.steps(this.x + dir * 64 * this.scale, 0, dir);
     if (!this.calmly) {
       yield* this.pose("sit");
       yield* this.face(this.x + dir * 60);
@@ -534,7 +628,7 @@ export class Life {
   /** Up and out, and the basket or the cushion goes. */
   *outOfBed() {
     yield* this.hopOut();
-    for (const key of ["basket", "cushion"]) if (this.toys[key]) this.toys[key].want = 0;
+    for (const key of ["basket", "cushion", "pack"]) if (this.toys[key]) this.toys[key].want = 0;
   }
 
   // ---------- a finger ----------
@@ -571,9 +665,9 @@ export class Life {
     if (this.finger) this.finger.down = false;
   }
   /** One has come down somewhere on the page, or moves there: it looks where, unless it has something better to do. */
-  sees(px, py, first = false) {
+  sees(px, py, first = false, twice = false) {
     if (first && !this.held && !this.air) this.rig.notice?.(this.rig.sleeps ? "sound" : "finger", { ...this.near(px, py), hard: 1 });
-    if (first) (this.cat ? catSees : dogSees)(this, px, py);
+    if (first && !twice) (this.cat ? catSees : dogSees)(this, px, py); // (`twice`: that's a call, call.js)
     if (first ? !this.watchful : !this.saw) return;
     this.saw = { x: px, y: py, until: this.time + SEES, since: first ? this.time : this.saw.since };
   }
@@ -726,12 +820,33 @@ export class Life {
     this.stays = false;
     this.run("come", care.come(this, px));
   }
+  /** Two taps somewhere (callTap.js), as the room counts: the last one is the one it comes to. */
+  call(px, py) {
+    if (this.held) return;
+    this.stays = false;
+    this.called = { x: px, y: py };
+    this.saw = null;
+    this.run("called", called(this));
+  }
   tapped() {
     this.run("tap", care.tapped(this));
   }
   stroke(px, py) {
-    if (this.job !== "stroke") this.run("stroke", care.stroked(this)), (this.finger = null);
-    this.finger = Object.assign(this.finger ?? {}, { x: px, y: py, at: this.time, down: Boolean(this.pressed) });
+    if (this.job !== "stroke") this.run("stroke", stroked(this)), (this.finger = null);
+    this.strokes(px, py);
+  }
+  /** Where the hand is now. A stroke is one way over its fur: till it turns, or a good hand's width (stroke.js counts them). */
+  strokes(px, py) {
+    const f = (this.finger ??= { x: px, y: py, strokes: 0, way: 0, far: 0 });
+    const by = (px - f.x) / this.scale, far = Math.hypot(by, (py - f.y) / this.scale);
+    const way = Math.abs(by) > 0.6 ? Math.sign(by) : f.way;
+    if ((f.way && way !== f.way && f.far > 9) || f.far > 46) f.strokes++, (f.far = 0);
+    Object.assign(f, { x: px, y: py, way, far: f.far + far, at: this.time, down: Boolean(this.pressed) });
+  }
+  /** Nobody's finger (its card, VoiceOver): stroked all the same. */
+  caress(seconds = 2.6) {
+    this.run("stroke", stroked(this, seconds));
+    this.finger = null;
   }
   startPlay(toy) {
     this.stays = false;
@@ -742,18 +857,20 @@ export class Life {
   }
   /** Out of the way, off the screen at the nearer side; `back()` brings it in again. */
   leave() {
-    if (this.job !== "away") this.run("away", care.away(this));
+    if (this.job !== "away" && this.job !== "over") this.run("away", care.away(this));
   }
   /** Down from a card, onto the ground below it. */
   hopDown() {
     this.run("falling", care.landed(this));
-    this.jump(clamp(this.x, 30, this.room.width - 30), 16);
+    // (In its bed it stays there, also where that is half outside.)
+    this.jump(this.lift ? this.x : clamp(this.x, 30, this.room.width - 30), 16);
   }
-  /** What it sits on has moved: one hop, and it's on it again. */
+  /** What it sits on has moved: one hop, and it's on it again. (Not well, it's only carried along, its bed too.) */
   hopAlong() {
+    if (this.low) return;
     const { job } = this;
     if (job === "idle" || job === "falling") this.run("falling", care.landed(this));
-    this.jump(this.inside(this.x), 18);
+    this.jump(this.lift ? this.x : this.inside(this.x), 18);
   }
   /** Somebody has pressed what was under it (`box`, on the screen as the room counts): out of the way. */
   hopAside(box) {
@@ -787,6 +904,61 @@ export class Life {
     this.dir = left ? 1 : -1;
     this.rig.turnTo(this.dir, { now: true });
     this.run("idle", after(this, card, to));
+  }
+  /** Something good has happened to the two (cheer.js). `x`: where, on the screen. In the middle of a bowl, or in a hand, it goes on with that. */
+  cheer(x) {
+    if (this.elsewhere || this.held || this.stroking || !["idle", "called", "come", "sit", "cheer"].includes(this.job)) return false;
+    if (this.job === "cheer") return true;
+    this.run("cheer", cheers(this, x));
+    return true;
+  }
+
+  // ---------- with the other one (visit.js) ----------
+  /** Somebody over there calls it. `at`: the bubble with its name. */
+  hearsFrom(at, { goes, dear }) {
+    if (this.held || this.calmly || this.elsewhere) return;
+    this.run("listens", listens(this, { at, goes, dear }));
+  }
+  /** It goes over to them, out at the side `way`. */
+  goesOver(way, hurries) {
+    if (this.elsewhere || this.job === "over") return;
+    for (const key of Object.keys(this.toys)) if (key !== "cushion" && key !== "basket") delete this.toys[key];
+    this.holds = null;
+    if (this.calmly) return void (this.run("over", stays()), this.say("crossed", { way }));
+    this.run("over", crosses(this, way || (this.x > this.room.width / 2 ? 1 : -1), hurries));
+  }
+  /** It's with them: nothing of it is on this screen. */
+  isElsewhere() {
+    if (this.room.ledge) this.unmount();
+    if (this.air) (this.air = null), (this.rig.airborne = false);
+    this.elsewhere = true;
+    this.goal = this.target = null;
+    this.v = this.a = this.lift = 0;
+    this.toys = {};
+    this.run("over", stays());
+  }
+  /** And back in from there. `at`: where somebody has called it to, on the screen. */
+  comesBack(way, at = null) {
+    const on = way || (at ? (at.x > this.room.width / 2 ? 1 : -1) : this.x > this.room.width / 2 ? 1 : -1);
+    if (!this.elsewhere) {
+      // (Still on its way out: it turns round.)
+      return void (at ? this.call(at.x, at.y) : this.run("come", comesOver(this, on)));
+    }
+    this.elsewhere = false;
+    this.y = this.room.floor;
+    if (this.calmly) return void (at ? this.call(at.x, at.y) : this.settle());
+    this.x = on > 0 ? this.room.width + 62 * this.scale : -62 * this.scale;
+    this.rig.go("stand", { quick: true });
+    this.rig.rest();
+    this.dir = -on;
+    this.rig.turnTo(this.dir, { now: true });
+    if (at && !this.low) return void this.call(at.x, at.y);
+    this.run("come", at ? dragsOver(this, at.x) : comesOver(this, on));
+  }
+  /** It walks somewhere on the other phone, and both look at the same page. */
+  goesAlong(x, act) {
+    if (this.job !== "idle" || this.held || this.calmly || this.low || this.elsewhere || Math.abs(x - this.x) < 30) return;
+    this.run("idle", goesAlong(this, x, act));
   }
   /** In from the side it left by. */
   static *back(l, left, middle = null) {

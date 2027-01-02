@@ -1,0 +1,32 @@
+/* The road to try (Road.jsx): the land of the days card on most of it, and under it the day they've come to and the big ones in a row. */
+.tr-road { --foot: 104px; position: absolute; inset: 0; overflow: hidden; }
+.tr-road__land.walk { position: absolute; inset: 0 0 calc(var(--foot) - 20px); overflow: hidden; touch-action: pan-y; cursor: grab; }
+.tr-road__land.walk::before { content: none; }
+.tr-road__land > .walk { position: absolute; inset: 0; }
+.tr-road__land > .walk::before { content: none; }
+.tr-road__days { z-index: 1; }
+.tr-road__place { position: absolute; display: block; transform-origin: 50% 100%; }
+.tr-road__hop { display: block; transform-origin: 50% 100%; }
+.tr-road__place[data-here] .tr-road__hop { animation: tr-road-hop 720ms cubic-bezier(.3, 1.3, .5, 1); }
+/* (as on the whole road, roadPage.css) */
+.tr-road .place { position: relative; display: block; width: 100%; }
+.tr-road .place > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tr-road .place__charm { position: absolute; display: block; aspect-ratio: 1; transform-origin: 50% 10%; animation: tr-road-swing 9s ease-in-out infinite; }
+.tr-road .place__charm > svg { width: 100%; height: 100%; }
+.tr-road__two { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.tr-road__sign { position: absolute; z-index: 5; left: 50%; top: 20px; margin: 0; padding: 8px 18px 9px; border-radius: 19px; background: #fffaf4; box-shadow: 0 0 0 1px rgb(70 21 42 / .1), 0 8px 20px -10px rgb(70 21 42 / .5); color: #46152a; font: 700 20px/1.15 var(--font-hand); white-space: nowrap; pointer-events: none; transform: translateX(-50%); animation: tr-road-sign 460ms cubic-bezier(.3, 1.35, .5, 1) both; }
+.tr-road__foot { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; height: var(--foot); box-sizing: border-box; padding: 9px 8px 0; border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: 0 -1px 0 color-mix(in srgb, var(--text) 7%, transparent); }
+.tr-road__count { display: flex; align-items: baseline; justify-content: space-between; margin: 0 10px; color: var(--text); }
+.tr-road__count b { font: 800 23px/30px var(--font-ui); font-variant-numeric: tabular-nums; }
+.tr-road__count small { font: 500 13.5px/1 var(--font-ui); color: var(--text-muted); }
+.tr-road__row { position: relative; display: flex; }
+.tr-road__row button { position: relative; flex: 1 1 0; min-width: 0; height: 58px; margin: 0; padding: 26px 0 0; border: 0; background: none; color: var(--text-muted); font: 600 12.5px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tr-road__row button[aria-pressed="true"] { color: var(--primary-ink); font-weight: 700; }
+.tr-road__row button i { position: absolute; left: calc(50% - 5px); top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--primary); }
+.tr-road__line { position: absolute; left: calc(100% / 12); right: calc(100% / 12); top: 12.75px; height: 2.5px; border-radius: 2px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, transparent) 0 5px, transparent 5px 10px); }
+.tr-road__now { position: absolute; left: -12px; top: 2px; width: 24px; height: 24px; pointer-events: none; }
+.tr-road__now svg { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--primary); stroke: var(--surface); stroke-width: 1.6; paint-order: stroke; }
+@keyframes tr-road-hop { 0% { transform: scale(1.05, .9); } 35% { transform: translateY(-5px) scale(.96, 1.07); } 70% { transform: scale(1.03, .97); } }
+@keyframes tr-road-swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes tr-road-sign { from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .tr-road__hop, .tr-road__sign, .tr-road .place__charm { animation: none !important; } }

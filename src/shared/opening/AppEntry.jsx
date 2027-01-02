@@ -4,7 +4,7 @@ import { useSession } from "../../lib/session.js";
 import { heldInviteLink, onInviteLink, takeLinkFromAddress } from "../../lib/pairLink.js";
 import { lastSignIn, sessionEndReason, sessionPaused } from "../../lib/api.js";
 import { isAppShell } from "../../lib/native.js";
-import { introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/intro/introSeen.js";
+import { INTRO_PAGES, introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/intro/introSeen.js";
 import { InviteCornerContext } from "../../world/onboarding/journey/ui.jsx";
 import { setJoining, useJoining } from "../../lib/joining.js";
 import { useClearTop } from "./clearTop.js";
@@ -89,7 +89,7 @@ function SignedOut({ onUnlocked }) {
         <AppSignIn
           onUnlocked={onUnlocked}
           {...(joining ? { line: "no password, no email. sign in, then you open their invite." } : {})}
-          {...(intro ? { at: 6, atSays: "the last page: sign in", onBack: () => pages.current?.back() } : {})}
+          {...(intro ? { title: "all of it, [for two]", at: INTRO_PAGES + 1, steps: INTRO_PAGES, atSays: "the last page: sign in", onBack: () => pages.current?.back() } : {})}
         />
       )}
       {intro && (

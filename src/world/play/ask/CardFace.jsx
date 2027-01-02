@@ -1,9 +1,10 @@
-// One question card. `Front`: the question and the way to answer it (the two of them, two halves, or a few lines to write on).
+// One question card. `Front`: the question and the way to answer it (the two of them, two halves, four pictures, or a few lines to write on).
 // `Answers`: its other side, with what both said. Both are only paper and ink: how a card is dealt and turned is Sitting.jsx.
 import { useEffect, useId, useRef, useState } from "react";
 import { DECKS, HOW, sizeOf, toned } from "./sets.js";
 import { verdict } from "./sum.js";
-import { Art, Dots, Half, Heart, Who } from "./parts.jsx";
+import { Art, By, Dots, Half, Heart, Who } from "./parts.jsx";
+import { Four, FourSaid } from "./Four.jsx";
 import "./ask.css";
 import "./sitting.css";
 
@@ -151,7 +152,9 @@ export function Front({ card, two, aloud = false, thinking = false, nod = 0, onA
     <div className="qa-face" data-how={how} data-aloud={aloud || undefined} data-gone={card.goneBy === "them" || undefined} style={toned(set)}>
       <Kick set={set} />
       <div className="qa-face__q"><Words question={question} id={id} as={as} /></div>
-      {aloud ? (how === "half" ? <Halves question={question} /> : <span className="qa-face__art" aria-hidden="true"><Art set={set} width={132} /></span>) : how === "who" ? (
+      {how === "see" ? (
+        <Four key={card.key} question={question} two={two} mine={card.mine} aloud={aloud} thinking={thinking && !card.theirs} theirs={Boolean(card.theirs)} onGive={({ takes, guess }, node) => onAnswer({ text: `${takes}${guess}` }, node)} />
+      ) : aloud ? (how === "half" ? <Halves question={question} /> : <span className="qa-face__art" aria-hidden="true"><Art set={set} width={132} /></span>) : how === "who" ? (
         <Pair two={two} chosen={chosen && (chosen === "i" ? "me" : "them")} onPick={(pick, node) => onAnswer({ pick }, node)}>{seat}</Pair>
       ) : how === "half" ? (
         <Halves question={question} chosen={chosen} onPick={(pick, node) => onAnswer({ pick }, node)}>{seat}</Halves>
@@ -169,8 +172,6 @@ const sizeFor = (same, noted) => {
   const room = (typeof window === "undefined" || window.innerHeight >= 720 ? 3 : window.innerHeight >= 600 ? 2 : 1) - (noted ? 1 : 0);
   return (same ? [84, 118, 150, 190] : [72, 100, 122, 146])[room];
 };
-/** Who said it: their face and their name. */
-const By = ({ who, two, says = "" }) => <span className="qa-by" data-who={who}><Who one={two[who]} size={26} ring={false} /><span>{who === "me" ? "you" : two.them.short}</span>{says}</span>;
 const Whole = () => <span className="qa-whole" aria-hidden="true"><Half whose="me" /><Half whose="them" /></span>;
 
 /** Whom each of them meant. The same one: one large picture, and the heart is whole. Two: each under the name of the one who said it. */
@@ -243,7 +244,7 @@ export function Answers({ card, two, as = "h2" }) {
         </div>
       ) : (
         <>
-          {how === "who" ? <Meant card={card} two={two} noted={notes.length > 0} /> : <Took card={card} two={two} />}
+          {how === "see" ? <FourSaid card={card} two={two} /> : how === "who" ? <Meant card={card} two={two} noted={notes.length > 0} /> : <Took card={card} two={two} />}
           <p className="qa-verdict">{verdict(card, two.them.short)}</p>
           {notes.length > 0 && <div className="qa-notes" ref={box}>{notes.map(([who, said]) => <p key={who} data-who={who}><Who one={two[who]} size={26} ring={false} /><span><span className="sr-only">{who === "me" ? "you: " : `${two.them.name}: `}</span>{said.text}</span></p>)}</div>}
           {mine?.hearted && <span className="qa-paper__heart" role="img" aria-label={`${two.them.short} put a heart on your answer`}><Heart size={20} /></span>}

@@ -269,6 +269,63 @@ export function Cherries() {
   );
 }
 
+/** Two instant photos (know my taste): an armchair, a small house by the sea, and the heart that belongs on one of them. */
+export function Snaps() {
+  const ink = "#2b4a52";
+  const photo = (id, turn, x, y, picture) => (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <rect x="-22" y="-26" width="44" height="52" rx="3.200" fill={SHADE} opacity=".17" transform="translate(1.600 2.300)" />
+      <Lin id={`paper-${id}`} x1="0" y1="0" x2=".5" y2="1" stops={[[0, "#fffefa"], [0.7, "#fbf3e6"], [1, "#eddcc8"]]} />
+      <rect x="-22" y="-26" width="44" height="52" rx="3.200" fill={`url(#paper-${id})`} stroke={ink} strokeWidth="1.200" />
+      {picture}
+      <rect x="-18" y="-22" width="36" height="35" rx="1.600" fill="none" stroke={ink} strokeWidth="1" />
+      <path d="M-17-20.700H12" stroke="#fff" strokeWidth="1.100" strokeLinecap="round" opacity=".55" />
+      <path d="M-19.700-22.500V21" stroke="#fff" strokeWidth="1.200" strokeLinecap="round" opacity=".9" />
+    </g>
+  );
+  const sea = (
+    <g strokeLinejoin="round">
+      <Lin id="sky" x1="0" x2="0" y2="1" stops={[[0, "#8fd0dc"], [1, "#fbe6cf"]]} />
+      <rect x="-18" y="-22" width="36" height="35" rx="1.600" fill="url(#sky)" />
+      <circle cx="9.500" cy="-13" r="4.300" fill="#ffd877" stroke="#d9962e" strokeWidth=".8" />
+      <path d="M-18 3.500Q-9 .5 0 3T18 2V11.500Q18 13 16.400 13H-16.400Q-18 13-18 11.500Z" fill="#4f9fb4" />
+      <path d="M-14 7.500q3-1.600 6 0t6 0M3 10q3-1.600 6 0t5 0" fill="none" stroke="#c8ecf0" strokeWidth="1" strokeLinecap="round" />
+      <path d="M-18 5.500Q-10-2.500 1 4.500L-4 7.500H-18Z" fill="#83b776" stroke="#3b7154" strokeWidth=".8" />
+      <path d="M-13.500 2V-6.500L-8-11.500-2.500-6.500V3Z" fill="#fff6ea" stroke={ink} strokeWidth=".9" />
+      <path d="M-15.200-5.500-8-12.300-.8-5.500" fill="none" stroke="#c2374f" strokeWidth="2.200" strokeLinecap="round" />
+      <path d="M-9.800 2.300V-3.200h3.600V2.800Z" fill="#a688d6" stroke={ink} strokeWidth=".7" />
+    </g>
+  );
+  const chair = (
+    <g strokeLinejoin="round">
+      <Lin id="wall" x1="0" x2="0" y2="1" stops={[[0, "#fbd9d3"], [1, "#f6c3bd"]]} />
+      <Rad id="seat" cx=".36" cy=".2" r=".95" stops={[[0, "#8ed2cd"], [0.5, "#45a09f"], [1, "#256f72"]]} />
+      <rect x="-18" y="-22" width="36" height="35" rx="1.600" fill="url(#wall)" />
+      <path d="M-18 6H18V11.500Q18 13 16.400 13H-16.400Q-18 13-18 11.500Z" fill="#d9a06b" />
+      <path d="M-18 6H18" stroke="#9a6233" strokeWidth=".9" />
+      <ellipse cx="0" cy="10" rx="13" ry="2" fill={SHADE} opacity=".22" />
+      <path d="M-7.500 7v3.300M7.500 7v3.300" stroke="#7a4a22" strokeWidth="2" strokeLinecap="round" />
+      <path d="M-9.500 1V-8.500Q-9.500-15 0-15T9.500-8.500V1Z" fill="url(#seat)" stroke="#184c50" strokeWidth="1" />
+      <path d="M-12.500-2.500Q-12.500-5.500-10-5.500T-7.500-2.500V1.500H7.500V-2.500Q7.500-5.500 10-5.500T12.500-2.500V7Q12.500 8.300 11 8.300H-11Q-12.500 8.300-12.500 7Z" fill="url(#seat)" stroke="#184c50" strokeWidth="1" />
+      <path d="M-7.500 1.500H7.500" stroke="#184c50" strokeWidth=".9" />
+      <path d="M-6.500-9.500Q-5.500-12.700-1.500-13.200M-11-3.300q.3-1 1.200-1.100" fill="none" stroke="#d5f3ef" strokeWidth="1.200" strokeLinecap="round" />
+      <g transform="translate(.5 -3.500) rotate(-10) scale(.34)"><path d={HEART} fill="#ffd0d6" stroke="#a63a52" strokeWidth="2.200" /></g>
+    </g>
+  );
+  return (
+    <g>
+      <ellipse cx="48" cy="86" rx="33" ry="4" fill={SHADE} opacity=".13" />
+      {photo("back", -13, 32, 42, sea)}
+      {photo("front", 9, 61, 54, chair)}
+      <g transform="translate(73 21) rotate(10) scale(.56) translate(-24 -26)" strokeLinejoin="round" strokeWidth="2.400">
+        <path d="M24 11.500C30.500 19 17.500 27.500 24 40.500C23.200 40.500 4.500 29.200 4.500 15.800A10.200 10.200 0 0 1 24 11.500Z" fill="#a688d6" stroke="#5f4494" />
+        <path d="M24 11.500C30.500 19 17.500 27.500 24 40.500C24.800 40.500 43.500 29.200 43.500 15.800A10.200 10.200 0 0 0 24 11.500Z" fill="#dc4260" stroke="#97203f" />
+        <path d="M9.600 15.600A5.400 5.400 0 0 1 13.400 10.600M29.800 11.400A5.600 5.600 0 0 1 35.400 10.300" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="2.800" strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
 /** A hand of cards, one of each colour, the red heart on top. */
 export function Hand() {
   const card = (turn, set) => (
@@ -316,7 +373,7 @@ export function Folded() {
   );
 }
 
-const ART = { mix: Hand, ml: Rosette, tt: Lolly, wr: Signpost, fn: BalloonDog, us: Birds, dp: Whale, cl: Cherries, day: Folded };
+const ART = { mix: Hand, ml: Rosette, tt: Lolly, wr: Signpost, fn: BalloonDog, us: Birds, dp: Whale, cl: Cherries, pc: Snaps, day: Folded };
 /** The drawing of one deck. */
 export const DeckArt = ({ set }) => {
   const Art = ART[set] ?? Hand;

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import Guard from "../../../shared/guard/Guard.jsx";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api.js";
 import { useCard, usePartnerCard } from "../../../lib/account.js";
 import { useCheckin, useDistance, useSpaceValues, useStats } from "../../../lib/days.js";
 import { useMilestones } from "../../../lib/milestones.js";
+import { useWinNumbers } from "./useWins.js";
+import { usePet } from "../../pet/usePet.js";
 import { useNotes } from "../../../lib/notes.js";
 import { usePartnerClock, useSession } from "../../../lib/session.js";
 import { keptCurrent, staleAfter } from "../../../lib/firstFrame.js";
@@ -131,11 +133,12 @@ function useUsData() {
   const mine = useCheckin("mine").data?.current ?? null;
   const theirs = useCheckin("theirs", { enabled: paired }).data?.current ?? null;
   const notes = useNotes().data?.counts ?? {};
-  const stats = useStats().data;
   const streak = useStreak();
-  const all = stats?.allTime;
-  const both = (key) => (all ? (all.mine?.[key] ?? 0) + (all.theirs?.[key] ?? 0) : 0);
   const games = useGames();
+  const home = usePet();
+  const won = useWinNumbers({ pet: home.pet ? home.name : null }); // (the little victories: stats, letters, answers, the pet's days)
+  const { letters = 0, notes: little = 0 } = notes;
+  const numbers = useMemo(() => ({ ...won.numbers, letters: Math.max(won.numbers.letters, letters), notes: Math.max(won.numbers.notes, little), games: games ?? 0 }), [won.numbers, letters, little, games]);
   useNow(60_000); // (a tag clears at its author's midnight: look again each minute while the tab is open)
   const myToday = useMemo(() => todayOf(mine), [mine]);
   const theirToday = useMemo(() => todayOf(theirs), [theirs]);
@@ -151,7 +154,8 @@ function useUsData() {
     partnerZone,
     own: own ?? NONE,
     streak,
-    numbers: { messages: both("messages"), signals: both("signals"), letters: Math.max(both("letters"), notes.letters ?? 0), notes: Math.max(both("notes"), notes.notes ?? 0), games: games ?? 0, streak: stats?.streak ?? 0 },
+    numbers,
+    times: won.times,
   };
 }
 
@@ -177,11 +181,11 @@ const Brush = () => (
  * ({ name, picture, address, line, ring, birthday }), the todays are { feeling, battery }. `sheet` opens
  * one from a link: "meet" (the countdown's widget), "thread", "story", "mine"; `looks` the page's look (settings).
  */
-export function UsView({ paired, me, partner, myToday, theirToday, together, meeting, distance, partnerZone, own = NONE, streak, numbers, sheet: initialSheet = null, looks: openLooks = false, shelf = "all", still = false }) {
+export function UsView({ paired, me, partner, myToday, theirToday, together, meeting, distance, partnerZone, own = NONE, streak, numbers, times = null, asked = null, sheet: initialSheet = null, looks: openLooks = false, shelf = "all", still = false }) {
   const [sheet, setSheet] = useState(initialSheet); // "mine" | "theirs" | "story" | "meet" | "thread" | "critter"
   useEffect(() => {
     if (initialSheet) setSheet(initialSheet);
-  }, [initialSheet]);
+  }, [initialSheet, asked]); // (`asked`: each time a link asks for it, also for the same one again)
   const [heroRef, scale] = useHeroScale();
   const { scene = null, count = null } = usePageTitle().data ?? {};
   const [counting, setCounting] = useState(null); // the countdown's designs are open: { target, zone, share }
@@ -282,7 +286,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
       <Guard kind="quiet" name="us sheets" at={`${sheet} ${Boolean(counting)}`} onBroke={() => (close(), setCounting(null))}>
         <HalfSheet open={sheet === "mine"} onClose={close} today={myToday} partnerName={theirName} partner={partner} paired={paired} card={me} />
         {paired && <PartnerSheet open={sheet === "theirs"} onClose={close} partner={partner} name={theirName} today={theirToday} onSent={beat} me={me} />}
-        <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} kinds={kinds} onClose={close} onStory={() => setSheet("story")} />
+        <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} times={times} kinds={kinds} onClose={close} onStory={() => setSheet("story")} />
         <StorySheet open={sheet === "story"} onClose={close} together={together} />
         <CritterSheet open={sheet === "critter"} onClose={close} card={me} partner={partner} partnerName={theirName} />
         <CountSheet at={counting} design={count} onClose={() => setCounting(null)} />
@@ -295,5 +299,6 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
 export default function UsHome() {
   const [params] = useSearchParams();
   const open = params.get("open");
-  return <UsView {...useUsData()} sheet={["meet", "thread", "story", "mine"].includes(open) ? open : null} looks={open === "looks"} shelf={params.get("shelf") ?? "all"} />;
+  const asked = useLocation().key;
+  return <UsView {...useUsData()} asked={asked} sheet={["meet", "thread", "story", "mine"].includes(open) ? open : null} looks={open === "looks"} shelf={params.get("shelf") ?? "all"} />;
 }

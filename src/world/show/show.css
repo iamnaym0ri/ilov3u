@@ -1,0 +1,23 @@
+/* What every show has in common (show/Show.jsx, stage.jsx). Each show's own things are in its own file. */
+.tr-show { position: relative; isolation: isolate; width: 100%; height: var(--tr-tall, 380px); overflow: hidden; border-radius: 22px; background: var(--surface-sunken); color: var(--text); font: 500 15px/1.35 var(--font-ui); contain: layout paint style; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tr-show:not([data-live]) { pointer-events: none; }
+.tr-show[data-asleep] * { animation-play-state: paused !important; }
+.tr-show__wait { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: var(--primary-soft); opacity: 0; animation: tr-waits 1.6s 300ms ease-in-out infinite; }
+
+.tr-finger { position: absolute; z-index: 40; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; transition: transform 520ms cubic-bezier(.5, .05, .25, 1), opacity 200ms linear; }
+.tr-finger[data-on] { opacity: 1; }
+.tr-finger svg { position: absolute; left: -16px; top: -8px; width: 48px; height: 60px; max-width: none; overflow: visible; transform: rotate(var(--tr-turn, -14deg)); transform-origin: 16px 10px; transition: transform 260ms cubic-bezier(.3, .7, .3, 1); }
+.tr-finger[data-down] svg { transform: rotate(var(--tr-turn, -14deg)) scale(.9); }
+.tr-finger__hand { fill: #fff6ef; stroke: #6a3b4b; stroke-width: 2; stroke-linejoin: round; }
+.tr-finger__nail { fill: #fbd9d3; }
+.tr-finger i { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border: 2px solid var(--primary); border-radius: 50%; opacity: 0; transform: scale(.4); }
+.tr-finger[data-down] i { animation: tr-touches 520ms cubic-bezier(.2, .7, .3, 1) both; }
+
+.tr-face { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tr-face--letter { display: grid; place-items: center; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 1.1em/1 var(--font-hand); text-transform: lowercase; }
+
+@keyframes tr-waits { 50% { opacity: .9; transform: scale(1.12); } }
+@keyframes tr-touches { 0% { opacity: .9; transform: scale(.35); } 100% { opacity: 0; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .tr-finger, .tr-show__wait { display: none; }
+}

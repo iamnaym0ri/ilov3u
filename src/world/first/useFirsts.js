@@ -7,13 +7,13 @@ import { useSession } from "../../lib/session.js";
 import { onThumbBeat } from "../../lib/thumb.js";
 import { useFacts } from "./facts.js";
 import { keep, keptNow, useKept } from "./kept.js";
-import { STEPS, listOf, look, needOf, nextOf, notNow, sawThem, toldThem } from "./steps.js";
+import { STEPS, again, listOf, look, needOf, nextOf, notNow, sawThem, theirsOf, toldThem } from "./steps.js";
 
 /**
  * `{ ready, list, show, news, land, need, name, facts, cameAt, told(keys), saw(keys), away(), home(), later() }`. `wanted`: somebody asked to see the
  * list, so it's read even if it was put away long ago. `show`: "list", "party" (all done, not looked at yet) or null; `early`: what
- * the card said last time, until it's known what it says now; `need`: the one
- * step that's still worth a word when there's no list any more.
+ * the button carried last time, until it's known what it carries now; `need`: the one
+ * step that's still worth a word when there's no list any more; `theirs`: what the other one did for them (steps.js theirsOf).
  */
 export function useFirsts({ wanted = false } = {}) {
   const session = useSession().data;
@@ -38,16 +38,18 @@ export function useFirsts({ wanted = false } = {}) {
     return listOf(facts, { knows: read?.knows ?? [], name });
   }, [together, account, card, read, kept.kissed, name]);
 
+  const theirs = useMemo(() => (together && read ? theirsOf(read.facts, { knows: read.knows, name }) : []), [together, read, name]);
+
   const ready = Boolean(list && read && prefs);
   const now = Date.now();
-  const at = ready ? look(list, kept.list ?? null, { now, cameAt: read.facts.cameAt, gone }) : null;
+  const at = ready ? look(list, kept.list ?? null, { now, cameAt: read.facts.cameAt, gone, theirs }) : null;
   const remember = at?.kept ?? null;
   const same = JSON.stringify(remember) === JSON.stringify(kept.list ?? null);
   useEffect(() => {
     if (remember && !same) keep({ list: remember });
   }, [same]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // What the card says is kept too, so the next time the app opens it's there with the page and doesn't push it down a moment later.
+  // What the button carries is kept too, so the next time the app opens it's there with the page.
   const next = at?.show === "list" ? nextOf(list) : null;
   const shown = next ? `${next.key} ${list.filter((step) => step.done).length} ${list.length}` : null;
   useEffect(() => {
@@ -57,7 +59,7 @@ export function useFirsts({ wanted = false } = {}) {
     if (!together || over || ready || !kept.shown) return null;
     const [key, done, of] = kept.shown.split(" ");
     const step = STEPS.find((one) => one.key === key);
-    return step ? { key, label: step.label({ name }), done: Number(done), of: Number(of) } : null;
+    return step ? { key, label: step.label({ name }), why: step.why({ name }), done: Number(done), of: Number(of) } : null;
   }, [together, over, ready, kept.shown, name]);
 
   // A thumb kiss isn't written down anywhere: only this phone knows that their thumbs touched.
@@ -82,6 +84,8 @@ export function useFirsts({ wanted = false } = {}) {
     show: at?.show ?? null,
     early,
     news: at?.news ?? [],
+    theirs,
+    over,
     land: at?.land ?? [],
     need: over && !at?.show && list && together ? needOf(list, { now, asked: kept.asked ?? null }) : null,
     name,
@@ -94,6 +98,12 @@ export function useFirsts({ wanted = false } = {}) {
     saw,
     away: useCallback(() => forGood("away"), [forGood]),
     home: useCallback(() => forGood("done"), [forGood]),
+    /** Back on the screen, from the settings or the list. */
+    back: useCallback(async () => {
+      // (First the hint: as long as it says "put away", it's put away again.)
+      if (gone) await save.mutateAsync({ hints: { firsts: false } }).catch(() => {});
+      keep({ list: again(keptNow().list, Date.now()) });
+    }, [gone, save.mutateAsync]), // eslint-disable-line react-hooks/exhaustive-deps
     later: useCallback(() => {
       const { list: was } = keptNow();
       if (!was || was.over) return keep({ asked: Date.now() }); // (only the one thing that was still worth a word)

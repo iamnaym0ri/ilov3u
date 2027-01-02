@@ -82,3 +82,16 @@ export const LOOKS = Object.freeze([
   ["mint.knit.fish.silver.bell", "cosy"],
   ["cocoa.studs.paw.gold.key", "old leather"],
 ]);
+
+// ---------- its bed ----------
+/** What it can lie in, in the order it's offered. Saved as `bed: { key, at }` beside the collar in `pet_care` (pet.js careBody); how each
+ * looks: world/pet/home/beds.js. Nothing saved, or something a newer app knows: the basket. Never rename one. */
+export const BEDS = Object.freeze({ wicker: "a willow basket", round: "a soft round one", house: "a little house", box: "a cardboard box" });
+export const isBed = (key) => typeof key === "string" && Object.hasOwn(BEDS, key);
+export const bedOr = (key) => (isBed(key) ? key : "wicker");
+/** Either of them may choose it, the newest counts. `cares`: pet.js caresOf (what was saved is in `body`). */
+export function bedOf(cares) {
+  const all = [cares?.mine, cares?.theirs].map((one) => one?.body?.bed).filter((bed) => isBed(bed?.key));
+  all.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+  return all[0]?.key ?? "wicker";
+}

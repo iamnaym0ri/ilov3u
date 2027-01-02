@@ -62,6 +62,8 @@ export class View {
     this.wait = 0;
     this.size();
     this.ticker = createTicker((dt) => this.frame(dt));
+    // (A phone short of memory may take a canvas away and give it back empty. It lies still, it would stay so.)
+    canvas.addEventListener?.("contextrestored", () => this.wake());
   }
   size() {
     const u = this.life.scale;
@@ -95,7 +97,7 @@ export class View {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(k, 0, 0, k, -FRAME[0] * k, -FRAME[1] * k);
-    drawPet(ctx, life.breed, life.rig.bones(), { ...this.look, dull: life.dull ?? 0, fine: u < 0.95, holds: inMouth(life.holds) });
+    drawPet(ctx, life.breed, life.rig.bones(), { ...this.look, dull: life.dull ?? 0, rough: life.rough ?? 0, fine: u < 0.95, holds: inMouth(life.holds) });
     const at = placed(life);
     if (at !== last.at) canvas.style.transform = last.at = at;
     // Where a finger finds it: its body, no more.

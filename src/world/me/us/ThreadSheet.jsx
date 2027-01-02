@@ -17,7 +17,7 @@ import { together } from "../../mail/flight.js";
 import { Party, useOnce } from "./celebrate.jsx";
 import { Together, useSlowNow } from "./DaysCard.jsx";
 import { landmarkSize, mistPens } from "./landmarks.jsx";
-import { aheadOf, builtOf, dayOfDate } from "./milestones.js";
+import { aheadOf, builtOf, dayOfDate, victories } from "./milestones.js";
 import { moodOf } from "./occasions.js";
 import { FarSky, NextUp, Soon, WayAhead, WayDown } from "./roadAhead.jsx";
 import { DayOne, Hill } from "./roadHill.jsx";
@@ -34,6 +34,10 @@ import RoadBar from "./RoadBar.jsx";
 import RoadSpark from "./RoadSpark.jsx";
 import { useOurDays } from "./useOurDays.js";
 import VictoryShelf from "./VictoryShelf.jsx";
+import WinSheet from "./WinSheet.jsx";
+import { WonHill } from "./WonHill.jsx";
+import { useFlags } from "./useWins.js";
+import { hadWins, useNewFlags } from "./winsKept.js";
 import { showRoad, useRoadShown } from "./roadShown.js";
 import OwnDaySheet from "./OwnDaySheet.jsx";
 import StorySheet from "./StorySheet.jsx";
@@ -75,7 +79,7 @@ const onScreen = (node) => {
   return box && box.width && box.bottom > 90 && box.top < innerHeight - 90 ? box : null;
 };
 
-function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
+function Road({ open, since, own, story, numbers, times, kinds, onClose, gone }) {
   const id = "road";
   const today = phoneDay();
   const day = dayOfDate(since, today);
@@ -135,8 +139,14 @@ function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
     return { ...row, size: sizeOf(row, landmarkSize(row)) };
   }), [list, day, place]);
   const pieces = useMemo(() => piecesAlong(kept.all, me), [kept, me]);
+  // The little victories on their days between the places, and the sheet of those somebody tapped.
+  const wins = useMemo(() => victories(numbers, hadWins() ?? {}), [numbers]);
+  const flags = useFlags({ wins, times });
+  const fresh = useNewFlags(flags, ready);
+  const [won, setWon] = useState(null);
+  const shownWon = useMemo(() => won?.map((one) => flags.find((flag) => flag.name === one.name) ?? { ...one, cheer: null }) ?? null, [won, flags]);
   const had = useRef(null);
-  const rows = useMemo(() => steady(rowsOf({ list, day, opened, place, pictures: pieces, sure: kept.sure, sizes: landmarkSize }), had.current), [list, day, opened, pieces, kept, place]);
+  const rows = useMemo(() => steady(rowsOf({ list, day, opened, place, pictures: pieces, sure: kept.sure, sizes: landmarkSize, flags }), had.current), [list, day, opened, pieces, kept, place, flags]);
   had.current = rows;
   // As it opens only what can be seen is drawn (roadDraw.js).
   const [plan] = useState(roadParts);
@@ -476,6 +486,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
                       {rows.map((row, i) => {
                         const key = keyOf(row);
                         const first = i === rows.length - 1;
+                        if (row.won) return <WonHill key={key} name={key} id={id} row={row} last={rows[i - 1]} next={rows[i + 1]} i={i} x={sideIn(rows, i)} before={spot(i - 1)} after={spot(i + 1)} look={look} parts={plan} fresh={fresh} onOpen={setWon} />;
                         if (row.along) return <KeptHill key={key} name={key} id={id} row={row} last={rows[i - 1]} next={rows[i + 1]} i={i} x={sideIn(rows, i)} before={spot(i - 1)} after={spot(i + 1)} look={look} parts={plan} watch={watch} onOpen={openKept} />;
                         return first ? (
                           <DayOne key="first" id={id} row={row} last={rows[i - 1]} i={i} before={spot(i - 1)} look={look} parts={plan} story={story} onStory={() => setTelling(true)} />
@@ -485,7 +496,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
                       })}
                     </ol>
                     {ready && <RoadSpark rows={rows} on={open} night={look.night} behind={behind} scroll={scroll} />}
-                    <VictoryShelf numbers={numbers} onAdd={add} />
+                    <VictoryShelf wins={wins} flags={flags} onAdd={add} onOpen={setWon} />
                   </div>
                 </div>
               </div>
@@ -498,6 +509,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, gone }) {
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.500 11.500 12 5l6.500 6.500" /></svg>
       </button>
       <OwnDaySheet draft={draft} since={since} list={list} them={them} onClose={() => setDraft(null)} />
+      <WinSheet won={shownWon} onClose={() => setWon(null)} />
       <StorySheet open={telling} onClose={() => setTelling(false)} together={{ since, story }} />
     </div>,
     document.body,

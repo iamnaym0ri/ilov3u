@@ -3,21 +3,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SETS } from "../src/lib/asks/index.js";
-import { DECKS, HOW, SET_KEYS, TONES, asked, sizeOf, toned } from "../src/world/play/ask/sets.js";
-import { sumUp, sumWords, verdict } from "../src/world/play/ask/sum.js";
+import { ALL_KEYS, DECKS, HOW, SET_KEYS, TONES, asked, sizeOf, toned } from "../src/world/play/ask/sets.js";
+import { knewWords, sumUp, sumWords, verdict } from "../src/world/play/ask/sum.js";
 
 const vote = (mine, theirs, more = {}) => ({ key: "ml-1", set: "ml", question: { set: "ml", words: "sing in the shower" }, mine: { who: mine }, theirs: theirs && { who: theirs }, open: Boolean(theirs), same: theirs ? mine === theirs : null, gone: null, ...more });
 const half = (mine, theirs, more = {}) => ({ key: "tt-1", set: "tt", question: { set: "tt", a: "tea", b: "coffee" }, mine: { pick: mine }, theirs: theirs && { pick: theirs }, open: Boolean(theirs), same: theirs ? mine === theirs : null, gone: null, ...more });
 const words = (mine, theirs, more = {}) => ({ key: "dp-1", set: "dp", question: { set: "dp", words: "what helps?" }, mine: mine && { text: mine }, theirs: theirs && { text: theirs }, open: Boolean(mine && theirs), same: null, gone: null, ...more });
 
 test("every deck of the library has a name, a way to answer and its tones, and nothing else is a deck", () => {
-  assert.deepEqual([...SET_KEYS].sort(), Object.keys(SETS).sort());
-  for (const set of [...SET_KEYS, "mix", "day"]) {
+  // (The deck with pictures is there as soon as the library has it.)
+  assert.deepEqual(ALL_KEYS.filter((set) => set !== "pc" || SETS.pc).sort(), Object.keys(SETS).sort());
+  assert.deepEqual(ALL_KEYS.filter((set) => set !== "pc"), [...SET_KEYS]);
+  for (const set of [...ALL_KEYS, "mix", "day"]) {
     assert.ok(DECKS[set].name, set);
     assert.ok(Object.values(toned(set)).every((colour) => /^#[0-9a-f]{6}$/.test(colour)), set);
   }
   for (const set of SET_KEYS) assert.equal(HOW[set], Array.isArray(SETS[set].words[0]) ? "half" : set === "ml" ? "who" : "words", set);
-  assert.equal(HOW.day, "words");
+  assert.deepEqual([HOW.day, HOW.pc], ["words", "see"]);
 });
 
 test("words in a deck's colour can be read on the card (4.5 to 1)", () => {
@@ -63,4 +65,13 @@ test("no sitting ends without a word, and nobody is told off", () => {
   assert.equal(sumWords(sumUp([vote("me", "them")]), "sam").title, "one of each");
   assert.equal(sumWords(sumUp([vote("me", "them"), words("x", "y"), words("x", "y")]), "sam").title, "you both answered 3");
   for (const cards of [[], [vote("me", "them")], [words("x", null)]]) assert.ok(!/only|should|failed|wrong/.test(Object.values(sumWords(sumUp(cards), "sam")).join(" ")));
+});
+
+test("a picture card says who knew whom, and the sitting counts it", () => {
+  const card = (a, b, c, d) => ({ key: `pc-${a}${b}${c}${d}`, set: "pc", open: true, gone: null, mine: { takes: a, guess: b, text: "" }, theirs: { takes: c, guess: d, text: "" }, same: a === c });
+  const says = [[1, 2, 2, 1], [1, 2, 2, 3], [1, 3, 2, 1], [1, 2, 1, 3], [1, 3, 2, 4]].map((one) => knewWords(card(...one), "mochi"));
+  assert.deepEqual(says, ["you know each other", "you knew mochi", "mochi knew you", "the same one, and no idea", "full of surprises"]);
+  const sum = sumUp([card(1, 2, 2, 1), card(1, 3, 2, 1), card(4, 4, 4, 1)]);
+  assert.deepEqual([sum.seen, sum.knew, sum.same, sum.of], [3, 2, 1, 3]);
+  assert.match(sumWords(sum, "mochi").line, /2 of 3 times/);
 });

@@ -46,10 +46,57 @@ export function putAway(page) {
   setTimeout(rest, 900, page); // (not while they only leaf through the sections)
   page.setAttribute("aria-hidden", "true");
 }
+/** One picture drawn, and a breath after it, for whoever else wants something. */
+const picture = () => new Promise((go) => requestAnimationFrame(() => setTimeout(go)));
+const folded = new WeakMap(); // a page being worked out → unfolds all that's left of it at once
+const PIECES = 8;
+/**
+ * A page in pieces, from the top: all of them folded away, so the first picture is only its frame. Returns what unfolds the next one
+ * (false when that was the last). The pieces are the things on its longest way down that has three or more of them.
+ */
+function fold(page) {
+  let list = page;
+  for (let deep = 0; deep < 4 && list && (list === page || list.children.length < 3); deep += 1) {
+    list = [...list.children].reduce((most, node) => (!most || node.getElementsByTagName("*").length > most.getElementsByTagName("*").length ? node : most), null);
+  }
+  const all = [...(list?.children ?? [])].filter((node) => node.style?.display === ""), size = Math.ceil(all.length / PIECES);
+  if (all.length < 3) return () => false;
+  all.forEach((node) => node.style.setProperty("display", "none", "important"));
+  const next = (many = size) => {
+    all.splice(0, many).forEach((node) => node.style.removeProperty("display"));
+    return all.length > 0;
+  };
+  folded.set(page, () => (folded.delete(page), next(Infinity)));
+  return next;
+}
+/**
+ * A page nobody has seen yet is worked out while there's time: it lies under the one that shows, piece by piece with a picture for
+ * each, so nothing that moves on the one that shows has to wait for long, and goes on the shelf. True once it's there.
+ */
+export async function makeReady(page) {
+  if (held.has(page) || !CSS.supports("content-visibility", "hidden")) return false;
+  // (Not every page has a ground of its own to cover it with.)
+  const ground = document.createElement("div");
+  ground.className = "sx-ground";
+  page.before(ground);
+  const next = fold(page), mine = () => held.has(page) && page.hasAttribute(OLD);
+  keepUnder(page);
+  page.setAttribute("aria-hidden", "true");
+  await picture();
+  while (mine() && next()) await picture();
+  await picture();
+  folded.get(page)?.();
+  ground.remove();
+  // (Called for meanwhile: then it's out already.)
+  if (!mine()) return false;
+  putAway(page);
+  return true;
+}
 /** It's shown again, and React has it back. */
 export function takeOut(page) {
   const style = held.get(page);
   if (!style) return;
+  folded.get(page)?.();
   delete style.setProperty;
   held.delete(page);
   page.removeAttribute(OLD);

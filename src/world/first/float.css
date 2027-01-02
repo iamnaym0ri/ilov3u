@@ -1,0 +1,155 @@
+/* The floating button of "moving in" (world/first/Float.jsx), the word beside it, and the x it's thrown onto. Only transform and
+   opacity move; each part that moves by itself is a sheet of its own. */
+.fs-float { position: fixed; z-index: 124; left: 0; top: 0; width: 64px; height: 64px; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fs-float__hit { position: absolute; inset: 0; width: 64px; height: 64px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; touch-action: none; outline-offset: 2px; transition: opacity 200ms linear, transform 240ms cubic-bezier(.3, 1.3, .5, 1); }
+.fs-float__swing, .fs-float__jump, .fs-float__bob { position: absolute; inset: 0; display: block; }
+.fs-float__swing { transform-origin: 50% 8%; will-change: transform; }
+.fs-float__jump { transform-origin: 50% 92%; }
+.fs-float__bob { animation: fs-bob 6s ease-in-out infinite; }
+.fs-float__hit:active .fs-box { transform: scale(.94); }
+.fs-float[data-held] { z-index: 2147482200; }
+.fs-float[data-held] .fs-float__bob { animation-play-state: paused; }
+
+/* it comes, steps back, goes */
+.fs-float { animation: fs-float-in 620ms cubic-bezier(.3, 1.35, .5, 1) backwards; }
+.fs-float[data-dim] .fs-float__hit { opacity: .38; transform: scale(.9); transition-duration: 120ms, 200ms; }
+.fs-float[data-off] .fs-float__hit, .fs-float[data-off] .fs-say { opacity: 0; transform: scale(.7); pointer-events: none; transition: opacity 140ms linear, transform 180ms cubic-bezier(.5, 0, .75, 0); }
+.fs-float[data-gone] .fs-float__hit, .fs-float[data-gone] .fs-say { opacity: 0; pointer-events: none; transition: none; }
+/* (Out of the list again: it has to stand there in the very picture the round piece is gone in.) */
+.fs-float[data-back]:not([data-dim]) .fs-float__hit { transition: none; }
+.fs-float[data-gone] :is(.fs-float__bob, .fs-float__shade, .fs-box__eyes) { animation-play-state: paused; }
+.fs-float[data-thrown] .fs-float__hit { opacity: 0; transform: scale(.1) rotate(40deg); transition: opacity 120ms linear 200ms, transform 300ms cubic-bezier(.6, -.3, .75, .3) 30ms; pointer-events: none; }
+@keyframes fs-float-in { from { opacity: 0; } }
+
+.fs-float__shade { position: absolute; left: 9px; right: 9px; bottom: -3px; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgb(74 23 31 / .26), rgb(74 23 31 / 0)); animation: fs-bob-shade 6s ease-in-out infinite; }
+.fs-float__disc { position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 34% 24%, #fff 0 26%, #fff4ee 72%, #ffe9e4); box-shadow: 0 0 0 1px rgb(131 60 72 / .13), 0 5px 14px -4px rgb(74 23 31 / .30); }
+:root[data-scheme="dark"] .fs-float__disc { background: radial-gradient(circle at 34% 24%, #6b4457 0 20%, #553445 74%, #4a2c3c); box-shadow: 0 0 0 1px rgb(255 224 216 / .16), 0 6px 16px -4px rgb(0 0 0 / .6); }
+
+/* the ring */
+.fs-ringlet { position: absolute; inset: 0; width: 64px; height: 64px; overflow: visible; fill: none; stroke-width: 3.6; stroke-linecap: round; }
+.fs-ringlet__way { stroke: #f4d5cf; }
+:root[data-scheme="dark"] .fs-ringlet__way { stroke: #7b5464; }
+.fs-ringlet__done { stroke: var(--primary); opacity: 0; transform-origin: 32px 32px; }
+:root[data-scheme="dark"] .fs-ringlet__done { stroke: #f26d84; }
+.fs-ringlet__done[data-on] { opacity: 1; }
+.fs-float[data-joy] .fs-ringlet__done[data-new] { animation: fs-stroke-in 620ms 660ms cubic-bezier(.3, 1.5, .5, 1) backwards; }
+@keyframes fs-stroke-in { from { opacity: 0; transform: scale(1.28); } 40% { opacity: 1; } }
+
+/* how far */
+.fs-float__n { position: absolute; left: 50%; bottom: -3px; width: 42px; height: 17px; padding: 0; margin-left: -21px; box-sizing: border-box; border-radius: 9px; background: var(--primary); color: #fffaf7; font: 700 11px/17px var(--font-ui); letter-spacing: .01em; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff6f1; }
+:root[data-scheme="dark"] .fs-float__n { box-shadow: 0 0 0 2px #553445; }
+.fs-float[data-joy] .fs-float__n { animation: fs-n-in 420ms 640ms cubic-bezier(.3, 1.8, .5, 1) backwards; }
+@keyframes fs-n-in { from { transform: scale(.55); } }
+
+/* the second box: lavender, so one sees it's another */
+.fs-coin { position: absolute; inset: 0; display: block; }
+.fs-coin[data-tone="more"] .fs-float__disc { background: radial-gradient(circle at 34% 24%, #fff 0 26%, #f7f1fd 72%, #ebe0f9); }
+:root[data-scheme="dark"] .fs-coin[data-tone="more"] .fs-float__disc { background: radial-gradient(circle at 34% 24%, #66527f 0 20%, #4c3a62 74%, #413054); }
+.fs-coin[data-tone="more"] .fs-ringlet__way { stroke: #e3d6f6; }
+:root[data-scheme="dark"] .fs-coin[data-tone="more"] .fs-ringlet__way { stroke: #6c5688; }
+.fs-coin[data-tone="more"] .fs-ringlet__done { stroke: #8b6cc9; }
+:root[data-scheme="dark"] .fs-coin[data-tone="more"] .fs-ringlet__done { stroke: #c0a6ee; }
+.fs-coin[data-tone="more"] .fs-float__n { background: #7656b5; }
+
+/* the box, and who looks out of it */
+.fs-box { position: absolute; left: 14.5px; top: 22px; width: 35px; height: 25px; transition: transform 160ms cubic-bezier(.3, 1.4, .5, 1); }
+.fs-box > svg { position: absolute; inset: 0; width: 35px; height: 25px; overflow: visible; }
+.fs-box__thing { position: absolute; left: 4.5px; bottom: 15px; width: 26px; height: 23px; transform-origin: 50% 100%; animation: fs-look-out 760ms cubic-bezier(.3, 1.4, .5, 1) both; }
+.fs-box__thing > .fs-thing { width: 100%; height: 100%; }
+.fs-box__thing[data-thing="name"], .fs-box__thing[data-thing="pet"], .fs-box__thing[data-thing="song"] { left: 3px; width: 29px; }
+.fs-box__duo { position: absolute; inset: 0; font-size: 35px; animation: fs-look-out 760ms cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: 50% 100%; }
+.fs-box__duo .fs-one { top: 12px; }
+.fs-box__duo .fs-one--lt { left: 11px; }
+.fs-box__duo .fs-one--three { left: 24px; }
+@keyframes fs-look-out { 0% { transform: translate3d(0, 15px, 0) scale(.8); } 55% { transform: translate3d(0, 1px, 0) scale(1); } }
+
+/* its face */
+.fs-box__eyes { transform-origin: 50% 62%; animation: fs-eyes 9s linear infinite; }
+.fs-box__glad, .fs-box__oh { opacity: 0; }
+.fs-box[data-mood="glad"] .fs-box__glad, .fs-box[data-mood="oh"] .fs-box__oh { opacity: 1; }
+.fs-box[data-mood="glad"] .fs-box__open, .fs-box[data-mood="oh"] .fs-box__smile { opacity: 0; }
+.fs-box[data-mood] .fs-box__eyes { animation: none; }
+.fs-box[data-mood="oh"] .fs-box__eyes { transform: translate3d(0, -1px, 0) scale(1.14); }
+/* (It looks about, blinks, looks up at what sits in it, blinks twice.) */
+@keyframes fs-eyes {
+  0%, 21% { transform: none; }
+  22%, 22.6% { transform: scaleY(.1); }
+  23.6%, 34% { transform: none; }
+  36%, 47% { transform: translate3d(-1.6px, .3px, 0); }
+  48.5%, 49.2% { transform: translate3d(-.6px, 0, 0) scaleY(.1); }
+  50.5%, 60% { transform: translate3d(0, -1.5px, 0); }
+  62%, 78% { transform: none; }
+  79%, 79.5% { transform: scaleY(.1); }
+  80.4%, 81.4% { transform: none; }
+  82%, 82.5% { transform: scaleY(.1); }
+  83.5%, 100% { transform: none; }
+}
+
+/* quietly, all the time: it bobs like something on water, its shadow with it */
+@keyframes fs-bob { 0%, 100% { transform: translate3d(0, 1.5px, 0) rotate(-1.8deg); } 50% { transform: translate3d(0, -3px, 0) rotate(1.8deg); } }
+@keyframes fs-bob-shade { 0%, 100% { opacity: 1; transform: translate3d(0, -1px, 0) scale(1); } 50% { opacity: .62; transform: translate3d(0, 3.5px, 0) scale(.84); } }
+
+/* "this one is right here": a small hop, and what's in it cranes its neck */
+.fs-float__jump[data-hop] { animation: fs-hops 1100ms linear both; }
+.fs-float__jump[data-hop] .fs-box__thing { animation: fs-cranes 1500ms ease-in-out both; }
+@keyframes fs-hops {
+  0% { transform: none; }
+  12% { transform: scale(1.07, .9); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  32% { transform: translate3d(0, -11px, 0) scale(.97, 1.04); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  50% { transform: translate3d(0, 0, 0) scale(1.07, .92); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  66% { transform: translate3d(0, -4px, 0); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  80% { transform: scale(1.03, .97); }
+  100% { transform: none; }
+}
+@keyframes fs-cranes { 0%, 100% { transform: none; } 30%, 62% { transform: translate3d(0, -4px, 0) rotate(-5deg) scale(1.1); } 46% { transform: translate3d(0, -4px, 0) rotate(6deg) scale(1.1); } }
+
+/* a victory: down, up, and down with what was done high over it */
+.fs-float[data-joy] .fs-float__jump { animation: fs-joy 1180ms linear both; }
+.fs-float[data-joy="big"] .fs-float__jump { animation: fs-joy 1180ms linear 2 both; }
+.fs-float[data-joy] .fs-box__thing, .fs-float[data-joy] .fs-box__duo { z-index: 2; animation: fs-joy-thing 1400ms linear both; }
+@keyframes fs-joy {
+  0% { transform: none; animation-timing-function: ease-out; }
+  14% { transform: translate3d(0, 2px, 0) scale(1.15, .8); animation-timing-function: cubic-bezier(.15, .75, .4, 1); }
+  38% { transform: translate3d(0, -34px, 0) scale(.95, 1.08) rotate(-9deg); animation-timing-function: linear; }
+  44% { transform: translate3d(0, -34px, 0) scale(1) rotate(5deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  60% { transform: translate3d(0, 1px, 0) scale(1.16, .82); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  74% { transform: translate3d(0, -8px, 0) scale(.97, 1.04); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  87% { transform: scale(1.05, .95); }
+  100% { transform: none; }
+}
+@keyframes fs-joy-thing {
+  0%, 10% { transform: none; animation-timing-function: cubic-bezier(.15, .75, .4, 1); }
+  42% { transform: translate3d(0, -24px, 0) scale(1.75) rotate(-14deg); animation-timing-function: ease-in-out; }
+  54% { transform: translate3d(0, -21px, 0) scale(1.7) rotate(10deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  72% { transform: translate3d(0, -2px, 0) scale(1.34) rotate(0); animation-timing-function: ease-out; }
+  84% { transform: translate3d(0, -6px, 0) scale(1.38); animation-timing-function: ease-in-out; }
+  100% { transform: translate3d(0, -4px, 0) scale(1.34); }
+}
+
+/* a word beside it, towards the middle of the screen */
+.fs-say { position: absolute; top: 50%; width: max-content; max-width: min(232px, calc(100vw - 96px)); margin: 0; padding: 9px 15px 10px; transform: translate3d(0, -50%, 0); border: 0; border-radius: 19px; background: var(--surface-raised); color: var(--text); text-align: left; box-shadow: 0 0 0 1px var(--border), 0 10px 26px -12px rgb(74 23 31 / .42); }
+:root[data-scheme="dark"] .fs-say { box-shadow: 0 0 0 1px var(--border), 0 12px 28px -10px rgb(0 0 0 / .7); }
+.fs-float[data-side="right"] .fs-say { right: 70px; transform-origin: 100% 50%; --fs-from: 16px; }
+.fs-float[data-side="left"] .fs-say { left: 70px; transform-origin: 0 50%; --fs-from: -16px; }
+.fs-say { animation: fs-say-in 460ms 120ms cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.fs-float[data-joy] .fs-say { animation-delay: 420ms; }
+.fs-say::after { content: ""; position: absolute; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.fs-float[data-side="right"] .fs-say::after { right: -4px; }
+.fs-float[data-side="left"] .fs-say::after { left: -4px; }
+.fs-say b { position: relative; display: block; font: 700 15px/1.25 var(--font-ui); text-wrap: balance; }
+.fs-say small { position: relative; display: block; margin-top: 1px; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); text-wrap: pretty; }
+@keyframes fs-say-in { from { opacity: 0; transform: translate3d(var(--fs-from), -50%, 0) scale(.72); } }
+
+/* the x at the bottom while it's held */
+.fs-x { position: fixed; z-index: 2147482190; left: 50%; top: 80%; width: 0; height: 0; pointer-events: none; }
+.fs-x span { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border-strong), 0 8px 24px -8px rgb(74 23 31 / .5); color: var(--text); opacity: 0; transform: translate3d(0, 46px, 0) scale(.6); transition: opacity 160ms linear, transform 300ms cubic-bezier(.22, 1, .36, 1); }
+.fs-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transition: transform 260ms cubic-bezier(.3, 1.6, .5, 1); }
+.fs-x[data-on] span { opacity: 1; transform: none; }
+.fs-x[data-near] span { transform: scale(1.34); }
+.fs-x[data-near] svg { transform: translate3d(0, 0, 0) rotate(90deg) scale(.8); }
+.fs-x[data-took] span { opacity: 0; transform: scale(.4); transition: opacity 160ms linear 320ms, transform 240ms cubic-bezier(.5, 0, .75, 0) 280ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-float, .fs-float__bob, .fs-float__shade, .fs-float__jump, .fs-float__n, .fs-box__thing, .fs-box__duo, .fs-box__eyes, .fs-ringlet__done, .fs-say { animation: none !important; }
+  .fs-float__hit, .fs-x span, .fs-x svg { transition-property: opacity !important; }
+}

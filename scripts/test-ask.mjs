@@ -12,7 +12,7 @@ const seed = seedOf(A, B);
 const SECRET = "the lighthouse with the blue door";
 let n = 0;
 /** An item by "a" or "b". Each phone learns it in its own order (`place`). */
-const say = (author, question, more = {}, at = T + ++n) => ({ id: `i-${String(++n).padStart(5, "0")}`, kind: ASK, author, state: "open", createdAt: at, updatedAt: at, place: n, body: { question, ...(isVote(setOf(question)) ? { pick: setOf(question) === "ml" ? "i" : "a" } : { text: "a word" }), setAt: at, ...more } });
+const say = (author, question, more = {}, at = T + ++n) => ({ id: `i-${String(++n).padStart(5, "0")}`, kind: ASK, author, state: "open", createdAt: at, updatedAt: at, place: n, body: { question, ...(isVote(setOf(question)) ? { pick: setOf(question) === "ml" ? "i" : "a" } : { text: setOf(question) === "pc" ? "12" : "a word" }), setAt: at, ...more } });
 const bell = (author, tell = { n: 3, open: false }, at = T + ++n) => ({ id: `b-${String(++n).padStart(5, "0")}`, kind: ASK, author, state: "open", createdAt: at, updatedAt: at, place: n, body: { tell, setAt: at } });
 /** The same items as each of the two phones holds them. */
 const on = (who, items) => items.map(({ author, ...item }) => ({ ...item, mine: author === who }));
@@ -162,13 +162,14 @@ test("nothing ever comes twice, to the very end, and then it's over", () => {
   for (const set of ["tt", "mix"]) {
     const all = orderOf(set, seed);
     const had = new Set();
-    const items = [];
+    const items = [], said = new Set();
     const book = { a: createBook(), b: createBook() };
     for (let turn = 0; had.size < all.length; turn += 1) {
       const who = turn % 3 ? "a" : "b";
       const next = comingOf(book[who].take(on(who, items)), set, { seed, count: 7 });
       if (next.length) for (const key of next) {
-        assert.ok(!items.some((item) => item.author === who && item.body.question === key), key);
+        assert.ok(!said.has(who + key), key);
+        said.add(who + key);
         had.add(key);
         items.push(say(who, key));
       }

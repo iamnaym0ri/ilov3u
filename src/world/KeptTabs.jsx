@@ -2,6 +2,9 @@ import { Activity, useEffect, useInsertionEffect, useRef, useState } from "react
 import { Routes, UNSAFE_LocationContext as LocationContext, useLocation, useNavigationType } from "react-router";
 import { backAsked } from "../shared/AppFrame.jsx";
 import { gliding, handOver, landed, onStands, pageShown } from "../shared/glide.js";
+import { makeReady } from "../shared/shelf.js";
+import { tabRoot } from "../lib/appLinks.js";
+import { isAppShell } from "../lib/native.js";
 import Guard from "../shared/guard/Guard.jsx";
 import { isOver, placeOf, sectionOf } from "./places.js";
 
@@ -16,10 +19,29 @@ import { isOver, placeOf, sectionOf } from "./places.js";
  * stats), and each of those behind the next, and play behind its whole sketchbook: going back from one finds the other standing there. Such a page stays while another tab
  * shows, and goes once it's been gone back from. `pages` are the app's routes (World.jsx); `hold`: the address is being put right
  * (AppFrame useAppNavigation), so what's there stays.
+ *
+ * The sections nobody has been to yet are put up too (round 15), one after the other, while no finger is on the phone: hidden, so
+ * nothing on them runs or asks for anything, and then worked out once, under the page that shows (shelf.js makeReady). So the first
+ * visit to each is as quick as every other.
  */
 const KEPT = new Set(["home", "mail", "chat", "play", "me"]);
+const AHEAD = ["chat", "mail", "me", "play", "home"]; // (most wanted first)
+const IS = { home: ".app-section--home", mail: ".app-section--mail", chat: ".chat", play: ".app-section--play", me: ".app-section--me" }; // (not its loader)
+const CALM = 2600; // ms without a finger, before one more is put up …
+const FIRST = 3200; // … and after the app has opened
 
-export default function KeptTabs({ pages, hold = false }) {
+/** What `find` answers as soon as it's there, or null. */
+async function until(find, most) {
+  for (const end = performance.now() + most; performance.now() < end; ) {
+    const found = find();
+    if (found) return found;
+    await new Promise((go) => setTimeout(go, 120));
+  }
+  return null;
+}
+
+/** `ahead` false: only what somebody has been to is there (the website, tests). */
+export default function KeptTabs({ pages, hold = false, ahead = true }) {
   const location = useLocation();
   const navigationType = useNavigationType();
   // What stands. Written only once React has really put it there: when taps come fast, it begins many a page it never shows.
@@ -63,6 +85,38 @@ export default function KeptTabs({ pages, hold = false }) {
     if (!gliding()) clear();
     return onStands(clear);
   }, [tab]);
+  // The ones nobody has been to: one, and once it's ready the next. Another tap, and it waits again.
+  useEffect(() => {
+    if (!isAppShell() || ahead === false) return undefined;
+    let timer = 0;
+    let finger = performance.now() + FIRST - CALM;
+    const touched = () => void (finger = performance.now());
+    const mine = () => !document.hidden && !gliding() && performance.now() - finger > CALM && !document.documentElement.matches(".edit-sheet-open, .game-sheet-open");
+    const next = async () => {
+      timer = setTimeout(next, 700);
+      if (!mine()) return;
+      const { tab: now, places: all } = stands.current;
+      const key = AHEAD.find((one) => !all.has(one));
+      if (!key) return void clearTimeout(timer);
+      clearTimeout(timer);
+      const main = document.getElementById("world-main");
+      stands.current = { tab: now, places: new Map(all).set(key, { location: { pathname: tabRoot(key), search: "", hash: "", state: null, key: "ahead" }, navigationType: "POP" }) };
+      tidy((n) => n + 1);
+      // (React puts it up when it has nothing better to do.)
+      const page = await until(() => [...(main?.children ?? [])].find((node) => node.matches(IS[key])), 12_000);
+      if (page && (await until(mine, 20_000)) && page.isConnected && stands.current.tab !== key && !roots.current.has(key)) {
+        roots.current.set(key, page); // (first, so a tap in the middle of it finds it)
+        if (!(await makeReady(page)) && stands.current.tab !== key) roots.current.delete(key);
+      }
+      timer = setTimeout(next, 500);
+    };
+    timer = setTimeout(next, FIRST);
+    for (const what of ["pointerdown", "touchmove", "scroll", "keydown"]) addEventListener(what, touched, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      for (const what of ["pointerdown", "touchmove", "scroll", "keydown"]) removeEventListener(what, touched, { capture: true });
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return [...places].map(([key, place]) => (
     <Activity key={key} mode={key === tab ? "visible" : "hidden"}>
       <LocationContext.Provider value={place}>

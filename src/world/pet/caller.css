@@ -1,0 +1,18 @@
+/* The small face of whoever calls the pet (Caller.jsx), and the two of them where it has gone looking for them (GoneSheet.jsx). */
+.pt-caller { position: relative; display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--primary); box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px color-mix(in srgb, var(--primary) 46%, var(--surface)); }
+.pt-caller[data-mine] { background: color-mix(in srgb, #8a78d8 20%, var(--surface)); color: color-mix(in srgb, #6a55c4 80%, var(--text)); box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px color-mix(in srgb, #8a78d8 52%, var(--surface)); }
+.pt-caller img { width: 100%; height: 100%; object-fit: cover; }
+.pt-caller b { font: 750 1em/1 var(--font-ui); transform: translateY(-.04em); }
+
+/* Who has called already, left and right of the way home. */
+.pt-heard { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; justify-items: center; gap: 4px; margin: 2px 0 0; }
+.pt-heard__one { display: grid; justify-items: center; gap: 9px; color: var(--text-muted); font: 650 13px/1.2 var(--font-ui); text-align: center; overflow-wrap: anywhere; }
+.pt-heard__face { position: relative; display: grid; transition: opacity .4s linear; }
+.pt-heard__one:not([data-called]) .pt-heard__face { opacity: .55; }
+.pt-heard__one[data-called] { color: var(--text); }
+.pt-heard__heart { position: absolute; right: -8px; bottom: -6px; width: 21px; height: 21px; color: var(--primary); animation: pt-heard-in .5s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+@keyframes pt-heard-in { from { opacity: 0; transform: scale(.2) rotate(-18deg); } }
+.pt-heard__way { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 190px; height: 64px; padding: 0 6px; color: var(--primary); }
+.pt-heard__way i { display: block; opacity: .2; }
+.pt-heard__way i[data-lit] { opacity: .9; }
+@media (prefers-reduced-motion: reduce) { .pt-heard__heart { animation: none; } }
