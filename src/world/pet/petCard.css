@@ -67,6 +67,9 @@ button.pt-row { width: 100%; padding-right: 16px; -webkit-tap-highlight-color: t
 .pt-go { width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: var(--primary); color: var(--text-on-primary); font: 750 16px/1.200 var(--font-ui); -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go), opacity 160ms linear; }
 .pt-go:active { transform: scale(.98); }
 .pt-go:disabled { opacity: .45; }
+/* On a small phone its page is longer than the sheet: the button stays at the foot of it, on paper. */
+.pt-go--stays { position: sticky; z-index: 3; bottom: 0; box-shadow: 0 0 0 10px var(--theme-paper), 0 16px 0 10px var(--theme-paper); }
+.pt-go--stays + .pt-back { position: relative; z-index: 4; }
 .pt-back { min-height: 44px; border: 0; background: none; color: var(--primary-ink); font: 700 15px/1 var(--font-ui); }
 .pt-small { margin: 0; padding: 0 8px; color: var(--text-muted); font: 550 14px/1.450 var(--font-ui); text-align: center; text-wrap: balance; }
 

@@ -113,9 +113,16 @@ export default function AdoptSheet({ taken, partner, onClose }) {
     }
   };
   const last = card === FILM_KEYS.length - 1;
-  const title = { who: "who comes home with you?", name: "what’s its name?", collar: `something for ${its}`, how: `${its} is home` }[step];
+  // Until it's home the bar does what the big button does: on to the next, and at the end it comes along. (It said "Done", and that
+  // only closed: whoever tapped it went without a pet. `false`: the sheet stays, its next page is there.)
+  const bar = {
+    who: { saveLabel: "Next", onSave: () => (haptic("light"), go("name")) },
+    name: { saveLabel: "Next", onSave: named },
+    collar: { saveLabel: "Done", onSave: () => take().then(() => false), saving: adopt.isPending },
+  }[step];
+  const title = { who: "who comes home?", name: "what’s its name?", collar: `something for ${its}`, how: `${its} is home` }[step];
   return (
-    <EditSheet open={open && !(taken && !adopt.isPending && !adopt.isSuccess)} doneOnly title={title} onClose={close}>
+    <EditSheet open={open && !(taken && !adopt.isPending && !adopt.isSuccess)} doneOnly={step === "how"} title={title} onClose={close} {...bar}>
       <div className="pt-sheet" ref={top}>
         {step === "who" && (
           <>
@@ -166,7 +173,7 @@ export default function AdoptSheet({ taken, partner, onClose }) {
         {step === "collar" && (
           <>
             <Wardrobe value={collar} name={its} species={species} onPick={setCollar} />
-            <button type="button" className="pt-go" disabled={adopt.isPending} onClick={take}>
+            <button type="button" className="pt-go pt-go--stays" disabled={adopt.isPending} onClick={take}>
               take {its} home
             </button>
             <button type="button" className="pt-back" onClick={() => go("name")}>
