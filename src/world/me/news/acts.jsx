@@ -4,7 +4,7 @@ import { Painted } from "../../play/games/_solo/paint.jsx";
 import { DrawnIcon } from "../drawn/icons.jsx";
 import { Bird, Lamp, LampGlow } from "../drawn/pieces.jsx";
 import { LILAC, RUBY } from "../drawn/workshop.jsx";
-import { BACK, BOX as DECK, BackArt, DeckArt } from "../../play/ask/deckArt.jsx";
+import { BACK, BackArt } from "../../play/ask/deckArt.jsx";
 import { BOX as CASE, BoxArt } from "../../play/ask/boxArt.jsx";
 import { Drawn } from "../../first/whats.jsx";
 import * as art from "./art.jsx";
@@ -45,21 +45,18 @@ const Questions = () => (
     <Bit is={BoxArt} name="case" part="shut" box={CASE} x={82} y={86} w={176} move="unlid" late={680} from="50% 44%" />
     <Card set="us" x={56} y={148} w={66} turn={-11} fromX={74} late={1520} />
     <Card set="wr" x={218} y={148} w={66} turn={11} fromX={-74} late={1660} />
-    <Card set="ml" x={122} y={109} w={96} fromX={0} late={1800}>
+    <Card set="pc" x={122} y={109} w={96} fromX={0} late={1800}>
       <span className="set-bit--over">
         <Painted id="set:new:question" box={art.CARD} width={96}>
           <art.CardPaper />
         </Painted>
         <span className="set-question">
-          <Painted id="set:new:rosette" box={DECK} width={23}>
-            <DeckArt set="ml" />
-          </Painted>
-          <small>who’s most likely to</small>
-          <b>say sorry first?</b>
+          <small>which sky</small>
+          <b>is ours?</b>
         </span>
         <span className="set-bit--beat">
-          <Painted id="set:new:two" box={art.TWO} width={29}>
-            <art.TwoHalves />
+          <Painted id="set:new:skies" box={art.SKIES} width={66}>
+            <art.FourSkies />
           </Painted>
         </span>
       </span>
@@ -284,8 +281,8 @@ export const Bows = () => (
  * changes this list and NEWS_ROUND (seen.js): then the dot on settings' row is there again until it was opened once.
  */
 export const NEWS = [
+  { key: "questions", title: "pick a photo, guess theirs", words: "a whole new deck, “know my taste”: a thousand questions, each with four photos.", Scene: Questions, needs: "ask" },
   { key: "called", title: "it comes when you call", words: "tap twice where nothing else is, and your pet comes running. it’s the same one on both your phones.", Scene: Called, needs: "pet" },
-  { key: "questions", title: "so many more questions", words: "nearly 4,000 cards now. one you’ve both answered doesn’t come back.", Scene: Questions, needs: "ask" },
   { key: "around", title: "a look around, with things to try", words: "seven little windows, and nothing you do in them is sent. it’s further down, in “ilov3u”.", Scene: Around },
   { key: "little", title: "little things nobody tells you", words: "tap twice on a message: a heart. there’s more in “what’s what”, further down.", Scene: LittleThings },
   { key: "flowers", title: "flowers that look like flowers", words: "petals, veins and all. send one, and look closely.", Scene: Flowers },

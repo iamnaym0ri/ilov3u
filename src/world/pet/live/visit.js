@@ -101,14 +101,16 @@ export function* crosses(l, way, hurries) {
   while (true) yield 60000;
 }
 
-/** In from the side `way`, to somewhere it likes near that side; there it sits, and is glad to see you. */
-export function* comesOver(l, way) {
+/** In from the side `way`, to somewhere it likes near that side (or near `px`, where it is on the other phone); there it sits, glad to see you. */
+export function* comesOver(l, way, px = null, after = 60) {
   const { rig } = l;
   const { width } = l.room;
-  const near = way > 0 ? width * 0.68 : width * 0.32;
-  const to = l.find(l.wants, { near, jump: false }) ?? l.edge();
+  const near = px ?? (way > 0 ? width * 0.68 : width * 0.32);
+  let to = l.find(l.wants, { near, jump: false }) ?? l.edge();
+  // (Then really there: it's one pet, and it can't be in two places.)
+  if (px != null && Math.abs(to.x - px) > 70) to = { x: px };
   const [strides, fast] = pace(l, false);
-  yield 60;
+  yield after;
   l.goal = { x: clamp(to.x, 24, width - 24), max: l.breed.stride * l.scale * strides, fast };
   yield () => !l.goal;
   if (to.dir && to.dir !== l.dir) l.turn(to.dir);
@@ -144,6 +146,7 @@ export function* goesAlong(l, px, act) {
   const to = l.spot(x, l.wants, { on });
   if (to && Math.abs(to.x - x) < 70) yield* l.goTo(to, { how: act === "run" ? "trot" : "walk" });
   else yield* l.walk(x, { how: act === "run" ? "trot" : "walk" });
+  if (l.told) l.told.done = true;
   yield* l.pose(act === "lie" && l.fits("lie") ? "lie" : "sit");
   l.rests = l.time + 20;
 }

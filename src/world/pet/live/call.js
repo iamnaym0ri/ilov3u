@@ -4,6 +4,7 @@
 // bounds, hungry it trots, weak it gets up slowly, walks, rests on the way and stays on the ground, curled up it only looks.
 // scripts/test-pet-call.mjs
 import { clamp } from "../body/bones.js";
+import { leastOver } from "./places.js";
 
 /** A finger that taps finds the middle of it, so high over its paws (px). */
 const MIDDLE = 26;
@@ -13,8 +14,11 @@ const CAN = { well: 440, low: 250 };
 const DOWN = { well: 620, low: 330 };
 /** Less than this between two edges is no step on the way. */
 const STEP = 44;
-/** A little to the side of the finger, when it covers nothing there. */
-const ASIDE = 46;
+/** A little to the side of the finger, when it covers nothing there; or a little more. And among words everywhere, where they are fewest. */
+const ASIDE = [46, 120];
+const AMONG = 70;
+/** Then it has only come to say hello: so long after it has sat down (s) it goes on. */
+const HELLO = 2.4;
 
 const into = (one, x) => {
   const by = Math.min(12, (one.x1 - one.x0) / 2);
@@ -67,7 +71,7 @@ export function planned(at, { levels, x, reach = "well" }) {
 
 // ---------- and it comes ----------
 /** What it says and does when it's there. */
-function* arrived(l, up) {
+function* arrived(l, up, covers = false) {
   const { rig, called: at } = l;
   const ahead = (at.x - l.x) * l.dir;
   if (Math.abs(at.x - l.x) > 16 && ahead < 0) yield* l.face(at.x);
@@ -95,6 +99,12 @@ function* arrived(l, up) {
   l.say("came");
   l.watchYou();
   rig.happy = true;
+  if (covers) {
+    yield HELLO * 1000;
+    rig.happy = false;
+    l.wag(0);
+    return;
+  }
   yield 1100;
   rig.happy = false;
   if (l.cat) yield* l.move("slowBlink");
@@ -187,8 +197,11 @@ export function* called(l) {
   yield slept ? 420 : low ? 360 : l.cat ? 150 : 90;
   yield* l.outOfBed();
   const how = low ? "trot" : "run";
-  for (const [n, on] of to.way.entries()) {
+  for (const [n, edge] of to.way.entries()) {
     const last = n === to.way.length - 1;
+    // (Up on the first card it counts from the top of the page, no longer of the screen: the next edge is looked up again.)
+    const on = n ? l.levels(true).find((one) => one.el === edge.el) : edge;
+    if (!on) return;
     const x = last ? to.x : into(on, (l.x + to.x) / 2);
     if (!(yield* l.bound({ x, on }, how))) return; // (that edge has gone in the meantime)
     if (!last) yield low ? 620 : 40;
@@ -197,12 +210,20 @@ export function* called(l) {
   const x = l.nextTo(clamp(l.called.x, on.x0, on.x1), on);
   if (Math.abs(x - l.x) > 7) yield* l.walk(x, { how: to.way.length && Math.abs(x - l.x) < 90 ? "trot" : how, pace: how === "run" ? 1.3 : low ? 1.6 : 1 });
   l.rests = l.time + 14 + Math.random() * 10;
-  l.visit = l.misplaced ? l.time + 9 + Math.random() * 4 : null;
-  yield* arrived(l, to.up);
+  const covers = l.misplaced;
+  l.visit = covers ? l.time + 60 : null;
+  yield* arrived(l, to.up, covers);
+  // (Nobody else has to ask it to go: it stood over their words.)
+  if (covers && l.misplaced) (l.visit = l.time), (l.rests = l.time);
 }
 
-/** Close to there, where it covers nothing; else right there. */
+/** Close to there, where it covers nothing; else where it covers the least. */
 export const besides = (l, x, on) => {
-  const at = l.spot(x, [["neat"]], { on: { ...on, x0: Math.max(on.x0, x - ASIDE), x1: Math.min(on.x1, x + ASIDE) } });
-  return at ? at.x : x;
+  const near = (by) => ({ ...on, x0: Math.max(on.x0, x - by), x1: Math.min(on.x1, x + by) });
+  for (const by of ASIDE) {
+    const at = l.spot(x, [["neat"]], { on: near(by) });
+    if (at) return at.x;
+  }
+  const { busy = [], width } = l.room;
+  return leastOver(l.shape("neat"), { ...near(AMONG), y: on.y, busy, near: x, u: l.scale, wide: width })?.x ?? x;
 };

@@ -83,14 +83,15 @@ function page(here = true) {
   let now = 0;
   const on = { fns: {}, addEventListener: (name, fn) => (on.fns[name] = fn), removeEventListener: (name) => delete on.fns[name] };
   const calls = [];
-  const heard = listenForCalls({ here: () => here, call: (at) => calls.push(at), on, clock: () => now });
+  const how = [];
+  const heard = listenForCalls({ here: () => here, call: (at, more) => (calls.push(at), how.push(more)), on, clock: () => now });
   const fire = (name, target, x, y, more) => {
     const event = { type: name, target, clientX: x, clientY: y, pointerId: 1, button: 0, isTrusted: true, stopped: false, preventDefault() {}, stopImmediatePropagation: () => (event.stopped = true), ...more };
     on.fns[name]?.(event);
     return event;
   };
   return {
-    calls, heard, fire, go: (ms) => (now += ms),
+    calls, how, heard, fire, go: (ms) => (now += ms),
     /** A whole tap. True: the thing itself got its click at once. */
     tap(target, x = 100, y = 300, held = 80) {
       fire("pointerdown", target, x, y);
@@ -122,6 +123,45 @@ test("one tap on a card: it opens, once, a moment later. Two: nothing opens, and
   await wait(230);
   assert.equal(card.clicks, 1);
   assert.deepEqual(p.calls, [{ x: 100, y: 300 }]);
+  p.heard.stop();
+});
+test("the second tap comes late, and the card is open by then: it's a call all the same, and what lies there now doesn't feel it", async () => {
+  const p = page();
+  const card = link();
+  p.tap(card);
+  await wait(200);
+  assert.equal(card.clicks, 1, "it has opened");
+  p.go(230);
+  const sheet = new Thing("[role=dialog]");
+  const down = p.fire("pointerdown", sheet, 104, 302);
+  assert.ok(down.stopped);
+  p.go(50);
+  p.fire("pointerup", sheet, 104, 302);
+  assert.ok(p.fire("click", sheet, 104, 302).stopped);
+  assert.deepEqual([p.calls, p.how], [[{ x: 104, y: 302 }], [{ card: true, opened: true, stays: false, step: null }]]);
+  // Later than that, or somewhere else, it's a finger on what has opened.
+  for (const [ms, x] of [[AGAIN + 40, 100], [200, 180]]) {
+    p.go(2000);
+    p.tap(card);
+    await wait(200);
+    p.go(ms);
+    assert.ok(!p.fire("pointerdown", sheet, x, 300).stopped);
+    p.go(50);
+    p.fire("pointerup", sheet, x, 300);
+    assert.ok(!p.fire("click", sheet, x, 300).stopped);
+  }
+  assert.equal(p.calls.length, 1);
+  p.heard.stop();
+});
+test("a letter nobody has read yet is never closed again", async () => {
+  const p = page();
+  const letter = link();
+  letter.closest = ((was) => (selector) => was.call(letter, selector) ?? (selector.includes("[data-unread]") ? letter : null))(letter.closest);
+  p.tap(letter);
+  await wait(200);
+  p.go(200);
+  p.tap(new Thing("[role=dialog]"));
+  assert.deepEqual(p.how, [{ card: true, opened: true, stays: true, step: null }]);
   p.heard.stop();
 });
 test("the pet isn't here: nothing waits, a double tap calls all the same", () => {
@@ -265,4 +305,23 @@ test("hungry it comes, too; weak it stays below; curled up it stays where it is"
   curled.call(330, 400);
   live(curled, 8);
   assert.ok(Math.abs(curled.x - x) < 1 && Math.abs(curled.y - y) < 1);
+});
+test("far down a page, up over one card onto the next: it leaps as high as that is, not by the whole page", () => {
+  const PAGE = 1500;
+  const LOW = { y: 520, x0: 30, x1: 360, el: { card: 1 } };
+  const HIGH = { y: 250, x0: 30, x1: 360, el: { card: 2 } };
+  const room = () => ({ width: 390, height: 844, top: 92, tall: 662, base: 754, floor: 754, ledge: null, busy: [], ledges: [LOW, HIGH], shut: false, asked: false });
+  const life = new Life(breedOf("corgi"), { hour: () => 14, x: 200 });
+  life.room = room();
+  life.y = 754;
+  let on = false;
+  life.page = { on: () => (on ? 0 : ((on = true), PAGE)), off: () => ((on = false), { by: PAGE, room: room() }) };
+  life.setHow({ body: "well", mood: "fine", hours: { food: 2, water: 2, company: 3, play: 3 }, needs: {}, settled: false });
+  for (let i = 0; i < 90; i++) life.tick(1 / 60);
+  life.call(200, 250);
+  let top = Infinity, t = 0;
+  for (; t < 9 * 60 && !(life.room.el === HIGH.el && !life.air); t++) life.tick(1 / 60), (top = Math.min(top, life.y - (on ? PAGE : 0)));
+  assert.equal(life.room.el, HIGH.el);
+  assert.ok(top > 120, `its highest: ${top}`);
+  assert.ok(t < 5 * 60, `${t / 60} s`);
 });

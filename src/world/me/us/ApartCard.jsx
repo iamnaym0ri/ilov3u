@@ -685,7 +685,7 @@ function useKnown(there) {
 }
 
 /** `meeting`: the space's `meeting` item or null; `distance`: useDistance()'s data; `onEdit`, `onPick`, `onLooks` open their sheets; `design`: how the countdown is drawn. */
-export default function ApartCard({ paired, me, partner, names, meeting, distance, partnerZone, design = null, onEdit, onPick, onLooks }) {
+export default memo(function ApartCard({ paired, me, partner, names, meeting, distance, partnerZone, design = null, onEdit, onPick, onLooks }) {
   const now = useNow(15_000);
   const root = useRef(null);
   const until = useRef(null);
@@ -780,4 +780,4 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
       </div>
     </section>
   );
-}
+});

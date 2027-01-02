@@ -23,6 +23,7 @@ import { setMuted } from "../lib/shrineAudio.js";
 import { mediaUrl } from "../lib/media.js";
 import { paletteVars, toneOf, usePhotoPalette } from "../lib/palette.js";
 import { isHexColour } from "../../shared/shrine.js";
+import { onStands } from "../shared/glide.js";
 import { phoneDay, useSpaceValues } from "../lib/days.js";
 import "../world/home/home.css";
 import "./ProfilePage.css";
@@ -34,6 +35,9 @@ import "./stage/air.css";
 import "./stage/portrait.css";
 import "./stage/frames.css";
 import "./stage/song.css";
+
+/** Where a page that waits keeps what was worked out for it (shared/shelf.js; iOS 18 and newer). */
+const SHELF = Boolean(globalThis.CSS?.supports?.("content-visibility", "hidden"));
 
 // The shrine (lists/69, 71, 72, 74, 75; refs v7 shrine-portrait.png): the app's home page. Each person
 // has a shrine made for them by their partner; the tab opens on your partner's (the one you design),
@@ -209,11 +213,15 @@ export default function ProfilePage() {
       document.removeEventListener("touchstart", touch);
     };
   }, []);
-  // The other one sleeps while this section is hidden (KeptTabs.jsx), and for as long as a glide back to it takes: only
-  // the one that's seen has to be laid out before anything can move. A finger that goes sideways wakes it at once (stage.css).
-  // Waking is one long piece of work, so it waits until nobody touches the page or scrolls it.
+  // The other one sleeps until the page stands: only the one that's seen has to be worked out before anything can move. A finger that
+  // goes sideways wakes it at once (stage.css). Waking is one long piece of work, so it waits for a calm moment, which there is none of
+  // while they leaf through the sections (round 16; it was 640 ms, just when the next tap came).
+  // It falls asleep again only once its section is out of sight, on the shelf (shared/shelf.js): there it costs nothing, and in the middle
+  // of the change it cost everything both shrines are made of. (Where there's no such shelf, on iOS 17, all is laid out anew anyway.)
+  const falls = useRef(null);
   useLayoutEffect(() => {
     const box = root.current;
+    falls.current?.();
     const QUIET = 400;
     const touches = ["touchstart", "touchmove", "touchend", "scroll"];
     let last = -QUIET;
@@ -224,13 +232,19 @@ export default function ProfilePage() {
       box?.removeAttribute("data-asleep");
       deaf();
     };
-    let wake = setTimeout(look, 640);
+    let wake = setTimeout(look, 2200);
     const deaf = () => touches.forEach((kind) => removeEventListener(kind, touched, true));
     touches.forEach((kind) => addEventListener(kind, touched, { passive: true, capture: true }));
     return () => {
       clearTimeout(wake);
       deaf();
-      box?.setAttribute("data-asleep", "");
+      if (!SHELF) return void box?.setAttribute("data-asleep", "");
+      const off = onStands(() => {
+        if (box?.isConnected && !box.closest("[data-sx-away]")) return;
+        off();
+        box?.setAttribute("data-asleep", "");
+      });
+      falls.current = off;
     };
   }, []);
   const turn = usePager({ root, whose, enabled: available && both && !tab, onFront: setFront, onSettle: stand });

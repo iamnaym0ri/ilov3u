@@ -54,13 +54,19 @@ function shuffled(list, throwDice) {
   }
   return out;
 }
+/** So many picture cards share a pack of pictures (24 in each, shared/picturePack.js). */
+export const IN_PACK = 6;
 /** A set's editions, each in this couple's order: [[key, …], …]. Every edition is shuffled by itself, so a new one only ever adds to the end. */
 function partsOf(set, seed, sets) {
   let from = 0;
   return sets[set].editions.map((size, n) => {
     const keys = Array.from({ length: size }, (_, i) => keyAt(set, from + i));
     from += size;
-    return shuffled(keys, dice(`${seed}|${set}|${n}`));
+    const roll = dice(`${seed}|${set}|${n}`);
+    if (set !== PICTURES) return shuffled(keys, roll);
+    // (Cards whose pictures lie in one pack come one after the other: the phone fetches a pack for six cards, not one for each.)
+    const packs = Array.from({ length: Math.ceil(size / IN_PACK) }, (_, i) => keys.slice(i * IN_PACK, (i + 1) * IN_PACK));
+    return shuffled(packs, roll).flatMap((pack) => shuffled(pack, roll));
   });
 }
 // Ten cards of a mix: taps and words by turns, twice from each set that's only a tap, once from each with words.

@@ -35,10 +35,23 @@ test("the way from one section to the next is moved by the screen, and nothing a
 
 test("the shrine that isn't seen sleeps until the glide is over, and a finger wakes it", () => {
   assert.match(read("shrine/ProfilePage.jsx"), /removeAttribute\("data-asleep"\)/);
+  // (Round 16: asleep again only once its section is out of sight. In the middle of a change it cost a pass over both shrines.)
+  assert.match(read("shrine/ProfilePage.jsx"), /if \(!SHELF\) return void box\?\.setAttribute\("data-asleep", ""\)/);
+  assert.match(read("shrine/ProfilePage.jsx"), /onStands\(\(\) => \{\s*if \(box\?\.isConnected && !box\.closest\("\[data-sx-away\]"\)\) return;/);
   assert.match(read("shrine/stage/stage.css"), /\.shrines\[data-asleep\]:not\(\[data-near\], \[data-moving\]\) > \.shrine--stage\[data-off\] \{ display: none; \}/);
 });
 
 test("no rule asks the whole page about itself for the sake of things that have no name", () => {
   // `body:has(x) > :not(#root)`: any little thing that comes or goes makes the browser look at everything again.
   for (const sheet of sheets()) assert.doesNotMatch(bare(read(sheet)), /body:has\([^{,]*\)\s*>?\s*:not\([^{]*\{/, sheet);
+});
+
+test("everything the first minutes need comes with the opening: a style sheet that comes later has the phone work out the whole page again", () => {
+  const world = read("world/World.jsx");
+  const late = world.match(/const withThem = \[(.+)\];/)[1];
+  for (const one of ["AskSection", "PetLayer", "movingIn"]) assert.match(late, new RegExp(one));
+  assert.match(world, /carriedLast\(sessionTokens\(\)\?\.userId\) && import\("\.\/first\/MovingIn\.jsx"\)/);
+  assert.match(read("main.jsx"), /if \(isAppShell\(\)\) await file\.sectionsHere\(\)/);
+  // The signs the sections are written with, in the faces that have them.
+  for (const [weight, signs] of [[400, "\\u2661\\u2665\\u2702"], [500, "\\u2661\\u2702"], [700, "\\u2661\\u2606\\u2702"], [800, "\\u2702"]]) assert.ok(world.includes(`[\`${weight} 16px \${ROUND}\`, "${signs}"]`), `${weight}`);
 });

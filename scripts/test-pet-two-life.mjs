@@ -145,3 +145,79 @@ test("glad with them: about two seconds, on the spot; weak only its head; over t
   eats.feed(false);
   assert.equal(eats.cheer(100), false);
 });
+test("both look at the same page: in from the side it comes right to where it is on the other phone, and does what it does there", () => {
+  const life = begin("corgi");
+  life.isElsewhere();
+  life.two = life.led = true;
+  life.comesBack(1, null, 120);
+  live(life, 12, () => life.job === "idle");
+  assert.ok(Math.abs(life.x - 120) < 40, `${life.x}`);
+  // Stroked over there: here too, for as long as it's told so.
+  life.follows(120, "stroke");
+  live(life, 1);
+  assert.ok(life.job === "stroke" && life.same);
+  life.follows(120, "stroke");
+  assert.ok(live(life, 9, () => life.job !== "stroke") > 1.5);
+  life.follows(120, "drink");
+  live(life, 0.5);
+  assert.ok(life.job === "eat" && life.same);
+});
+test("told where it is while it's busy: it goes there as soon as it can", () => {
+  const life = begin("shiba", how(), 80);
+  life.two = life.led = true;
+  life.cheer(200);
+  life.follows(300, "sit");
+  assert.equal(life.job, "cheer");
+  live(life, 20, () => Math.abs(life.x - 300) < 30);
+  assert.ok(Math.abs(life.x - 300) < 40, `${life.x}`);
+});
+test("whoever has it says where it is as soon as that isn't where it last said", () => {
+  const life = begin("corgi", how(), 90);
+  life.two = true;
+  life.call(300, 754);
+  live(life, 8, () => life.said.some(([what, more]) => what === "goes" && Math.abs(more.x - life.x) < 40 && Math.abs(life.x - 300) < 130));
+  assert.ok(life.said.some(([what]) => what === "goes"));
+});
+test("both look, and it's in the middle of something up on a card: after that it comes down, for on the ground it's one place on both", () => {
+  const life = begin("corgi");
+  life.call(200, 600);
+  live(life, 8, () => life.room.el === SIDE.el && !life.air && life.job === "called");
+  life.two = true;
+  life.meets();
+  assert.equal(life.room.el, SIDE.el);
+  assert.ok(live(life, 40, () => !life.room.ledge && !life.air) < 40);
+  live(life, 3);
+  assert.ok(life.said.some(([what, more]) => what === "goes" && Math.abs(more.x - life.x) < 60));
+});
+test("both look, and something lies under it on this phone only: it stays where the other phone has it; who leads goes on, but never up", () => {
+  const words = [[0, 690, 390, 750]];
+  for (const breed of ["corgi", "tabby"]) for (let n = 0; n < 6; n++) {
+    const other = begin(breed);
+    other.two = other.led = true;
+    other.room = { ...other.room, busy: words };
+    live(other, 40, () => other.room.ledge || Math.abs(other.x - 200) > 30);
+    assert.ok(!other.room.ledge && Math.abs(other.x - 200) < 30, `${breed}: ${other.x}`);
+    other.follows(320, "walk");
+    live(other, 12, () => Math.abs(other.x - 320) < 30);
+    assert.ok(Math.abs(other.x - 320) < 72, `${breed}: ${other.x}`);
+    const first = begin(breed);
+    first.two = true;
+    first.room = { ...first.room, busy: words };
+    live(first, 40, () => first.room.ledge);
+    assert.ok(!first.room.ledge);
+    // (Nowhere to be but at the side: then the other phone hears of that, too.)
+    const to = first.said.findLast(([what]) => what === "goes")?.[1];
+    assert.ok(to && (first.goal || Math.abs(Math.min(390, Math.max(0, to.x)) - first.x) < 60), `${breed}: said ${to?.x}, is at ${first.x}`);
+  }
+});
+test("under a hand when it belongs over there: as soon as the hand is gone it hurries over", () => {
+  const life = begin("corgi");
+  life.pressed = true;
+  for (let i = 0; i < 180; i++) life.stroke(life.x + 12 * Math.sin(i / 6), life.y - 30), life.tick(1 / 60);
+  life.off = { way: 1 };
+  live(life, 0.4);
+  assert.equal(life.job, "stroke");
+  life.pressed = false;
+  if (life.finger) life.finger.down = false;
+  assert.ok(live(life, 9, () => has(life, "crossed")) < 4.5);
+});

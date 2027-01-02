@@ -117,7 +117,7 @@ export function markOf(text) {
 }
 const soonOr = (promise, ms) => Promise.race([promise, new Promise((go) => setTimeout(go, ms, null))]);
 let shelf = null;
-const opened = () => (shelf ??= !VERSION || typeof indexedDB === "undefined" ? Promise.resolve(null) : soonOr(new Promise((go) => {
+const opening = () => (shelf ??= !VERSION || typeof indexedDB === "undefined" ? Promise.resolve(null) : new Promise((go) => {
   try {
     const request = indexedDB.open("ilov3u-pictures", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("all");
@@ -134,9 +134,11 @@ const opened = () => (shelf ??= !VERSION || typeof indexedDB === "undefined" ? P
   } catch {
     go(null);
   }
-}), 900));
-const asked = async (mode, ask) => {
-  const db = await opened();
+}));
+// (Late once, as the app starts and has its hands full, isn't never: what's kept there is looked for again with the next one. And a
+// little patience costs far less than painting it anew.)
+const asked = async (mode, ask, patience = 900) => {
+  const db = await soonOr(opening(), patience);
   if (!db) return null;
   return soonOr(new Promise((go) => {
     try {
@@ -146,7 +148,7 @@ const asked = async (mode, ask) => {
     } catch {
       go(null);
     }
-  }), 900);
+  }), patience);
 };
 async function keep(name, blob, { box, wide, high }, mark) {
   if (!VERSION || blob.size > LARGEST) return;
@@ -244,7 +246,7 @@ export function picture(key, art, box, width, how = {}) {
       asked("readwrite", (all) => all.put({ ...kept, version: VERSION }, name)).catch(() => {});
       return one;
     };
-    one.making = !VERSION ? queue(paint, soon) : asked("readonly", (all) => all.get(name)).then(async (kept) => {
+    one.making = !VERSION ? queue(paint, soon) : asked("readonly", (all) => all.get(name), soon ? 900 : 4000).then(async (kept) => {
       if (!kept?.bytes) return queue(paint, soon);
       if (kept.version !== VERSION) return queue(() => compare(kept), soon);
       return (await take(kept)) ?? queue(paint, soon);

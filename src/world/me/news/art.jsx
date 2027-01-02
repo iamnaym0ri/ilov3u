@@ -48,13 +48,27 @@ export const CardPaper = () => (
     <rect x="6" y="6" width="108" height="144" rx="6.500" fill="none" stroke="#eab257" strokeWidth="1.300" />
   </g>
 );
-export const TWO = [0, 3, 48, 42];
-/** One heart of two halves: one for each of them. */
-export const TwoHalves = () => (
+export const SKIES = [0, 0, 72, 72];
+const SNAP = [[2, 2], [37, 2], [2, 37], [37, 37]];
+/** Four little photos to choose from: a sunset, a night, a bright day, lights over the snow. Somebody has taken the night. */
+export const FourSkies = () => (
   <g strokeLinejoin="round" strokeLinecap="round">
-    {[[LILAC, "M24 11.500C30.500 19 17.500 27.500 24 40.500C23.200 40.500 4.500 29.200 4.500 15.800A10.200 10.200 0 0 1 24 11.500Z", "M8.500 15.500A6.200 6.200 0 0 1 13 10.500"], [RUBY, "M24 11.500C30.500 19 17.500 27.500 24 40.500C24.800 40.500 43.500 29.200 43.500 15.800A10.200 10.200 0 0 0 24 11.500Z", "M29.500 13.500A6.200 6.200 0 0 1 33.500 11"]].map(([c, d, glint]) => (
-      <g key={c.line}><path d={d} fill={c.mid} stroke={c.line} strokeWidth="1.800" /><path d={glint} fill="none" stroke={c.glint} strokeWidth="2" /></g>
+    <Lin id="dusk" stops={[[0, "#f6a5a0"], [0.6, "#fbc98a"], [1, "#fde7b4"]]} />
+    <Lin id="dark" stops={[[0, "#2f2c62"], [1, "#6a62ab"]]} />
+    <Lin id="noon" stops={[[0, "#8fc7ee"], [1, "#dff1fb"]]} />
+    <Lin id="north" stops={[[0, "#1d2f4f"], [1, "#2f6a74"]]} />
+    {["dusk", "dark", "noon", "north"].map((sky, i) => (
+      <g key={sky} transform={`translate(${SNAP[i].join(" ")})`}>
+        <rect x="1" y="1.800" width="31" height="31" rx="6" fill="#5b3a30" opacity=".14" />
+        <rect width="31" height="31" rx="6" fill={`url(#${sky})`} />
+        {i === 0 && <><circle cx="15.500" cy="20.500" r="6" fill="#fff3cf" /><path d="M0 21H31V25A6 6 0 0 1 25 31H6A6 6 0 0 1 0 25Z" fill="#a3577e" /><path d="M10 24.300H21M12.500 27.300H18.500" stroke="#fbd9a8" strokeWidth="1.200" /></>}
+        {i === 1 && <><path d="M19.500 7.500A7.600 7.600 0 1 0 24.600 17A6.200 6.200 0 0 1 19.500 7.500Z" fill="#fdf0c4" />{[[6, 7], [10, 24], [25, 25], [26, 7]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1" fill="#fff" />)}</>}
+        {i === 2 && <><circle cx="23" cy="8.500" r="4" fill="#fff0b8" /><path d="M7.500 21.500A4.300 4.300 0 0 1 8.600 13A6.200 6.200 0 0 1 20 12.800A4.500 4.500 0 0 1 22.400 21.500Z" fill="#fff" /></>}
+        {i === 3 && <><path d="M3 17C8 7 12 16 17 9S26 9 28.500 4" fill="none" stroke="#8ff0bd" strokeWidth="4.200" opacity=".55" /><path d="M3 17C8 7 12 16 17 9S26 9 28.500 4" fill="none" stroke="#d5ffe6" strokeWidth="1.200" /><path d="M0 25L8 18L14 24L21 17L31 25A6 6 0 0 1 25 31H6A6 6 0 0 1 0 25Z" fill="#eaf4fb" /></>}
+        <rect x=".6" y=".6" width="29.800" height="29.800" rx="5.400" fill="none" stroke={i === 1 ? RUBY.mid : "#fff"} strokeWidth={i === 1 ? 2.200 : 1.200} opacity={i === 1 ? 1 : 0.75} />
+      </g>
     ))}
+    <path d={HEART} transform="translate(62.500 9) scale(.5) rotate(10)" fill={RUBY.mid} stroke="#fff" strokeWidth="2.400" paintOrder="stroke" />
   </g>
 );
 

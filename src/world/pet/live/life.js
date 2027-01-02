@@ -105,7 +105,12 @@ export class Life {
     this.lately = [0, 0, 0];
     this.visit = null; // on something somebody may want: until when it stays there
     this.elsewhere = false; // with the other one; `two`: on both screens at once, `led`: the other phone says where it strolls (visit.js)
+    this.off = null; // it belongs over there by now: { way }
     this.two = this.led = false;
+    this.down = false; // both look since it got onto that card: after this it comes down
+    this.told = null; // where it was last said to be, on both: { x, done }
+    this.strokedFor = 0; // (the other one goes on stroking it: until then)
+    this.same = false; // it only does what it does over there: a stroke, a bowl
     this.rests = 0; // until when it doesn't want to go anywhere
     this.leaf = -99; // when somebody last scrolled, `leaves`: until when they're taken to be leafing through the page
     this.leaves = 0;
@@ -157,6 +162,7 @@ export class Life {
     this.goal = this.target = this.takes = null;
     if (job !== "stroke") this.finger = null, this.rig.under?.(null);
     this.aside = false; // looking in from the side, because there's no room (idle.js); `peeks`: what it does there
+    this.same = false;
     this.rig.lookAt(null);
     this.rig.happy = false;
     this.rig.brisk = job === "called" ? 1.6 : 0;
@@ -167,6 +173,13 @@ export class Life {
   /** Nothing in particular: idle.js. */
   next() {
     if (this.elsewhere) return this.run("over", stays());
+    // (Something kept it here, a hand, a bowl: now it hurries.)
+    if (this.off) return this.goesOver(this.off.way, true);
+    const { down } = this;
+    this.down = false;
+    if (down && this.two && !this.led && this.room.ledge) return this.run("idle", goesAlong(this, this.x, "sit"));
+    if (this.two) this.keepsStep();
+    if (this.led && this.told && !this.told.done && this.goesAlong(this.told.x, this.told.act)) return undefined;
     this.run("idle", idle(this));
   }
   think(dt) {
@@ -288,7 +301,7 @@ export class Life {
     return here === ground ? [ground, ...edges] : [here, ground, ...edges];
   }
   /** The best place anywhere: with room for everything it does, here, on the ground or on an edge; else for the little it needs. */
-  find(wants = this.wants, { near = this.x, way = this.dir, jump = !this.low } = {}) {
+  find(wants = this.wants, { near = this.x, way = this.dir, jump = !this.low && !this.two } = {}) {
     const levels = this.levels(jump).filter((one) => this.short(one));
     for (const [some, pad] of [[wants.slice(0, 1)], [wants.slice(1)], [wants.slice(1), 0.5]])
       for (const on of levels) {
@@ -937,12 +950,12 @@ export class Life {
     this.toys = {};
     this.run("over", stays());
   }
-  /** And back in from there. `at`: where somebody has called it to, on the screen. */
-  comesBack(way, at = null) {
+  /** And back in from there. `at`: where somebody has called it to, on the screen; `to`: where it is on the other phone (x). */
+  comesBack(way, at = null, to = null) {
     const on = way || (at ? (at.x > this.room.width / 2 ? 1 : -1) : this.x > this.room.width / 2 ? 1 : -1);
     if (!this.elsewhere) {
       // (Still on its way out: it turns round.)
-      return void (at ? this.call(at.x, at.y) : this.run("come", comesOver(this, on)));
+      return void (at ? this.call(at.x, at.y) : this.run("come", comesOver(this, on, to)));
     }
     this.elsewhere = false;
     this.y = this.room.floor;
@@ -953,12 +966,55 @@ export class Life {
     this.dir = -on;
     this.rig.turnTo(this.dir, { now: true });
     if (at && !this.low) return void this.call(at.x, at.y);
-    this.run("come", at ? dragsOver(this, at.x) : comesOver(this, on));
+    // (Nobody has called: it says goodbye over there first.)
+    this.run("come", at ? dragsOver(this, at.x) : comesOver(this, on, to, 700));
   }
-  /** It walks somewhere on the other phone, and both look at the same page. */
+  /** Both look at the same page, and this phone leads: where it sets off for now. */
+  tells(x, act) {
+    if (!this.two || this.led) return;
+    this.told = { x, done: true };
+    this.say("goes", { x, act });
+  }
+  /** Both look at the same page, and it's somewhere else than it last said (called, stroked, played with): then it says where. */
+  keepsStep() {
+    if (this.led || this.held || this.air || Math.abs(this.x - (this.told?.x ?? -999)) < 40) return;
+    this.told = { x: this.x, done: true };
+    this.say("goes", { x: this.x, act: "sit" });
+  }
+  /** Both look at the same page from now on: on the ground, that's the same place on both. */
+  meets() {
+    this.down = false;
+    if (!this.room.ledge || this.low || this.calmly) return;
+    // (In somebody's hand, or in the middle of something: right after that.)
+    if (this.job !== "idle" || this.held || this.air) this.down = true;
+    else this.run("idle", goesAlong(this, this.x, "sit"));
+  }
+  /** What it does on the other phone. */
+  follows(x, act) {
+    if (this.elsewhere || this.held || this.calmly) return;
+    if (this.job === "come") {
+      // (Just on its way in: then right to where it is over there. That needn't be said back.)
+      if (!this.led) this.told = { x, done: true };
+      if (Math.abs(x - this.x) > 40) this.run("come", comesOver(this, this.dir < 0 ? 1 : -1, x));
+      return;
+    }
+    if (["stroke", "eat", "drink"].includes(act)) {
+      if (act === "stroke" && this.job === "stroke" && this.same) return void (this.strokedFor = this.time + 2.6);
+      if (this.pressed || this.air || !["idle", "sit", "rest"].includes(this.job)) return;
+      if (act === "stroke") this.caress(2.6);
+      else this.run("eat", care.eat(this, act === "eat" ? "food" : "water", false));
+      this.same = true;
+      return;
+    }
+    if (!this.led) return;
+    this.told = { x, act, done: false };
+    if (this.job === "idle") this.goesAlong(x, act);
+  }
+  /** It walks somewhere on the other phone, and here too. True: it does. */
   goesAlong(x, act) {
-    if (this.job !== "idle" || this.held || this.calmly || this.low || this.elsewhere || Math.abs(x - this.x) < 30) return;
+    if (this.held || this.air || this.calmly || this.low || this.elsewhere || Math.abs(x - this.x) < 30) return false;
     this.run("idle", goesAlong(this, x, act));
+    return true;
   }
   /** In from the side it left by. */
   static *back(l, left, middle = null) {

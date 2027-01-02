@@ -469,6 +469,15 @@ test("looking in: over nothing at that side, else at the other, else as little a
   assert.ok(all.over > 0 && reach < 15, `${reach}`);
 });
 
+test("its last day, and no room anywhere on a small phone: its face looks in, not only what it has packed", () => {
+  for (const breed of Object.keys(BREEDS)) {
+    const packs = shapeOf(breedOf(breed), "packs");
+    const to = peekFrom({ packs }, { y: 611, width: 375, busy: [[0, 480, 375, 610]], left: false, u: 0.66 });
+    const face = Math.max(...packs.filter((one) => !one[4]).map((one) => one[2])) * 0.66 - Math.max(-to.x, to.x - 375);
+    assert.ok(face > 11 && face < 21, `${breed} ${face}`);
+  }
+});
+
 test("looking in, and words come there: it goes to where it covers nothing, once", () => {
   const life = begin("corgi", room([[32, 690, 358, 720]]));
   life.draw = () => "c";

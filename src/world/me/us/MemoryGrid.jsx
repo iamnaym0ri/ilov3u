@@ -231,13 +231,13 @@ const FIRST = 18, MORE = 18; // rows drawn at first, and with each screen's end 
 // How it was left, for as long as the app is open: coming back to Us finds the same tab, filter and place.
 const left = { tab: null, filter: NO_FILTER, shown: {} };
 
-export default function MemoryGrid(props) {
+export default memo(function MemoryGrid(props) {
   return (
     <OurEmojiProvider>
       <Shelves {...props} />
     </OurEmojiProvider>
   );
-}
+});
 
 /** One kind's days, as many as have been scrolled to. */
 const Panel = memo(function Panel({ kind, on, rows, today, since, shown, onMore, ...how }) {

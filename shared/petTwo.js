@@ -18,74 +18,102 @@ export const JUMPS_MS = 450;
 export const TOGETHER_MS = 2000;
 /** A section counts once somebody has stood in it so long: it doesn't run after a finger that leafs through them. */
 export const STANDS_MS = 2500;
-/** So many of the last calls are kept: twenty minutes of stroking without a break, and it goes home all the same. */
-const KEPT = 40;
+/** But whoever leaves the section they were both in says so sooner: until then it's on both screens, and they no longer look at the same. */
+export const PARTS_MS = 1000;
+/** So many of the last words are kept. */
+const KEPT = 60;
+/** So far back the live channel says everything again to whoever joins it (src/lib/realtime.js): a little less than that. */
+export const TOLD_MS = 118_000;
 export const WORDS = Object.freeze(["at", "call", "stay", "goes"]);
-export const ACTS = Object.freeze(["walk", "run", "hop", "sit", "lie"]);
+/** What it does on both screens at once. The last three are somebody's doing. (An app that doesn't know one lets it walk there and sit.) */
+export const ACTS = Object.freeze(["walk", "run", "hop", "sit", "lie", "stroke", "eat", "drink"]);
 
 const other = (who) => (who === "me" ? "them" : "me");
 
-/** Nothing heard yet. `marks`: where each of them stands (null: nowhere it could be; undefined: not said yet); `calls`: [{ by, at, x, y, stay }], the newest last. */
-export const nobody = () => ({ marks: { me: undefined, them: undefined }, calls: [] });
+/**
+ * Nothing heard yet. `marks`: where each of them stands (null: nowhere it could be; undefined: not said yet), `said`: when that was;
+ * `calls`: [{ by, at, x, y, stay }], the newest last; `since`: nothing from before that is known here any more.
+ */
+export const nobody = (since = -Infinity) => ({ marks: { me: undefined, them: undefined }, said: { me: -Infinity, them: -Infinity }, calls: [], since });
 
-/** What was said by `who` ("me", "them") at the server's moment `at`. */
+/** (In the same thousandth of a second, both phones still take them in the same order.) */
+const inTime = (a, b) => a.at - b.at || (a.x ?? 0) - (b.x ?? 0) || (a.y ?? 0) - (b.y ?? 0);
+
+/** What was said by `who` ("me", "them") at the server's moment `at`. Their words may come twice, and in any order. */
 export function hears(state, who, { what, mark, x, y, at }) {
-  const marks = mark === undefined ? state.marks : { ...state.marks, [who]: mark };
-  if (what !== "call" && what !== "stay") return mark === undefined || mark === state.marks[who] ? state : { ...state, marks };
-  const calls = [...state.calls, { by: who, at, x, y, stay: what === "stay" }].sort((a, b) => a.at - b.at).slice(-KEPT);
-  return { marks, calls };
+  let next = state;
+  if (mark !== undefined && (who === "me" || at >= state.said[who])) {
+    if (mark !== state.marks[who] || at !== state.said[who]) next = { ...state, marks: { ...state.marks, [who]: mark }, said: { ...state.said, [who]: at } };
+  }
+  if ((what !== "call" && what !== "stay") || next.calls.some((one) => one.at === at && one.by === who)) return next;
+  const calls = [...next.calls, { by: who, at, x, y, stay: what === "stay" }].sort(inTime);
+  const gone = calls.length > KEPT ? calls.shift() : null;
+  return { ...next, calls, since: gone ? Math.max(next.since, gone.at) : next.since };
 }
 
 /** What I said at `was` by this phone's count was at `at` by the server's (null: it never got there, so it's taken back). */
 export function saidAt(state, was, at) {
-  const calls = state.calls.flatMap((one) => (one.by !== "me" || one.at !== was ? [one] : at === null ? [] : [{ ...one, at }]));
-  return { ...state, calls: calls.sort((a, b) => a.at - b.at) };
+  const known = state.calls.some((one) => one.by === "me" && one.at === at); // (the channel was quicker than the answer)
+  const calls = state.calls.flatMap((one) => (one.by !== "me" || one.at !== was || was === at ? [one] : at === null || known ? [] : [{ ...one, at }]));
+  return { ...state, calls: calls.sort(inTime) };
 }
 
-/** Whom it listens to first. Loved the same: whoever was last with it, and before anybody called, the `first` of the two. */
-function dearest(calls, { favour, first }, at) {
-  if (favour === "me" || favour === "them") return favour;
-  return calls.findLast((one) => one.at <= at)?.by ?? (first ? "me" : "them");
-}
+/** Whoever was away has to say anew where they are. */
+export const wentAway = (state) => (state.marks.them === null ? state : { ...state, marks: { ...state.marks, them: null } });
 
-/** With whom it would be at `at`, if it were as quick as a thought. */
-function claimed(calls, who, at) {
-  const rest = calls.filter((one) => one.at <= at);
-  const dear = dearest(calls, who, at);
-  const [mine, theirs] = [dear, other(dear)].map((by) => rest.findLast((one) => one.by === by && !one.stay));
-  if (!theirs) return dear;
-  const last = rest.findLast((one) => one.by === theirs.by).at;
-  const kept = at - last < STAYS_MS;
-  return kept && !(mine && mine.at >= theirs.at - TOGETHER_MS) ? theirs.by : dear;
+/** New on the channel, or away too long: what was before `since` isn't known here. */
+export const knownFrom = (state, since) => ({ ...state, calls: state.calls.filter((one) => one.at >= since), since });
+
+/** Whom it loves most; loved the same, whoever did something for it last, and before anybody did, the `first` of the two. */
+const homeOf = ({ favour, last, first }) => (favour === "me" || favour === "them" ? favour : last === "me" || last === "them" ? last : first ? "me" : "them");
+
+/**
+ * All that was called until `now`, one after the other: { is: with whom it is, goal: where it belongs, until: how long, moves: when it sets
+ * off for there, call: the last one, { at, by, was, goes } }. At home, unless somebody has called it over and that's not long ago. Only
+ * what was said lately counts, so a phone that has just come knows the same as one that was there all the time.
+ */
+function story({ calls, since }, who, now) {
+  const home = homeOf(who), same = who.favour === "both";
+  let [is, goal, until, moves, mine, call] = [home, home, Infinity, Infinity, -Infinity, null];
+  const passes = (at) => {
+    if (moves <= at) (is = goal), (moves = Infinity);
+    if (until <= at) (is = goal = home), (until = moves = Infinity);
+  };
+  for (const [n, one] of calls.entries()) {
+    if (one.at > now) break;
+    passes(one.at);
+    const was = is;
+    if (one.stay) {
+      // (It only says so while it's there. Who called it there may have been before this phone knew anything.)
+      if (one.by !== home && (goal === one.by || (!n && one.at - since < STAYS_MS))) (goal = one.by), (until = one.at + STAYS_MS);
+      if (!n) is = goal;
+      continue;
+    }
+    if (one.by === home) [goal, until, mine] = [home, Infinity, one.at];
+    else if (same || one.at - mine > TOGETHER_MS) [goal, until] = [one.by, one.at + STAYS_MS];
+    moves = goal === is ? Infinity : one.at + (one.by === home && !same ? JUMPS_MS : LISTENS_MS);
+    call = { at: one.at, by: one.by, x: one.x, y: one.y, was, goes: goal === one.by };
+  }
+  passes(now);
+  return { is, goal, until, moves, call };
 }
 
 /**
- * How it stands at `now`. `who`: { favour: "me" | "them" | "both", first: this person is the first of the two (by id, the same on both
- * phones) }; `together`: both have the app open and hear each other.
+ * How it stands at `now`. `who`: { favour: "me" | "them" | "both", last: "me" | "them" | null, who did something for it last, first: this
+ * person is the first of the two (by id, the same on both phones) }; `together`: both have the app open and hear each other.
  * { with: "me" | "them", both, here, dear, called: null | { at, goes, x, y }, next: ms until something changes by itself, or null }
  */
 export function stands(state, { now, together, ...who }) {
   const { marks, calls } = state;
-  const dear = dearest(calls, who, now);
+  const dear = homeOf(who);
   const alone = (by) => ({ with: by, both: false, here: by === "me", dear, called: null, next: null });
   if (!together || marks.me === undefined || marks.them === undefined || marks.them === null) return alone("me");
   if (marks.me === null) return alone("them");
   const both = marks.me === marks.them;
-  const end = claimed(calls, who, now);
-  const call = calls.findLast((one) => !one.stay && one.at <= now);
-  let [by, called] = [end, null];
-  const soon = [];
-  if (call) {
-    const since = now - call.at;
-    const before = claimed(calls.filter((one) => one !== call), who, call.at);
-    const goes = claimed(calls, who, call.at) === call.by;
-    const wait = dear === call.by && who.favour !== "both" ? JUMPS_MS : LISTENS_MS;
-    if (since < wait) {
-      soon.push(wait - since);
-      if (before !== call.by) by = before;
-      if (call.by === "them" && (both || before === "me")) called = { at: call.at, goes: both || goes, x: call.x, y: call.y };
-    }
-  }
-  if (end !== dear) soon.push(calls.findLast((one) => one.by === end).at + STAYS_MS - now);
-  return { with: by, both, here: both || by === "me", dear, called, next: soon.length ? Math.max(1, Math.min(...soon)) : null };
+  const { is, until, moves, call } = story(state, who, now);
+  const wait = call ? call.at + (call.by === dear && who.favour !== "both" ? JUMPS_MS : LISTENS_MS) - now : 0;
+  const hears = wait > 0 && call.by === "them" && (both || call.was === "me");
+  const called = hears ? { at: call.at, goes: both || call.goes, x: call.x, y: call.y } : null;
+  const next = Math.min(until - now, moves - now, wait > 0 ? wait : Infinity);
+  return { with: is, both, here: both || is === "me", dear, called, next: next === Infinity ? null : Math.max(1, next) };
 }

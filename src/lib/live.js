@@ -28,10 +28,16 @@ let here = [];
 let joinedAt = 0;
 
 // What's only true for a moment: not listened to while the channel says the last 2 minutes again.
-const PASSING = new Set(["typing", "live", "here", "thumb", "thumbs", "pet"]);
+// (Not "pet": its words carry the server's time, and whoever was away for a moment has to know who called it meanwhile.)
+const PASSING = new Set(["typing", "live", "here", "thumb", "thumbs"]);
 const AGAIN_MS = 1000;
+// What's told again to somebody who only begins to listen now, on a channel that has long been open (the pet's layer comes later than
+// the connection): the last words of these.
+const KEEPS = new Set(["pet"]);
+const KEPT = 80;
+let kept = [];
 
-const tell = (name, data, clientId = null) => listeners.forEach((listener) => listener(name, data, clientId));
+const tell = (name, data, clientId = null, again = false) => listeners.forEach((listener) => listener(name, data, clientId, again));
 
 /** On the channel (again): what's said now is heard. */
 function joined({ resumed = false } = {}) {
@@ -88,8 +94,10 @@ function open() {
       channel
         .subscribe(
           current((message) => {
-            if (PASSING.has(message.name) && Date.now() - joinedAt < AGAIN_MS) return;
-            tell(message.name, message.data, message.clientId);
+            const again = Date.now() - joinedAt < AGAIN_MS;
+            if (again && PASSING.has(message.name)) return;
+            if (KEEPS.has(message.name)) kept = [...kept.slice(1 - KEPT), message];
+            tell(message.name, message.data, message.clientId, again);
           }),
         )
         .catch(() => {});
@@ -124,13 +132,14 @@ function closeSoon(after = 4000) {
 
 /**
  * Listens on the space's channel until the returned function is called: `onEvent(name, data,
- * clientId)` for every event, `onStatus(connected)` as the connection comes and goes, `onPresence(
+ * clientId, again)` for every event (`again`: it may be one of those said before this phone was there), `onStatus(connected)` as the connection comes and goes, `onPresence(
  * userIds)` with who is here now. The connection is shared: the first listener opens it, and it
- * closes a few seconds after the last one leaves.
+ * closes a few seconds after the last one leaves. `kept`: the last words of that name come first (again: true).
  */
-export function joinLive({ onEvent, onStatus, onPresence } = {}) {
+export function joinLive({ onEvent, onStatus, onPresence, kept: name = null } = {}) {
   users += 1;
   if (onEvent) listeners.add(onEvent);
+  if (onEvent && name) kept.forEach((one) => one.name === name && onEvent(one.name, one.data, one.clientId, true));
   if (onStatus) {
     statusListeners.add(onStatus);
     onStatus(connected);

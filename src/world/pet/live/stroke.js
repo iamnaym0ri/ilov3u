@@ -37,7 +37,7 @@ function purrs(l, kept) {
   l.say("purr");
 }
 
-/** `by`: nobody's finger (its card, VoiceOver): it's stroked all the same, so many seconds. */
+/** `by`: nobody's finger (its card, VoiceOver, the other phone): it's stroked all the same, so many seconds, or until `l.strokedFor`. */
 export function* stroked(l, by = 0) {
   const { rig } = l;
   const s = rig.s;
@@ -52,7 +52,7 @@ export function* stroked(l, by = 0) {
   l.stroking = true;
   const hand = () => {
     if (!by) return Boolean(l.finger && (l.finger.down || l.time - l.finger.at < 0.5));
-    if (l.time - began > by) return false;
+    if (l.time > Math.max(began + by, l.strokedFor)) return false;
     l.strokes(l.x + l.dir * (6 + 17 * Math.sin((l.time - began) * 5.2)), l.y - l.lift - (LYING.has(rig.end) ? 24 : 44) * l.scale);
     return true;
   };
@@ -114,6 +114,7 @@ export function* stroked(l, by = 0) {
     s.leanR.to = s.lean.to = 0;
     if (l.cat) s.bump.to = s.arch.to = 0;
     rig.dozes = 0;
+    if (l.off) return; // (it's the other one's turn: it was only waiting for the end of this)
     if (l.weak) return yield* restsAfter(l, curled);
     if (rig.end === "back") {
       // (Already over? It stays like that for a moment: there's still some belly left.)

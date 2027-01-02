@@ -134,7 +134,7 @@ export function* roam(l, card = l.draw(), to = null) {
     return;
   }
   l.aside = false;
-  if (l.two && !l.led) l.say("goes", { x: to.x, act: how === "trot" ? "run" : "walk" });
+  l.tells(to.x, how === "trot" ? "run" : "walk");
   if (["lie", "chin", "loaf", "curl", "side"].includes(l.rig.end)) yield* l.pose("sit");
   // First it looks there; then it goes. And a long way isn't gone in one: halfway there may be something to smell.
   const seen = l.x > 0 && l.x < l.room.width;
@@ -407,6 +407,7 @@ export function* idle(l) {
   }
   while (true) {
     const how = l.how;
+    if (l.two) l.keepsStep();
     if (l.nook && !l.weak) {
       yield* athome(l);
       continue;
@@ -422,7 +423,12 @@ export function* idle(l) {
     // On something somebody may want? It's only visiting; or, when it has to be careful, it goes out of the way.
     if (!l.aside && l.misplaced) {
       if (l.careful) yield* makeRoom(l);
-      else if (l.visit == null && ["neat", "lie", "small"].some((kind) => l.fits(kind))) yield* l.pose(rest(l)); // (lying down it isn't)
+      else if (l.led) {
+        // (While both look at the same page it is where the other phone has it, whatever lies there on this one. Over there it soon goes on.)
+        if (!["sit", "lie", "loaf"].includes(l.rig.end)) yield* l.pose("sit");
+        yield rnd(1800, 4500);
+        continue;
+      } else if (l.visit == null && ["neat", "lie", "small"].some((kind) => l.fits(kind))) yield* l.pose(rest(l)); // (lying down it isn't)
       else {
         yield* l.x === l.inside(l.x) ? visiting(l) : roam(l);
         continue;
@@ -488,6 +494,7 @@ export function* stepAside(l) {
   const far = Math.abs(to.x - l.x);
   const pace = l.breed.stride * l.scale * (l.low ? 1 : far > 120 ? 2.4 : 1.6);
   if (far > 1) {
+    l.tells(to.x, "walk");
     yield* l.pose("stand");
     const left = l.x < l.room.width / 2;
     const out = left ? -90 * l.scale : l.room.width + 90 * l.scale;

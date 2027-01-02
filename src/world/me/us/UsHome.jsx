@@ -212,9 +212,14 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
     },
     [],
   );
-  const kinds = [critterOf(me, partner), critterOf(partner, me, "bunny", "cat")];
+  const kinds = useMemo(() => [critterOf(me, partner), critterOf(partner, me, "bunny", "cat")], [me, partner]);
   const zone = phoneZone();
-  const plan = meeting && !Number.isNaN(Date.parse(meeting.at)) ? { ...meeting, zone: meeting.zone || zone } : null;
+  const plan = useMemo(() => (meeting && !Number.isNaN(Date.parse(meeting.at)) ? { ...meeting, zone: meeting.zone || zone } : null), [meeting, zone]);
+  const names = useMemo(() => [myName, theirName], [myName, theirName]);
+  const [show] = useState(() => Object.fromEntries(["meet", "critter", "thread", "story"].map((one) => [one, () => setSheet(one)])));
+  // (The large cards are drawn anew only when something of their own is new: the page is gone through at every visit, and with every
+  // answer that comes in. They look at the day and the light as they're drawn, so the minute is theirs as well.)
+  const minute = Math.floor(Date.now() / 60_000);
 
   const beat = () => {
     link.onBeat();
@@ -258,19 +263,19 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
         </div>
 
         <Guard kind="card" name="ApartCard">
-          <ApartCard paired={paired} me={me} partner={partner} names={[myName, theirName]} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={() => setSheet("meet")} onPick={() => setSheet("critter")} design={count} onLooks={setCounting} />
+          <ApartCard minute={minute} paired={paired} me={me} partner={partner} names={names} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={show.meet} onPick={show.critter} design={count} onLooks={setCounting} />
         </Guard>
         <Guard kind="card" name="DaysCard">
-          <DaysCard since={together?.since ?? null} story={together?.story ?? ""} own={own} kinds={kinds} onOpen={() => setSheet("thread")} onSet={() => setSheet("story")} />
+          <DaysCard minute={minute} since={together?.since ?? null} story={together?.story ?? ""} own={own} kinds={kinds} onOpen={show.thread} onSet={show.story} />
         </Guard>
         <Guard kind="card" name="PetCard">
           <PetCard paired={paired} partnerName={theirName} />
         </Guard>
         <Guard kind="card" name="QuestionCard">
-          <QuestionCard paired={paired} me={me} partner={partner} />
+          <QuestionCard minute={minute} paired={paired} me={me} partner={partner} />
         </Guard>
         <Guard kind="card" name="MemoryGrid">
-          <MemoryGrid start={shelf} />
+          <MemoryGrid minute={minute} start={shelf} />
         </Guard>
 
         <p className="us-seal">

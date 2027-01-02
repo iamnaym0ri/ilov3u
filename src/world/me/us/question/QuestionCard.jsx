@@ -1,7 +1,7 @@
 // Today's question on the Us page (round 7): what they're asked, the folded card with their two answers (Pair.jsx), and the way
 // to all the others (AnswersBook.jsx). "/world/me?question=1", where its notification leads, brings the card into view: with the
 // line to write on open, or, when both have answered, just in time to see it open.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { dismiss, useIncoming } from "../../../../lib/incoming.js";
 import { haptic } from "../../../../lib/native.js";
@@ -15,10 +15,10 @@ import Pair from "./Pair.jsx";
 import { carried, dayWords, weekday, whoseDay } from "./words.js";
 import "./question.css";
 
-export default function QuestionCard({ paired, me, partner }) {
+export default memo(function QuestionCard({ paired, me, partner }) {
   const book = useAnswers({ enabled: paired }).data ?? null;
   return paired && book && book.began != null ? <Card book={book} me={me} partner={partner} /> : null;
-}
+});
 
 function Card({ book, me, partner }) {
   const today = useToday();

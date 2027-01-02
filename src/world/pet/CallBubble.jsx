@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import Caller, { usePictures } from "./Caller.jsx";
 import { calling } from "./live/calling.js";
+import { Paw } from "./Note.jsx";
 import "./callBubble.css";
 
 const Name = ({ name }) => {
@@ -47,6 +48,37 @@ export function Shout({ name, x, y, way = 0, partner = null }) {
       <span>
         {partner && <Caller picture={pictures.theirs} name={partner} size={26} />}
         <Name name={name} />
+      </span>
+    </div>
+  );
+}
+
+/** Somebody tapped a card twice, and it isn't open: why, the first few times (PetLayer.jsx). Above the finger, or below it at the top. */
+export function TwoTaps({ name, x, y }) {
+  const under = y < 190;
+  return (
+    <div className="pt-twice" role="status" data-under={under || undefined} style={{ left: Math.max(118, Math.min(innerWidth - 118, x)), top: under ? y + 40 : y - 92 }}>
+      <span>
+        one tap opens it,
+        <br />
+        two call {name}
+      </span>
+    </div>
+  );
+}
+
+/** It isn't on this screen, and nothing gets through to the other one: so nobody wonders. At the side it left by, until it's here again. */
+export function Lost({ name, way }) {
+  return (
+    <div className="pt-lost" data-way={way < 0 ? "left" : "right"} role="status">
+      <span className="sr-only">{name} is finding its way</span>
+      <span className="pt-lost__in" aria-hidden="true">
+        {[0, 1, 2].map((k) => (
+          <i key={k} style={{ "--k": k }}>
+            <Paw size={13} />
+          </i>
+        ))}
+        finding its way
       </span>
     </div>
   );

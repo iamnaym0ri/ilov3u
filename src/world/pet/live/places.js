@@ -107,7 +107,7 @@ const LEAST = 19;
  */
 export function peekFrom(shapes, { y, width, busy, left, u }) {
   const here = busy.filter((word) => word[3] > y - 6 * BAND * u).map(([a, b, c, d, ...more]) => [a - 3, b - 3, c + 3, d + 3, ...more]);
-  const ways = Object.entries(shapes).map(([kind, shape]) => ({ kind, shape: shape.map((one) => one.slice(0, 4)), ahead: Math.max(...shape.filter((one) => !one[4]).map((one) => one[2])), most: Math.max(...shape.map((one) => one[2])) }));
+  const ways = Object.entries(shapes).map(([kind, shape]) => ({ kind, shape: shape.map((one) => one.slice(0, 4)), ahead: Math.max(...shape.filter((one) => !one[4]).map((one) => one[2])) }));
   const at = ({ kind, shape }, side, out) => {
     const [x, dir] = side ? [-out * u, 1] : [width + out * u, -1];
     return { x, dir, kind, over: over(boxesAt(shape, x, y, dir, u), here) };
@@ -123,7 +123,7 @@ export function peekFrom(shapes, { y, width, busy, left, u }) {
   for (let see = EYE - 2; see >= LEAST; see -= 2)
     for (const side of [left, !left])
       for (const way of ways) {
-        const to = at(way, side, way.most - see);
+        const to = at(way, side, way.ahead - see); // (so much of its face: its bundle alone is nobody)
         if (!to.over) return to;
         if (!best || to.over < best.over) best = to;
       }

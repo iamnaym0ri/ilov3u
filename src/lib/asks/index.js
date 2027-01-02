@@ -7,6 +7,7 @@ import { FN } from "./fn.js";
 import { US } from "./us.js";
 import { DP } from "./dp.js";
 import { CL } from "./cl.js";
+import { PC } from "./pc.js";
 
 export const SETS = Object.freeze({
   ml: Object.freeze({ words: ML, editions: Object.freeze([422, 330]) }),
@@ -16,4 +17,5 @@ export const SETS = Object.freeze({
   us: Object.freeze({ words: US, editions: Object.freeze([260, 291]) }),
   dp: Object.freeze({ words: DP, editions: Object.freeze([300, 322]) }),
   cl: Object.freeze({ words: CL, editions: Object.freeze([180, 131]) }),
+  pc: Object.freeze({ words: PC, editions: Object.freeze([0, 1002]) }),
 });

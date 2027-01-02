@@ -243,5 +243,323 @@
     "count": 1,
     "names": "^0x[0-9A-Fa-f]{6}$",
     "reason": "The app's own dSYM, looked at again for build 35 (request 716): exactly 1 place in the relocation list, in a line's first field: hex digits inside an offset (a number), which match a short case-insensitive pattern. No symbol name in it, not text, and a dSYM isn't in the app. Only a six-digit hex number standing by itself fits; the label anywhere else in this file fails the archive, more of the same kind only warn. Build 33's 2 in the symbol table are gone and so is their entry."
+  },
+  {
+    "file": "server/pictures/003.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/008.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/010.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/011.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/015.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/016.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/018.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/019.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/022.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/024.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/025.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/029.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/030.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/043.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/046.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/048.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/050.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/056.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/057.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/060.pack",
+    "label": "ip-31",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/062.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/071.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/074.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/076.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/077.pack",
+    "label": "<personal-5>",
+    "count": 3,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/079.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/083.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/086.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/088.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/093.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/098.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/100.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/103.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/107.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/110.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/111.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/116.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/118.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/120.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/121.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/123.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/125.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/128.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/129.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/132.pack",
+    "label": "ip-31",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/133.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/137.pack",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/139.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/152.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/158.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/162.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/163.pack",
+    "label": "<personal-5>",
+    "count": 6,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
+  },
+  {
+    "file": "server/pictures/165.pack",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (the VP8 chunk) of our own question pictures: bytes that match a short case-insensitive pattern by chance. Packs never change once they're out. Not text."
   }
 ]

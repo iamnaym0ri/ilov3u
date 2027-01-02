@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { careBody, caresOf, thePet } from "../src/lib/pet.js";
 import { POINTS, favourOf, heartOf } from "../src/lib/petHeart.js";
-import { JUMPS_MS, LISTENS_MS, STAYS_MS, hears, nobody, saidAt, stands } from "../shared/petTwo.js";
+import { JUMPS_MS, LISTENS_MS, STAYS_MS, TOLD_MS, hears, knownFrom, nobody, saidAt, stands, wentAway } from "../shared/petTwo.js";
 
 const flip = (who) => ({ me: "them", them: "me", both: "both" })[who];
 /** The same words, heard on both phones: what the one calls "me" is "them" for the other. Answers how it stands on both, from a's side. */
-function pair(words, { now, favour = "me", together = true }) {
+function pair(words, { now, favour = "me", last = null, together = true }) {
   const [a, b] = [1, 0].map((first) => {
     const heard = words.reduce((state, { who, ...word }) => hears(state, first ? who : flip(who), word), nobody());
-    return stands(heard, { now, together, favour: first ? favour : flip(favour), first: Boolean(first) });
+    return stands(heard, { now, together, favour: first ? favour : flip(favour), last: last && (first ? last : flip(last)), first: Boolean(first) });
   });
   assert.equal(a.with, flip(b.with), "both phones know the same");
   assert.equal(a.dear, flip(b.dear));
@@ -116,6 +116,69 @@ test("whatever they do, in whatever order it's heard, both phones agree at every
       if (a.next !== null && a.next > 1) assert.equal(pair(heard, { now: now + Math.ceil(a.next) - 1, favour }).a.with, a.with, "nothing changes before");
     }
   }
+});
+
+test("called back before it has even set off, it never leaves; called back and forth, it always ends with the last one", () => {
+  // (Its favourite calls half a second after the other one: for that half second it was still here.)
+  const back = [...there("us", "chat"), call("them", 1000), call("me", 1500)];
+  for (let now = 1000; now < 9000; now += 50) assert.ok(pair(back.filter((word) => word.at <= now), { now }).a.here, `at ${now}`);
+  // Nobody's favourite: every call counts, and it only sets off for the one that still holds when it has listened.
+  const words = [...there("us", "chat"), call("them", 1000), call("me", 2000), call("them", 2600), call("me", 3300), call("them", 4100)];
+  for (let now = 1000; now < 4100 + LISTENS_MS; now += 50) assert.ok(pair(words.filter((word) => word.at <= now), { now, favour: "both" }).a.here, `at ${now}`);
+  assert.ok(pair(words, { now: 4100 + LISTENS_MS, favour: "both" }).b.here);
+});
+
+test("stroked just as somebody else calls it: it goes all the same", () => {
+  const words = [...there("us", "chat"), call("them", 1000), { who: "them", what: "stay", at: 40_000 }, call("me", 50_000), { who: "them", what: "stay", at: 50_200 }];
+  assert.ok(pair(words, { now: 52_000 }).a.here);
+  assert.ok(pair(words, { now: 52_000, favour: "both" }).a.here);
+});
+
+test("nobody's favourite: after a while it's with whoever did something for it last, on both phones", () => {
+  const words = [...there("us", "chat"), call("them", 1000)];
+  assert.ok(pair(words, { now: 80_000, favour: "both", last: "me" }).b.here);
+  assert.ok(pair(words, { now: 1000 + STAYS_MS, favour: "both", last: "me" }).a.here);
+  assert.ok(pair(words, { now: 1000 + STAYS_MS, favour: "both", last: "them" }).b.here);
+  assert.equal(favourOf({ mine: { body: { fed: 100 } }, theirs: { body: { stroked: 200 } } }, 300_000).last, "them");
+  assert.equal(favourOf({ mine: null, theirs: null }, 300_000).last, null);
+});
+
+test("their older word, heard late or a second time, changes nothing; my own place I know myself", () => {
+  const said = [{ what: "at", mark: "us", at: 10 }, { what: "at", mark: "chat", at: 20 }, { what: "at", mark: "us", at: 10 }].reduce((state, word) => hears(state, "them", word), nobody());
+  assert.equal(said.marks.them, "chat");
+  const call = { what: "call", x: 0.1, y: 0.1, at: 30 };
+  assert.equal(hears(hears(said, "them", call), "them", call).calls.length, 1);
+  // (A clock that was five minutes ahead until it was put right.)
+  const mine = [{ what: "at", mark: "us", at: 300_000 }, { what: "at", mark: "play", at: 40 }].reduce((state, word) => hears(state, "me", word), nobody());
+  assert.equal(mine.marks.me, "play");
+  assert.equal(wentAway(said).marks.them, null);
+  assert.equal(hears(wentAway(said), "them", { what: "at", mark: "us", at: 50 }).marks.them, "us");
+});
+
+test("a phone that has just come, and hears only the last two minutes again, knows the same", () => {
+  let seed = 11;
+  const dice = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  let guests = 0;
+  for (let round = 0; round < 600; round++) {
+    const favour = ["me", "them", "both"][dice(3)], last = ["me", "them", null][dice(3)];
+    const words = there("us", "chat");
+    let at = 0;
+    for (let n = 0; n < 14; n++) {
+      at += 1 + dice(dice(3) ? 9000 : 70_000);
+      // (A stroke is only told while it's there as a guest, as usePetTwo.js does it.)
+      const { a, b } = pair(words, { now: at, favour, last });
+      const guest = a.here && a.dear === "them" ? "me" : b.here && b.dear === "them" ? "them" : null;
+      if (dice(3) && guest) words.push({ who: guest, what: "stay", at });
+      else if (!dice(3)) words.push(call(["me", "them"][dice(2)], at, dice(100) / 100));
+    }
+    const now = at + dice(60_000), since = now - TOLD_MS;
+    const all = pair(words, { now, favour, last });
+    const late = words.filter((word) => word.what === "at" || word.at >= since).reduce((state, { who, ...word }) => hears(state, who, word), nobody());
+    const here = stands(knownFrom(late, since), { now, together: true, favour, last, first: true });
+    assert.equal(here.with, all.a.with, `round ${round}`);
+    if (all.a.with !== all.a.dear) guests++;
+  }
+  assert.ok(guests > 100, String(guests));
 });
 
 // ---------- whom it loves most ----------

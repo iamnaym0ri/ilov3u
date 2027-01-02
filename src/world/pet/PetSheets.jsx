@@ -6,7 +6,7 @@ import { coveredNow } from "../companions/engine/cover.js";
 import CareSheet from "./CareSheet.jsx";
 import GoneSheet from "./GoneSheet.jsx";
 import HelloSheet from "./HelloSheet.jsx";
-import { leavingKey, petHere, setPetHere } from "./usePet.js";
+import { askPet, leavingKey, petHere, setPetHere } from "./usePet.js";
 import { tagText } from "../../lib/pet.js";
 import { bedOf } from "../../lib/petWear.js";
 import { setBedTall } from "./live/places.js";
@@ -54,6 +54,8 @@ export default function PetSheets({ pet, cares, how, name, collar, now, open, on
     return () => clearInterval(timer);
   }, [pet, home, how?.gone]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // (Said hello: now it comes over, wherever it is.)
+  const met = () => (setHello(false), setTimeout(askPet, 480, "come"));
   const gone = Boolean(how?.gone);
   // The bed that stands on the page is the one they chose (live/things.js draws it).
   const bed = pet ? bedOf(cares) : null;
@@ -63,7 +65,7 @@ export default function PetSheets({ pet, cares, how, name, collar, now, open, on
     <>
       {pet && <CareSheet {...its} start={open === "how" ? "how" : null} open={(open === "care" || open === "how") && !gone} onClose={close} onFilm={() => onOpen("film")} />}
       {pet && <GoneSheet {...its} open={(open === "care" || open === "how") && gone} onClose={close} />}
-      {pet && <HelloSheet {...its} open={hello} onClose={() => setHello(false)} />}
+      {pet && <HelloSheet {...its} open={hello} onClose={met} />}
       <Suspense fallback={null}>
         {open === "adopt" && <AdoptSheet taken={Boolean(pet)} partner={partner} onClose={close} />}
         {open === "film" && pet && home > 0 && (

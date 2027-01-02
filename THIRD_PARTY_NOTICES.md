@@ -182,6 +182,12 @@ Each file keeps its notice at the top; full licence texts as noted.
 | Game sounds | ZzFX by Frank Force | MIT | `src/world/play/games/dexterity/_kit/zzfx.js` |
 | Oklab conversion | Björn Ottosson | public domain | `src/world/play/games/brain/shy-shade/colour.js` |
 
+## Photos
+
+The photos of the picture questions (`server/pictures/`) come from Wikimedia Commons, where the people who
+took them gave them to everybody (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). Nobody has to be
+named for that; thank you to all of them. We keep a list of every photo, its page and its maker.
+
 ## Libraries the app ships
 
 Used as published (npm), with their licence files in `node_modules`.

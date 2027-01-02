@@ -19,12 +19,13 @@ import { Life } from "./live/life.js";
 import { lowered, onLedge } from "./live/places.js";
 import { isTap, lie, press, thingAt } from "./live/page.js";
 import { listenForCalls } from "./live/callTap.js";
+import { takeBack } from "./live/takeBack.js";
 import { landsOn } from "./live/going.js";
 import { measureRoom, writing } from "./live/room.js";
 import { View } from "./live/View.js";
 import PetMenu from "./PetMenu.jsx";
 import { breedWords } from "./words.js";
-import { CallBubble, Shout } from "./CallBubble.jsx";
+import { CallBubble, Lost, Shout, TwoTaps } from "./CallBubble.jsx";
 import { onPetTwo, usePetTwo } from "../../lib/usePetTwo.js";
 import { useNames } from "../../lib/account.js";
 import { onAsk, openPet, petHere, setPetHere, tellPetAway, useCare, usePetHere } from "./usePet.js";
@@ -41,6 +42,9 @@ const RESTS = 170;
 /** The bubble stays at least so long (ms): a name has to be read. And a call of mine counts so long for where it comes to. */
 const CALLED = 1700;
 const MINE = 6000;
+/** Called while something lies over the page: so long it still comes when that's closed. And so often it's said what two taps are. */
+const AFTER = 60_000;
+const TAUGHT = 3;
 const mine = (t, x, y) => performance.now() - t.since > RESTS || Math.abs(x - t.at.x) > Math.abs(y - t.at.y) * 0.9;
 export const petScale = () => (innerWidth < 380 ? 0.66 : 0.72);
 
@@ -59,6 +63,7 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
   const partner = useNames().data?.partner ?? "your partner";
   const [cry, setCry] = useState(null); // the bubble: { at, way, top, leaves }
   const [shout, setShout] = useState(null); // its name from under a finger: { x, y, way, n, partner }
+  const [hint, setHint] = useState(null); // what two taps are: { x, y, n }
   latest.current = { pet, cares, how, name, collar, care, menu, play, setMenu, setPlay, two, partner };
 
   // ---------- its life begins, and ends with the layer ----------
@@ -113,7 +118,7 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
           else life.next();
         }
       }
-      if (!latest.current.two.here) stand();
+      stand();
       if (why === "scroll") later(1200); // (what has only come with it: a picture, a card that slides in)
       if (!view.ticker.running) view.paint();
     };
@@ -197,9 +202,13 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       const one = kept.current;
       if (!one) return;
       const { two: now } = latest.current;
+      // (Whatever else it still does, a stroke, a bowl, a landing: after that it goes.)
+      life.off = now.here ? null : { way: now.way };
       const away = life.elsewhere || life.job === "over";
       if (now.here !== away) return;
-      if ((gliding() || life.held) && again) return void (over = setTimeout(stand, 120, again - 1));
+      if (life.held || (gliding() && again)) return void (over = setTimeout(stand, 120, again - 1));
+      // (Somebody writes: there's no room for it now. As soon as there is, it comes.)
+      if (now.here && life.elsewhere && writing()) return;
       if (!now.here) {
         setMenu(null);
         setPlay(null);
@@ -212,7 +221,8 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       one.mine = null;
       if (life.elsewhere) life.room = measureRoom();
       shows(true);
-      life.comesBack(now.way || at?.way || 0, at && { x: at.x, y: at.y });
+      const told = now.both && one.told && performance.now() - one.told.t < 3000 ? one.told.x : null;
+      life.comesBack(now.way || at?.way || 0, at && { x: at.x, y: at.y }, told);
       if (at?.then) setTimeout(() => kept.current === one && at.then(), life.low ? 2600 : 1500);
       view.wake();
     };
@@ -269,14 +279,30 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       timer = 0;
       bell = setTimeout(() => (moved = false, measure("scroll"), come()), 40);
     };
+    const comesAfter = () => {
+      const { after } = kept.current ?? {};
+      if (!after || kept.current.covered) return;
+      kept.current.after = null;
+      if (performance.now() - after.t < AFTER) summon(after);
+    };
     const calls = listenForCalls({
       here: able,
-      call: (at) => {
+      call: (at, { card, opened, stays, step }) => {
         const one = kept.current;
-        if (!one || one.covered) return;
+        if (!one || (one.covered && !opened)) return;
         const { two: now } = latest.current;
         haptic("light");
         now.call({ x: at.x / innerWidth, y: at.y / innerHeight });
+        const taught = petHere().seen?.twice ?? 0;
+        if (card && !stays && taught < TAUGHT) {
+          setPetHere({ seen: { ...petHere().seen, twice: taught + 1 } });
+          setHint({ ...at, n: Date.now() });
+        }
+        if (now.here && opened) {
+          // (What its first tap has opened goes again, or, if it stays, the pet comes as soon as that's closed.)
+          one.after = { ...at, t: performance.now() };
+          return stays ? undefined : takeBack(() => refs.layer.current, step, (gone) => setTimeout(comesAfter, gone ? 60 : 0));
+        }
         if (now.here) return summon(at);
         // (It's over there: its name goes out to that side, and it comes to where this finger was.)
         one.mine = { ...at, way: now.way, t: performance.now() };
@@ -366,13 +392,15 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       if (on) setMenu(null), setPlay(null);
       else if (kept.current.covered) soon(120); // (what's under it may have changed)
       kept.current.covered = on;
+      if (!on) comesAfter();
     }, () => refs.layer.current);
     const unasked = onAsk((what, more) => doIt(what, more));
     // Both look at the same page: it does the same on both phones.
     const untold = onPetTwo((what) => {
       const one = kept.current;
+      if (one && what.did === "goes") one.told = { x: what.x * innerWidth, t: performance.now() };
       if (!one || one.covered || gliding()) return;
-      if (what.did === "goes") life.goesAlong(what.x * innerWidth, what.act);
+      if (what.did === "goes" && latest.current.two.both) (life.follows(what.x * innerWidth, what.act), view.wake());
       if (what.did === "called" && latest.current.two.both) {
         const at = { x: what.x * innerWidth, y: what.y * innerHeight };
         setShout({ ...at, way: 0, n: Date.now(), partner: latest.current.partner });
@@ -431,7 +459,16 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     if (!life) return;
     life.two = two.both;
     life.led = two.both && !two.leads;
-    if (two.both && two.leads && !life.elsewhere) two.went({ x: life.x / innerWidth, act: "sit" });
+    const { told } = kept.current;
+    const lately = told && performance.now() - told.t < 3000;
+    life.told = lately && !life.led && life.job === "come" ? { x: told.x, done: true } : null;
+    if (!two.both || life.elsewhere || life.job === "over") return;
+    // (Whoever has it with them says where it is: there it comes in on the other screen. Not whoever is only just getting it: there it's
+    // still outside, and theirs would run to the edge.)
+    if (life.job !== "come" && life.x >= 0 && life.x <= innerWidth) two.went({ x: life.x / innerWidth, act: "sit", now: true });
+    // (Theirs may have said so already, a moment before this phone knew that they both look.)
+    if (life.led && lately) life.follows(told.x, "sit");
+    life.meets();
   }, [two.both, two.leads, shown]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => tellPetAway(!two.here), [two.here]); // (for its card: usePetWhere)
   useEffect(() => () => tellPetAway(false), []);
@@ -459,6 +496,11 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     const timer = setTimeout(setShout, 1400, null);
     return () => clearTimeout(timer);
   }, [shout]);
+  useEffect(() => {
+    if (!hint) return undefined;
+    const timer = setTimeout(setHint, 3400, null);
+    return () => clearTimeout(timer);
+  }, [hint]);
 
   useEffect(() => {
     kept.current?.life.setHow({ ...how, settled: !kept.current.life.how });
@@ -478,20 +520,22 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
   // ---------- what happens to it ----------
   function said(what, more) {
     const { care: save, setPlay: set, two: now } = latest.current;
+    const mirrors = kept.current?.life.same; // (that's the other one's hand, or the bowl they gave it)
     if (what === "goes") now.went({ x: more.x / innerWidth, act: more.act });
     if (what === "crossed") {
       // (Once its script has let go of it.)
       const one = kept.current;
       queueMicrotask(() => kept.current === one && one && (one.life.isElsewhere(), one.shows(false), one.stand()));
     }
-    if ((what === "stroked" && more.long > 0.4) || what === "caught" || what === "ate") now.stay();
+    if (!mirrors && ((what === "stroked" && more.long > 0.4) || what === "caught" || what === "ate")) now.stay();
+    if (what === "heart" && !mirrors && now.both) now.went({ x: kept.current.life.x / innerWidth, act: "stroke" });
     if (what === "landed" || what === "sat") haptic("light");
     if (what === "purr" || what === "tick") haptic("selection");
     if (what === "heart") {
       heartUp(refs.layer.current, more);
-      haptic("selection");
+      if (!mirrors) haptic("selection");
     }
-    if (what === "stroked" && more.long > 0.8) save("stroked");
+    if (what === "stroked" && !mirrors && more.long > 0.8) save("stroked");
     if (what === "caught") {
       haptic("light");
       if (more.throws === 1) save("played");
@@ -514,8 +558,12 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     setMenu(null);
     if (life.elsewhere || !latest.current.two.here) return void fromAfar(what, more);
     life.touched(more?.x ?? life.touchedX);
-    if (what === "fed") life.feed(!save("fed"));
-    if (what === "water") life.water(!save("water"));
+    for (const [did, act, does] of [["fed", "eat", "feed"], ["water", "drink", "water"]])
+      if (what === did) {
+        const has = save(did);
+        life[does](!has);
+        if (has && latest.current.two.both) latest.current.two.went({ x: life.x / innerWidth, act, now: true });
+      }
     if (what === "sit") life.sit();
     if (what === "come") life.come(more?.x);
     if (what === "stroke") (life.caress(), save("stroked"));
@@ -716,7 +764,9 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       {menu && <PetMenu at={menu} pet={pet} how={how} onPick={(what) => (what === "card" ? (setMenu(null), openPet("care")) : doIt(what))} onClose={() => setMenu(null)} />}
     </div>
     {cry && <CallBubble key={cry.at} {...{ name, partner }} way={cry.way} top={cry.top} leaves={cry.leaves} />}
+    {two.lost && !kept.current?.covered && <Lost name={name} way={two.way} />}
     {shout && <Shout key={shout.n} name={name} {...shout} />}
+    {hint && <TwoTaps key={hint.n} name={name} x={hint.x} y={hint.y} />}
     </>,
     document.body,
   );

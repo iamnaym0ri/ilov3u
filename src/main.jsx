@@ -48,8 +48,14 @@ startKeyboardSlide();
 // Light, or the dark preview this phone chose (lib/scheme.js), before the first paint.
 startScheme({ onBars: setBarText });
 
-// The private world is its own chunk.
-const World = lazy(() => import("./world/World.jsx"));
+// The private world is its own chunk. In the app its other sections' files come with it, while the opening plays: a style sheet that
+// comes once the shrine is drawn makes the phone work out everything on the page again, and that was the longest stop there was, a few
+// seconds after every start (round 16).
+const World = lazy(async () => {
+  const file = await import("./world/World.jsx");
+  if (isAppShell()) await file.sectionsHere();
+  return file;
+});
 // Only inside the ilov3u iPhone app: Face ID, native notifications. Browsers never load it.
 const NativeApp = isNativeApp() ? lazy(() => import("./shared/NativeApp.jsx")) : null;
 // Lets the app-only styles (styles/in-app.css) apply before the first paint.

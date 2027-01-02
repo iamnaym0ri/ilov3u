@@ -2,7 +2,7 @@
 // these cards come in the mix. The pictures themselves: test-picture-packs.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SETS, askBody, bookOf, isAsk, keyAt, orderOf, questionOf, seedOf, setOf } from "../src/lib/ask.js";
+import { IN_PACK, SETS, askBody, bookOf, isAsk, keyAt, orderOf, questionOf, seedOf, setOf } from "../src/lib/ask.js";
 
 const item = (mine, text, n, more = {}) => ({ id: `i${n}`, kind: "ask", state: "open", mine, createdAt: n, place: n, body: { question: "pc-0001", text, setAt: n, ...more } });
 
@@ -41,6 +41,15 @@ test("they come after everything that was there before, two in ten, and each onc
   assert.equal(first.filter((set) => set === "pc").length, 2);
   assert.notEqual(first[0], "pc");
   assert.equal(keyAt("pc", 0), "pc-0001");
+});
+
+test("cards of one pack of pictures come one after the other, in every couple's own order", () => {
+  const sets = { pc: { words: Array.from({ length: 40 }, (_, i) => `w${i}`), editions: [0, 40] } }, packOf = (key) => Math.floor((Number(key.slice(3)) - 1) / IN_PACK);
+  const [one, two] = ["a~b", "a~c"].map((seed) => orderOf("pc", seed, sets));
+  assert.equal(new Set(one).size, 40);
+  assert.notDeepEqual(one, two);
+  for (const order of [one, two, orderOf("mix", "a~b", sets)]) assert.equal(order.filter((key, i) => i && packOf(key) !== packOf(order[i - 1])).length, 6);
+  assert.notDeepEqual(one.map(packOf), one.map(packOf).toSorted((a, b) => a - b));
 });
 
 test("the library: a short question, four different pictures with their names, none of them twice", { skip: !SETS.pc }, () => {

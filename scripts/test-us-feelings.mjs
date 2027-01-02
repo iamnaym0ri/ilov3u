@@ -144,7 +144,7 @@ test("today's tag clears at its author's own midnight", () => {
 
 test("days together, not set yet: the card asks for it and opens our story, where the day is set", () => {
   const page = readFileSync(new URL("../src/world/me/us/UsHome.jsx", import.meta.url), "utf8");
-  assert.match(page, /<DaysCard since=\{together\?\.since \?\? null\}.*onSet=\{\(\) => setSheet\("story"\)\} \/>/);
+  assert.match(page, /<DaysCard minute=\{minute\} since=\{together\?\.since \?\? null\}.*onSet=\{show\.story\} \/>/);
   const days = readFileSync(new URL("../src/world/me/us/DaysCard.jsx", import.meta.url), "utf8");
   // Round 5: one card for both, so choosing the day is a film in it: the question goes, the number comes.
   assert.match(days, /className="profile-card days"[^>]*onClick=\{begun \? onOpen : onSet\} aria-label=\{says\}/);

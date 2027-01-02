@@ -22,6 +22,7 @@ const TRY_AGAIN_MS = [2_000, 10_000, 30_000];
 const NOTHING = Object.freeze({ typing: false, here: false, word: null });
 let known = NOTHING;
 let shown = "inactive";
+let near = false;
 let timer = 0;
 let typingTimer = 0;
 let doneAt = -Infinity;
@@ -34,8 +35,10 @@ function know(news) {
   const next = known.word ? changesIn(known.word, now) : null;
   if (next !== null) timer = setTimeout(() => know({}), next + 50);
   const state = partnerState(known, now);
-  if (state === shown) return;
+  const there = known.here && (state === "active" || state === "typing");
+  if (state === shown && there === near) return;
   shown = state;
+  near = there;
   watching.forEach((fn) => fn());
 }
 
@@ -60,6 +63,12 @@ const watch = (fn) => {
 
 /** The partner right now: "typing" | "active" | "idle" | "inactive". Redraws only when it changes. */
 export const usePartnerPresence = () => useSyncExternalStore(watch, () => shown, () => "inactive");
+
+/**
+ * Whether their phone is in front and on the channel right now, for what only works while both hear each other. ("active" alone may be
+ * minutes old: a phone that was locked, or lost its net, didn't say so. The channel notices after about 15 seconds.)
+ */
+export const usePartnerThere = () => useSyncExternalStore(watch, () => near, () => false);
 
 // ---------- what this phone says of itself ----------
 

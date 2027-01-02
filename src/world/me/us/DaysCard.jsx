@@ -7,7 +7,7 @@
 // Before their day one is chosen it's the same card (round 5): their two ways have just come together before a gate of roses
 // with a dotted heart in it, and it asks. As soon as the day is there the heart fills, the number rolls into the sky, the
 // paper comes out from under the picture, and through the gate they go: one film, the same two, the same land.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Roll from "../../../shared/Roll.jsx";
 import { phoneDay } from "../../../lib/days.js";
 import { localStore } from "../../../lib/deviceUser.js";
@@ -172,7 +172,7 @@ const Ask = ({ leaving = false }) => (
  * no news: nothing is celebrated (`turn`: the card begins anew with it).
  */
 const HAD = "days-begun";
-export default function DaysCard(props) {
+export default memo(function DaysCard(props) {
   const here = useHere(useSlowNow());
   const [soon, setSoon] = useState(true);
   useEffect(() => {
@@ -194,7 +194,7 @@ export default function DaysCard(props) {
       </span>
     );
   return <Days key={was.turn} {...props} here={here} onSet={() => (setSoon(false), props.onSet())} />;
-}
+});
 
 function Days({ since, own, story = "", kinds, here, onOpen, onSet }) {
   const today = phoneDay();

@@ -49,7 +49,7 @@ const NoteRow = memo(function NoteRow({ note, people, onOpen }) {
   const unread = !mine && !note.openedAt;
   return (
     <li className="nt-row" data-soft={note.id} data-from={note.from}>
-      <button type="button" className="nt-row__button" aria-label={said(note, unread)} onClick={(event) => onOpen(note, rectOf(event.currentTarget.firstElementChild), { sent: mine })}>
+      <button type="button" className="nt-row__button" data-unread={unread || undefined} aria-label={said(note, unread)} onClick={(event) => onOpen(note, rectOf(event.currentTarget.firstElementChild), { sent: mine })}>
         {/* (Its place: the same one, in its envelope or out of it, so what sets out from here comes back here.) */}
         <span className="nt-place">{note.openedAt ? <NoteSmall note={note} signature={who.name} /> : <NoteInEnvelope note={note} people={people} />}</span>
       </button>

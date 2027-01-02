@@ -19,8 +19,12 @@ export function heartOf(care, at) {
 /** What's saved with the next deed: the same, and its points. */
 export const heartAfter = (care, did, at) => ({ n: Math.round((heartOf(care, at) + (POINTS[did] ?? 0)) * 100) / 100, at });
 
-/** { who: "me" | "them" | "both", mine, theirs } */
+/** When each of them did something for it last (as it was saved, so both phones read the same). */
+const lastOf = (care) => Math.max(0, ...Object.keys(POINTS).map((did) => number(care?.body?.[did])));
+/** { who: "me" | "them" | "both", last: "me" | "them" | null, who did something for it last, mine, theirs } */
 export function favourOf(cares, now = Date.now()) {
   const [mine, theirs] = [cares?.mine, cares?.theirs].map((care) => heartOf(care, now / 1000));
-  return { who: Math.abs(mine - theirs) <= (mine + theirs) * NEAR ? "both" : mine > theirs ? "me" : "them", mine, theirs };
+  const [me, them] = [lastOf(cares?.mine), lastOf(cares?.theirs)];
+  const last = me === them ? null : me > them ? "me" : "them";
+  return { last, who: Math.abs(mine - theirs) <= (mine + theirs) * NEAR ? "both" : mine > theirs ? "me" : "them", mine, theirs };
 }

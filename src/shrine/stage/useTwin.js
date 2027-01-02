@@ -6,7 +6,9 @@ import { useLayoutEffect } from "react";
 export function useTwin(ref, id) {
   useLayoutEffect(() => {
     const mine = ref.current;
-    if (!id || !mine?.getAnimations || typeof document === "undefined" || mine.closest("[data-off]")) return;
+    // (No editor, no copy. This runs each time a section comes back, and the question below makes the browser work out the whole page.)
+    if (!mine || !globalThis.document?.querySelector(".live-shrine")) return;
+    if (!id || !mine.getAnimations || mine.closest("[data-off]")) return;
     const first = [...document.querySelectorAll("[data-twin]")].find((node) => node !== mine && node.dataset.twin === id && !node.closest("[data-off]"));
     if (!first) return;
     // Both lists are in the order of the page, so the same motions stand at the same places.

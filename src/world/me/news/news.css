@@ -74,7 +74,7 @@
 .set-question { position: absolute; inset: 9px 7px auto; display: grid; justify-items: center; gap: 2px; text-align: center; color: #46152a; }
 .set-question small { margin-top: 1px; color: #805a5f; font: 400 10.500px/1.1 var(--font-hand); text-wrap: balance; }
 .set-question b { font: 700 15px/1.12 var(--font-hand); }
-.set-bit--beat { position: absolute; left: 33.500px; bottom: 8px; display: block; }
+.set-bit--beat { position: absolute; left: 15px; bottom: 9px; display: block; }
 /* the little things */
 .set-message { position: absolute; inset: 37px 14px auto 20px; color: #46152a; font: 700 23px/1.25 var(--font-hand); text-align: center; }
 .set-knack { position: absolute; left: 8px; top: 12px; display: block; }
